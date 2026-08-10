@@ -85,10 +85,18 @@ Remove this block at the end
 ```
 
 #### 4.1.4. Value Proposition Canvas
-```
-Insert your canvas here.
+##### Persona 1: Data Analyst
+![ValuePropositionCanvasPersona1](../assets/ValuePropositionCanvasPersona1.png)
 
-Remove this block at the end
+Lucas Moreira is a 33 year old Senior Commercial Data Analyst, working within a partner pharmaceutical company (Daiichi Sankyo), where he serves as the operational data steward between technical developers and business stakeholders. With a bachelor’s degree in Statistics and an MBA in Business Intelligence, his role on the company is to evaluate incoming structured datasets, review output metrics from classical Machine Learning (e.g., regression coefficients, tree feature importance, error margins) models, prepare integrated dashboard views and summary tables from Product Managers and Market Access Teams and validate operator classification rules, to confirm whether an operator is non-vertically integrated or vertically integrated. In other words, Lucas is the persona who takes raw datasets and turns it into validated, defensible insights that leadership can act on. 
+
+Lucas’s main pain and frustration comes from the fact that he deals with incomplete or inconsistent third-party datasets, which forces him into hours of manual rework, being responsible for reformatting Excel and CSV spreadsheets. On the other hand, Lucas struggles with pressure from non-technical commercial leaders, who want exact point predictions and fail to understand confidence intervals and baseline regression variance, meaning that he constantly has to defend statistical subtlety to an audience that wants certainty. His main goal is to automate parts of data validation while preserving and strengthening his ability to explain why the model produced a given result. 
+
+This is where our predictive model comes in: it cuts down the manual data-wrangling with automated checks and standardized tables, and gives him a clear trail to back up every number, which he can point to when a commercial leader asks why a specific non-vertical operator received a particular demand score, eliminating the need to defend the statistical variations that executives were quick to dismiss. This way, by generating regional demand forecasts for medications, treatments, and healthcare technologies using interpretable classical ML approaches, such as regression and decision trees, the solution directly addresses Lucas's biggest pains. 
+
+In short, the biggest gain creator and the problem it solves for Lucas will be that our predictive model reviews automated tabular pipeline outputs from Decision Tree/Regression models, verifying accuracy before releasing validated demand rankings to commercial teams, as opposed to before, in which he had to manually calculate static demand estimates in large spreadsheets, using basic historical averages, leading to high error rates and slow turnarounds. This gives Lucas the interpretability and traceability he needs to do his job with confidence in front of people who don't think in statistical terms. 
+
+
 ```
 
 #### 4.1.5. Risk Matrix
