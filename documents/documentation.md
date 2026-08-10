@@ -114,9 +114,6 @@ Remove this block at the end
 
 #### 4.1.8. Privacy Policy
 
-
-#### 4.1.8. Privacy Policy
-
 **Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
 
 **General Information**
