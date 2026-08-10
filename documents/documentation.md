@@ -113,6 +113,53 @@ Remove this block at the end
 ```
 
 #### 4.1.8. Privacy Policy
+
+
+#### 4.1.8. Privacy Policy
+
+**Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
+
+**General Information**
+
+[To be written: brief introduction stating what the project is, that this policy complies with the Brazilian General Data Protection Law (Law No. 13.709/2018 – LGPD), and that the predictive model relies on public, aggregated ANS data that does not identify individual patients.]
+
+**Collected Data**
+
+- Directly provided data: [to be detailed]
+- Automatically collected data: [to be detailed]
+
+**Purpose of Processing**
+
+[To be detailed]
+
+**Storage and Retention**
+
+- Location: [to be detailed]
+- Duration: [to be detailed]
+
+**Data Sharing**
+
+[To be detailed]
+
+**Data Security**
+
+[To be detailed]
+
+**Data Subject Rights**
+
+[To be detailed: access, correction, deletion, withdrawal of consent; contact email for requests.]
+
+**Data Protection Officer (DPO)**
+
+- Name: [to be defined]
+- Email: [to be defined]
+
+**References**
+
+[ APA style references — to be added]
+
+
+
 ```
 Insert your privacy policy here in accordance with LGPD (Brazilian Data Protection Law).
 
