@@ -1,0 +1,17 @@
+[workspace]
+authors = ["guilherme.silva <guilherme.silva@sou.inteli.edu.br>"]
+channels = ["conda-forge"]
+name = "in03"
+platforms = ["osx-arm64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+pandas = ">=3.0.5,<4"
+numpy = ">=2.5.2,<3"
+matplotlib = ">=3.11.1,<4"
+seaborn = ">=0.13.2,<0.14"
+scikit-learn = ">=1.9.0,<2"
+ipykernel = ">=7.3.0,<8"
+pip = ">=26.2.1,<27"
