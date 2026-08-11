@@ -114,37 +114,42 @@ Remove this block at the end
 
 #### 4.1.8. Privacy Policy
 
-**Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
+This section describes the Privacy Policy of Group 03, which aims to establish, in a clear and transparent manner, the guidelines for processing the data used in the TAPI project (Predictive Model of Potential Patient Demand), ensuring compliance with the Brazilian General Data Protection Law (LGPD), the protection of the information provided by the partner company, and security across all stages of storage, processing, and use of this data.
 
-**General Information**
+This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used by the solution. It complies with Law No. 13.709/2018 – LGPD.
 
-[To be written: brief introduction stating what the project is, that this policy complies with the Brazilian General Data Protection Law (Law No. 13.709/2018 – LGPD), and that the predictive model relies on public, aggregated ANS data that does not identify individual patients.]
+*** 1. General Information *** 
 
-**Collected Data**
+The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey. It is carried out by Group 03 within the Artificial Intelligence module at Inteli, in partnership with Daiichi Sankyo.
 
-- Directly provided data: [to be detailed]
-- Automatically collected data: [to be detailed]
+*** 2. Collected Data ***
 
-**Purpose of Processing**
+The data used in the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS), such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients. The solution does not collect personal data from end users.
 
-[To be detailed]
+*** 3. Purpose of Processing ***
 
-**Storage and Retention**
+The sole purpose of processing this data is the development of a predictive model and a supporting dashboard that estimate the potential number of patients who may require specialized healthcare services per region and service line. This supports strategic, data-driven decisions by Daiichi Sankyo's Market Access and Pricing teams.
 
-- Location: [to be detailed]
-- Duration: [to be detailed]
+*** 4. Storage and Retention ***
 
-**Data Sharing**
+The data is stored in cloud services (the project's private GitLab repository and Google Drive). Access is restricted to members of the academic team and to the supervising professors at Inteli. The data is retained only for the period necessary to carry out the project, with the final deadline set for [insert project end date].
 
-[To be detailed]
+*** 5. Data Sharing ***
 
-**Data Security**
+The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
 
-[To be detailed]
+*** 6. Data Security ***
 
-**Data Subject Rights**
 
-[To be detailed: access, correction, deletion, withdrawal of consent; contact email for requests.]
+To ensure the confidentiality and security of the data, the following measures are adopted:
+
+Access control: only team members and supervising professors have access to the data, through institutional accounts.
+Private repositories: the project's code and artifacts are kept in private repositories, not publicly accessible.
+Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
+
+*** 7. Data Subject Rights ***
+
+Under the LGPD, data subjects have the right to access, correct, delete, and withdraw consent regarding their personal data. However, as this solution does not collect personal data from end users or patients, these rights do not apply directly. Requests can be sent via email: (Insert email) . 
 
 **Data Protection Officer (DPO)**
 
@@ -154,8 +159,6 @@ Remove this block at the end
 **References**
 
 [ APA style references — to be added]
-
-
 
 ```
 Insert your privacy policy here in accordance with LGPD (Brazilian Data Protection Law).
