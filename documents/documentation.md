@@ -118,16 +118,17 @@ Remove this block at the end
 
 **1. General Information**
 
-This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD. The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
+This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD (1). The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
+
 
 **2. Collected Data**
 
 The solution does not collect personal data from end users. In terms of the two categories defined by the template:
 
-- Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
-- Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
+Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
+Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
 
-The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS), such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
+The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) (3), such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
 
 **3. Purpose of Processing**
 
@@ -135,8 +136,8 @@ The sole purpose of processing this data is the development of a predictive mode
 
 **4. Storage and Retention**
 
-- Location: cloud services — the project's private GitLab repository and Google Drive — with access restricted to members of the academic team and the supervising professors at Inteli.
-- Duration: the data is retained only for the period necessary to carry out the project, with the final deadline set for [insert project end date], after which it is deleted or anonymized.
+Location: cloud services — the project's private GitLab repository and Google Drive — with access restricted to members of the academic team and the supervising professors at Inteli.
+Duration: the data is retained only for the duration of the project and is deleted or anonymized upon its conclusion.
 
 **5. Data Sharing**
 
@@ -146,13 +147,13 @@ The data provided by Daiichi Sankyo is confidential and will not be shared with 
 
 To ensure the confidentiality and security of the data, the following measures are adopted:
 
-- Access control: only team members and supervising professors have access to the data, through institutional accounts.
-- Private repositories: the project's code and artifacts are kept in private repositories, not publicly accessible.
-- Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
+Access control: only team members and supervising professors have access to the data, through institutional accounts.
+Private repositories: the project's code and artifacts are kept in private repositories, not publicly accessible.
+Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
 
 **7. Data Subject Rights**
 
-Under the LGPD, data subjects have the right to access, correct, delete, and withdraw consent regarding their personal data. However, since this solution does not collect personal data from end users or patients, these rights do not apply directly. Requests can be sent via email: [insert contact email].
+Under the LGPD, data subjects have the right to access, correct, delete, and withdraw consent regarding their personal data (1). Since this solution does not collect personal data from end users or patients, these rights do not apply directly; should any request arise, it may be addressed to the team and, ultimately, to the National Data Protection Authority (ANPD) (2). Requests can be sent via email: leonardo.blagevitch@sou.inteli.edu.br.
 
 **8. Data Protection Officer (DPO)**
 
@@ -168,11 +169,13 @@ The TAPI project reaffirms its commitment to the ethical and secure use of data,
 ### 4.2. Data Understanding
 
 #### 4.2.1. Data Exploration
-```
-Present basic descriptive statistics for each column, identify whether the column is numeric or categorical. Include at least 3 graphs showing relationships between selected columns.
 
-Remove this block at the end
-```
+1- Brasil. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD) [Internet]. Brasília: Presidência da República; 2018 [cited 2026 Aug 12]. Available from: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+
+2- Autoridade Nacional de Proteção de Dados (ANPD). Página inicial [Internet]. Brasília: Governo Federal do Brasil; [cited 2026 Aug 12]. Available from: https://www.gov.br/anpd/pt-br
+
+3- Agência Nacional de Saúde Suplementar (ANS). Dados Abertos [Internet]. Rio de Janeiro: ANS; [cited 2026 Aug 12]. Available from: https://www.gov.br/ans/pt-br
+
 
 #### 4.2.2. Data Preprocessing
 ```
