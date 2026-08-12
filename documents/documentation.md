@@ -164,18 +164,20 @@ The TAPI project reaffirms its commitment to the ethical and secure use of data,
 
 **References**
 
-[Vancouver-style references — to be finalized on Wednesday, including Law No. 13.709/2018 (LGPD).]
-
-### 4.2. Data Understanding
-
-#### 4.2.1. Data Exploration
-
 1- Brasil. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD) [Internet]. Brasília: Presidência da República; 2018 [cited 2026 Aug 12]. Available from: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
 
 2- Autoridade Nacional de Proteção de Dados (ANPD). Página inicial [Internet]. Brasília: Governo Federal do Brasil; [cited 2026 Aug 12]. Available from: https://www.gov.br/anpd/pt-br
 
 3- Agência Nacional de Saúde Suplementar (ANS). Dados Abertos [Internet]. Rio de Janeiro: ANS; [cited 2026 Aug 12]. Available from: https://www.gov.br/ans/pt-br
 
+### 4.2. Data Understanding
+
+#### 4.2.1. Data Exploration
+```
+Present basic descriptive statistics for each column, identify whether the column is numeric or categorical. Include at least 3 graphs showing relationships between selected columns.
+
+Remove this block at the end
+```
 
 #### 4.2.2. Data Preprocessing
 ```
