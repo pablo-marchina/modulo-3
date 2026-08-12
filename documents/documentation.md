@@ -56,12 +56,33 @@ Remove this block at the end
 
 ## <a name="c4"></a>4. Development and Results
 ### 4.1. Problem Understanding
-#### 4.1.1. Industry Context
+#### 4.1.1.1 Industry Context
 ```
 Describe the main players, business models, and trends regarding predictive models.
 
 Remove this block at the end
 ```
+
+#### 4.1.1.2 Porter’s Five Forces
+
+- ##### Competitive rivalry (High, but geographically uneven):
+The national operator market is characterized as competitive, and the consolidation trend underway since 2006 has not yet pushed the largest regional markets into even moderate concentration (IESS, [n.d.]). This competitiveness, however, is not uniform: Amapá is the state with the fewest plan options and the highest concentration, and Belo Horizonte sits at the threshold between highly competitive and moderately concentrated (IESS, [n.d.]). Rivalry is most intense between two distinct operator profiles: vertically-integrated giants, such as Hapvida/NotreDame Intermédica, which has more than 15 million beneficiaries and surpassed 815 owned facilities in 2025 (MEDICINA S/A, 2026), or the Unimed System, with more than 20 million beneficiaries and 38% national market share (MEDICINA S/A, 2025), and smaller, non-vertically-integrated operators, which are financially more fragile, 45% of operators with fewer than one million beneficiaries closed 2025 at a loss (MEDICINA S/A, 2026).
+
+- ##### Bargaining power of suppliers (Moderate to High):
+For a non-vertically-integrated operator, "suppliers" are the hospitals, labs, and credentialed networks it depends on without owning them. Hospitals have been restricting credentialing and reducing coverage terms with operators in recent years, which led hospital groups such as Kora, in Vitória, to launch their own operators rather than remain dependent on operator contracts (CQCS, 2025). This "reverse" verticalization, with hospitals taking on the operator role themselves, increases the bargaining power of the provider link specifically over operators without their own network, the target segment of the predictive model.
+
+- ##### Bargaining power of buyers (Moderate, and rising):
+On one hand, regulatory and judicial pressure functions as a proxy for beneficiary power: assistance-related complaints made up 80.8% of ANS NIP complaints recorded between January and October 2025, and lawsuits against operators accelerated between 2020 and 2024 (MIGALHAS, 2026). On the other, the sector's record profitability in 2025, with a total revenue of 391.6 billion Brazilian Reais and net profit of 24.4 billion Brazilian Reais, with an ROE of 16.4% (ANS, 2026), suggests this power has not yet meaningfully compressed margins at the top of the market. Profit concentration is telling: three of the largest operators captured nearly half of the sector's aggregate profit (ANS, 2026), which shows that smaller, non-vertically-integrated operators have thinner margins and less capacity to absorb utilization shocks, making demand forecasting more critical, not less, for this segment.
+
+- ##### Threat of substitutes (Moderate):
+The most direct substitute to the traditional operator-intermediation model is the health plan launched directly by hospitals, such as Kora (CQCS, 2025), Hospital Sagrada Família, and Rede (SEGS, 2025), which capture the beneficiary directly without needing an intermediary operator. SUS (the public system) remains a structural backstop substitute, though it's less preferred by those who can afford private coverage. This substitution risk hits non-vertically-integrated operators asymmetrically, since the market's own largest players are the ones building the vertically-integrated substitute.
+
+- ##### Threat of new entrants (Low to Moderate):
+Regulatory barriers are significant: operators must meet ANS capital reserve and financial guarantee requirements, which have become harder for small companies to satisfy, accelerating their exit from the market (IESS, [n.d.]). Capital intensity also raises the barrier, especially given the verticalization trend, which requires hospital and lab infrastructure investment that a new entrant can hardly replicate (CLAUDINO, 2019). The main entry threat, however, doesn't come from new traditional operators, but from providers (hospitals) migrating into the operator model themselves (CQCS, 2025; SEGS, 2025).
+
+
+
+
 #### 4.1.2. SWOT Analysis
 ```
 Insert your SWOT analysis here.
