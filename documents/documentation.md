@@ -109,6 +109,17 @@ Our predictive model does exactly that: offers dashboards that  she can filter d
 
 In short, the predictive demand models let her see through the lack of visibility in non-vertical operators, showing exactly where specialized technologies are needed most to expand patient access. And that’s exactly the gap that our ML model closes for her, by creating a defensible way to point commercial resources at where the real demand is. 
 
+##### Persona 3: Marketing and Key Account Strategist
+
+![Value Proposition Canvas:Persona 3](../assets/ValuePropositionCanvasPersona3.png)
+
+Roberto Alves is a 36 year old Marketing Specialist, with a BA in Marketing&Communications. Alvez has been, in the last 4 years, at Daiichi-Sankyo working as an account strategist, messenger and campaign planner, meaning that he needs clear and reliable rankings that show who to target and why, without having to use the model himself. Furthermore, his daily functions are developing commercial value propositions and accounts, made specifically to target non-vertical operators based on predicted medication volume, running account strategy meetings with important account managers and matching sales efforts to expected demand, tracking results, and sharing feedback with the data team.
+
+Roberto’s main struggles are that he doesn’t understand predictive modeling, statistical terminology or complex ANS data structures and, because of that, gets frustrated when code or jargon are present. This causes him to lose credibility with operator clients when he shows up with inaccurate or unorganized demand leads, and because every account is listed as “high priority”, he can’t prioritize them. 
+
+With that, to relieve his pains, clear lists of health plans ranked by demand (High, Medium and Low) should be created, accompanied by brief explanations as to why they were ranked that way. Apart from that,Roberto also wants to  save research time, in order to increase his chances of winning proposals. 
+
+And that’s exactly what our predictive model provides him: an interactive dashboard with clear visual indicators, opportunity rankings, and the key demographic drivers behind each score, on top of pre-made and summarized Excel and CSV exports from monthly account plannings.That’s exactly what Roberto needs, the non-vertical operators, separated by demand and priority, so that he can turn the data presented to him into a client-facing pitch. 
 
 ```
 
