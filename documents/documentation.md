@@ -1,12 +1,5 @@
 # Predictive Model Documentation - Inteli
 
-```
-GENERAL INSTRUCTIONS (remove this section at the end)
-
-You must edit this document using markdown notation – follow the conventions at this link:
-https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax
-```
-
 ## Solution Name
 ### Group Name
 #### (fill in the names of the members here, in alphabetical order, separated by commas)
@@ -21,12 +14,15 @@ https://docs.github.com/en/get-started/writing-on-github/getting-started-with-wr
 [Attachments](#attachments)
 
 ## <a name="c1"></a>1. Introduction
-```
-Briefly present the business partner, their size, location, field of activity, and market positioning.
-More details should be included in Section 4. Summarize the problem to be solved (do not mention the solution yet).
+Daiichi Sankyo is a Japanese multinational pharmaceutical company with more than 100 years of operating history and a presence in more than 20 countries worldwide, employing approximately 16,000 people globally (1). The company is the second-largest pharmaceutical company in Japan by revenue, having reported revenue exceeding JPY 1.278 trillion in 2022 (2). In Brazil and across Latin America, the company maintains consolidated operations focused on the development and commercialization of innovative therapies, with a primary focus on oncology and cardiovascular disease (1). Through continuous investment in research, strategic partnerships, and regional expansion, the company seeks to broaden patient access to advanced healthcare solutions while consolidating its competitive position in the pharmaceutical market.
 
-Remove this block at the end
-```
+One of the company's central strategic challenges concerns estimating the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators. Whereas demand can be reasonably estimated within vertically integrated healthcare networks — in which the insurance operator and the service provider belong to the same structure — visibility into patient allocation is considerably more limited when operators and specialized providers function independently. This gap in direct information hinders the accurate estimation of the number of patients likely to require specific treatments, reducing the effectiveness of the company's market planning, resource allocation, and access strategies. Addressing this challenge therefore requires a more reliable approach to anticipating potential patient demand based on available historical and demographic data.
+
+**References**
+
+1. Daiichi Sankyo, Inc. Company profile [Internet]. Basking Ridge (NJ): Daiichi Sankyo US; 2026 [cited 2026 Aug 3]. Available from: https://daiichisankyo.us/corporate-information
+2. Wikipedia. Daiichi Sankyo [Internet]. San Francisco: Wikimedia Foundation; 2026 [cited 2026 Aug 3]. Available from: https://en.wikipedia.org/wiki/Daiichi_Sankyo
+
 
 ## <a name="c2"></a>2. Objectives and Justification
 ### 2.1 Objectives
