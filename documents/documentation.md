@@ -63,11 +63,26 @@ Describe the main players, business models, and trends regarding predictive mode
 Remove this block at the end
 ```
 #### 4.1.2. SWOT Analysis
-```
-Insert your SWOT analysis here.
 
-Remove this block at the end
-```
+<div align="center">
+  <strong>Image 1 — SWOT Analysis</strong><br><em>Source: Victória Santos.</em>
+</div>
+<div align="center">
+  <img src="../assets/swot-analysis.png">
+</div>
+
+#### Strengths:
+ &emsp;  With regard to the strengths identified, Brazil stands out as one of Daiichi Sankyo's three largest markets globally. Since 2022, oncology has been the company's main growth driver in the country, helping the Brazilian subsidiary reach R$2.1 billion in revenue, supported by a diversified portfolio spanning cardiology, psychiatry, and oncology [1]. These figures reflect the strength of the company's position in Brazil and its broader influence within the pharmaceutical market. To reinforce this position, Daiichi Sankyo has invested R$420 million to expand local manufacturing, with the goal of doubling revenue to R$1.8 billion within five years, an investment that also increases the company's production capacity [2]. Another key strength is the company's strong local R&D commitment, which generates Brazil-specific clinical data to support regulatory approvals and reinforces its institutional reputation in the market [3].
+
+#### Weaknesses:
+ &emsp;  On the other hand, weaknesses were also identified. Brazil represents only between 2.5% and 3% of Daiichi Sankyo's global sales [2], showing that the country holds a relatively low market share within the company's global portfolio. This limits the operation's ability to benefit from broader economies of scale and may reduce its strategic priority relative to larger markets. Additionally, the company shows a heavy reliance on the private segment rather than on guaranteed public-system revenue, representing a structural weakness since most of the company's Brazilian revenue depends on private insurers and hospitals, while sales to Brazil's public health system (SUS) currently account for only about 10% of activity [2]. Furthermore, there is limited visibility into patient demand from non-vertically-integrated health insurance operators, restricting accurate market sizing within the private segment and limiting the company's ability to reach this segment as effectively as it could [4].
+
+
+#### Opportunities:
+ &emsp;  Turning to the external factors Daiichi Sankyo should take into account, starting with opportunities, one significant opportunity is the substantial unmet oncology demand in Brazil, as breast cancer alone affects more than 66,000 women in the country [5]. Additionally, the company's plans to expand distribution across Latin America from its Brazilian manufacturing base, as well as to incorporate Daiichi Sankyo medicines into SUS [2], represent further opportunities that could help the company grow, gain greater market share, meet existing demand, and expand its geographical reach. Furthermore, the company's two established global alliances, with AstraZeneca and MSD, may enable upcoming oncology product launches in Brazil [2], allowing it to serve customers more efficiently and further diversify its portfolio.
+
+#### Threats:
+ &emsp;  Finally, competing pharmaceutical companies such as Roche, a global leader in oncology, represent a major threat to Daiichi Sankyo by directly competing for the same patient base [6]. Another threat is that a major hospital network in Brazil, which is a large purchaser of Daiichi Sankyo's antibody-drug Enhertu, is currently facing a financial crisis that has stalled treatments and purchases, potentially affecting patient access and complicating demand forecasting [7]. In addition, the yen has weakened against the dollar and the euro, inflating costs and posing further financial challenges in the future [7]. Lastly, the 2026 Brazilian elections may introduce further uncertainty, as there is concern that new political pressure on health insurance plans could extend to the regulation of hospitals, clinics, medicines, and medical devices [2].
 
 #### 4.1.3. General Solution Planning
 ```
@@ -224,6 +239,14 @@ Remember to format references according to Vancouver standards.
 
 Remove this block at the end
 ```
+1. Daiichi Sankyo Co., Ltd. Daiichi Sankyo [Internet]. Tokyo: Daiichi Sankyo Co., Ltd.; [citado em 2026 Ago 11]. Disponível em: https://www.daiichisankyo.com/
+2. Futuro da Saúde. Daiichi Sankyo expande fábrica no Brasil e planeja incorporação de medicamentos ao SUS [Internet]. Futuro da Saúde; 2025 Fev 11 [citado em 2026 Ago 11]. Disponível em: https://futurodasaude.com.br/daiichi-sankyo-expande-fabrica-no-brasil/
+3. Medicina S/A. Daiichi Sankyo aposta na oncologia para crescer no Brasil [Internet]. Medicina S/A; 2021 [citado em 2026 Ago 11]. Disponível em: https://medicinasa.com.br/daiichi-sankyo-oncologia/
+4. Roche Brasil. Roche Brasil [Internet]. Roche; [citado em 2026 Ago 11]. Disponível em: https://www.roche.com.br/
+5. BigGo Finance. Daiichi Sankyo Lifts Revenue Target to ¥2.34tn on Enhertu Boom, but Inventory Loss and Governance Gaffes Cloud Outlook [Internet]. BigGo Finance; 2026 Jul 31 [citado em 2026 Ago 11]. Disponível em: https://finance.biggo.com/news/JP_4568.T_2026-07-31
+6. BigGo Finance. Daiichi Sankyo FY2026 Q1 Earnings Briefing [Internet]. BigGo Finance; 2026 Jul 31 [citado em 2026 Ago 11]. Disponível em: https://finance.biggo.com/quote/4568.T/earnings-call/JP_4568.T_2026-07-31
+7. BioSpace. Daiichi's pipeline falls behind rivals as cash flow nears peak: analysts [Internet]. BioSpace; 2026 [citado em 2026 Ago 11]. Disponível em: https://www.biospace.com/business/daiichis-pipeline-falls-behind-rivals-as-cash-flow-nears-peak-analysts
+8. Project Assignment Term (TAPI): Prediction Logic with AI – Daiichi Sankyo T24 [Internet]. São Paulo: Inteli; 2026.
 
 ## <a name="attachments"></a>Attachments
 ```
