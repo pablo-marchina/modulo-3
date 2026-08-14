@@ -57,27 +57,29 @@ Remove this block at the end
 ## <a name="c4"></a>4. Development and Results
 ### 4.1. Problem Understanding
 #### 4.1.1.1 Industry Context
-```
-Describe the main players, business models, and trends regarding predictive models.
 
-Remove this block at the end
-```
+While Daiichi Sankyo focuses heavily on innovation in areas such as Cardiology and Oncology, it faces significant competition from other major global pharmaceutical companies operating in the Brazilian market. Three main competitors in these specific therapeutic areas include Roche, which maintains a dominant presence in oncology treatments and targeted therapies; Novartis, which competes directly with a robust portfolio in both cardiovascular health and oncology; and AstraZeneca, a global powerhouse that aggressively disputes market share in the oncology sector. These companies continuously vie for market access, aiming to integrate their specialized treatments into the coverage networks of Brazilian health insurance operators.
+
+Daiichi Sankyo is a global pharmaceutical company of Japanese origin that researches, develops, and supplies innovative medicines for a wide range of medical specialties, with a primary focus on Cardiology and Oncology. In Brazil, its business model relies on supplying these advanced treatments, exporting to the broader Latin American market, and expanding operations through strategic partnerships. A core component of their commercial strategy is the "Market Access" area, which works to understand and predict patient demand within health insurance operators. By transforming raw public data into predictive intelligence, the company effectively guides the distribution of its resources and commercial efforts based on solid statistical evidence, ensuring its technologies reach the specialized healthcare services where they are most needed.
+
+A major trend in the Brazilian supplementary health sector is the shift towards data-driven strategic planning and the use of artificial intelligence to map healthcare consumption. Stakeholders are increasingly abandoning traditional mathematical models in favor of classical Machine Learning techniques to resolve the complexity of demographic, geographic, and infrastructure variables. Furthermore, there is a strong push to leverage public regulatory data from the ANS (Agência Nacional de Saúde Suplementar), such as the TISS and TUSS datasets—to uncover "hidden demand" within non-vertically-integrated health insurance operators. This transparency allows the industry to better anticipate patient volume for specific treatments (like breast cancer protocols) and optimize the allocation of health investments across outpatient and hospital settings.
+
 
 #### 4.1.1.2 Porter’s Five Forces
 
-- ##### Competitive rivalry (High, but geographically uneven):
+##### Competitive rivalry (High, but geographically uneven):
 The national operator market is characterized as competitive, and the consolidation trend underway since 2006 has not yet pushed the largest regional markets into even moderate concentration (IESS, [n.d.]). This competitiveness, however, is not uniform: Amapá is the state with the fewest plan options and the highest concentration, and Belo Horizonte sits at the threshold between highly competitive and moderately concentrated (IESS, [n.d.]). Rivalry is most intense between two distinct operator profiles: vertically-integrated giants, such as Hapvida/NotreDame Intermédica, which has more than 15 million beneficiaries and surpassed 815 owned facilities in 2025 (MEDICINA S/A, 2026), or the Unimed System, with more than 20 million beneficiaries and 38% national market share (MEDICINA S/A, 2025), and smaller, non-vertically-integrated operators, which are financially more fragile, 45% of operators with fewer than one million beneficiaries closed 2025 at a loss (MEDICINA S/A, 2026).
 
-- ##### Bargaining power of suppliers (Moderate to High):
+##### Bargaining power of suppliers (Moderate to High):
 For a non-vertically-integrated operator, "suppliers" are the hospitals, labs, and credentialed networks it depends on without owning them. Hospitals have been restricting credentialing and reducing coverage terms with operators in recent years, which led hospital groups such as Kora, in Vitória, to launch their own operators rather than remain dependent on operator contracts (CQCS, 2025). This "reverse" verticalization, with hospitals taking on the operator role themselves, increases the bargaining power of the provider link specifically over operators without their own network, the target segment of the predictive model.
 
-- ##### Bargaining power of buyers (Moderate, and rising):
+##### Bargaining power of buyers (Moderate, and rising):
 On one hand, regulatory and judicial pressure functions as a proxy for beneficiary power: assistance-related complaints made up 80.8% of ANS NIP complaints recorded between January and October 2025, and lawsuits against operators accelerated between 2020 and 2024 (MIGALHAS, 2026). On the other, the sector's record profitability in 2025, with a total revenue of 391.6 billion Brazilian Reais and net profit of 24.4 billion Brazilian Reais, with an ROE of 16.4% (ANS, 2026), suggests this power has not yet meaningfully compressed margins at the top of the market. Profit concentration is telling: three of the largest operators captured nearly half of the sector's aggregate profit (ANS, 2026), which shows that smaller, non-vertically-integrated operators have thinner margins and less capacity to absorb utilization shocks, making demand forecasting more critical, not less, for this segment.
 
-- ##### Threat of substitutes (Moderate):
+##### Threat of substitutes (Moderate):
 The most direct substitute to the traditional operator-intermediation model is the health plan launched directly by hospitals, such as Kora (CQCS, 2025), Hospital Sagrada Família, and Rede (SEGS, 2025), which capture the beneficiary directly without needing an intermediary operator. SUS (the public system) remains a structural backstop substitute, though it's less preferred by those who can afford private coverage. This substitution risk hits non-vertically-integrated operators asymmetrically, since the market's own largest players are the ones building the vertically-integrated substitute.
 
-- ##### Threat of new entrants (Low to Moderate):
+##### Threat of new entrants (Low to Moderate):
 Regulatory barriers are significant: operators must meet ANS capital reserve and financial guarantee requirements, which have become harder for small companies to satisfy, accelerating their exit from the market (IESS, [n.d.]). Capital intensity also raises the barrier, especially given the verticalization trend, which requires hospital and lab infrastructure investment that a new entrant can hardly replicate (CLAUDINO, 2019). The main entry threat, however, doesn't come from new traditional operators, but from providers (hospitals) migrating into the operator model themselves (CQCS, 2025; SEGS, 2025).
 
 
