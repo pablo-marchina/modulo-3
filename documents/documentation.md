@@ -63,11 +63,26 @@ Describe the main players, business models, and trends regarding predictive mode
 Remove this block at the end
 ```
 #### 4.1.2. SWOT Analysis
-```
-Insert your SWOT analysis here.
 
-Remove this block at the end
-```
+<div align="center">
+  <strong>Image 1 — SWOT Analysis</strong><br><em>Source: Victória Santos.</em>
+</div>
+<div align="center">
+  <img src="../assets/swot-analysis.png">
+</div>
+
+#### Strengths:
+ &emsp;  With regard to the strengths identified, Brazil stands out as one of Daiichi Sankyo's three largest markets globally. Since 2022, oncology has been the company's main growth driver in the country, helping the Brazilian subsidiary reach R$2.1 billion in revenue, supported by a diversified portfolio spanning cardiology, psychiatry, and oncology [1]. These figures reflect the strength of the company's position in Brazil and its broader influence within the pharmaceutical market. To reinforce this position, Daiichi Sankyo has invested R$420 million to expand local manufacturing, with the goal of doubling revenue to R$1.8 billion within five years, an investment that also increases the company's production capacity [2]. Another key strength is the company's strong local R&D commitment, which generates Brazil-specific clinical data to support regulatory approvals and reinforces its institutional reputation in the market [3].
+
+#### Weaknesses:
+ &emsp;  On the other hand, weaknesses were also identified. Brazil represents only between 2.5% and 3% of Daiichi Sankyo's global sales [2], showing that the country holds a relatively low market share within the company's global portfolio. This limits the operation's ability to benefit from broader economies of scale and may reduce its strategic priority relative to larger markets. Additionally, the company shows a heavy reliance on the private segment rather than on guaranteed public-system revenue, representing a structural weakness since most of the company's Brazilian revenue depends on private insurers and hospitals, while sales to Brazil's public health system (SUS) currently account for only about 10% of activity [2]. Furthermore, there is limited visibility into patient demand from non-vertically-integrated health insurance operators, restricting accurate market sizing within the private segment and limiting the company's ability to reach this segment as effectively as it could [4].
+
+
+#### Opportunities:
+ &emsp;  Turning to the external factors Daiichi Sankyo should take into account, starting with opportunities, one significant opportunity is the substantial unmet oncology demand in Brazil, as breast cancer alone affects more than 66,000 women in the country [5]. Additionally, the company's plans to expand distribution across Latin America from its Brazilian manufacturing base, as well as to incorporate Daiichi Sankyo medicines into SUS [2], represent further opportunities that could help the company grow, gain greater market share, meet existing demand, and expand its geographical reach. Furthermore, the company's two established global alliances, with AstraZeneca and MSD, may enable upcoming oncology product launches in Brazil [2], allowing it to serve customers more efficiently and further diversify its portfolio.
+
+#### Threats:
+ &emsp;  Finally, competing pharmaceutical companies such as Roche, a global leader in oncology, represent a major threat to Daiichi Sankyo by directly competing for the same patient base [6]. Another threat is that a major hospital network in Brazil, which is a large purchaser of Daiichi Sankyo's antibody-drug Enhertu, is currently facing a financial crisis that has stalled treatments and purchases, potentially affecting patient access and complicating demand forecasting [7]. In addition, the yen has weakened against the dollar and the euro, inflating costs and posing further financial challenges in the future [7]. Lastly, the 2026 Brazilian elections may introduce further uncertainty, as there is concern that new political pressure on health insurance plans could extend to the regulation of hospitals, clinics, medicines, and medical devices [2].
 
 #### 4.1.3. General Solution Planning
 ```
@@ -81,10 +96,44 @@ Remove this block at the end
 ```
 
 #### 4.1.4. Value Proposition Canvas
-```
-Insert your canvas here.
+##### Persona 1: Data Analyst
 
-Remove this block at the end
+![Value Proposition Canvas: Persona 1](../assets/ValuePropositionCanvas-Persona1.png)
+
+Lucas Moreira is a 33 year old Senior Commercial Data Analyst, working within a partner pharmaceutical company (Daiichi Sankyo), where he serves as the operational data steward between technical developers and business stakeholders. With a bachelor’s degree in Statistics and an MBA in Business Intelligence, his role on the company is to evaluate incoming structured datasets, review output metrics from classical Machine Learning (e.g., regression coefficients, tree feature importance, error margins) models, prepare integrated dashboard views and summary tables for Product Managers and Market Access Teams and validate operator classification rules, to confirm whether an operator is non-vertically integrated or vertically integrated. In other words, Lucas is the persona who takes raw datasets and turns them into validated, defensible insights that leadership can act on. 
+
+His main pain and frustration come from the fact that he deals with incomplete or inconsistent third-party datasets, which forces him into hours of manual rework, being responsible for reformatting Excel and CSV spreadsheets. On the other hand, he struggles with pressure from non-technical commercial leaders, who want exact point predictions and fail to understand confidence intervals and baseline regression variance, meaning that he constantly has to defend statistical subtlety to an audience that wants certainty. His main goal is to automate parts of data validation while preserving and strengthening his ability to explain why the model produced a given result. 
+
+This is where our predictive model comes in: it cuts down the manual data-wrangling with automated checks and standardized tables, and gives him a clear trail to back up every number, which he can point to when a commercial leader asks why a specific non-vertical operator received a particular demand score, eliminating the need to defend the statistical variations that executives were quick to dismiss. This way, by generating regional demand forecasts for medications, treatments, and healthcare technologies using interpretable classical ML approaches, such as regression and decision trees, the solution directly addresses his biggest pains. 
+
+In short, the biggest gain creator and the problem it solves for him will be that our predictive model reviews automated tabular pipeline outputs from Decision Tree/Regression models, verifying accuracy before releasing validated demand rankings to commercial teams, as opposed to before, in which he had to manually calculate static demand estimates in large spreadsheets, using basic historical averages, leading to high error rates and slow turnarounds. This gives Lucas the interpretability and traceability he needs to do his job with confidence in front of people who don't think in statistical terms. 
+
+##### Persona 2: Project Manager
+
+![Value Proposition Canvas: Persona 2](../assets/ValuePropositionCanvas-Persona2.png)
+
+Mariana Costa is a 41 year-old product manager at Daiichi Sankyo, with a bachelor’s degree in pharmacology and an MBA in Healthcare Management. She spent 8 years at Pharma Market Access at the company, most recently as a strategy lead for treatment access expansion and resource allocation, with a focus on the intersection of commercial strategy and health economics, such as cost-effectiveness, ANS supplementary health dynamics, operator typologies and market tendencies. As the strategic owner in the AI and Machine Learning (ML) chain, her job is to take demand estimates and turn them into commercial market access strategies that leadership can greenlight, apart from evaluating non-vertical operator demand forecasts to decide where to prioritize market entry and where to place specialized technologies, assess cost-effectiveness and opportunity scores to allocate commercial budgets across Brazilian regions and act as the bridge between business outcomes, executive budget approvals, and what actually happens in the field.
+
+Her main pain comes from the fact that she lacks visibility, because non-vertically integrated health plans don't come with the same clear allocation data that vertical networks do, which leave blind spots in her commercial planning. Furthermore, she suffers from constantly having to explain model assumptions to non-technical executives, that are comparing different underlying demands, and from the fear of misallocating expensive pharmaceutical resources because the market size estimate was incorrect. 
+
+With that, her main desire is to uncover hidden patient demand in non-vertical operators before competitors do, maximizing access to innovative therapies and technologies, all while optimizing the return on investment (ROI). Apart from that, she wants the commercial strategies grounded in transparent, repeatable demand modeling built on official ANS data, and not subjective impressions or stale reports, and she needs to present clear, evidence-based proposals and opportunity score matrices, to expose in meetings with the executive level committee. 
+
+Our predictive model does exactly that: offers dashboards that  she can filter dynamically, by state, municipality, sex, age group, operator, or technology, to generate heatmaps and opportunity rankings, by engaging with the tool weekly,through executive dashboards, scenario modeling, and exportable strategic summaries. Furthermore, with the adoption of our model, Mariana will make proactive, data-backed decisions using dynamic demand estimates generated by classical ML algorithms that infer patient volume from regional demographic profiles. Finally, exportable strategic summaries are provided, for regional budget allocation and market access proposals. 
+
+In short, the predictive demand models let her see through the lack of visibility in non-vertical operators, showing exactly where specialized technologies are needed most to expand patient access. And that’s exactly the gap that our ML model closes for her, by creating a defensible way to point commercial resources at where the real demand is. 
+
+##### Persona 3: Marketing and Key Account Strategist
+
+![Value Proposition Canvas:Persona 3](../assets/ValuePropositionCanvas-Persona3.png)
+
+Roberto Alves is a 36 year old Marketing Specialist, with a BA in Marketing & Communications. Alves has been, in the last 4 years, at Daiichi-Sankyo working as an account strategist, messenger and campaign planner, meaning that he needs clear and reliable rankings that show who to target and why, without having to use the model himself. Furthermore, his daily functions are developing commercial value propositions and accounts, made specifically to target non-vertical operators based on predicted medication volume, running account strategy meetings with important account managers and matching sales efforts to expected demand, tracking results, and sharing feedback with the data team.
+
+His main struggles are that he doesn’t understand predictive modeling, statistical terminology or complex ANS data structures and, because of that, gets frustrated when code or jargon are present. This causes him to lose credibility with operator clients when he shows up with inaccurate or unorganized demand leads, and because every account is listed as “high priority”, he can’t prioritize them. 
+
+With that, to relieve his pains, clear lists of health plans ranked by demand (High, Medium and Low) should be created, accompanied by brief explanations as to why they were ranked that way, on top of replacing confusing model metrics with intuitive parameters like age, sex, and location to make score explanations instant and foolproof. Apart from that,Roberto also wants to  save research time, in order to increase his chances of winning proposals. 
+
+And that’s exactly what our predictive model provides him: an interactive dashboard with clear visual indicators, opportunity rankings,clear, natural language demand drivers, such as high female 40–60 density for Breast Cancer pathways, ready for client pitches and the key demographic drivers behind each score, on top of pre-made and summarized Excel and CSV exports from monthly account plannings. That’s exactly what he needs, the non-vertical operators, separated by demand and priority, so that he can turn the data presented to him into a client-facing pitch. 
+
 ```
 
 #### 4.1.5. Risk Matrix
@@ -241,6 +290,14 @@ Remember to format references according to Vancouver standards.
 
 Remove this block at the end
 ```
+1. Daiichi Sankyo Co., Ltd. Daiichi Sankyo [Internet]. Tokyo: Daiichi Sankyo Co., Ltd.; [citado em 2026 Ago 11]. Disponível em: https://www.daiichisankyo.com/
+2. Futuro da Saúde. Daiichi Sankyo expande fábrica no Brasil e planeja incorporação de medicamentos ao SUS [Internet]. Futuro da Saúde; 2025 Fev 11 [citado em 2026 Ago 11]. Disponível em: https://futurodasaude.com.br/daiichi-sankyo-expande-fabrica-no-brasil/
+3. Medicina S/A. Daiichi Sankyo aposta na oncologia para crescer no Brasil [Internet]. Medicina S/A; 2021 [citado em 2026 Ago 11]. Disponível em: https://medicinasa.com.br/daiichi-sankyo-oncologia/
+4. Roche Brasil. Roche Brasil [Internet]. Roche; [citado em 2026 Ago 11]. Disponível em: https://www.roche.com.br/
+5. BigGo Finance. Daiichi Sankyo Lifts Revenue Target to ¥2.34tn on Enhertu Boom, but Inventory Loss and Governance Gaffes Cloud Outlook [Internet]. BigGo Finance; 2026 Jul 31 [citado em 2026 Ago 11]. Disponível em: https://finance.biggo.com/news/JP_4568.T_2026-07-31
+6. BigGo Finance. Daiichi Sankyo FY2026 Q1 Earnings Briefing [Internet]. BigGo Finance; 2026 Jul 31 [citado em 2026 Ago 11]. Disponível em: https://finance.biggo.com/quote/4568.T/earnings-call/JP_4568.T_2026-07-31
+7. BioSpace. Daiichi's pipeline falls behind rivals as cash flow nears peak: analysts [Internet]. BioSpace; 2026 [citado em 2026 Ago 11]. Disponível em: https://www.biospace.com/business/daiichis-pipeline-falls-behind-rivals-as-cash-flow-nears-peak-analysts
+8. Project Assignment Term (TAPI): Prediction Logic with AI – Daiichi Sankyo T24 [Internet]. São Paulo: Inteli; 2026.
 
 ## <a name="attachments"></a>Attachments
 ```
