@@ -1,8 +1,8 @@
 # Predictive Model Documentation - Inteli
 
-## Solution Name
-### Group Name
-#### (fill in the names of the members here, in alphabetical order, separated by commas)
+## Pathways
+### Pathways
+#### Anna Castellini, Leonardo Blagevitch, Guilherme Nunes, Maria Clara Bosschart, Matheus Almeida, Oscar Luiggi, Pablo Marchina e Victoria Garcia. 
 
 ## Table of Contents
 [1. Introduction](#1-introduction)  
@@ -56,19 +56,42 @@ Remove this block at the end
 
 ## <a name="c4"></a>4. Development and Results
 ### 4.1. Problem Understanding
-#### 4.1.1. Industry Context
-```
-Describe the main players, business models, and trends regarding predictive models.
+#### 4.1.1.1 Industry Context
 
-Remove this block at the end
-```
+While Daiichi Sankyo focuses heavily on innovation in areas such as Cardiology and Oncology, it faces significant competition from other major global pharmaceutical companies operating in the Brazilian market. Three main competitors in these specific therapeutic areas include Roche, which maintains a dominant presence in oncology treatments and targeted therapies; Novartis, which competes directly with a robust portfolio in both cardiovascular health and oncology; and AstraZeneca, a global powerhouse that aggressively disputes market share in the oncology sector. These companies continuously vie for market access, aiming to integrate their specialized treatments into the coverage networks of Brazilian health insurance operators.
+
+Daiichi Sankyo is a global pharmaceutical company of Japanese origin that researches, develops, and supplies innovative medicines for a wide range of medical specialties, with a primary focus on Cardiology and Oncology. In Brazil, its business model relies on supplying these advanced treatments, exporting to the broader Latin American market, and expanding operations through strategic partnerships. A core component of their commercial strategy is the "Market Access" area, which works to understand and predict patient demand within health insurance operators. By transforming raw public data into predictive intelligence, the company effectively guides the distribution of its resources and commercial efforts based on solid statistical evidence, ensuring its technologies reach the specialized healthcare services where they are most needed.
+
+A major trend in the Brazilian supplementary health sector is the shift towards data-driven strategic planning and the use of artificial intelligence to map healthcare consumption. Stakeholders are increasingly abandoning traditional mathematical models in favor of classical Machine Learning techniques to resolve the complexity of demographic, geographic, and infrastructure variables. Furthermore, there is a strong push to leverage public regulatory data from the ANS (Agência Nacional de Saúde Suplementar), such as the TISS and TUSS datasets—to uncover "hidden demand" within non-vertically-integrated health insurance operators. This transparency allows the industry to better anticipate patient volume for specific treatments (like breast cancer protocols) and optimize the allocation of health investments across outpatient and hospital settings.
+
+
+#### 4.1.1.2 Porter’s Five Forces
+
+##### Competitive rivalry (High, but geographically uneven):
+The national operator market is characterized as competitive, and the consolidation trend underway since 2006 has not yet pushed the largest regional markets into even moderate concentration (IESS, [n.d.]). This competitiveness, however, is not uniform: Amapá is the state with the fewest plan options and the highest concentration, and Belo Horizonte sits at the threshold between highly competitive and moderately concentrated (IESS, [n.d.]). Rivalry is most intense between two distinct operator profiles: vertically-integrated giants, such as Hapvida/NotreDame Intermédica, which has more than 15 million beneficiaries and surpassed 815 owned facilities in 2025 (MEDICINA S/A, 2026), or the Unimed System, with more than 20 million beneficiaries and 38% national market share (MEDICINA S/A, 2025), and smaller, non-vertically-integrated operators, which are financially more fragile, 45% of operators with fewer than one million beneficiaries closed 2025 at a loss (MEDICINA S/A, 2026).
+
+##### Bargaining power of suppliers (Moderate to High):
+For a non-vertically-integrated operator, "suppliers" are the hospitals, labs, and credentialed networks it depends on without owning them. Hospitals have been restricting credentialing and reducing coverage terms with operators in recent years, which led hospital groups such as Kora, in Vitória, to launch their own operators rather than remain dependent on operator contracts (CQCS, 2025). This "reverse" verticalization, with hospitals taking on the operator role themselves, increases the bargaining power of the provider link specifically over operators without their own network, the target segment of the predictive model.
+
+##### Bargaining power of buyers (Moderate, and rising):
+On one hand, regulatory and judicial pressure functions as a proxy for beneficiary power: assistance-related complaints made up 80.8% of ANS NIP complaints recorded between January and October 2025, and lawsuits against operators accelerated between 2020 and 2024 (MIGALHAS, 2026). On the other, the sector's record profitability in 2025, with a total revenue of 391.6 billion Brazilian Reais and net profit of 24.4 billion Brazilian Reais, with an ROE of 16.4% (ANS, 2026), suggests this power has not yet meaningfully compressed margins at the top of the market. Profit concentration is telling: three of the largest operators captured nearly half of the sector's aggregate profit (ANS, 2026), which shows that smaller, non-vertically-integrated operators have thinner margins and less capacity to absorb utilization shocks, making demand forecasting more critical, not less, for this segment.
+
+##### Threat of substitutes (Moderate):
+The most direct substitute to the traditional operator-intermediation model is the health plan launched directly by hospitals, such as Kora (CQCS, 2025), Hospital Sagrada Família, and Rede (SEGS, 2025), which capture the beneficiary directly without needing an intermediary operator. SUS (the public system) remains a structural backstop substitute, though it's less preferred by those who can afford private coverage. This substitution risk hits non-vertically-integrated operators asymmetrically, since the market's own largest players are the ones building the vertically-integrated substitute.
+
+##### Threat of new entrants (Low to Moderate):
+Regulatory barriers are significant: operators must meet ANS capital reserve and financial guarantee requirements, which have become harder for small companies to satisfy, accelerating their exit from the market (IESS, [n.d.]). Capital intensity also raises the barrier, especially given the verticalization trend, which requires hospital and lab infrastructure investment that a new entrant can hardly replicate (CLAUDINO, 2019). The main entry threat, however, doesn't come from new traditional operators, but from providers (hospitals) migrating into the operator model themselves (CQCS, 2025; SEGS, 2025).
+
+
+
+
 #### 4.1.2. SWOT Analysis
 
 <div align="center">
-  <strong>Image 1 — SWOT Analysis</strong><br><em>Source: Victória Santos.</em>
+  <img src="../assets/swot-analysis.png">
 </div>
 <div align="center">
-  <img src="../assets/swot-analysis.png">
+  <strong>Image 1 — SWOT Analysis</strong><br><em>Source: Victória Santos.</em>
 </div>
 
 #### Strengths:
@@ -85,15 +108,42 @@ Remove this block at the end
  &emsp;  Finally, competing pharmaceutical companies such as Roche, a global leader in oncology, represent a major threat to Daiichi Sankyo by directly competing for the same patient base [6]. Another threat is that a major hospital network in Brazil, which is a large purchaser of Daiichi Sankyo's antibody-drug Enhertu, is currently facing a financial crisis that has stalled treatments and purchases, potentially affecting patient access and complicating demand forecasting [7]. In addition, the yen has weakened against the dollar and the euro, inflating costs and posing further financial challenges in the future [7]. Lastly, the 2026 Brazilian elections may introduce further uncertainty, as there is concern that new political pressure on health insurance plans could extend to the regulation of hospitals, clinics, medicines, and medical devices [2].
 
 #### 4.1.3. General Solution Planning
-```
-a) What data is available (source and content – e.g. Purchasing department data describing suppliers).
-b) What is the proposed solution (may be a summary of Section 2.2).
-c) How the proposed solution will be used.
-d) What benefits the proposed solution brings.
-e) What will be the success criteria.
+##### The data provided
 
-Remove this block at the end
-```
+
+The project uses two primary sources of data. First, we use the public data from the ANS Open Data Repository, which contains the TISS dataset giving details on the consumption of healthcare resources in the outpatient and hospital one. It also contains health plan details, consolidated beneficiary demographics, and TUSS terminology mappings. The second source of the data is provided by our partner via a specific Google Drive link containing market share distributions of health insurance plans and medical providers for the North Region (Região Norte) of Brazil. This dataset uses July 2025 (202507) as its time horizon baseline for the referral network, serving as our temporal anchor for comparability across analyses.
+
+
+##### The proposed solution
+
+
+To address the challenge of estimating patient demand in non-vertically integrated structures, we will develop a Machine Learning predictive model capable of predicting the potential demand of patients needing specialized healthcare technologies, using an initial clinical scope focused on oncology and the breast cancer treatment journey.
+
+
+##### How it will be used
+
+
+We will produce a user-friendly dashboard fed by structured data files (Excel/CSV) generated by our model, clearly listing the estimated number of potential patients allocated per specialized service and region. The application, designed for decision-makers within Daiichi Sankyo’s Market Access and Pricing teams, will equip them with data-backed statistical evidence to negotiate more effectively with hospitals and healthcare providers. This will allow them to prioritize commercial efforts where demand is highest and ultimately accelerate patient access to critical, life-saving oncology treatments.
+
+
+##### The benefits
+
+
+The solution will allow Daiichi Sankyo to predict the demand in the non-vertically-integrated market. As a result, strategic and marketing decisions can be improved and supported by real evidence.
+
+
+##### The success criteria
+
+
+- MVP Deliverables: Successfully delivering a prototype consisting of documented Google Colab notebooks (detailing the treatment of the ANS dataset), structured prediction files (Excel/CSV) detailing allocated patient volumes, and an interactive dashboard with dynamic geographic and demographic filters.  
+
+
+- Model Accuracy & Evaluation: Achieving high predictive precision and low error metrics using classical supervised Machine Learning algorithms (such as Random Forest or Decision Trees) to estimate non-vertically integrated patient demand.  
+
+
+- Strategic Utility: Providing actionable prioritization metrics, such as opportunity rankings or high/medium/low potential segmentations, to directly support commercial decision-making for Daiichi Sankyo's Market Access and Pricing teams.
+
+
 
 #### 4.1.4. Value Proposition Canvas
 ##### Persona 1: Data Analyst
@@ -180,14 +230,65 @@ A stakeholder map takes the projects stakeholders (set that also contains the ke
 Insert your user journey maps here for model users.
 
 Remove this block at the end
-```
+
 
 #### 4.1.8. Privacy Policy
-```
-Insert your privacy policy here in accordance with LGPD (Brazilian Data Protection Law).
 
-Remove this block at the end
-```
+**Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
+
+**1. General Information**
+
+This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD (1). The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
+
+
+**2. Collected Data**
+
+The solution does not collect personal data from end users. In terms of the two categories defined by the template:
+
+Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
+Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
+
+The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) (3), such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
+
+**3. Purpose of Processing**
+
+The sole purpose of processing this data is the development of a predictive model and a supporting dashboard that estimate the potential number of patients who may require specialized healthcare services per region and service line. This supports strategic, data-driven decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
+
+**4. Storage and Retention**
+
+Location: cloud services — the project's private GitLab repository and Google Drive — with access restricted to members of the academic team and the supervising professors at Inteli.
+Duration: the data is retained only for the duration of the project and is deleted or anonymized upon its conclusion.
+
+**5. Data Sharing**
+
+The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
+
+**6. Data Security**
+
+To ensure the confidentiality and security of the data, the following measures are adopted:
+
+Access control: only team members and supervising professors have access to the data, through institutional accounts.
+Private repositories: the project's code and artifacts are kept in private repositories, not publicly accessible.
+Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
+
+**7. Data Subject Rights**
+
+Under the LGPD, data subjects have the right to access, correct, delete, and withdraw consent regarding their personal data (1). Since this solution does not collect personal data from end users or patients, these rights do not apply directly; should any request arise, it may be addressed to the team and, ultimately, to the National Data Protection Authority (ANPD) (2). Requests can be sent via email: leonardo.blagevitch@sou.inteli.edu.br.
+
+**8. Data Protection Officer (DPO)**
+
+- Name: Leonardo Guedes Paiva Blagevitch
+- Email: leonardo.blagevitch@sou.inteli.edu.br
+
+The TAPI project reaffirms its commitment to the ethical and secure use of data, ensuring that it is processed exclusively for the proposed purposes and deleted at the end of the established period.
+
+**References**
+
+1- Brasil. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD) [Internet]. Brasília: Presidência da República; 2018 [cited 2026 Aug 12]. Available from: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+
+2- Autoridade Nacional de Proteção de Dados (ANPD). Página inicial [Internet]. Brasília: Governo Federal do Brasil; [cited 2026 Aug 12]. Available from: https://www.gov.br/anpd/pt-br
+
+3- Agência Nacional de Saúde Suplementar (ANS). Dados Abertos [Internet]. Rio de Janeiro: ANS; [cited 2026 Aug 12]. Available from: https://www.gov.br/ans/pt-br
 
 ### 4.2. Data Understanding
 
