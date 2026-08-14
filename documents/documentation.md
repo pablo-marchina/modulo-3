@@ -109,10 +109,10 @@ In short, the biggest gain creator and problem solver for Lucas is that our pred
 
 ![Value Proposition Canvas: Persona 2](../assets/ValuePropositionCanvas-Persona2.png)
 
-Mariana Costa is a 41-year-old Product Manager at Daiichi Sankyo with a bachelor’s degree in Pharmacology and an MBA in Healthcare Management. She spent 8 years in Pharma Market Access at the company, most recently as a strategy lead for treatment access expansion and resource allocation, focusing on the intersection of commercial strategy and health economics (such as cost-effectiveness, ANS supplementary health dynamics, operator typologies, and market tendencies). As the strategic owner in the AI/ML value chain, her job is to take demand estimates and turn them into commercial market access strategies that leadership can greenlight, evaluate non-vertical operator demand forecasts to prioritize market entry and place specialized technologies (specifically in Oncology and Cardiology), assess cost-effectiveness and opportunity scores to allocate commercial budgets across Brazilian regions, and act as the bridge between business outcomes, executive budget approvals, and field implementation.
+Camila Nakamura is a 41-year-old Product Manager at Daiichi Sankyo with a bachelor’s degree in Pharmacology and an MBA in Healthcare Management. She spent 8 years in Pharma Market Access at the company, most recently as a strategy lead for treatment access expansion and resource allocation, focusing on the intersection of commercial strategy and health economics (such as cost-effectiveness, ANS supplementary health dynamics, operator typologies, and market tendencies). As the strategic owner in the AI/ML value chain, her job is to take demand estimates and turn them into commercial market access strategies that leadership can greenlight, evaluate non-vertical operator demand forecasts to prioritize market entry and place specialized technologies (specifically in Oncology and Cardiology), assess cost-effectiveness and opportunity scores to allocate commercial budgets across Brazilian regions, and act as the bridge between business outcomes, executive budget approvals, and field implementation.
 Her main pain stems from a lack of market visibility because non-vertically integrated health plans do not come with the same clear allocation data that vertical networks do, leaving blind spots in her commercial planning. Furthermore, she suffers from constantly having to explain model assumptions to non-technical executives comparing different underlying demands, alongside the fear of misallocating expensive pharmaceutical resources due to inaccurate market size estimates.
 Because of this, her main desire is to uncover hidden patient demand in non-vertical operators before competitors do, maximizing access to innovative therapies and technologies while optimizing return on investment (ROI). She requires commercial strategies grounded in transparent, repeatable demand modeling built on official ANS data—not subjective impressions or stale reports—and needs to present clear, evidence-based proposals and opportunity score matrices during executive committee meetings.
-Our predictive model provides dynamic executive dashboards that she can filter by state (UF), municipality, sex, age group, operator, or technology to generate heatmaps and opportunity rankings through weekly scenario modeling and exportable strategic summaries. Furthermore, with the adoption of our model, Mariana can transition from relying on intuition and delayed annual market reports to making proactive, data-backed decisions driven by classical ML algorithms that infer patient volume from regional demographic profiles.
+Our predictive model provides dynamic executive dashboards that she can filter by state (UF), municipality, sex, age group, operator, or technology to generate heatmaps and opportunity rankings through weekly scenario modeling and exportable strategic summaries. Furthermore, with the adoption of our model, Camila can transition from relying on intuition and delayed annual market reports to making proactive, data-backed decisions driven by classical ML algorithms that infer patient volume from regional demographic profiles.
 In short, the predictive demand models remove the visibility blind spots in non-vertical operators, showing exactly where specialized technologies are needed most to expand patient access and creating a defensible framework to direct commercial resources toward true market demand. 
 
 ##### Persona 3: Marketing and Key Account Strategist
@@ -138,7 +138,7 @@ Remove this block at the end
 
 ##### Persona Choice Justification
 
-Our selection of Lucas Moreira, Mariana Costa, and Roberto Alves establishes the minimum viable persona set required to span the end-to-end decision lifecycle identified during alignment sessions with Daiichi Sankyo. Rather than modeling every enterprise stakeholder, these three roles were explicitly chosen because they represent the critical handoff points where data risk, strategic translation, and field adoption typically break down.
+Our selection of Lucas Moreira, Camila Nakamura, and Roberto Alves establishes the minimum viable persona set required to span the end-to-end decision lifecycle identified during alignment sessions with Daiichi Sankyo. Rather than modeling every enterprise stakeholder, these three roles were explicitly chosen because they represent the critical handoff points where data risk, strategic translation, and field adoption typically break down.
 
 <img src="../assets/lucasMoreira.png">
 
@@ -146,11 +146,11 @@ Our selection of Lucas Moreira, Mariana Costa, and Roberto Alves establishes the
 
 Solves the upstream trust deficit by auditing feature pipelines (ANS and demographic inputs) and model error distributions. Lucas acts as the gatekeeper, ensuring that automated operator classifications meet internal compliance and accuracy baselines before outputs are exposed to commercial teams.
 
-<img src="../assets/marianaCosta.png">
+<img src="../assets/camilaNakamura.png">
 
-###### Mariana Costa (Product Manager) — Tactical Planning & Market Access Strategy:
+###### Camila Nakamura (Product Manager) — Tactical Planning & Market Access Strategy:
 
-Bridges data insights and resource allocation. Mariana operates under strategic time constraints, requiring dynamic cohort filtering (UF, municipality, age, sex, technology) to evaluate non-vertical operator potential and construct market access proposals for Oncology and Cardiology pathways without manual SQL/data engineering overhead.
+Bridges data insights and resource allocation. Camila operates under strategic time constraints, requiring dynamic cohort filtering (UF, municipality, age, sex, technology) to evaluate non-vertical operator potential and construct market access proposals for Oncology and Cardiology pathways without manual SQL/data engineering overhead.
 
 <img src="../assets/robertoAlves.png">
 
@@ -160,7 +160,7 @@ Overcomes the cognitive barrier of complex ML outputs during client-facing negot
 
 
 ##### Closed-Loop Integration:
-These personas do not operate in a vacuum; they form an operational feedback loop. Upstream governance by Lucas provides the trusted foundation for Mariana's tactical targeting. As Roberto executes in the field, qualitative account outcomes and operator responses are fed back into the workflow to audit model utility, informing Mariana's next planning cycle and triggering Lucas's pipeline re-evaluations.
+These personas do not operate in a vacuum; they form an operational feedback loop. Upstream governance by Lucas provides the trusted foundation for Camila's tactical targeting. As Roberto executes in the field, qualitative account outcomes and operator responses are fed back into the workflow to audit model utility, informing Camila's next planning cycle and triggering Lucas's pipeline re-evaluations.
 
 ```
 
