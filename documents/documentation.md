@@ -269,7 +269,6 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 | R09 | O09 | Resolve scope ambiguity through independently valid analytical stages. |
 | R10 | O10 | Convert unavoidable uncertainty into better decision-support information. |
 
-```
 #### 4.1.6. Personas
 
 ##### Persona Choice Justification
@@ -309,7 +308,6 @@ A stakeholder map takes the projects stakeholders (set that also contains the ke
 
 <img src="../assets/powerInterestMatrix.jpeg">
 
-```
 
 #### 4.1.7. User Journeys
 ```
