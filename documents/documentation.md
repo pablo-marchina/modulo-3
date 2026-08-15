@@ -178,8 +178,6 @@ His main struggles stem from not understanding predictive modeling, statistical 
 To relieve his pains, our solution provides clear lists of health plans ranked by demand (High, Medium, and Low), accompanied by brief explanations detailing why they were ranked that way. It replaces confusing model metrics with intuitive parameters like age, sex, and location to make score explanations instant and foolproof, saving him research time and increasing proposal conversion rates.
 This is precisely what our predictive model provides: an interactive desktop dashboard with clear visual indicators, opportunity rankings, dropdown filters (operator, region, age group, specialty), and clear, natural-language demand drivers (such as high female 40–60 density driving demand for Breast Cancer Technology) ready for client pitches. Supported by pre-computed, downloadable Excel and CSV exports for monthly account planning, this delivers exactly what Roberto needs—non-vertical operators separated by demand priority—so he can seamlessly convert raw data into high-impact, client-facing pitches. 
 
-```
-
 #### 4.1.5. Risk Matrix
 
 <div align="center">
@@ -317,7 +315,7 @@ A stakeholder map takes the projects stakeholders (set that also contains the ke
 Insert your user journey maps here for model users.
 
 Remove this block at the end
-
+```
 
 #### 4.1.8. Privacy Policy
 
