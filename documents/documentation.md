@@ -1,15 +1,7 @@
 # Predictive Model Documentation - Inteli
 
-```
-GENERAL INSTRUCTIONS (remove this section at the end)
-
-You must edit this document using markdown notation – follow the conventions at this link:
-https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax
-```
-
-## Solution Name
-### Group Name
-#### (fill in the names of the members here, in alphabetical order, separated by commas)
+## Pathways
+Anna Castellini, Leonardo Blagevitch, Guilherme Nunes, Maria Clara Bosschart, Matheus Almeida, Oscar Luiggi, Pablo Marchina e Victoria Garcia.
 
 ## Table of Contents
 [1. Introduction](#1-introduction)  
@@ -21,12 +13,10 @@ https://docs.github.com/en/get-started/writing-on-github/getting-started-with-wr
 [Attachments](#attachments)
 
 ## <a name="c1"></a>1. Introduction
-```
-Briefly present the business partner, their size, location, field of activity, and market positioning.
-More details should be included in Section 4. Summarize the problem to be solved (do not mention the solution yet).
+Daiichi Sankyo is a Japanese multinational pharmaceutical company with more than 100 years of operating history and a presence in more than 20 countries worldwide, employing approximately 16,000 people globally [1]. The company is the second-largest pharmaceutical company in Japan by revenue, having reported revenue exceeding JPY 1.278 trillion in 2022 [2]. In Brazil and across Latin America, the company maintains consolidated operations focused on the development and commercialization of innovative therapies, with a primary focus on oncology and cardiovascular disease [1]. Through continuous investment in research, strategic partnerships, and regional expansion, the company seeks to broaden patient access to advanced healthcare solutions while consolidating its competitive position in the pharmaceutical market.
 
-Remove this block at the end
-```
+One of the company's central strategic challenges concerns estimating the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators. Whereas demand can be reasonably estimated within vertically integrated healthcare networks — in which the insurance operator and the service provider belong to the same structure — visibility into patient allocation is considerably more limited when operators and specialized providers function independently. This gap in direct information hinders the accurate estimation of the number of patients likely to require specific treatments, reducing the effectiveness of the company's market planning, resource allocation, and access strategies. Addressing this challenge therefore requires a more reliable approach to anticipating potential patient demand based on available historical and demographic data.
+
 
 ## <a name="c2"></a>2. Objectives and Justification
 ### 2.1 Objectives
@@ -60,55 +50,264 @@ Remove this block at the end
 
 ## <a name="c4"></a>4. Development and Results
 ### 4.1. Problem Understanding
-#### 4.1.1. Industry Context
-```
-Describe the main players, business models, and trends regarding predictive models.
+#### 4.1.1. Market and Industry Analysis
+##### 4.1.1.1 Industry Context
 
-Remove this block at the end
-```
+While Daiichi Sankyo focuses heavily on innovation in areas such as Cardiology and Oncology, it faces significant competition from other major global pharmaceutical companies operating in the Brazilian market. Three main competitors in these specific therapeutic areas include Roche, which maintains a dominant presence in oncology treatments and targeted therapies; Novartis, which competes directly with a robust portfolio in both cardiovascular health and oncology; and AstraZeneca, a global powerhouse that aggressively disputes market share in the oncology sector. These companies continuously vie for market access, aiming to integrate their specialized treatments into the coverage networks of Brazilian health insurance operators.
+
+Daiichi Sankyo is a global pharmaceutical company of Japanese origin that researches, develops, and supplies innovative medicines for a wide range of medical specialties, with a primary focus on Cardiology and Oncology. In Brazil, its business model relies on supplying these advanced treatments, exporting to the broader Latin American market, and expanding operations through strategic partnerships. A core component of their commercial strategy is the "Market Access" area, which works to understand and predict patient demand within health insurance operators. By transforming raw public data into predictive intelligence, the company effectively guides the distribution of its resources and commercial efforts based on solid statistical evidence, ensuring its technologies reach the specialized healthcare services where they are most needed.
+
+A major trend in the Brazilian supplementary health sector is the shift towards data-driven strategic planning and the use of artificial intelligence to map healthcare consumption. Stakeholders are increasingly abandoning traditional mathematical models in favor of classical Machine Learning techniques to resolve the complexity of demographic, geographic, and infrastructure variables. Furthermore, there is a strong push to leverage public regulatory data from the ANS (Agência Nacional de Saúde Suplementar), such as the TISS and TUSS datasets — to uncover "hidden demand" within non-vertically-integrated health insurance operators. This transparency allows the industry to better anticipate patient volume for specific treatments (like breast cancer protocols) and optimize the allocation of health investments across outpatient and hospital settings.
+
+
+##### 4.1.1.2 Porter’s Five Forces
+
+##### Competitive rivalry (High, but geographically uneven):
+The national operator market is characterized as competitive, and the consolidation trend underway since 2006 has not yet pushed the largest regional markets into even moderate concentration [3]. This competitiveness, however, is not uniform: Amapá is the state with the fewest plan options and the highest concentration, and Belo Horizonte sits at the threshold between highly competitive and moderately concentrated [3]. Rivalry is most intense between two distinct operator profiles: vertically-integrated giants, such as Hapvida/NotreDame Intermédica, which has more than 15 million beneficiaries and surpassed 815 owned facilities in 2025 [4], or the Unimed System, with more than 20 million beneficiaries and 38% national market share [5], and smaller, non-vertically-integrated operators, which are financially more fragile, 45% of operators with fewer than one million beneficiaries ended 2025 at a loss [4].
+
+##### Bargaining power of suppliers (Moderate to High):
+For a non-vertically-integrated operator, "suppliers" are the hospitals, labs, and credentialed networks it depends on without owning them. Hospitals have been restricting credentialing and reducing coverage terms with operators in recent years, which led hospital groups such as Kora, in Vitória, to launch their own operators rather than remain dependent on operator contracts [6]. This "reverse" verticalization, with hospitals taking on the operator role themselves, increases the bargaining power of the provider link specifically over operators without their own network, the target segment of the predictive model.
+
+##### Bargaining power of buyers (Moderate, and rising):
+On one hand, regulatory and judicial pressure functions as a proxy for beneficiary power: assistance-related complaints made up 80.8% of ANS NIP complaints recorded between January and October 2025, and lawsuits against operators accelerated between 2020 and 2024 [7]. On the other, the sector's record profitability in 2025, with a total revenue of 391.6 billion Brazilian Reais and net profit of 24.4 billion Brazilian Reais, with an ROE of 16.4% [8], suggests this power has not yet meaningfully compressed margins at the top of the market. Profit concentration is telling: three of the largest operators captured nearly half of the sector's aggregate profit [8], which shows that smaller, non-vertically-integrated operators have thinner margins and less capacity to absorb utilization shocks, making demand forecasting more critical, not less, for this segment.
+
+##### Threat of substitutes (Moderate):
+The most direct substitute to the traditional operator-intermediation model is the health plan launched directly by hospitals, such as Kora [6], Hospital Sagrada Família, and Rede [6], which capture the beneficiary directly without needing an intermediary operator. SUS (the public system) remains a structural backstop substitute, though it's less preferred by those who can afford private coverage. This substitution risk hits non-vertically-integrated operators asymmetrically, since the market's own largest players are the ones building the vertically-integrated substitute.
+
+##### Threat of new entrants (Low to Moderate):
+Regulatory barriers are significant: operators must meet ANS capital reserve and financial guarantee requirements, which have become harder for small companies to satisfy, accelerating their exit from the market [3]. Capital intensity also raises the barrier, especially given the verticalization trend, which requires hospital and lab infrastructure investment that a new entrant can hardly replicate [9]. The main entry threat, however, doesn't come from new traditional operators, but from providers (hospitals) migrating into the operator model themselves [6].
+
+
+
+
 #### 4.1.2. SWOT Analysis
-```
-Insert your SWOT analysis here.
 
-Remove this block at the end
-```
+<div align="center">
+  <img src="../assets/swot-analysis.png">
+</div>
+<div align="center">
+  <strong>Figure 1 — SWOT Analysis</strong><br><em>Source: own elaboration.</em>
+</div>
+
+#### Strengths:
+ &emsp;  With regard to the strengths identified, Brazil stands out as one of Daiichi Sankyo's three largest markets globally. Since 2022, oncology has been the company's main growth driver in the country, helping the Brazilian subsidiary reach R$2.1 billion in annual revenue by July 2025, supported by a diversified portfolio spanning cardiology, psychiatry, and oncology [10]. These figures reflect the strength of the company's position in Brazil and its broader influence within the pharmaceutical market. To reinforce this position, Daiichi Sankyo announced in December 2024 an investment of R$420 million to expand local manufacturing, with the goal at that time of doubling revenue to R$1.8 billion within five years, an investment that also increases the company's production capacity [11]. Another key strength is the company's strong local R&D commitment, which generates Brazil-specific clinical data to support regulatory approvals and reinforces its institutional reputation in the market [12].
+
+#### Weaknesses:
+ &emsp;  On the other hand, weaknesses were also identified. Brazil represents only between 2.5% and 3% of Daiichi Sankyo's global sales [11], showing that the country holds a relatively low market share within the company's global portfolio. This limits the operation's ability to benefit from broader economies of scale and may reduce its strategic priority relative to larger markets. According to the commercial strategist RWE leader from Daiichi Sankyo, this low percentage can be partly explained by the company’s pricing strategy, where they priced their drugs at more accessible levels to maintain market access, given Brazilians' comparatively lower purchasing power. Additionally, the company shows a heavy reliance on the private segment rather than on guaranteed public-system revenue, representing a structural weakness since most of the company's Brazilian revenue depends on private insurers and hospitals, while sales to Brazil's public health system (SUS) currently account for only about 10% of activity [11]. Furthermore, there is limited visibility into patient demand from non-vertically-integrated health insurance operators, restricting accurate market sizing within the private segment and limiting the company's ability to reach this segment as effectively as it could [13].
+
+
+#### Opportunities:
+ &emsp;  Turning to the external factors Daiichi Sankyo should take into account, starting with opportunities, one significant opportunity is the substantial unmet oncology demand in Brazil, as breast cancer alone affects more than 66,000 women in the country [14]. Additionally, the company's plans to expand distribution across Latin America from its Brazilian manufacturing base, as well as to incorporate Daiichi Sankyo medicines into SUS [11], represent further opportunities that could help the company grow, gain greater market share, meet existing demand, and expand its geographical reach. Furthermore, the company's two established global alliances, with AstraZeneca and MSD, may enable upcoming oncology product launches in Brazil [11], allowing it to serve customers more efficiently and further diversify its portfolio.
+
+#### Threats:
+ &emsp;  Finally, competing pharmaceutical companies such as Roche, a global leader in oncology, represent a major threat to Daiichi Sankyo by directly competing for the same patient base [15]. Another threat is that a major hospital network in Brazil, which is a large purchaser of Daiichi Sankyo's antibody-drug Enhertu, is currently facing a financial crisis that has stalled treatments and purchases, potentially affecting patient access and complicating demand forecasting [16]. In addition, the yen has weakened against the dollar and the euro, inflating costs and posing further financial challenges in the future [16]. Lastly, the 2026 Brazilian elections may introduce further uncertainty, as there is concern that new political pressure on health insurance plans could extend to the regulation of hospitals, clinics, medicines, and medical devices [11].
 
 #### 4.1.3. General Solution Planning
-
 ##### The data provided
-	The project uses two primary sources of data. First, we use the public data from the ANS Open Data Repository, which contains the TISS dataset giving details on the consumption of healthcare resources in the outpatient and hospital one. It also contains health plan details, consolidated beneficiary demographics, and TUSS terminology mappings. The second source of the data is provided by our partner via a specific Google Drive link containing market share distributions of health insurance plans and medical providers for the North Region (Região Norte) of Brazil. This dataset uses July 2025 (202507) as its time horizon baseline for the referral network, serving as our temporal anchor for comparability across analyses.
+
+
+The project uses two primary sources of data. First, we use the public data from the ANS Open Data Repository, which contains the TISS dataset giving details on the consumption of healthcare resources in the outpatient and hospital settings. It also contains health plan details, consolidated beneficiary demographics, and TUSS terminology mappings. The second source of the data is provided by our partner via a specific Google Drive link containing market share distributions of health insurance plans and medical providers for the North Region (Região Norte) of Brazil. This dataset uses July 2025 (202507) as its time horizon baseline for the referral network, serving as our temporal anchor for comparability across analyses.
+
+
 ##### The proposed solution
-    To address the challenge of estimating patient demand in non-vertically integrated structures, we will develop a Machine Learning predictive model capable of predicting the potential demand of patients needing specialized healthcare technologies, using an initial clinical scope focused on oncology and the breast cancer treatment journey.
+
+
+To address the challenge of estimating patient demand in non-vertically integrated structures, we will develop a Machine Learning predictive model capable of predicting the potential demand of patients needing specialized healthcare technologies, using an initial clinical scope focused on oncology and the breast cancer treatment journey.
+
+
 ##### How it will be used
-    We will produce a user-friendly dashboard fed by structured data files (Excel/CSV) generated by our model, clearly listing the estimated number of potential patients allocated per specialized service and region. The application, designed for decision-makers within Daiichi Sankyo’s Market Access and Pricing teams, will equip them with data-backed statistical evidence to negotiate more effectively with hospitals and healthcare providers. This will allow them to prioritize commercial efforts where demand is highest and ultimately accelerate patient access to critical, life-saving oncology treatments.
+
+
+We will produce a user-friendly dashboard fed by structured data files (Excel/CSV) generated by our model, clearly listing the estimated number of potential patients allocated per specialized service and region. The application, designed for decision-makers within Daiichi Sankyo’s Market Access and Pricing teams, will equip them with data-backed statistical evidence to negotiate more effectively with hospitals and healthcare providers. This will allow them to prioritize commercial efforts where demand is highest and ultimately accelerate patient access to critical, life-saving oncology treatments.
+
+
 ##### The benefits
-	The solution will allow Daiichi Sankyo to predict the demand in the non-vertically-integrated market. As a result, strategic and marketing decisions can be improved and supported by real evidence.
+
+
+The solution will allow Daiichi Sankyo to predict the demand in the non-vertically-integrated market. As a result, strategic and marketing decisions can be improved and supported by real evidence.
+
+
 ##### The success criteria
-    - MVP Deliverables: Successfully delivering a prototype consisting of documented Google Colab notebooks (detailing the treatment of the ANS dataset), structured prediction files (Excel/CSV) detailing allocated patient volumes, and an interactive dashboard with dynamic geographic and demographic filters.  
-    - Model Accuracy & Evaluation: Achieving high predictive precision and low error metrics using classical supervised Machine Learning algorithms (such as Random Forest or Decision Trees) to estimate non-vertically integrated patient demand.  
-    - Strategic Utility: Providing actionable prioritization metrics, such as opportunity rankings or high/medium/low potential segmentations, to directly support commercial decision-making for Daiichi Sankyo's Market Access and Pricing teams.
+
+
+- MVP Deliverables: Successfully delivering a prototype consisting of documented Google Colab notebooks (detailing the treatment of the ANS dataset), structured prediction files (Excel/CSV) detailing allocated patient volumes, and an interactive dashboard with dynamic geographic and demographic filters.  
+
+
+- Model Accuracy & Evaluation: Achieving high predictive precision and low error metrics using classical supervised Machine Learning algorithms (such as Random Forest or Decision Trees) to estimate non-vertically integrated patient demand.  
+
+
+- Strategic Utility: Providing actionable prioritization metrics, such as opportunity rankings or high/medium/low potential segmentations, to directly support commercial decision-making for Daiichi Sankyo's Market Access and Pricing teams.
+
 
 
 #### 4.1.4. Value Proposition Canvas
-```
-Insert your canvas here.
+##### Persona 1: Data Analyst
 
-Remove this block at the end
-```
+![Value Proposition Canvas: Persona 1](../assets/ValuePropositionCanvas-Persona1.png)
+
+ &emsp;Lucas Moreira is a 33 year old Senior Commercial Data Analyst, working within a partner pharmaceutical company (Daiichi Sankyo), where he serves as the operational data steward between technical developers and business stakeholders. With a bachelor’s degree in Statistics and an MBA in Business Intelligence, his role at the company is to evaluate incoming structured datasets, review output metrics from classical Machine Learning (e.g., regression coefficients, tree feature importance, error margins) models, prepare integrated dashboard views and summary tables for Product Managers and Market Access Teams and validate operator classification rules, to confirm whether an operator is non-vertically integrated or vertically integrated. In other words, Lucas is the persona who takes raw datasets and turns them into validated, defensible insights that leadership can act on. 
+
+ &emsp;His main pain and frustration come from the fact that he deals with incomplete or inconsistent third-party datasets, which forces him into hours of manual rework, being responsible for reformatting Excel and CSV spreadsheets. On the other hand, he struggles with pressure from non-technical commercial leaders, who want exact point predictions and fail to understand confidence intervals and baseline regression variance, meaning that he constantly has to defend statistical subtlety to an audience that wants certainty. His main goal is to automate parts of data validation while preserving and strengthening his ability to explain why the model produced a given result. 
+
+ &emsp;This is where our predictive model comes in: it cuts down the manual data-wrangling with automated checks and standardized tables, and gives him a clear trail to back up every number, which he can point to when a commercial leader asks why a specific non-vertical operator received a particular demand score, eliminating the need to defend the statistical variations that executives were quick to dismiss. This way, by generating regional demand forecasts for medications, treatments, and healthcare technologies using interpretable classical ML approaches, such as regression and decision trees, the solution directly addresses his biggest pains. 
+
+ &emsp;In short, the biggest gain creator and the problem it solves for him will be that our predictive model reviews automated tabular pipeline outputs from Decision Tree/Regression models, verifying accuracy before releasing validated demand rankings to commercial teams, as opposed to before, in which he had to manually calculate static demand estimates in large spreadsheets, using basic historical averages, leading to high error rates and slow turnarounds. This gives Lucas the interpretability and traceability he needs to do his job with confidence in front of people who don't think in statistical terms. 
+
+##### Persona 2: Project Manager
+
+![Value Proposition Canvas: Persona 2](../assets/ValuePropositionCanvas-Persona2.png)
+
+ &emsp;Camila Nakamura is a 41 year-old product manager at Daiichi Sankyo, with a bachelor’s degree in pharmacology and an MBA in Healthcare Management. She spent 8 years at Pharma Market Access at the company, most recently as a strategy lead for treatment access expansion and resource allocation, with a focus on the intersection of commercial strategy and health economics, such as cost-effectiveness, ANS supplementary health dynamics, operator typologies and market tendencies. As the strategic owner in the AI and Machine Learning (ML) chain, her job is to take demand estimates and turn them into commercial market access strategies that leadership can greenlight, apart from evaluating non-vertical operator demand forecasts to decide where to prioritize market entry and where to place specialized technologies, assess cost-effectiveness and opportunity scores to allocate commercial budgets across Brazilian regions and act as the bridge between business outcomes, executive budget approvals, and what actually happens in the field.
+
+ &emsp;Her main pain comes from the fact that she lacks visibility, because non-vertically integrated health plans don't come with the same clear allocation data that vertical networks do, which leave blind spots in her commercial planning. Furthermore, she suffers from constantly having to explain model assumptions to non-technical executives, that are comparing different underlying demands, and from the fear of misallocating expensive pharmaceutical resources because the market size estimate was incorrect. 
+
+ &emsp;With that, her main desire is to uncover hidden patient demand in non-vertical operators before competitors do, maximizing access to innovative therapies and technologies, all while optimizing the return on investment (ROI). Apart from that, she wants the commercial strategies grounded in transparent, repeatable demand modeling built on official ANS data, and not subjective impressions or stale reports, and she needs to present clear, evidence-based proposals and opportunity score matrices, to expose in meetings with the executive level committee. 
+
+ &emsp;Our predictive model does exactly that: offers dashboards that she can filter dynamically, by state, municipality, sex, age group, operator, or technology, to generate heatmaps and opportunity rankings, by engaging with the tool weekly, through executive dashboards, scenario modeling, and exportable strategic summaries. Furthermore, with the adoption of our model, Mariana will make proactive, data-backed decisions using dynamic demand estimates generated by classical ML algorithms that infer patient volume from regional demographic profiles. Finally, exportable strategic summaries are provided, for regional budget allocation and market access proposals. 
+
+ &emsp;In short, the predictive demand models let her see through the lack of visibility in non-vertical operators, showing exactly where specialized technologies are needed most to expand patient access. And that’s exactly the gap that our ML model closes for her, by creating a defensible way to point commercial resources at where the real demand is. 
+
+##### Persona 3: Marketing and Key Account Strategist
+
+![Value Proposition Canvas: Persona 3](../assets/ValuePropositionCanvas-Persona3.png)
+
+ &emsp;Roberto Alves is a 36 year old Marketing Specialist, with a BA in Marketing & Communications. Alves has been, in the last 4 years, at Daiichi-Sankyo working as an account strategist, messenger and campaign planner, meaning that he needs clear and reliable rankings that show who to target and why, without having to use the model himself. Furthermore, his daily functions are developing commercial value propositions and accounts, made specifically to target non-vertical operators based on predicted medication volume, running account strategy meetings with important account managers and matching sales efforts to expected demand, tracking results, and sharing feedback with the data team.
+
+ &emsp;His main struggles are that he doesn’t understand predictive modeling, statistical terminology or complex ANS data structures and, because of that, gets frustrated when code or jargon are present. This causes him to lose credibility with operator clients when he shows up with inaccurate or unorganized demand leads, and because every account is listed as “high priority”, he can’t prioritize them. 
+
+ &emsp;With that, to relieve his pains, clear lists of health plans ranked by demand (High, Medium and Low) should be created, accompanied by brief explanations as to why they were ranked that way, on top of replacing confusing model metrics with intuitive parameters like age, sex, and location to make score explanations instant and foolproof. Apart from that, Roberto also wants to save research time, in order to increase his chances of winning proposals. 
+
+ &emsp;And that’s exactly what our predictive model provides him: an interactive dashboard with clear visual indicators, opportunity rankings, clear, natural language demand drivers, such as high female 40–60 density for Breast Cancer pathways, ready for client pitches and the key demographic drivers behind each score, on top of pre-made and summarized Excel and CSV exports from monthly account plannings. That’s exactly what he needs, the non-vertical operators, separated by demand and priority, so that he can turn the data presented to him into a client-facing pitch. 
 
 #### 4.1.5. Risk Matrix
-```
-Insert your matrix here.
 
-Remove this block at the end
-```
+<div align="center">
+  <img src="../assets/risk_matrix.png">
+</div>
+
+<div align="center">
+  <strong>Figure 2 — Risk Matrix.</strong><br><em>Source: own elaboration.</em>
+</div>
+
+
+#### 4.1.5.1 Probability scale
+
+&emsp;  The project heatmap defines the following probability levels:
+
+| Probability | Level |
+|---:|---|
+| 10% | Very Low |
+| 30% | Low |
+| 50% | Moderate |
+| 70% | High |
+| 90% | Very High |
+
+&emsp;  Probability refers to the chance that the **risk event will materially affect the project** (or that an opportunity benefit will be materially realized), not merely to the existence of its underlying cause. A structural limitation may therefore be certain while the associated risk event has a lower probability because controls or alternative methods can reduce its effect.
+
+#### 4.1.5.2 Impact scale
+
+&emsp;  Impact is assessed according to its effect on model validity, patient/provider estimates, project delivery, scalability and decision usefulness.
+
+| Impact | Interpretation |
+|---|---|
+| Very Low | Negligible effect on project objectives. |
+| Low | Limited effect and minor rework. |
+| Moderate | Relevant effect, but the MVP remains viable. |
+| High | Material effect on validity, delivery or business usefulness. |
+| Very High | Threatens the project's central inference or may lead to materially misleading decisions. |
+
+#### 4.1.5.3 Classification and response criteria
+
+&emsp;  The supplied project heatmap is the controlling classification method. Threat responses follow **Avoid, Mitigate, Accept** or **Transfer/Share** strategies. Opportunity responses follow **Exploit, Enhance, Accept** or **Share** strategies.
+
+&emsp;  After screening the complete preliminary inventories, the ten threats and ten opportunities below were retained as the **final project baseline** because they represent the material uncertainties selected for active management. Each item explicitly includes its type, description, probability and justification, impact and justification, priority classification, response plan and responsible role.
+
+#### 4.1.5.4 Risk Register
+
+| ID | Risk | Type | Description | Probability | Probability justification | Impact | Impact justification | Classification | Response plan | Responsible |
+|---|---|---|---|---:|---|---|---|---|---|---|
+| **R01** | **Market-share ambiguity may cause incorrect provider allocation** | Real / observed ambiguity | The denominator, weighting and aggregation logic of the supplied market-share variable are not formally validated, which may lead to incorrect allocation logic. | 50% | The denominator and weighting logic are currently unresolved, and the TAPI explicitly states that the regional market-share percentages probably **do not sum to 100%** because they were originally calculated against the entire country. | High | Incorrect interpretation can materially distort provider-level estimates and rankings, although the project can still proceed using alternative allocation logic. | **High Priority** | **Prevention:** obtain and approve the field definition before target/allocation logic is frozen. **Mitigation:** preserve raw and normalized values, validate totals by operator/plan/geography and run sensitivity tests. **Contingency:** if semantics remain unresolved, exclude the variable as an authoritative allocation rule and use it only as a documented exploratory proxy. | Data Lead + Business/Domain Lead |
+| **R02** | **Claims-to-patient conversion may materially bias patient estimates** | Real / structural | TISS records billed healthcare events and procedures rather than identified unique patients, creating a structural conversion problem between claims volume and patient volume. | 90% | The conversion issue is unavoidable whenever unique patients are estimated, and no direct patient identifier is available in the selected source. | Very High | Patient potential is the project's core unit of analysis; a biased conversion changes the target itself and propagates through all downstream predictions and rankings. | **High Priority** | **Prevention:** prohibit one-claim/one-patient assumptions and define the conversion methodology before modeling. **Mitigation:** distinguish claims, procedures, treatment episodes and estimated patients; use evidence-based utilization ranges and validate against demographic/epidemiological constraints. **Contingency:** if unique-patient estimation cannot be defended, report a relative demand/potential index instead of literal patient counts. | ML Lead + Clinical/Domain Lead |
+| **R03** | **Treatment eligibility may be materially misestimated due to unavailable biomarkers** | Real / structural | TISS/ANS claims do not directly contain laboratory results such as HER2 status, so treatment-specific eligibility must be inferred indirectly. | 70% | Biomarker absence is certain, but validated clinical proxies and external prevalence evidence can reduce the chance that this limitation materially distorts the final estimate. | Very High | If eligibility is materially misestimated, the addressable patient population can be substantially overstated or understated, affecting every treatment-specific forecast and prioritization decision. | **High Priority** | **Prevention:** define and validate eligibility proxies with clinical guidelines and the Daiichi Sankyo business/domain team before target construction. **Mitigation:** classify criteria as observed, proxy-derived or unavailable; use justified external prevalence ranges and propagate uncertainty. **Contingency:** if eligibility cannot be defensibly estimated, restrict the MVP to disease-potential estimation and explicitly exclude drug-specific eligibility claims. | Clinical/Domain Lead + ML Lead |
+| **R04** | **Model validity may not be reliably demonstrated due to the absence of ground truth** | Real / observed | The true provider-level number and allocation of potential patients in the non-verticalized market are not directly observed, limiting conventional supervised validation. | 90% | No validated provider-level target is currently available, and this limitation directly affects model evaluation throughout the project. | Very High | A model may achieve strong internal metrics against an inadequate proxy while failing to represent real patient potential, undermining both scientific credibility and business use. | **High Priority** | **Prevention:** define the validation protocol and acceptance criteria before final model selection. **Mitigation:** triangulate temporal/geographic holdouts, epidemiological benchmarks, beneficiary constraints, simple baselines and expert/business plausibility. **Contingency:** if provider-level truth remains unavailable, position the product as an estimation/decision-support framework with triangulated validity rather than an exact-patient predictor. | ML/Validation Lead |
+| **R05** | **Patient mobility may cause incorrect provider-level allocation** | Real / structural | Oncology patients may travel between municipalities and specialized providers, so residence-based or fixed-share allocation may not reflect real treatment flows. | 50% | Mobility is common, but its material effect varies by geography and can be reduced through distance, access and referral-flow modeling. | High | Incorrect flow assumptions can materially distort provider rankings, but they do not necessarily invalidate regional patient totals or the entire demand-estimation component. | **High Priority** | **Prevention:** avoid deterministic residence-to-provider rules as the default allocation method. **Mitigation:** incorporate distance/travel time, network access, specialization and probabilistic allocation where reliable; validate against known referral patterns. **Contingency:** if provider flow cannot be validated, keep predictions at the geographic level where evidence is defensible and label provider allocation as a secondary estimate. | Data Science Lead |
+| **R06** | **Data integration errors may bias the analytical dataset** | Potential, with observed precursors | Combining ANS/TISS, beneficiary, operator and provider datasets with different keys, granularities and periods may create duplicates, unmatched records or silent data loss. | 70% | Multiple heterogeneous sources must be joined and inconsistent export coverage has already been observed, making integration errors more likely than not. | High | Integration failures can bias features and predictions and create significant rework, although robust quality controls can usually detect and correct them. | **High Priority** | **Prevention:** define canonical grains, keys, expected cardinalities and data contracts before integration. **Mitigation:** automate row-count, uniqueness, unmatched-key, temporal-alignment and schema tests; maintain lineage. **Contingency:** block downstream training when critical tests fail and use the last validated snapshot until the source/export is corrected. | Data Engineering Lead |
+| **R07** | **The North-region model may not generalize to Brazil** | Potential | The North-region MVP may learn relationships that do not transfer to other regions with different demographics, provider density, insurer structures and care flows. | 30% | The North was selected mainly for computational feasibility rather than national representativeness, so a material generalization gap is plausible. | Very High | Unsupported nationwide extrapolation can generate materially incorrect patient estimates and provider rankings across Brazil. | **High Priority** | **Prevention:** communicate the first validated solution explicitly as a North-region MVP and avoid national claims. **Mitigation:** parameterize geography, use state-level holdouts, monitor performance and feature stability by state and define external-region validation gates. **Contingency:** if transfer performance is poor, recalibrate/retrain or maintain regional/hierarchical models rather than one national model. | ML Lead |
+| **R08** | **Computational constraints may materially limit data coverage or model iteration** | Real / observed | Large historical TISS/provider datasets may exceed available memory or runtime, potentially restricting geography, history, feature richness or modeling iterations. | 50% | Resource limitations exist, but efficient storage, processing and aggregation can substantially reduce the chance that they prevent an adequate MVP. | Moderate | If they become binding, compute limits can reduce coverage, experimentation and reproducibility and consume time needed for validation. | **High Priority** | **Prevention:** benchmark representative workloads and design for efficient processing before full-scale runs. **Mitigation:** use Parquet, partitioning, column pruning, efficient engines, caching and incremental processing; track runtime and peak memory. **Contingency:** if the full scope remains infeasible, reduce time window or granularity through a documented and statistically justified strategy rather than ad hoc truncation. | Data Engineering/Platform Lead |
+| **R09** | **Scope ambiguity may compromise delivery of the validated predictive core** | Real / observed ambiguity | The brief combines classical demand prediction with provider allocation/optimization involving distance, capacity and technology compatibility within a ten-week project. | 30% | The ambiguity exists, but it is strongly controllable through explicit prioritization, scope gates and partner decisions. | High | If unmanaged, scope expansion can divert effort from target definition and validation, resulting in incomplete or weakly validated core deliverables. | **High Priority** | **Prevention:** formalize **P0 Demand Estimation**, **P1 Provider Allocation** and **P2 Optimization** with separate Definitions of Done. **Mitigation:** freeze P0 before advanced P2 work and require explicit approval for scope changes. **Contingency:** if time/data deteriorate, remove P2 first and preserve a fully validated P0/P1 solution. | Project Lead / Product Owner |
+| **R10** | **Model outputs may be interpreted with false precision** | Potential | Because outputs are inferred from incomplete and indirect evidence, exact-looking point estimates may be interpreted as observed patient counts. | 30% | Misinterpretation is plausible but can be substantially reduced if uncertainty communication is designed into the dashboard from the beginning. | Moderate | Overconfident interpretation can turn a technically reasonable estimate into poor commercial or strategic decisions, especially when provider rankings are close. | **High Priority** | **Prevention:** define uncertainty communication as a dashboard requirement from the start. **Mitigation:** display intervals/scenario ranges, confidence/evidence indicators, reference period and data lag; distinguish observed, estimated and inferred values. **Contingency:** where valid statistical intervals are unavailable, use conservative/base/upper scenarios and qualitative confidence rather than unsupported precise counts. | ML Lead + UX/Data Visualization Lead |
+
+#### 4.1.5.5 Opportunity Register
+
+| ID | Opportunity | Type | Description | Probability | Probability justification | Impact | Impact justification | Classification | Response and realization plan | Responsible |
+|---|---|---|---|---:|---|---|---|---|---|---|
+| **O01** | **Validated market-share normalization methodology** | Real / available | Formalizing the market-share semantics and normalization can convert an ambiguous source variable into a reusable provider-participation method. | 70% | The technical normalization is controllable, but realization still depends on obtaining or validating the field semantics. | High | A validated method improves provider-allocation consistency and can be reused for future network snapshots and regions. | **High Priority** | **Exploit:** resolve denominator/weighting, normalize at the correct grain, preserve raw and normalized values, automate total/coverage tests and document/version the methodology. | Data Lead + Business/Domain Lead |
+| **O02** | **Claims-to-patient estimation methodology** | Potential | Clinical pathways and utilization evidence may allow a transparent estimation of unique-patient demand from procedure patterns instead of reporting only claims volume. | 50% | Relevant evidence can support estimation, but the absence of patient identifiers makes a sufficiently defensible conversion uncertain within the project. | Very High | If achieved, the methodology directly solves one of the project's central analytical gaps and can become a reusable asset. | **High Priority** | **Enhance:** map relevant TUSS codes to treatment pathways, estimate utilization ranges, calibrate against epidemiological constraints, perform sensitivity analysis and implement the conversion as an independent testable module. | ML Lead + Clinical/Domain Lead |
+| **O03** | **Biomarker-adjusted patient eligibility estimation** | Potential | External clinical and epidemiological evidence may refine disease-level estimates into a probabilistic treatment-addressable population. | 30% | Population-level biomarker evidence may be available, but applicability to the specific insured population, indication and treatment line is uncertain. | Very High | A defensible treatment-addressable estimate would substantially increase strategic and commercial usefulness. | **High Priority** | **Enhance:** define indication-specific criteria, identify observed/proxy/unavailable variables, use justified prevalence ranges and propagate eligibility uncertainty into final estimates. | Clinical/Domain Lead + ML Lead |
+| **O04** | **Multi-source validation framework without direct ground truth** | Potential / strategic | The lack of one perfect label can be addressed through structured triangulation of independent statistical, epidemiological and business-validation sources. | 70% | Several validation layers are available and can be designed by the team, although their agreement and completeness cannot be guaranteed. | Very High | A successful framework can make the model scientifically defensible despite the lack of exact provider-level labels. | **High Priority** | **Exploit:** combine temporal and geographic holdouts, epidemiological benchmarks, beneficiary constraints, simple baselines and expert plausibility; establish acceptance gates before selecting the final model. | ML/Validation Lead |
+| **O05** | **Geospatial patient-flow modeling** | Potential | Patient travel may be modeled as a predictive signal using provider location, network access, travel time and specialization instead of being treated only as allocation noise. | 30% | Realization depends materially on the completeness and quality of provider-location, network and referral information. | High | If validated, flow modeling can improve provider-level allocation and access insights, but it is an enhancement rather than a prerequisite for the core demand estimate. | **High Priority** | **Enhance:** geocode providers, derive distance/travel-time features, compare local/nearest/probabilistic baselines and retain added complexity only when validation or business plausibility improves. | Data Science Lead |
+| **O06** | **Reusable automated healthcare-data integration pipeline** | Real / available | A validated data pipeline can turn recurring ANS/TISS updates into a reproducible process rather than a one-off notebook workflow. | 90% | Pipeline architecture, quality checks and parameterization are largely under direct team control and can be implemented within the project. | High | Reusability reduces manual effort and integration risk while enabling future model and dashboard refreshes. | **High Priority** | **Exploit:** implement Raw → Validated → Standardized → Integrated → Features → Model → Dashboard stages; automate data-quality tests; parameterize geography/time; version data and transformations. | Data Engineering Lead |
+| **O07** | **North-region MVP becomes a scalable national framework** | Potential / strategic | A geography-agnostic MVP can serve as a controlled pilot for future national expansion without rebuilding the analytical architecture. | 30% | Technical portability can be designed now, but proving that the framework works nationally requires data and validation beyond the North-region MVP. | Very High | A validated national expansion path would multiply project value and substantially reduce future redevelopment effort. | **High Priority** | **Enhance:** avoid hard-coded states, use national identifiers, isolate regional features, store geography-specific metadata and define external-validation gates and minimum onboarding requirements for new regions. | ML Lead + Data Engineering Lead |
+| **O08** | **Compute-efficient architecture enables larger datasets** | Real / available | Resource constraints can be converted into an engineering requirement that increases the amount of data and number of experiments supported by the same hardware. | 70% | Major efficiency gains are feasible, but the extent to which they expand the usable dataset depends on workload characteristics and implementation results. | Moderate | Efficiency can expand temporal/geographic coverage and accelerate iteration, strengthening both the MVP and future scalability. | **High Priority** | **Exploit:** benchmark runtime/memory, use columnar formats and pruning/partitioning, introduce caching and incremental processing and track efficiency per processed data volume. | Data Engineering/Platform Lead |
+| **O09** | **Modular prediction + optimization architecture** | Real / available | Separating demand estimation, provider allocation and optimization into independent stages can protect the core MVP while preserving a path for advanced capabilities. | 90% | Modularization is primarily an architectural and scope-management decision under direct control of the project team. | High | Separating prediction, allocation and optimization protects the MVP and lowers future extension cost, while preserving a path to **distance-, capacity- and technological-compatibility-aware optimization**. | **High Priority** | **Exploit:** implement P0, P1 and P2 as separate stages with explicit interfaces and independent validation; ensure P0 remains fully usable if P1/P2 are postponed. | Project Lead + ML Lead |
+| **O10** | **Uncertainty-aware decision support improves prioritization** | Real / available | Explicit uncertainty can allow users to prioritize not only by expected patient potential but also by the confidence and evidence supporting each estimate. | 90% | Uncertainty calculation and communication are predominantly under team control through modeling, scenario analysis and interface design. | Very High | Confidence-aware prioritization can reduce misuse, increase trust and produce more informed commercial decisions than point-estimate ranking alone. | **High Priority** | **Exploit:** provide ranges/scenarios, confidence and data-quality indicators, reference periods and limitations; support ranking by both expected potential and confidence; validate user understanding through usability testing. | ML Lead + UX/Data Visualization Lead |
+
+#### 4.1.5.6 Risk–Opportunity Traceability
+
+&emsp;  Opportunities do not cancel their related threats. They show how the same uncertainty can generate additional project value when actively managed.
+
+| Risk | Related opportunity | Relationship |
+|---|---|---|
+| R01 | O01 | Resolve market-share ambiguity and convert it into a validated normalization method. |
+| R02 | O02 | Reduce claims-to-patient estimation bias by creating an evidence-based conversion method. |
+| R03 | O03 | Reduce eligibility misestimation through transparent, probabilistic biomarker-adjusted population estimates. |
+| R04 | O04 | Strengthen evidence of model validity through triangulated validation despite missing ground truth. |
+| R05 | O05 | Transform patient mobility from an allocation-error source into a potential predictive signal. |
+| R06 | O06 | Convert integration complexity into a validated and reusable data pipeline. |
+| R07 | O07 | Use the North as a controlled pilot for a nationally portable architecture. |
+| R08 | O08 | Turn computational limitations into an efficiency and scalability requirement. |
+| R09 | O09 | Resolve scope ambiguity through independently valid analytical stages. |
+| R10 | O10 | Convert unavoidable uncertainty into better decision-support information. |
 
 #### 4.1.6. Personas
-```
-Insert your Personas here (indicate whether they are users of the model and/or affected by the model).
 
-Remove this block at the end
-```
+##### Persona Choice Justification
+
+Our selection of Lucas Moreira, Camila Nakamura, and Roberto Alves establishes the minimum viable persona set required to span the end-to-end decision lifecycle identified during alignment sessions with Daiichi Sankyo. Rather than modeling every enterprise stakeholder, these three roles were explicitly chosen because they represent the critical handoff points where data risk, strategic translation, and field adoption typically break down.
+
+<img src="../assets/lucasMoreira.png">
+
+###### Lucas Moreira (Data Steward & Senior Commercial Data Analyst) — Technical Verification & Governance:
+
+Solves the upstream trust deficit by auditing feature pipelines (ANS and demographic inputs) and model error distributions. Lucas acts as the gatekeeper, ensuring that automated operator classifications meet internal compliance and accuracy baselines before outputs are exposed to commercial teams.
+
+<img src="../assets/camilaNakamura.png">
+
+###### Camila Nakamura (Product Manager) — Tactical Planning & Market Access Strategy:
+
+Bridges data insights and resource allocation. Camila operates under strategic time constraints, requiring dynamic cohort filtering (UF, municipality, age, sex, technology) to evaluate non-vertical operator potential and construct market access proposals for Oncology and Cardiology pathways without manual SQL/data engineering overhead.
+
+<img src="../assets/robertoAlves.png">
+
+###### Roberto Alves (Marketing & Key Account Strategist) — Field Execution & B2B Account Planning:
+
+Overcomes the cognitive barrier of complex ML outputs during client-facing negotiations. Roberto relies on simplified explainability features that translate model logic into visual priority tiers (High/Medium/Low) alongside actionable clinical drivers, allowing him to conduct targeted B2B account planning without needing to interpret raw feature weights or code.
+
+###### Note:
+Most of the material used as reference for the confection of the personas was actually obtained from the two meetings that were held with Daiichi Sankyo. The references cited in the personas' visual representations were used as a way to further solidify the decision of choosing the roles that were chosen.
+
+Here's the link to the notes that were taken during the meetings (mostly roughly transcripted phrases and observations): https://docs.google.com/document/d/1HKkvP6CMckQ85PoDXeXbnmfhCszMlvLvd2d0OGgUlgo/edit?usp=sharing 
+
+##### Closed-Loop Integration:
+These personas do not operate in a vacuum; they form an operational feedback loop. Upstream governance by Lucas provides the trusted foundation for Camila's tactical targeting. As Roberto executes in the field, qualitative account outcomes and operator responses are fed back into the workflow to audit model utility, informing Camila's next planning cycle and triggering Lucas's pipeline re-evaluations.
+
+##### Stakeholder Map and Power / Interest Matrix
+A stakeholder map takes the projects stakeholders (set that also contains the key personas that were chosen) and organizes them by operational proximity to the platform. The different "levels" would be: core hands-on users, direct internal/field contributors, and the indirect external ecosystem. That shows who is actually touching the system day to day. A power/interest matrix then reclassifies the same stakeholders by organizational authority versus reliance on the model's output, to determine how much engagement effort each one warrants, from close collaboration to simple monitoring. Together, they turn the persona profiles into a plan for where to focus communication and involvement as the project moves forward. In sum, these visual schemes build on the personas above by mapping how the existent stakeholders relate to the predictive demand-modeling platform and to each other.
+
+<img src="../assets/circularStakeholderMap.png">
+
+<img src="../assets/powerInterestMatrix.jpeg">
+
 
 #### 4.1.7. User Journeys
 ```
@@ -118,11 +317,54 @@ Remove this block at the end
 ```
 
 #### 4.1.8. Privacy Policy
-```
-Insert your privacy policy here in accordance with LGPD (Brazilian Data Protection Law).
 
-Remove this block at the end
-```
+**Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
+
+**1. General Information**
+
+This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD [17]. The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
+
+
+**2. Collected Data**
+
+The solution does not collect personal data from end users. In terms of the two categories defined by the template:
+
+Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
+Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
+
+The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [19], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
+
+**3. Purpose of Processing**
+
+The sole purpose of processing this data is the development of a predictive model and a supporting dashboard that estimate the potential number of patients who may require specialized healthcare services per region and service line. This supports strategic, data-driven decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
+
+**4. Storage and Retention**
+
+Location: cloud services — the project's private GitLab repository and Google Drive — with access restricted to members of the academic team and the supervising professors at Inteli.
+Duration: the data is retained only for the duration of the project and is deleted or anonymized upon its conclusion.
+
+**5. Data Sharing**
+
+The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
+
+**6. Data Security**
+
+To ensure the confidentiality and security of the data, the following measures are adopted:
+
+Access control: only team members and supervising professors have access to the data, through institutional accounts.
+Private repositories: the project's code and artifacts are kept in private repositories, not publicly accessible.
+Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
+
+**7. Data Subject Rights**
+
+Under the LGPD, data subjects have the right to access, correct, delete, and withdraw consent regarding their personal data [17]. Since this solution does not collect personal data from end users or patients, these rights do not apply directly; should any request arise, it may be addressed to the team and, ultimately, to the National Data Protection Authority (ANPD) [18]. Requests can be sent via email: leonardo.blagevitch@sou.inteli.edu.br.
+
+**8. Data Protection Officer (DPO)**
+
+- Name: Leonardo Guedes Paiva Blagevitch
+- Email: leonardo.blagevitch@sou.inteli.edu.br
+
+The TAPI project reaffirms its commitment to the ethical and secure use of data, ensuring that it is processed exclusively for the proposed purposes and deleted at the end of the established period.
 
 ### 4.2. Data Understanding
 
@@ -193,12 +435,25 @@ Remove this block at the end
 ```
 
 ## <a name="c6"></a>6. References
-```
-Include the main references used in your project so that your business partner can look into them if interested.
-Remember to format references according to Vancouver standards.
-
-Remove this block at the end
-```
+1. Daiichi Sankyo, Inc. Company profile [Internet]. Basking Ridge (NJ): Daiichi Sankyo US; 2026 [cited 2026 Aug 3]. Available from: https://daiichisankyo.us/corporate-information
+2. Wikipedia. Daiichi Sankyo [Internet]. San Francisco: Wikimedia Foundation; 2026 [cited 2026 Aug 3]. Available from: https://en.wikipedia.org/wiki/Daiichi_Sankyo
+3. Instituto de Estudos de Saúde Suplementar (IESS). A concorrência no setor de saúde suplementar [Internet]. São Paulo: IESS; [cited 2026 Aug 14]. Available from: https://www.iess.org.br/node/1561
+4. Medicina S/A. O custo invisível da verticalização e o futuro da Saúde Suplementar [Internet]. Medicina S/A; 2026 May 21 [cited 2026 Aug 14]. Available from: https://medicinasa.com.br/custo-invisivel-verticalizacao/
+5. Gastal FL. Saúde Suplementar em 2025: desafios, oportunidades e perspectivas para o setor [Internet]. Medicina S/A; 2025 Feb 27 [cited 2026 Aug 14]. Available from: https://medicinasa.com.br/saude-suplementar-2025/
+6. CQCS. Com aumento da verticalização, hospitais investem em seus próprios planos de saúde [Internet]. CQCS; 2025 Sep 3 [cited 2026 Aug 14]. Available from: https://cqcs.com.br/noticia/com-aumento-da-verticalizacao-hospitais-investem-em-seus-proprios-planos-de-saude/
+7. Vieira FB. Panorama da saúde suplementar no Brasil em 2025: lucro x conflitos [Internet]. Migalhas; 2026 Jan 10 [cited 2026 Aug 14]. Available from: https://www.migalhas.com.br/depeso/447569/panorama-da-saude-suplementar-no-brasil-em-2025-lucro-x-conflitos
+8. CTS Consultoria. ANS 2025: dados econômico-financeiros e lucro recorde [Internet]. 2026 Mar 17 [cited 2026 Aug 14]. Available from: https://ctsconsultoria.com.br/ans-dados-economico-financeiros-2025/
+9. Claudino BHC. Impacto da verticalização das operadoras de saúde no Brasil: uma análise do retorno dos ativos do setor [dissertation]. São Paulo: Escola de Economia de São Paulo, Fundação Getulio Vargas; 2019.
+10. Giussani D. Esta gigante japonesa aposta em tecnologia para curar o câncer — e inclui o Brasil na estratégia [Internet]. Exame; 2025 Jul 22 [cited 2026 Aug 14]. Available from: https://exame.com/negocios/esta-gigante-japonesa-aposta-em-tecnologia-para-curar-o-cancer-e-inclui-o-brasil-na-estrategia/
+11. Machado R. Daiichi Sankyo expande fábrica no Brasil e planeja incorporação de medicamentos ao SUS [Internet]. Futuro da Saúde; 2024 Dec 11 [cited 2026 Aug 14]. Available from: https://futurodasaude.com.br/daiichi-sankyo-expande-fabrica-no-brasil/
+12. Medicina S/A. Daiichi Sankyo aposta na oncologia para crescer no Brasil [Internet]. Medicina S/A; 2021 [cited 2026 Aug 11]. Available from: https://medicinasa.com.br/daiichi-sankyo-oncologia/
+13. Project Assignment Term (TAPI): Prediction Logic with AI – Daiichi Sankyo T24 [Internet]. São Paulo: Inteli; 2026.
+14. Instituto Nacional de Câncer (INCA). INCA lança estimativas de casos novos de câncer para o triênio 2020-2022 [Internet]. Rio de Janeiro: INCA; 2020 Feb 4 [cited 2026 Aug 14]. Available from: https://www.gov.br/inca/pt-br/canais-de-atendimento/imprensa/releases/2020/inca-lanca-estimativas-de-casos-novos-de-cancer-para-o-trienio-2020-2022
+15. Roche Brasil. Roche Brasil [Internet]. Roche; [cited 2026 Aug 11]. Available from: https://www.roche.com.br/
+16. BigGo Finance. Daiichi Sankyo Lifts Revenue Target to ¥2.34tn on Enhertu Boom, but Inventory Loss and Governance Gaffes Cloud Outlook [Internet]. BigGo Finance; 2026 Jul 31 [cited 2026 Aug 11]. Available from: https://finance.biggo.com/news/JP_4568.T_2026-07-31
+17. Brasil. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD) [Internet]. Brasília: Presidência da República; 2018 [cited 2026 Aug 12]. Available from: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+18. Autoridade Nacional de Proteção de Dados (ANPD). Página inicial [Internet]. Brasília: Governo Federal do Brasil; [cited 2026 Aug 12]. Available from: https://www.gov.br/anpd/pt-br
+19. Agência Nacional de Saúde Suplementar (ANS). Dados Abertos [Internet]. Rio de Janeiro: ANS; [cited 2026 Aug 12]. Available from: https://www.gov.br/ans/pt-br
 
 ## <a name="attachments"></a>Attachments
 ```
