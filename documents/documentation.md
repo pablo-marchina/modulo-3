@@ -221,7 +221,7 @@ A stakeholder map takes the projects stakeholders (set that also contains the ke
 
 <img src="../assets/circularStakeholderMap.png">
 
-<img src="../assets/powerInterestMatrix.png">
+<img src="../assets/powerInterestMatrix.jpeg">
 
 ```
 
