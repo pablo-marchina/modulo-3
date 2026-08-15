@@ -150,13 +150,10 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 
 ![Value Proposition Canvas: Persona 1](../assets/ValuePropositionCanvas-Persona1.png)
 
- &emsp;Lucas Moreira is a 33 year old Senior Commercial Data Analyst, working within a partner pharmaceutical company (Daiichi Sankyo), where he serves as the operational data steward between technical developers and business stakeholders. With a bachelor’s degree in Statistics and an MBA in Business Intelligence, his role on the company is to evaluate incoming structured datasets, review output metrics from classical Machine Learning (e.g., regression coefficients, tree feature importance, error margins) models, prepare integrated dashboard views and summary tables for Product Managers and Market Access Teams and validate operator classification rules, to confirm whether an operator is non-vertically integrated or vertically integrated. In other words, Lucas is the persona who takes raw datasets and turns them into validated, defensible insights that leadership can act on. 
-
- &emsp;His main pain and frustration come from the fact that he deals with incomplete or inconsistent third-party datasets, which forces him into hours of manual rework, being responsible for reformatting Excel and CSV spreadsheets. On the other hand, he struggles with pressure from non-technical commercial leaders, who want exact point predictions and fail to understand confidence intervals and baseline regression variance, meaning that he constantly has to defend statistical subtlety to an audience that wants certainty. His main goal is to automate parts of data validation while preserving and strengthening his ability to explain why the model produced a given result. 
-
- &emsp;This is where our predictive model comes in: it cuts down the manual data-wrangling with automated checks and standardized tables, and gives him a clear trail to back up every number, which he can point to when a commercial leader asks why a specific non-vertical operator received a particular demand score, eliminating the need to defend the statistical variations that executives were quick to dismiss. This way, by generating regional demand forecasts for medications, treatments, and healthcare technologies using interpretable classical ML approaches, such as regression and decision trees, the solution directly addresses his biggest pains. 
-
- &emsp;In short, the biggest gain creator and the problem it solves for him will be that our predictive model reviews automated tabular pipeline outputs from Decision Tree/Regression models, verifying accuracy before releasing validated demand rankings to commercial teams, as opposed to before, in which he had to manually calculate static demand estimates in large spreadsheets, using basic historical averages, leading to high error rates and slow turnarounds. This gives Lucas the interpretability and traceability he needs to do his job with confidence in front of people who don't think in statistical terms. 
+Lucas Moreira is a 32-year-old Senior Commercial Data Analyst working within a partner pharmaceutical company (Daiichi Sankyo), where he serves as the operational data steward between technical developers and business stakeholders. With a bachelor’s degree in Statistics and an MBA in Business Intelligence, his role in the company is to evaluate incoming structured ANS datasets (beneficiary counts, TISS, TUSS), review output metrics from classical Machine Learning models (e.g., regression coefficients, tree feature importance, error margins, RMSE), prepare integrated dashboard views and summary tables for Product Managers and Market Access Teams, and validate operator classification rules to confirm whether an operator is non-vertically or vertically integrated. In other words, Lucas is the persona who takes raw datasets and turns them into validated, defensible insights that leadership can act on.
+His main pains and frustrations come from dealing with incomplete or inconsistent third-party datasets, which forces him into hours of manual rework reformatting Excel and CSV spreadsheets. On the other hand, he struggles with pressure from non-technical commercial leaders who want exact point predictions and fail to understand confidence intervals and baseline regression variance—meaning he constantly has to defend statistical subtlety to an audience that demands certainty. His main goal is to automate parts of data validation while preserving and strengthening his ability to explain why the model produced a given result.
+This is where our predictive model comes in: it cuts down manual data-wrangling with automated checks and standardized tables, giving him a clear audit trail to back up every number when a commercial leader asks why a specific non-vertical operator received a particular demand score. By generating regional demand forecasts for medications, treatments, and healthcare technologies using interpretable classical ML approaches (such as regression and decision trees), the solution directly addresses his biggest pain points.
+In short, the biggest gain creator and problem solver for Lucas is that our predictive model reviews automated tabular pipeline outputs from Decision Tree/Regression models, verifying accuracy before releasing validated demand rankings to commercial teams. This replaces his previous workflow of manually calculating static demand estimates in large spreadsheets using basic historical averages, which led to high error rates and slow turnarounds. This gives Lucas the interpretability and traceability he needs to do his job with confidence in front of stakeholders who do not think in statistical terms. 
 
 ##### Persona 2: Project Manager
 
@@ -174,15 +171,12 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 
 ##### Persona 3: Marketing and Key Account Strategist
 
-![Value Proposition Canvas:Persona 3](../assets/ValuePropositionCanvas-Persona3.png)
+![Value Proposition Canvas: Persona 3](../assets/ValuePropositionCanvas-Persona3.png)
 
- &emsp;Roberto Alves is a 36 year old Marketing Specialist, with a BA in Marketing & Communications. Alves has been, in the last 4 years, at Daiichi-Sankyo working as an account strategist, messenger and campaign planner, meaning that he needs clear and reliable rankings that show who to target and why, without having to use the model himself. Furthermore, his daily functions are developing commercial value propositions and accounts, made specifically to target non-vertical operators based on predicted medication volume, running account strategy meetings with important account managers and matching sales efforts to expected demand, tracking results, and sharing feedback with the data team.
-
- &emsp;His main struggles are that he doesn’t understand predictive modeling, statistical terminology or complex ANS data structures and, because of that, gets frustrated when code or jargon are present. This causes him to lose credibility with operator clients when he shows up with inaccurate or unorganized demand leads, and because every account is listed as “high priority”, he can’t prioritize them. 
-
- &emsp;With that, to relieve his pains, clear lists of health plans ranked by demand (High, Medium and Low) should be created, accompanied by brief explanations as to why they were ranked that way, on top of replacing confusing model metrics with intuitive parameters like age, sex, and location to make score explanations instant and foolproof. Apart from that,Roberto also wants to  save research time, in order to increase his chances of winning proposals. 
-
- &emsp;And that’s exactly what our predictive model provides him: an interactive dashboard with clear visual indicators, opportunity rankings,clear, natural language demand drivers, such as high female 40–60 density for Breast Cancer pathways, ready for client pitches and the key demographic drivers behind each score, on top of pre-made and summarized Excel and CSV exports from monthly account plannings. That’s exactly what he needs, the non-vertical operators, separated by demand and priority, so that he can turn the data presented to him into a client-facing pitch. 
+Roberto Alves is a 36-year-old Marketing Specialist with a BA in Marketing & Communications. For the last 4 years at Daiichi Sankyo, Alves has worked as an account strategist, messenger, and campaign planner—meaning he needs clear and reliable rankings that show who to target and why, without having to execute the model himself. His daily functions include developing commercial value propositions and account plans tailored to non-vertical operators based on predicted medication volume, running account strategy meetings with key account managers (KAMs) and pricing teams, matching sales efforts to expected demand, tracking conversion results, and sharing qualitative field feedback with the internal data team.
+His main struggles stem from not understanding predictive modeling, statistical terminology, or complex ANS data structures, causing him to get frustrated when raw code or technical jargon are present. This leads to lost credibility with operator clients when presenting unorganized or inaccurate demand leads; additionally, when every account is labeled as "high priority," he cannot effectively prioritize them.
+To relieve his pains, our solution provides clear lists of health plans ranked by demand (High, Medium, and Low), accompanied by brief explanations detailing why they were ranked that way. It replaces confusing model metrics with intuitive parameters like age, sex, and location to make score explanations instant and foolproof, saving him research time and increasing proposal conversion rates.
+This is precisely what our predictive model provides: an interactive desktop dashboard with clear visual indicators, opportunity rankings, dropdown filters (operator, region, age group, specialty), and clear, natural-language demand drivers (such as high female 40–60 density driving demand for Breast Cancer Technology) ready for client pitches. Supported by pre-computed, downloadable Excel and CSV exports for monthly account planning, this delivers exactly what Roberto needs—non-vertical operators separated by demand priority—so he can seamlessly convert raw data into high-impact, client-facing pitches. 
 
 ```
 
@@ -276,11 +270,46 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 | R09 | O09 | Resolve scope ambiguity through independently valid analytical stages. |
 | R10 | O10 | Convert unavoidable uncertainty into better decision-support information. |
 
-#### 4.1.6. Personas
 ```
-Insert your Personas here (indicate whether they are users of the model and/or affected by the model).
+#### 4.1.6. Personas
 
-Remove this block at the end
+##### Persona Choice Justification
+
+Our selection of Lucas Moreira, Camila Nakamura, and Roberto Alves establishes the minimum viable persona set required to span the end-to-end decision lifecycle identified during alignment sessions with Daiichi Sankyo. Rather than modeling every enterprise stakeholder, these three roles were explicitly chosen because they represent the critical handoff points where data risk, strategic translation, and field adoption typically break down.
+
+<img src="../assets/lucasMoreira.png">
+
+###### Lucas Moreira (Data Steward & Senior Commercial Data Analyst) — Technical Verification & Governance:
+
+Solves the upstream trust deficit by auditing feature pipelines (ANS and demographic inputs) and model error distributions. Lucas acts as the gatekeeper, ensuring that automated operator classifications meet internal compliance and accuracy baselines before outputs are exposed to commercial teams.
+
+<img src="../assets/camilaNakamura.png">
+
+###### Camila Nakamura (Product Manager) — Tactical Planning & Market Access Strategy:
+
+Bridges data insights and resource allocation. Camila operates under strategic time constraints, requiring dynamic cohort filtering (UF, municipality, age, sex, technology) to evaluate non-vertical operator potential and construct market access proposals for Oncology and Cardiology pathways without manual SQL/data engineering overhead.
+
+<img src="../assets/robertoAlves.png">
+
+###### Roberto Alves (Marketing & Key Account Strategist) — Field Execution & B2B Account Planning:
+
+Overcomes the cognitive barrier of complex ML outputs during client-facing negotiations. Roberto relies on simplified explainability features that translate model logic into visual priority tiers (High/Medium/Low) alongside actionable clinical drivers, allowing him to conduct targeted B2B account planning without needing to interpret raw feature weights or code.
+
+###### Note:
+Most of the material used as reference for the confection of the personas was actually obtained from the two meetings that were held with Daiichi Sankyo. The references cited in the personas' visual representations were used as a way to further solidify the decision of choosing the roles that were chosen.
+
+Here's the link to the notes that were taken during the meetings (mostly roughly transcripted phrases and observations): https://docs.google.com/document/d/1HKkvP6CMckQ85PoDXeXbnmfhCszMlvLvd2d0OGgUlgo/edit?usp=sharing 
+
+##### Closed-Loop Integration:
+These personas do not operate in a vacuum; they form an operational feedback loop. Upstream governance by Lucas provides the trusted foundation for Camila's tactical targeting. As Roberto executes in the field, qualitative account outcomes and operator responses are fed back into the workflow to audit model utility, informing Camila's next planning cycle and triggering Lucas's pipeline re-evaluations.
+
+##### Stakeholder Map and Power / Interest Matrix
+A stakeholder map takes the projects stakeholders (set that also contains the key personas that were chosen) and organizes them by operational proximity to the platform. The different "levels" would be: core hands-on users, direct internal/field contributors, and the indirect external ecosystem. That shows who is actually touching the system day to day. A power/interest matrix then reclassifies the same stakeholders by organizational authority versus reliance on the model's output, to determine how much engagement effort each one warrants, from close collaboration to simple monitoring. Together, they turn the persona profiles into a plan for where to focus communication and involvement as the project moves forward. In sum, these visual schemes build on the personas above by mapping how the existent stakeholders relate to the predictive demand-modeling platform and to each other.
+
+<img src="../assets/circularStakeholderMap.png">
+
+<img src="../assets/powerInterestMatrix.jpeg">
+
 ```
 
 #### 4.1.7. User Journeys
