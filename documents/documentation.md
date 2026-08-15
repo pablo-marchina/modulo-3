@@ -184,8 +184,6 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 
  &emsp;And that’s exactly what our predictive model provides him: an interactive dashboard with clear visual indicators, opportunity rankings,clear, natural language demand drivers, such as high female 40–60 density for Breast Cancer pathways, ready for client pitches and the key demographic drivers behind each score, on top of pre-made and summarized Excel and CSV exports from monthly account plannings. That’s exactly what he needs, the non-vertical operators, separated by demand and priority, so that he can turn the data presented to him into a client-facing pitch. 
 
-```
-
 #### 4.1.5. Risk Matrix
 
 <div align="center">
@@ -288,7 +286,7 @@ Remove this block at the end
 Insert your user journey maps here for model users.
 
 Remove this block at the end
-
+```
 
 #### 4.1.8. Privacy Policy
 
