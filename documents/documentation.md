@@ -157,7 +157,7 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 
 ![Value Proposition Canvas: Persona 2](../assets/ValuePropositionCanvas-Persona2.png)
 
- &emsp;Mariana Costa is a 41 year-old product manager at Daiichi Sankyo, with a bachelor’s degree in pharmacology and an MBA in Healthcare Management. She spent 8 years at Pharma Market Access at the company, most recently as a strategy lead for treatment access expansion and resource allocation, with a focus on the intersection of commercial strategy and health economics, such as cost-effectiveness, ANS supplementary health dynamics, operator typologies and market tendencies. As the strategic owner in the AI and Machine Learning (ML) chain, her job is to take demand estimates and turn them into commercial market access strategies that leadership can greenlight, apart from evaluating non-vertical operator demand forecasts to decide where to prioritize market entry and where to place specialized technologies, assess cost-effectiveness and opportunity scores to allocate commercial budgets across Brazilian regions and act as the bridge between business outcomes, executive budget approvals, and what actually happens in the field.
+ &emsp;Camila Nakamura is a 41 year-old product manager at Daiichi Sankyo, with a bachelor’s degree in pharmacology and an MBA in Healthcare Management. She spent 8 years at Pharma Market Access at the company, most recently as a strategy lead for treatment access expansion and resource allocation, with a focus on the intersection of commercial strategy and health economics, such as cost-effectiveness, ANS supplementary health dynamics, operator typologies and market tendencies. As the strategic owner in the AI and Machine Learning (ML) chain, her job is to take demand estimates and turn them into commercial market access strategies that leadership can greenlight, apart from evaluating non-vertical operator demand forecasts to decide where to prioritize market entry and where to place specialized technologies, assess cost-effectiveness and opportunity scores to allocate commercial budgets across Brazilian regions and act as the bridge between business outcomes, executive budget approvals, and what actually happens in the field.
 
  &emsp;Her main pain comes from the fact that she lacks visibility, because non-vertically integrated health plans don't come with the same clear allocation data that vertical networks do, which leave blind spots in her commercial planning. Furthermore, she suffers from constantly having to explain model assumptions to non-technical executives, that are comparing different underlying demands, and from the fear of misallocating expensive pharmaceutical resources because the market size estimate was incorrect. 
 
@@ -269,11 +269,46 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 | R09 | O09 | Resolve scope ambiguity through independently valid analytical stages. |
 | R10 | O10 | Convert unavoidable uncertainty into better decision-support information. |
 
-#### 4.1.6. Personas
 ```
-Insert your Personas here (indicate whether they are users of the model and/or affected by the model).
+#### 4.1.6. Personas
 
-Remove this block at the end
+##### Persona Choice Justification
+
+Our selection of Lucas Moreira, Camila Nakamura, and Roberto Alves establishes the minimum viable persona set required to span the end-to-end decision lifecycle identified during alignment sessions with Daiichi Sankyo. Rather than modeling every enterprise stakeholder, these three roles were explicitly chosen because they represent the critical handoff points where data risk, strategic translation, and field adoption typically break down.
+
+<img src="../assets/lucasMoreira.png">
+
+###### Lucas Moreira (Data Steward & Senior Commercial Data Analyst) — Technical Verification & Governance:
+
+Solves the upstream trust deficit by auditing feature pipelines (ANS and demographic inputs) and model error distributions. Lucas acts as the gatekeeper, ensuring that automated operator classifications meet internal compliance and accuracy baselines before outputs are exposed to commercial teams.
+
+<img src="../assets/camilaNakamura.png">
+
+###### Camila Nakamura (Product Manager) — Tactical Planning & Market Access Strategy:
+
+Bridges data insights and resource allocation. Camila operates under strategic time constraints, requiring dynamic cohort filtering (UF, municipality, age, sex, technology) to evaluate non-vertical operator potential and construct market access proposals for Oncology and Cardiology pathways without manual SQL/data engineering overhead.
+
+<img src="../assets/robertoAlves.png">
+
+###### Roberto Alves (Marketing & Key Account Strategist) — Field Execution & B2B Account Planning:
+
+Overcomes the cognitive barrier of complex ML outputs during client-facing negotiations. Roberto relies on simplified explainability features that translate model logic into visual priority tiers (High/Medium/Low) alongside actionable clinical drivers, allowing him to conduct targeted B2B account planning without needing to interpret raw feature weights or code.
+
+###### Note:
+Most of the material used as reference for the confection of the personas was actually obtained from the two meetings that were held with Daiichi Sankyo. The references cited in the personas' visual representations were used as a way to further solidify the decision of choosing the roles that were chosen.
+
+Here's the link to the notes that were taken during the meetings (mostly roughly transcripted phrases and observations): https://docs.google.com/document/d/1HKkvP6CMckQ85PoDXeXbnmfhCszMlvLvd2d0OGgUlgo/edit?usp=sharing 
+
+##### Closed-Loop Integration:
+These personas do not operate in a vacuum; they form an operational feedback loop. Upstream governance by Lucas provides the trusted foundation for Camila's tactical targeting. As Roberto executes in the field, qualitative account outcomes and operator responses are fed back into the workflow to audit model utility, informing Camila's next planning cycle and triggering Lucas's pipeline re-evaluations.
+
+##### Stakeholder Map and Power / Interest Matrix
+A stakeholder map takes the projects stakeholders (set that also contains the key personas that were chosen) and organizes them by operational proximity to the platform. The different "levels" would be: core hands-on users, direct internal/field contributors, and the indirect external ecosystem. That shows who is actually touching the system day to day. A power/interest matrix then reclassifies the same stakeholders by organizational authority versus reliance on the model's output, to determine how much engagement effort each one warrants, from close collaboration to simple monitoring. Together, they turn the persona profiles into a plan for where to focus communication and involvement as the project moves forward. In sum, these visual schemes build on the personas above by mapping how the existent stakeholders relate to the predictive demand-modeling platform and to each other.
+
+<img src="../assets/circularStakeholderMap.png">
+
+<img src="../assets/powerInterestMatrix.jpeg">
+
 ```
 
 #### 4.1.7. User Journeys
