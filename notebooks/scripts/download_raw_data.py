@@ -109,7 +109,10 @@ else:
 
 # ── 3. TISS Ambulatorial julho/2025 ──────────────────────────────────────────
 print("\n[3] TISS AMBULATORIAL 2025/07")
-states = ["AC", "AM", "AP", "PA", "RO", "RR", "TO"]
+states = [
+    "AC", "AM", "AP", "PA", "RO", "RR", "TO",
+    "BA", "GO", "MG", "RS"
+]
 
 tiss_base = RAW / "ans" / "tiss" / "ambulatorial" / "extracted"
 downloaded = 0
