@@ -4,7 +4,7 @@ import zipfile
 import io
 
 BASE = "https://dadosabertos.ans.gov.br/FTP/PDA"
-RAW = Path("/home/MisaReverberate/data_exploration/data/raw")
+RAW = Path(__file__).resolve().parent.parent.parent / "data" / "raw"
 
 CHUNK = 1 << 20  # 1 MB
 
@@ -109,7 +109,7 @@ else:
 
 # ── 3. TISS Ambulatorial julho/2025 ──────────────────────────────────────────
 print("\n[3] TISS AMBULATORIAL 2025/07")
-states = ["AC", "AM", "AP", "PA", "RO", "RR", "TO", "BA", "GO", "MG", "RS"]
+states = ["AC", "AM", "AP", "PA", "RO", "RR", "TO"]
 
 tiss_base = RAW / "ans" / "tiss" / "ambulatorial" / "extracted"
 downloaded = 0
@@ -119,7 +119,7 @@ for uf in states:
         url = f"{BASE}/TISS/AMBULATORIAL/2025/{uf}/{uf}_202507_{kind}.zip"
         dest_zip = tiss_base / f"{uf}_{kind}.zip"
         dest_dir = tiss_base / f"{uf}{folder_suffix}"
-        dest_csv = dest_dir / next(dest_dir.glob("*.csv"), None) if dest_dir.exists() and any(dest_dir.glob("*.csv")) else None
+        dest_csv = next(dest_dir.glob("*.csv"), None)
 
         if dest_csv and dest_csv.exists():
             print(f"  {uf} {kind}: (cache) {dest_csv.name}")
