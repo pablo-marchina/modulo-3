@@ -456,8 +456,11 @@ Remove this block at the end
 19. Agência Nacional de Saúde Suplementar (ANS). Dados Abertos [Internet]. Rio de Janeiro: ANS; [cited 2026 Aug 12]. Available from: https://www.gov.br/ans/pt-br
 
 ## <a name="attachments"></a>Attachments
-```
-Use this section optionally to attach materials such as user manuals or large supporting documents that do not fit in the main text.
 
-Remove this block at the end
-```
+### Introduction 
+This section presents the descriptive statistical analysis of three variables selected for their direct relevance to the patient-demand estimation problem this project addresses: age, number of active medical plan beneficiaries, and procedure/treatment category. Together, these variables cover the three dimensions needed to move from raw ANS claims data toward an estimate of potential patient demand: age captures the demographic profile of who is being treated, the count of active beneficiaries provides the population base against which claim volumes must be normalized, and treatment category identifies where in the breast cancer care journey, such as screening, diagnosis, or active treatment, each record falls.
+
+These variables were not chosen in isolation. Age and treatment category jointly describe the clinical composition of the observed claims (who is affected, and at what stage of the journey), while the beneficiary count supplies the denominator required to convert those observed claims into comparable rates across operators and states of different sizes — a step that is essential given the wide variation in scale between non-vertically-integrated operators in the North Region. The statistics below characterize the distribution, central tendency, and dispersion of each variable individually before their joint relationships are explored in subsequent sections, and they should be read with the project's core caveat in mind: the underlying TISS data records claims, not unique patients, so none of the figures presented here can be interpreted as direct patient counts without the claims-to-patient conversion methodology addressed later in the pipeline.
+
+
+
