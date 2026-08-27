@@ -10,6 +10,7 @@ version = "0.1.0"
 [dependencies]
 pandas = ">=3.0.5,<4"
 numpy = ">=2.5.2,<3"
+scipy = ">=1.18,<2"
 matplotlib = ">=3.11.1,<4"
 seaborn = ">=0.13.2,<0.14"
 scikit-learn = ">=1.9.0,<2"
