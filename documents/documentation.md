@@ -316,6 +316,11 @@ Insert your user journey maps here for model users.
 Remove this block at the end
 ```
 
+##### Camila Nakamura - as/is
+<img src="../assets/camilaNakamuraJourneyMap1.png">
+
+<img src="../assets/camilaNakamuraJourneyMap2.png">
+
 #### 4.1.8. Privacy Policy
 
 **Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
