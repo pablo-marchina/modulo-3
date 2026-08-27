@@ -463,4 +463,39 @@ This section presents the descriptive statistical analysis of three variables se
 These variables were not chosen in isolation. Age and treatment category jointly describe the clinical composition of the observed claims (who is affected, and at what stage of the journey), while the beneficiary count supplies the denominator required to convert those observed claims into comparable rates across operators and states of different sizes — a step that is essential given the wide variation in scale between non-vertically-integrated operators in the North Region. The statistics below characterize the distribution, central tendency, and dispersion of each variable individually before their joint relationships are explored in subsequent sections, and they should be read with the project's core caveat in mind: the underlying TISS data records claims, not unique patients, so none of the figures presented here can be interpreted as direct patient counts without the claims-to-patient conversion methodology addressed later in the pipeline.
 
 
+### Nomalcy Test
+
+#### Affirmation to be tested
+
+#### Hypothesis
+
+This test, executed in `notebooks/normal_distribution_hypothesis_testing.ipynb`, is a test of
+**distribution shape** for three quantitative variables individually, not of a relationship or
+association between variables (that question is addressed separately, in
+`notebooks/hypotheses.ipynb`). The three variables, each tied to one of this project's key data
+dimensions, are: **patient age** (approximated as the `FAIXA_ETARIA` bracket midpoint at
+claim-event grain, the demographic dimension), **active beneficiary count per stratum**
+(`QT_BENEFICIARIOS_ATIVOS`, one row per state × sex × age-bracket stratum, the population-base
+dimension), and **billed value per claim item** (`VL_ITEM_EVENTO_INFORMADO` the
+procedure/treatment dimension).
+
+The same pair of hypotheses is tested for each variable, applied to that variable's own values:
+
+- **H0 (null hypothesis).** The variable follows a normal distribution — any departure observed
+  in the sample is attributable to sampling variation.
+- **H1 (alternative hypothesis).** The variable does not follow a normal distribution — the
+  observed shape is not attributable to sampling variation alone.
+
+So there are three instances of this same H0/H1 pair to evaluate: one for patient age, one for
+active beneficiary count per stratum, and one for billed value per claim item.
+
+#### Significance Level
+
+#### Relation with p-value
+
+
+### Exacution of the test
+
+
+### Scaling
 
