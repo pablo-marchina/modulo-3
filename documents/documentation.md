@@ -186,7 +186,7 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 </div>
 
 <div align="center">
-  <strong>Figure 2 — Risk Matrix.</strong><br><em>Source: own elaboration.</em>
+  <strong>Figure 2 — Risk Matrix</strong><br><em>Source: own elaboration.</em>
 </div>
 
 
@@ -310,11 +310,42 @@ A stakeholder map takes the projects stakeholders (set that also contains the ke
 
 
 #### 4.1.7. User Journeys
-```
-Insert your user journey maps here for model users.
 
-Remove this block at the end
-```
+In the context of our project, we applied the user journey framework as follows: an as-is map was created for each of the three personas, while a single to-be map was developed for Lucas Moreira only. This decision reflects our understanding that Lucas's to-be journey encapsulates many of the concepts and pain points present across all three personas' as-is journeys. To better illustrate each persona's pains, we divided the overall journey into two parts, before and after the solution, with the to-be map representing the complete process of a persona's experience once our solution is in use. Below are the three as-is journey maps, each representing a persona's process before the solution.
+
+<div align="center">
+  <img src="../assets/camilaNakamuraJourneyMap1.png">
+  <img src="../assets/camilaNakamuraJourneyMap2.png">
+</div>
+
+<div align="center">
+  <strong>Figure 3 — Camila Nakamura's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+</div>
+<br>
+The elements of the map highlighted in red were marked as challenges, showing how each action within every phase connects back to one of the persona's documented pains, as detailed in the phase descriptions below, rather than representing a general inconvenience.
+
+##### Phase 1: GATHER
+Camila starts by pulling together whatever exists: a months-old annual report, fragmented beneficiary counts, and historical data borrowed from vertically-integrated operators as a rough proxy. The gap is structural, not just inconvenient: non-vertical operators aren't required to report the same ANS beneficiary breakdowns that vertical operators are, so no single source actually covers the population she needs to estimate. That specific gap is what makes the eventual proposal hard to defend as data-driven rather than assumed.
+
+Emotion: anticipatory discouragement. She senses, before she's even started analyzing, that the material won't hold up.
+
+##### Phase 2: INTERPRET
+Without direct allocation data for that population, Camila cross-references the fragments she has and fills the rest with intuition and domain experience, effectively guessing where breast cancer demand concentrates, with no repeatable method to fall back on if questioned later.
+
+Emotion: quiet anxiety and isolation. She's deciding alone, with no way to check whether she's right.
+
+##### Phase 3: BUILD
+She turns that interpretation into a preliminary regional ranking and a budget-allocation draft. Without a formal score behind it, each number is also a personal bet, one she starts pre-justifying before anyone has even asked a question.
+
+Emotion: vulnerability. This is the peak tension point: she's about to put her name on numbers she can't fully back with evidence.
+
+##### Phase 4: PRESENT
+She brings the proposal to the executive committee within the week and, when challenged on the numbers, has no audit trail to point to, only her own reasoning, delivered live, in front of the people deciding.
+
+Emotion: exposure and exhaustion. The dominant feeling is public vulnerability rather than confidence.
+
+##### Camila's Expectations
+The four opportunities present on the journey map point directly to what Camila brings into the scenario as expectations. She expects the underlying data to be as complete for non-vertical operators as it already is for vertical ones, the gap the Gather phase exposes. And she expects to walk into the committee meeting with a traceable rationale she can cite on the spot, rather than one she has to reconstruct under pressure, the gap the Present phase exposes.
 
 #### 4.1.8. Privacy Policy
 
