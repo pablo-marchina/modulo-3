@@ -1527,6 +1527,18 @@ scaling methods are defined as follows:
   difference between the 75th and 25th percentiles). Centring on the median and dividing by the
   IQR makes the transformation insensitive to extreme values in the tails.
 
+> **Caveat for `VL_ITEM_EVENTO_INFORMADO` and Robust Scaling.** The preprocessing pipeline
+> (`4_data_preprocessing.ipynb` §4) does not apply Robust Scaling directly to the raw billed value:
+> it first applies a `log1p` transformation, and only then runs the scaler. The actual sequence
+> that reaches the model is `RobustScaler(log1p(VL_ITEM_EVENTO_INFORMADO))`, not
+> `RobustScaler(VL_ITEM_EVENTO_INFORMADO)`. The Robust Scaling column in the table below shows
+> the latter — Robust Scaling applied to the raw value, without the preceding `log1p` — in order
+> to keep the before/after comparison with the original-values table (issue #42) one-to-one.
+> A reader who needs the values that actually feed the model must apply `log1p` to the raw values
+> in the original table first, and only then re-scale. The constants used in this table (median,
+> IQR) are also computed on the raw distribution, not on the `log1p`-transformed one, so they
+> are not interchangeable with the constants the preprocessing pipeline uses for its final fit.
+
 The three methods are shown side by side in the table below. This is intentional, and it goes
 beyond the literal wording of issue #43 (which mentions Normalization and Standardization only):
 the project's own documentation records Robust Scaling as the method actually applied to the data
