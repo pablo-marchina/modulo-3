@@ -821,20 +821,6 @@ presented in the "Exacution of the test" section below.
 
 ### Exacution of the test
 
-<<<<<<< Updated upstream
-This section documents the Shapiro–Wilk normality test executed in
-`notebooks/normal_distribution_hypothesis_testing.ipynb`, under its "Normality Test — Escalation
-Analysis Variables" section, on the three variables the escalation analysis is required to use:
-**Age**, **Number of active medical plan beneficiaries**, and **Procedure/Treatment Category**.
-
-#### Test Used
-
-**Shapiro–Wilk normality test** (`scipy.stats.shapiro`).
-
-Shapiro–Wilk was selected because it is the standard, most powerful test for normality on small-
-to-moderate numeric samples, and is the test this documentation's own "Hypothesis" section above
-names for this analysis. It evaluates, for a single numeric variable:
-=======
 This section documents the normality test executed in
 `notebooks/normal_distribution_hypothesis_testing.ipynb` on the same three variables the
 "Hypothesis" section above names: **patient age** (bracket midpoint, event grain), **active
@@ -850,119 +836,10 @@ catchable error. The notebook's shared `run_normality_test` helper therefore app
 for N ≤ 5,000 and the D'Agostino–Pearson K² test for N > 5,000** (both test the same H0/H1 pair
 below), and cross-checks every result with the sample-size-independent **Anderson–Darling** test,
 so no conclusion here rests on a single test's assumptions:
->>>>>>> Stashed changes
 
 - **H0 (null hypothesis):** the variable follows a normal distribution.
 - **H1 (alternative hypothesis):** the variable does not follow a normal distribution.
 
-<<<<<<< Updated upstream
-The test returns a statistic **W** (how well the sample's shape matches a normal distribution;
-closer to 1 indicates a closer match) and a **p-value**, compared against **α = 0.05** per the
-decision rule already stated above (`p ≤ α` → reject H0; `p > α` → do not reject H0).
-
-Shapiro–Wilk requires a numeric sample. **Procedure/Treatment Category** is nominal (`category`,
-`str` dtype, 7 unrecorded labels — `screening_imaging`, `hormonal_targeted_therapy`,
-`radiotherapy`, `biopsy_diagnostic`, `surgery_therapeutic`, `biomarkers_lab`, `reconstruction` —
-with 0 missing values, confirmed by inspection) with no natural numeric scale between labels, so
-Shapiro–Wilk is **not applied to it**: an arbitrary integer encoding would impose a false interval
-structure and produce a result that reflects encoding order, not the data, and the only genuine
-numeric quantity attached to this column — the count of claims per category — has just 7 data
-points (one per category), too few to test and answering a different question ("are these 7
-totals normal") than "is treatment category normally distributed." This is a documented
-methodological decision, not an omission; the notebook cell below inspects the column rather than
-testing it. Categorical variables like this one are already handled elsewhere in this project
-through association tests (chi-square, per `hypotheses.ipynb`) and one-hot encoding
-(`data_preprocessing.ipynb` §4), not through normality tests or scaling.
-
-**Age** required one additional preparation step specific to this test: its full event-grain
-sample (N ≈ 26,000) exceeds the sample size `scipy` documents as reliable for Shapiro–Wilk
-(roughly N > 5000), and in this project's environment (`scipy` 1.18.0) calling
-`scipy.stats.shapiro` directly on the full sample crashes the Python process outright. A
-reproducible random subsample of 4,000 rows (fixed seed, `numpy.random.default_rng(42)`) is used
-instead, so the test can run at all. **Number of active beneficiaries** (N = 170) needed no such
-step.
-
-#### Code Used
-
-Category inspection (establishes why Shapiro–Wilk is not run on it):
-
-```python
-print("category dtype:", claims["category"].dtype)
-print("category missing values:", int(claims["category"].isna().sum()), "of", len(claims))
-print("category distinct values:", claims["category"].nunique())
-print()
-print("Value counts:")
-print(claims["category"].value_counts())
-```
-
-Shapiro–Wilk execution, on Age (bracket-midpoint subsample) and Number of active beneficiaries:
-
-```python
-SHAPIRO_MAX_N = 4000  # see rationale above: scipy.stats.shapiro is unreliable/crashes well above this size
-
-age_full = age_events["age_midpoint"].dropna().to_numpy(dtype=float)
-rng = np.random.default_rng(42)
-age_sample = rng.choice(age_full, size=SHAPIRO_MAX_N, replace=False)
-
-beneficiary_sample = beneficiary_links["QT_BENEFICIARIOS_ATIVOS"].dropna().to_numpy(dtype=float)
-
-escalation_variables = {
-    "Age (bracket midpoint, event grain)": age_sample,
-    "Number of active beneficiaries (per stratum)": beneficiary_sample,
-}
-
-escalation_shapiro_rows = []
-for name, x in escalation_variables.items():
-    W, p_value = stats.shapiro(x)
-    reject = p_value <= ALPHA
-    conclusion = (
-        "Reject H0 -- statistically significant evidence of deviation from normality"
-        if reject else
-        "Do not reject H0 -- insufficient evidence to conclude the data is not normally distributed"
-    )
-    print(f"=== {name} ===")
-    print(f"N = {len(x):,}")
-    print(f"Shapiro-Wilk W = {W:.6f}")
-    print(f"p-value = {p_value:.6e}")
-    print(f"alpha = {ALPHA}")
-    print(f"{conclusion}\n")
-    escalation_shapiro_rows.append({
-        "Variable": name, "N": len(x), "W": W, "p-value": p_value, "alpha": ALPHA,
-        "Reject H0?": "Yes" if reject else "No",
-    })
-
-escalation_shapiro_results = pd.DataFrame(escalation_shapiro_rows)
-escalation_shapiro_results
-```
-
-`ALPHA = 0.05` and `claims`/`beneficiary_links`/`age_events` are loaded/prepared earlier in the
-notebook (Setup and "Variable 1 of 3" sections) and reused here rather than reloaded.
-
-#### Result Obtained
-
-| Variable | Sample size (N) | W statistic | p-value | α | Conclusion |
-|---|---:|---:|---:|---:|---|
-| Age (bracket midpoint, event grain) | 4,000 (reproducible subsample of 25,961; see Code Used) | 0.953115 | 5.161617e-34 | 0.05 | p ≤ α → **Reject H0** — statistically significant evidence of deviation from normality |
-| Number of active beneficiaries (per stratum) | 170 | 0.634781 | 6.771011e-19 | 0.05 | p ≤ α → **Reject H0** — statistically significant evidence of deviation from normality |
-| Procedure/Treatment Category | — (nominal, 7 categories, 0 missing) | — | — | 0.05 | **Not tested** — Shapiro–Wilk is not statistically appropriate for a nominal variable; see Test Used above |
-
-**Interpretation.** Both quantitative variables reject H0 at α = 0.05 by a wide margin (`p ≤ α`
-in both cases): there is statistically significant evidence that **neither Age nor Number of
-active beneficiaries is normally distributed**. Age's rejection is driven mainly by the
-bracket-midpoint approximation collapsing every event into 12 distinct values (heavy ties a
-continuous normal distribution does not predict) rather than by skew, since its sample skewness is
-near zero (0.07); Number of active beneficiaries' rejection is driven by genuine right skew
-(sample skewness 2.36, mean ≈ 11,848 vs. median ≈ 4,054). Procedure/Treatment Category was not
-tested for the documented statistical reason above, not because a result was inconvenient. This
-result is consistent with, and provides a direct empirical check on, this project's [ART-5]
-escalation-type decision (Robust Scaling), which does not require its inputs to be normally
-distributed.
-
-### Scaling
-
-<<<<<<< HEAD
-=======
-=======
 Of the three variables, only active beneficiary count per stratum (N = 170) is small enough for
 Shapiro–Wilk itself; patient age (N = 25,961) and billed value per claim item (N = 25,928) both
 use D'Agostino–Pearson for this reason. The decision rule against **α = 0.05** is the same as
@@ -1030,7 +907,7 @@ billed_value_result = run_normality_test(
 |---|---:|---|---:|---:|---:|---|---|
 | Patient age (bracket midpoint) | 25,961 | D'Agostino–Pearson K² | 44.5633 | 2.1048e-10 | 0.05 | statistic 606.08 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
 | Active beneficiaries per stratum | 170 | Shapiro–Wilk | W = 0.6348 | 6.7710e-19 | 0.05 | statistic 23.11 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
-| 'Billed value per claim item | 25,928 | D'Agostino–Pearson K² | 57,576.27 | ≈0.0000e+00 | 0.05 | statistic 8,304.10 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
+| Billed value per claim item | 25,928 | D'Agostino–Pearson K² | 57,576.27 | ≈0.0000e+00 | 0.05 | statistic 8,304.10 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
 
 **Interpretation.** All three variables reject H0 at α = 0.05, each confirmed independently by the
 Anderson–Darling cross-check, so there is statistically significant evidence that none of the
@@ -1046,7 +923,6 @@ statistically significant evidence against normality within this sample, consist
 
 ### Scaling
 
->>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
 #### Type of escalation (before testing)
 
 Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler`), applied
@@ -1068,17 +944,10 @@ Per this task's scope, this section selects the escalation (scaling) type only; 
 
 #### Type of escalation (after testing)
 
-<<<<<<< HEAD
-This section revisits the "before testing" decision above now that the Shapiro–Wilk normality
-test has actually been executed (see "Exacution of the test"), rather than anticipated from
-related evidence. The selection is unchanged; it is now backed by direct test results on the
-same three variables instead of by analogy.
-=======
 This section revisits the "before testing" decision above now that the normality test has
 actually been executed on all three variables (see "Exacution of the test"), rather than
 anticipated from related evidence. The selection is unchanged; it is now backed by direct test
 results on the same three variables instead of by analogy.
->>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
 
 Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler`), applied
 per numeric variable rather than a single scaler shared across all of them; `log1p` is applied
@@ -1088,18 +957,6 @@ selected.
 **Justification**
 
 - The two variables the "before testing" section flagged as **pending their own test execution**
-<<<<<<< HEAD
-  now have that execution: Age (bracket midpoint, N = 4,000 subsample) rejects H0 with Shapiro–Wilk
-  W = 0.953115, p = 5.16e-34, and Number of active beneficiaries (N = 170) rejects H0 with
-  Shapiro–Wilk W = 0.634781, p = 6.77e-19, both well below α = 0.05 (see "Exacution of the test"
-  for the full results table). Neither variable is normally distributed, confirming rather than
-  merely anticipating that Standard Scaling's symmetry assumption does not hold for them either.
-
-- Billed value per claim item (`VL_ITEM_EVENTO_INFORMADO`), the variable the "before testing"
-  section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
-  and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by a formal test
-  executed in this same notebook ("Variable 3 of 3" section): D'Agostino–Pearson K² rejects H0
-=======
   now have that execution: Age (bracket midpoint, N = 25,961) rejects H0 with D'Agostino–Pearson
   K² = 44.5633, p = 2.10e-10, and Number of active beneficiaries (N = 170) rejects H0 with
   Shapiro–Wilk W = 0.6348, p = 6.77e-19 — both well below α = 0.05 and both cross-checked by
@@ -1111,7 +968,6 @@ selected.
   section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
   and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
   in "Exacution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
->>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
   (statistic = 57,576.27, p ≈ 0.0000e+00), cross-checked by Anderson–Darling (statistic = 8,304.10,
   above its 5% critical value). Three independent pieces of evidence on this column now agree.
 
@@ -1120,23 +976,10 @@ selected.
   contradicts it: `data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric
   columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`,
   `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler`; all four route to
-<<<<<<< HEAD
-  `RobustScaler`. Combined with the two newly-tested variables, every quantitative variable this
-  project has actually tested for normality, five in total, has rejected it.
-
-- Procedure/Treatment Category, the third variable named for this analysis, was **not** put
-  through Shapiro–Wilk at all: it is nominal, with no numeric scale a scaler could act on (see
-  "Exacution of the test" for the full rationale). This is not a gap in the scaling decision —
-  categorical variables are handled through encoding (one-hot, per `data_preprocessing.ipynb` §4),
-  not through the numeric-distribution logic Robust vs. Standard Scaling is choosing between. The
-  "after testing" evidence therefore narrows, rather than broadens, what Robust Scaling needs to
-  cover: the numeric variables only.
-=======
   `RobustScaler`. Combined with Age and Number of active beneficiaries — formally tested for
   normality for the first time in this notebook — every quantitative variable this project has
   actually examined for normality or symmetry, six columns across the two analyses, has failed to
   support `StandardScaler`.
->>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
 
 - This choice fits the business requirement without depending on a specific model family. The
   project's leading model candidate (Random Forest, per `hypotheses.ipynb`'s findings) is
@@ -1149,9 +992,51 @@ selected.
 Per this task's scope, this section confirms the escalation (scaling) type only; the specific
 scaler parameters (e.g. the quantile range per column) and their fitting remain implementation
 decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb`
-<<<<<<< HEAD
 but not finalized here.
-=======
-but not finalized here.
->>>>>>> Stashed changes
->>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
+
+#### Escalation Equation
+
+This section writes out the two classical feature-scaling equations, with the actual constants
+computed from this project's own data substituted in, for each of the three variables tested for
+normality above — matching the corresponding cells in
+`notebooks/normal_distribution_hypothesis_testing.ipynb`'s "Escalation Equation" section. Both
+equations are shown for every variable, for completeness; the project's actual selected scaling
+method remains **Robust Scaling** (median/IQR-based, see "Type of escalation (after testing)"
+above), chosen precisely because all three variables reject the normality assumption
+Standardization implicitly relies on, and because Normalization is highly sensitive to the extreme
+outliers already documented for these columns (most severely for billed value per claim item).
+Constants below are computed on the raw variables, before the `log1p` transform
+`data_preprocessing.ipynb` §4 additionally applies to billed value per claim item ahead of
+scaling.
+
+**Normalization (Min-Max Scaling).** For a value `X`, with the variable's observed minimum `min`
+and maximum `max`:
+
+`X' = (X − min) / (max − min)`
+
+**Standardization (Z-score Scaling).** For a value `X`, with the variable's mean `μ` and
+**population** standard deviation `σ` (`ddof = 0`, dividing by `N` rather than `N − 1`):
+
+`X' = (X − μ) / σ`
+
+**1. Patient age (bracket midpoint, years)** — N = 25,961; min = 0.5; max = 85.0; μ = 47.5741;
+σ = 14.0341
+
+- Normalization: `X' = (X − 0.5) / 84.5`
+- Standardization: `X' = (X − 47.5741) / 14.0341`
+
+**2. Active beneficiaries per stratum** — N = 170; min = 1; max = 88,867; μ = 11,847.8235;
+σ = 18,508.9009
+
+- Normalization: `X' = (X − 1) / 88,866`
+- Standardization: `X' = (X − 11,847.8235) / 18,508.9009`
+
+**3. Billed value per claim item (R$)** — N = 25,928; min = 0.0; max = 43,186.0; μ = 174.1731;
+σ = 937.6767
+
+- Normalization: `X' = (X − 0) / 43,186 = X / 43,186`
+- Standardization: `X' = (X − 174.1731) / 937.6767`
+
+Mean and σ are rounded to 4 decimal places above; the notebook cell that computes them holds full
+floating-point precision, and every value here is reproducible directly from
+`data/interim/breast_cancer_north_202507.csv` and `data/interim/beneficiary_links_north_202507.csv`.
