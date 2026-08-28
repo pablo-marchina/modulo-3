@@ -1491,3 +1491,170 @@ explicitly rather than assuming the two are interchangeable.
    directly reinforces the Robust Scaling choice recorded above: a mean and standard deviation
    that are this strongly influenced by the upper tail are exactly the statistics Z-score
    standardization would rely on, and exactly the ones median/IQR-based scaling avoids.
+
+### Quantitative variables — first 10 records of the original (unscaled) dataset
+
+The previous sub-sections established the descriptive statistics (maximum, minimum,
+mean, population standard deviation) of each of the three quantitative variables
+needed to feed the scaling equations, and then wrote out those equations with the
+constants substituted in. All of that is aggregate information: it tells the reader
+how each variable behaves in the aggregate, but it does not show any single concrete
+data point. Item 2e of the assignment closes the loop by asking for the opposite —
+the actual values of each variable, not their summary statistics — so that the
+reader can see, on a per-record basis, what the data looks like in its original
+(un-scaled) form, before any of the Normalization, Standardization, or Robust
+Scaling transformations are applied. The table below is the answer to that
+requirement.
+
+#### The three variables and their sources
+
+Each of the three quantitative variables was extracted from a specific source file
+and processed by a specific pipeline. The pipeline details are restated here so the
+table can be read and reproduced by anyone with access to the same `data/interim/`
+files.
+
+- **`age_midpoint`** — extracted from `breast_cancer_north_202507.csv`. The source
+  column `FAIXA_ETARIA` is a categorical text string indicating the patient's age
+  bracket (e.g. `"40 a 49 anos"`); it is not a numeric value. The pipeline converts
+  each bracket to the midpoint of its range using the `AGE_BRACKET_MIDPOINT`
+  dictionary, producing a continuous numeric variable. To avoid double-counting
+  events that have multiple line items, the data is aggregated by
+  `ID_EVENTO_ATENCAO_SAUDE` before extracting the bracket (one bracket per event,
+  taken from the first line item). The output is a series with one value per unique
+  event in the source CSV.
+
+- **`VL_ITEM_EVENTO_INFORMADO`** — extracted from the same CSV. Each event can have
+  multiple line items (one per procedure performed). The pipeline takes the first
+  non-null value per event, after applying `dropna()` to remove events that have no
+  billed value recorded. The output is a series with slightly fewer rows than the
+  age series — the difference is the number of events with no billed value recorded.
+  The choice to use the first non-null item — rather than the sum, the mean, or the
+  maximum across line items — is deliberate: it keeps the same extraction logic
+  already used by the normality test in the "Attachments — Normalcy Test"
+  sub-section, so that the values shown in the table below are directly comparable
+  to the statistics (mean, median, standard deviation) computed there.
+
+- **`QT_BENEFICIARIOS_ATIVOS`** — extracted from a different source,
+  `beneficiary_links_north_202507.csv`. This table operates at a fundamentally
+  different grain: each row represents a geographic-demographic stratum (state
+  `SG_UF` × sex `SEXO` × age bracket `FAIXA_ETARIA`), not a claim event. The table
+  has 170 rows (7 states × 2 sexes × 13 age brackets, minus a small number of rows
+  with `FAIXA_ETARIA == "Nao identificado"` that are excluded from the analysis).
+  Crucially, **there is no join key between this CSV and the claims CSV**: the
+  beneficiary table has no `ID_EVENTO_ATENCAO_SAUDE` column, and the claims table
+  has no stratum-level aggregated beneficiary count. The two tables describe
+  different things — events of medical care vs. the population of insured persons —
+  and any apparent relationship between them is analytical, not present in the raw
+  data.
+
+#### Why a single table with positional alignment?
+
+Item 2e of the assignment asks for "a table showing the three quantitative
+variables with the first 10 records from the original dataset". Read literally,
+this requires a single table with the three variables side by side as columns — not
+three separate tables. But the three variables originate from two different CSVs at
+two different grains (event grain vs. stratum grain), and there is no join key
+between the two CSVs. Three approaches were considered to resolve this tension.
+
+1. **Three separate tables, one per variable.** This is the most honest option
+   with respect to the data structure: each variable gets its own 10-record table,
+   taken from its own source CSV, and the reader interprets each table
+   independently. The drawback is that it does not match the literal wording of
+   item 2e, which asks for "a table" (singular) showing the three variables.
+
+2. **A single table with positional alignment** (the approach adopted here). The
+   first 10 rows of each CSV are taken and placed side by side, row by row.
+   Columns 1 and 2 come from the same CSV (claims) and are semantically related
+   (same event grain, same underlying entity). Column 3 comes from a different
+   CSV (beneficiaries) and has no semantic relationship to columns 1 and 2 beyond
+   sharing the same row position. The alignment is **exclusively positional** —
+   not a join, not a semantic correspondence.
+
+3. **Force a semantic join** between the two CSVs. This option was discarded
+   because there is no join key: the beneficiary table has no event identifier,
+   and the claims table has no stratum-level aggregated beneficiary count. Any
+   join would require a fabricated relationship that does not exist in the data.
+
+Option 2 was chosen because it is the only one that simultaneously satisfies (i)
+the literal requirement of item 2e (one table, three variables), (ii) the actual
+structure of the data (two CSVs, two grains, no join key), and (iii) analytical
+honesty (no fabricated correspondences, and the limitation of the alignment is
+stated explicitly in the table heading). The price is that each column must be
+read and interpreted independently; the reader cannot infer, from the table alone,
+that the same row in different columns refers to the same underlying entity —
+because for column 3 vs. columns 1–2, it does not.
+
+#### Note on the divergence at row 9 (billed value)
+
+A specific technical point deserves to be flagged before the reader examines the
+table. The `VL_ITEM_EVENTO_INFORMADO` column was constructed by applying
+`dropna()` before `groupby("ID_EVENTO_ATENCAO_SAUDE").first()`. The event that
+would be row 9 of the age column (ID `6759932155`, bracket `"80 anos ou mais"`,
+midpoint 85.0) has a null `VL_ITEM_EVENTO_INFORMADO` in the source data, and is
+therefore excluded from the billed-value column. Row 9 of the billed-value column
+corresponds to the next non-null event in the source order (ID `6759948142`, R$
+156.20).
+
+This is the same behaviour that the pipeline applies throughout
+`notebooks/normal_distribution_hypothesis_testing.ipynb` — the same `dropna()` is
+used by the normality test for `VL_ITEM_EVENTO_INFORMADO` in the "Variable 3 of 3"
+cell. Replicating the same logic here ensures consistency between the table and
+the statistics: the values shown in the table are drawn from exactly the same
+extraction as the values that produced the earlier normality and scaling
+statistics. The divergence at row 9 is therefore a direct consequence of the data,
+not a bug.
+
+#### Formatting conventions
+
+Each column follows a formatting convention chosen to match the nature of the
+variable and the conventions already used elsewhere in the documentation:
+
+- `age_midpoint` is shown with one decimal place (e.g. `44,5`). This is the
+  precision of the bracket midpoint, not an observed measurement.
+- `VL_ITEM_EVENTO_INFORMADO` is shown in Brazilian reais (R$) with two decimal
+  places, following standard Brazilian accounting convention. Null values were
+  excluded before the first 10 records were extracted (see row-9 note above).
+- `QT_BENEFICIARIOS_ATIVOS` is shown as an integer with Brazilian thousands
+  separator (dot), since it is a count of persons — a discrete quantity for which
+  decimals have no meaning.
+
+The Brazilian number format (comma as decimal separator, dot as thousands
+separator) is consistent with the rest of this documentation and with the country
+where the partner (Daiichi Sankyo Brasil) operates and where the ANS data is
+produced.
+
+#### Table — first 10 records, original (unscaled) values
+
+| # | age_midpoint (anos) | VL_ITEM_EVENTO_INFORMADO (R$) | QT_BENEFICIARIOS_ATIVOS |
+|---:|---:|---:|---:|
+| 0 | 54,5 | R$ 110,15 | 1.096 |
+| 1 | 44,5 | R$ 178,64 | 1.564 |
+| 2 | 44,5 | R$ 110,15 | 1.374 |
+| 3 | 64,5 | R$ 110,15 | 3.074 |
+| 4 | 64,5 | R$ 156,20 | 4.475 |
+| 5 | 54,5 | R$ 72,16 | 4.346 |
+| 6 | 54,5 | R$ 167,04 | 1.995 |
+| 7 | 54,5 | R$ 154,00 | 2.791 |
+| 8 | 44,5 | R$ 99,00 | 2.287 |
+| 9 | 85,0 | R$ 156,20 | 1.502 |
+
+*Note on column alignment.* Columns 1 and 2 come from the same CSV
+(`breast_cancer_north_202507.csv`) and for rows 0–8 they refer to the same
+underlying claim events. Row 9 diverges as explained in the preceding sub-section.
+Column 3 comes from a different CSV (`beneficiary_links_north_202507.csv`) and has
+no semantic relationship to columns 1 and 2 beyond sharing the same row position.
+The three columns are aligned exclusively by position — the criterion adopted to
+satisfy the literal requirement of item 2e while preserving analytical honesty
+about the absence of a join key between the two source CSVs. The reader should
+not interpret the same row index in different columns as referring to the same
+underlying entity except in the case of columns 1 and 2, rows 0–8.
+
+This table is the **before** reference for the table of the same 10 records after
+the scaling transformations (normalization, standardization, robust scaling),
+which will be produced in issue #43. Together, the two tables allow the reader to
+verify visually that the scaling equations are being applied correctly to real
+data — a normalized `age_midpoint` value of `0,000` in the post-scaling table
+would correspond to the minimum of the original series (0,5 — the midpoint of
+`"Menos de 1 ano"`); a value of `1,000` would correspond to the maximum (85,0 —
+the midpoint of `"80 anos ou mais"`); and a standardized value close to `0` would
+correspond to a value close to the mean of the original series.
