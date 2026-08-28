@@ -310,11 +310,110 @@ A stakeholder map takes the projects stakeholders (set that also contains the ke
 
 
 #### 4.1.7. User Journeys
-```
-Insert your user journey maps here for model users.
 
-Remove this block at the end
-```
+In the context of our project, we applied the user journey framework as follows: an as-is map was created for each of the three personas, while a single to-be map was developed for Lucas Moreira only. This decision reflects our understanding that Lucas's to-be journey encapsulates many of the concepts and pain points present across all three personas' as-is journeys. To better illustrate each persona's pains, we divided the overall journey into two parts, before and after the solution, with the to-be map representing the complete process of a persona's experience once our solution is in use. Below are the three as-is journey maps, each representing a persona's process before the solution.
+
+<div align="center">
+  <img src="../assets/camilaNakamuraJourneyMap1.png">
+  <img src="../assets/camilaNakamuraJourneyMap2.png">
+</div>
+
+<div align="center">
+  <strong>Figure 3 — Camila Nakamura's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+</div>
+<br>
+The elements of the map highlighted in red were marked as challenges, showing how each action within every phase connects back to one of the persona's documented pains, as detailed in the phase descriptions below, rather than representing a general inconvenience.
+
+##### Phase 1: GATHER
+Camila starts by pulling together whatever exists: a months-old annual report, fragmented beneficiary counts, and historical data borrowed from vertically-integrated operators as a rough proxy. The gap is structural, not just inconvenient: non-vertical operators aren't required to report the same ANS beneficiary breakdowns that vertical operators are, so no single source actually covers the population she needs to estimate. That specific gap is what makes the eventual proposal hard to defend as data-driven rather than assumed.
+
+Emotion: anticipatory discouragement. She senses, before she's even started analyzing, that the material won't hold up.
+
+##### Phase 2: INTERPRET
+Without direct allocation data for that population, Camila cross-references the fragments she has and fills the rest with intuition and domain experience, effectively guessing where breast cancer demand concentrates, with no repeatable method to fall back on if questioned later.
+
+Emotion: quiet anxiety and isolation. She's deciding alone, with no way to check whether she's right.
+
+##### Phase 3: BUILD
+She turns that interpretation into a preliminary regional ranking and a budget-allocation draft. Without a formal score behind it, each number is also a personal bet, one she starts pre-justifying before anyone has even asked a question.
+
+Emotion: vulnerability. This is the peak tension point: she's about to put her name on numbers she can't fully back with evidence.
+
+##### Phase 4: PRESENT
+She brings the proposal to the executive committee within the week and, when challenged on the numbers, has no audit trail to point to, only her own reasoning, delivered live, in front of the people deciding.
+
+Emotion: exposure and exhaustion. The dominant feeling is public vulnerability rather than confidence.
+
+##### Camila's Expectations
+The four opportunities present on the journey map point directly to what Camila brings into the scenario as expectations. She expects the underlying data to be as complete for non-vertical operators as it already is for vertical ones, the gap the Gather phase exposes. And she expects to walk into the committee meeting with a traceable rationale she can cite on the spot, rather than one she has to reconstruct under pressure, the gap the Present phase exposes.
+
+<div align="center">
+  <img src="../assets/LucasMoreiraJourneyMap1.png">
+  <img src="../assets/LucasMoreiraJourneyMap2.png">
+</div>
+
+<div align="center">
+  <strong>Figure 4 — Lucas Moreira's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+</div>
+<br>
+The quote attached to each phase records the persona's own voice at that moment of the process, while the opportunities band below the map states what the solution would change in that specific phase. Every action described here traces back to a pain documented in Section 4.1.4, rather than representing a general inconvenience.
+
+##### Phase 1: GATHER
+Lucas begins the cycle by receiving structured and semi-structured datasets from third parties and internal areas, in Excel and CSV, with no standardized schema, and complements them with ANS public records such as TISS/TUSS, beneficiary demographics and market share. He also has to check by hand whether each operator is vertically or non-vertically integrated, applying classification rules he keeps in memory and in past spreadsheets. The structural problem of this phase is that nothing validates the files before he opens them: missing columns, duplicated records and inconsistent identifiers only surface once he is already working inside each file.
+
+Emotion: guarded caution. Experience has taught him the files will be incomplete, so he starts the week expecting problems he cannot see yet.
+
+##### Phase 2: INTERPRET
+Preparation consumes the analysis window. Lucas reformats spreadsheets by hand, renaming columns, fixing encodings and standardizing municipality and operator identifiers, and reconciles the same operator appearing under different names across different sources. Decisions about missing and outlier values are made case by case, with no documented rule that can be repeated in the next cycle, which means the same work is redone from scratch every time the ANS data is updated.
+
+Emotion: frustration. This is the lowest point of his journey, hours of rework that produce no analytical insight and leave no reusable trace.
+
+##### Phase 3: BUILD
+With the time that remains, Lucas builds static demand estimates in large spreadsheets, using historical averages as the main method. A structural limitation appears here: TISS records billed events and procedures rather than identified unique patients, so converting procedures into an implied patient count depends on an assumption he has no defensible method to support. He then assembles summary tables and dashboard views for Product Managers and Market Access, formatting each one manually, and closes the estimate with a wide error margin and no room for a second pass.
+
+Emotion: unease. He is focused on the analysis, but aware that the method is weaker than the commercial decision it will support.
+
+##### Phase 4: PRESENT
+Lucas presents the estimates to non-technical commercial leaders who expect a single exact figure. When he tries to explain confidence intervals and baseline variance, the audience reads uncertainty as weak analysis rather than as honest measurement. Worse, if asked why a given non-vertical operator received a particular demand score, he cannot point to a stored trail, because the reasoning lives in formulas he built ad hoc for that cycle. In practice he ends up defending a point estimate he does not fully trust.
+
+Emotion: exposure. His statistical caution is interpreted as a lack of answers, and the credibility of the analysis rests on him personally rather than on a documented method.
+
+##### Lucas's Expectations
+The four opportunities on the map correspond directly to what Lucas brings into this scenario as expectations. He expects inputs that arrive standardized and automatically validated, so that data preparation stops consuming the analysis window, and a classification of vertical versus non-vertical operators that is documented and repeatable rather than dependent on memory. He also expects an estimation method that is defensible in front of non-technical leadership, not only fast, and a traceable path from each demand score back to the variables that produced it, which is precisely what the Present phase exposes as missing today.
+
+<div align="center">
+  <img src="../assets/RobertoAlvesJourneyMap1.png">
+  <img src="../assets/RobertoAlvesJourneyMap2.png">
+</div>
+
+<div align="center">
+  <strong>Figure 5 — Roberto Alves's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+</div>
+<br>
+Roberto is the downstream persona of the chain: he consumes the model's output without ever operating the model himself. His map therefore shows what happens when a prediction reaches someone who cannot interpret it in its technical form, and each phase below connects back to a pain documented in Section 4.1.4.
+
+##### Phase 1: GATHER
+Roberto receives the demand tables produced by the analytics team, in Excel and CSV, with no ranking he can act on. To make them usable he searches for complementary information about each operator manually, consulting public ANS pages, past proposals and notes from previous cycles, and sends follow-up questions to the data team by e-mail, then waits, because the tables arrive without the context he needs. A large share of the commercial cycle is therefore spent on research rather than on selling.
+
+Emotion: neutral start with underlying impatience. He knows the cycle will begin with work that is not his own.
+
+##### Phase 2: INTERPRET
+This is where the journey breaks. Roberto opens the file and finds every account labelled high priority, which makes the label meaningless as a decision tool. He skips over the model metrics, since feature weights and error margins mean nothing to him and no plain-language equivalent is provided, and falls back on proxies he can understand, such as operator size, existing relationship and last year's results. The consequence is that he ends up reading the data through intuition and history rather than through the model.
+
+Emotion: frustration. The instrument built to guide his decision is the one part of the material he cannot use.
+
+##### Phase 3: BUILD
+Roberto assembles the target account list ordered by criteria he can explain to himself but cannot trace to evidence, and writes a value proposition for each operator by hand, reusing material from previous cycles. He prepares the material for the account strategy meetings with key account managers with no shared source of truth behind the numbers, and cannot state, in a single sentence, why each operator made the list.
+
+Emotion: quiet insecurity. He is building a commercial strategy on instinct while presenting it as data-driven.
+
+##### Phase 4: PRESENT
+He runs the account strategy meetings and takes the proposal to the operator, presenting demand arguments he cannot fully substantiate when the client asks where the number comes from. When the leads turn out to be inaccurate or poorly organized in front of the operator, the cost is his own credibility, not the model's. Afterwards he sends feedback to the data team informally, with no structured way to record which predictions matched reality, so the next cycle starts from the same undifferentiated list. This is the point at which the operational loop described in Section 4.1.6 currently fails.
+
+Emotion: exposure followed by resignation. What he learns in the field has nowhere to go, and the same problem returns in the following cycle.
+
+##### Roberto's Expectations
+The opportunities mapped for Roberto follow directly from what he expects when he receives the model's output. He expects operators ranked into clear tiers, High, Medium and Low, instead of a flat list where everything is urgent, and a short, plain-language reason behind each ranking, phrased in terms he can repeat to a client. He also expects demand drivers expressed through intuitive parameters such as age, sex and location rather than model metrics, and evidence solid enough to survive a client's follow-up question without improvisation, which is what the Present phase shows he lacks today.
 
 #### 4.1.8. Privacy Policy
 
@@ -744,12 +843,12 @@ Remove this block at the end
 ## <a name="attachments"></a>Attachments
 
 ### Introduction 
-This section presents the descriptive statistical analysis of three variables selected for their direct relevance to the patient-demand estimation problem this project addresses: age, number of active medical plan beneficiaries, and procedure/treatment category. Together, these variables cover the three dimensions needed to move from raw ANS claims data toward an estimate of potential patient demand: age captures the demographic profile of who is being treated, the count of active beneficiaries provides the population base against which claim volumes must be normalized, and treatment category identifies where in the breast cancer care journey, such as screening, diagnosis, or active treatment, each record falls.
+This section presents the descriptive statistical analysis of three variables selected for their direct relevance to the patient-demand estimation problem this project addresses: age, number of active medical plan beneficiaries, and billed value per claim item. Together, these variables cover the three dimensions needed to move from raw ANS claims data toward an estimate of potential patient demand: age captures the demographic profile of who is being treated, the count of active beneficiaries provides the population base against which claim volumes must be normalized, and the billed value per claim item measures the procedure/treatment dimension, the cost intensity of the care actually delivered at each point in the breast cancer care journey, such as screening, diagnosis, or active treatment. All three are quantitative, which is what allows the same three variables to carry through both the normality test below and the scaling decision that follows it; a nominal variable such as the procedure/treatment category column could support neither.
 
-These variables were not chosen in isolation. Age and treatment category jointly describe the clinical composition of the observed claims (who is affected, and at what stage of the journey), while the beneficiary count supplies the denominator required to convert those observed claims into comparable rates across operators and states of different sizes — a step that is essential given the wide variation in scale between non-vertically-integrated operators in the North Region. The statistics below characterize the distribution, central tendency, and dispersion of each variable individually before their joint relationships are explored in subsequent sections, and they should be read with the project's core caveat in mind: the underlying TISS data records claims, not unique patients, so none of the figures presented here can be interpreted as direct patient counts without the claims-to-patient conversion methodology addressed later in the pipeline.
+These variables were not chosen in isolation. Age and billed value per claim item jointly describe the clinical composition of the observed claims (who is affected, and how cost-intensive the care they receive is), while the beneficiary count supplies the denominator required to convert those observed claims into comparable rates across operators and states of different sizes — a step that is essential given the wide variation in scale between non-vertically-integrated operators in the North Region. The statistics below characterize the distribution, central tendency, and dispersion of each variable individually before their joint relationships are explored in subsequent sections, and they should be read with the project's core caveat in mind: the underlying TISS data records claims, not unique patients, so none of the figures presented here can be interpreted as direct patient counts without the claims-to-patient conversion methodology addressed later in the pipeline.
 
 
-### Nomalcy Test
+### Normalcy Test
 
 #### Affirmation to be tested
 
@@ -762,7 +861,7 @@ association between variables (that question is addressed separately, in
 dimensions, are: **patient age** (approximated as the `FAIXA_ETARIA` bracket midpoint at
 claim-event grain, the demographic dimension), **active beneficiary count per stratum**
 (`QT_BENEFICIARIOS_ATIVOS`, one row per state × sex × age-bracket stratum, the population-base
-dimension), and **billed value per claim item** (`VL_ITEM_EVENTO_INFORMADO` the
+dimension), and **billed value per claim item** (`VL_ITEM_EVENTO_INFORMADO`, the
 procedure/treatment dimension).
 
 The same pair of hypotheses is tested for each variable, applied to that variable's own values:
@@ -816,10 +915,10 @@ Fixing α at 0.05 in advance, rather than choosing it after seeing any of the th
 ensures the decision rule for all three variables is defined before their results are known —
 keeping each test's conclusion objective and preventing the threshold from being adjusted variable
 by variable to fit a desired outcome. This value is used directly in `notebooks/normal_distribution_hypothesis_testing.ipynb`'s test conclusions and in the results table
-presented in the "Exacution of the test" section below.
+presented in the "Execution of the test" section below.
 
 
-### Exacution of the test
+### Execution of the test
 
 This section documents the normality test executed in
 `notebooks/normal_distribution_hypothesis_testing.ipynb` on the same three variables the
@@ -907,19 +1006,55 @@ billed_value_result = run_normality_test(
 |---|---:|---|---:|---:|---:|---|---|
 | Patient age (bracket midpoint) | 25,961 | D'Agostino–Pearson K² | 44.5633 | 2.1048e-10 | 0.05 | statistic 606.08 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
 | Active beneficiaries per stratum | 170 | Shapiro–Wilk | W = 0.6348 | 6.7710e-19 | 0.05 | statistic 23.11 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
-| 'Billed value per claim item | 25,928 | D'Agostino–Pearson K² | 57,576.27 | ≈0.0000e+00 | 0.05 | statistic 8,304.10 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
+| Billed value per claim item | 25,928 | D'Agostino–Pearson K² | 57,576.27 | ≈0.0000e+00 | 0.05 | statistic 8,304.10 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
 
-**Interpretation.** All three variables reject H0 at α = 0.05, each confirmed independently by the
-Anderson–Darling cross-check, so there is statistically significant evidence that none of the
-three follows a normal distribution. The mechanism differs by variable: billed value per claim
-item is driven by extreme right skew (sample skewness 20.75, mean R$174.17 vs. median R$81.23) and
-active beneficiaries per stratum by more moderate right skew (skewness 2.36, mean ≈ 11,848 vs.
-median ≈ 4,054); patient age has a sample skewness near zero (0.10) yet still rejects normality,
-which reads as evidence of the bracket-midpoint approximation's discreteness (only 12 distinct
-values) rather than of asymmetry — see "Known limitations" in the notebook. None of `p < 0.05`
-should be read as proving these variables' true distribution is non-normal beyond doubt; it is
-statistically significant evidence against normality within this sample, consistent with the
-"Relation with p-value" section above.
+#### Conclusion
+
+**Verdict.** For all three variables `p < α = 0.05`, so **H0 is rejected in every case**: none of
+the three is normally distributed.
+
+- **Patient age (bracket midpoint)** — D'Agostino–Pearson K² = 44.5633, p = 2.1048e-10 →
+  reject H0.
+- **Active beneficiaries per stratum** — Shapiro–Wilk W = 0.6348, p = 6.7710e-19 → reject H0.
+- **Billed value per claim item** — D'Agostino–Pearson K² = 57,576.27, p ≈ 0 → reject H0.
+
+Each rejection is confirmed independently by the Anderson–Darling cross-check, whose statistic
+exceeds its 5% critical value for all three variables (606.08, 23.11 and 8,304.10 against critical
+values of ≈0.75). No conclusion here therefore rests on a single test's assumptions, nor on the
+large-sample approximation that Shapiro–Wilk itself could not have supported at these sample sizes.
+
+**Why each variable departs from normality.** The mechanism differs by variable, and the
+distinction matters for how each should be treated downstream. Billed value per claim item is
+driven by extreme right skew (sample skewness 20.75, mean R$174.17 vs. median R$81.23) and active
+beneficiaries per stratum by more moderate right skew (skewness 2.36, mean ≈ 11,848 vs.
+median ≈ 4,054), both are genuinely asymmetric quantities. Patient age is different: its sample
+skewness is near zero (0.10), so it rejects normality not through asymmetry but because the
+bracket-midpoint approximation collapses every event onto only 12 distinct values, a discreteness
+no continuous normal curve predicts. Age's rejection is thus partly an artifact of how the variable
+had to be constructed from `FAIXA_ETARIA`, and is reported as such rather than as evidence that
+patient age is inherently non-normal in the underlying population.
+
+**On variable selection.** The three variables were deliberately chosen to span structurally
+different quantities: a discretized demographic attribute, a bounded-below count aggregated over
+strata, and an unbounded right-skewed monetary value, precisely because they could plausibly have
+behaved differently under a normality test. All three rejected H0 anyway, so this section reports
+three rejections rather than a mix. That uniform outcome is the result of actually running the
+test rather than assuming its answer: substituting a worse-fitting variable in order to produce a
+"do not reject" row would have made this section less honest, not more complete.
+
+**What this does and does not establish.** None of these `p < 0.05` results proves the variables'
+true distributions are non-normal beyond doubt. Each is statistically significant evidence against
+normality *within this sample*, consistent with the "Relation with p-value" section above. Two of
+the three variables carry N in the tens of thousands, where even practically minor departures from
+normality reach significance, so the size of each p-value should not be read as the size of the
+departure, the skewness and mean-vs-median figures above describe that, and the p-values only
+answer whether the departure is attributable to sampling variation.
+
+**Consequence for the next stage.** Because no variable in the trio satisfies the symmetry
+assumption that Standard (Z-score) scaling relies on, the scaling decision that follows is
+straightforward and is now backed by direct test results rather than by analogy: Robust Scaling
+(median/IQR-based), with `log1p` applied first to the heavily-tailed monetary column. This is
+developed in the "Scaling" section below.
 
 ### Scaling
 
@@ -932,20 +1067,20 @@ selected.
 
 **Justification**
 
--  The variable this project's data most directly evidences is already confirmed non-normal and heavy-tailed.`VL_ITEM_EVENTO_INFORMADO` (billed value per claim item, the procedure/treatment dimension) is one of the three quantitative variables under the normality test, and it is already characterized, from two independent, already-executed analyses on this project's own data, as strongly right-skewed: `data_exploration.ipynb` §3 reports a sample skewness of 20.75 with a maximum ≈303× the 75th percentile, and `data_preprocessing.ipynb` §4.2 independently scores this column (post-`log1p`) against an explicit symmetry rule (`|skewness| ≤ 0.5` and IQR-outlier share `≤ 1%`) and routes it to `RobustScaler` rather than `StandardScaler`. Standard scaling centers on the mean and divides by the standard deviation, both of which a small number of extreme high-cost claims would dominate; robust scaling (median and IQR) is unaffected by exactly this kind of outlier.
+-  The variable this project's data most directly evidences is already confirmed non-normal and heavy-tailed. `VL_ITEM_EVENTO_INFORMADO` (billed value per claim item, the procedure/treatment dimension) is one of the three quantitative variables under the normality test, and it is already characterized, from two independent, already-executed analyses on this project's own data, as strongly right-skewed: `3_data_exploration.ipynb` §3 reports a sample skewness of 20.75 with a maximum ≈303× the 75th percentile, and `4_data_preprocessing.ipynb` §4.2 independently scores this column (post-`log1p`) against an explicit symmetry rule (`|skewness| ≤ 0.5` and IQR-outlier share `≤ 1%`) and routes it to `RobustScaler` rather than `StandardScaler`. Standard scaling centers on the mean and divides by the standard deviation, both of which a small number of extreme high-cost claims would dominate; robust scaling (median and IQR) is unaffected by exactly this kind of outlier.
 
-- The same symmetry rule, applied to every other continuous numeric column already available in this project's data, produced the same answer. `data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`,`VL_ITEM_PAGO_FORNECEDOR`, `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler` on the current data snapshot, all four route to `RobustScaler`. This is not a single-variable finding; it is the consistent pattern across every continuous numeric column this project has actually measured for symmetry and outlier share.
+- The same symmetry rule, applied to every other continuous numeric column already available in this project's data, produced the same answer. `4_data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`, `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler` on the current data snapshot, all four route to `RobustScaler`. This is not a single-variable finding; it is the consistent pattern across every continuous numeric column this project has actually measured for symmetry and outlier share.
 
 - The other two variables under the normality test are structurally the same kind of variable. Active beneficiary count per stratum (`QT_BENEFICIARIOS_ATIVOS`) is a non-negative count and patient age (the `FAIXA_ETARIA` bracket midpoint) is bounded below by zero; neither is the kind of variable a true normal distribution describes well, and counts in particular tend to concentrate unevenly across strata (a small number of high-population strata alongside many sparse ones), the same shape of departure from normality already observed in this project's monetary and quantity columns. Robust scaling does not require symmetry to behave sensibly, making it the safer default for these variables as well, pending their own test execution.
 
-- This choice fits the business requirement without depending on a specific model family. The project's leading model candidate (Random Forest, per `hypotheses.ipynb`'s findings) is scale-invariant, so no scaling choice is strictly required for it; but the project also commits to a regression baseline and to a single Decision Tree comparison, and any distance- or gradient-based method is sensitive to exactly the outlier-driven distortion Standard Scaling would introduce on this data. Selecting Robust Scaling now keeps the preprocessing pipeline valid for every candidate model family under comparison, not just the leading one, without committing to per-model scaling logic ahead of the modeling stage.
+- This choice fits the business requirement without depending on a specific model family. The project's leading model candidate (Random Forest, per `5_hypotheses.ipynb`'s findings) is scale-invariant, so no scaling choice is strictly required for it; but the project also commits to a regression baseline and to a single Decision Tree comparison, and any distance- or gradient-based method is sensitive to exactly the outlier-driven distortion Standard Scaling would introduce on this data. Selecting Robust Scaling now keeps the preprocessing pipeline valid for every candidate model family under comparison, not just the leading one, without committing to per-model scaling logic ahead of the modeling stage.
 
-Per this task's scope, this section selects the escalation (scaling) type only; the specific scaler parameters (e.g. the quantile range per column) and their fitting are implementation decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb` but not finalized here.
+Per this task's scope, this section selects the escalation (scaling) type only; the specific scaler parameters (e.g. the quantile range per column) and their fitting are implementation decisions for a later task, already partly demonstrated as a pattern in `4_data_preprocessing.ipynb` but not finalized here.
 
 #### Type of escalation (after testing)
 
 This section revisits the "before testing" decision above now that the normality test has
-actually been executed on all three variables (see "Exacution of the test"), rather than
+actually been executed on all three variables (see "Execution of the test"), rather than
 anticipated from related evidence. The selection is unchanged; it is now backed by direct test
 results on the same three variables instead of by analogy.
 
@@ -960,20 +1095,20 @@ selected.
   now have that execution: Age (bracket midpoint, N = 25,961) rejects H0 with D'Agostino–Pearson
   K² = 44.5633, p = 2.10e-10, and Number of active beneficiaries (N = 170) rejects H0 with
   Shapiro–Wilk W = 0.6348, p = 6.77e-19 — both well below α = 0.05 and both cross-checked by
-  Anderson–Darling (see "Exacution of the test" for the full results table). Neither variable is
+  Anderson–Darling (see "Execution of the test" for the full results table). Neither variable is
   normally distributed, confirming rather than merely anticipating that Standard Scaling's
   symmetry assumption does not hold for them either.
 
 - Billed value per claim item (`VL_ITEM_EVENTO_INFORMADO`), the variable the "before testing"
-  section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
-  and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
-  in "Exacution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
+  section already flagged as confirmed non-normal from `3_data_exploration.ipynb`'s skewness figure
+  and `4_data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
+  in "Execution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
   (statistic = 57,576.27, p ≈ 0.0000e+00), cross-checked by Anderson–Darling (statistic = 8,304.10,
   above its 5% critical value). Three independent pieces of evidence on this column now agree.
 
 - The same symmetry rule applied to every other continuous numeric column already available in
   this project's data produced the same answer before testing, and nothing in the new results
-  contradicts it: `data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric
+  contradicts it: `4_data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric
   columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`,
   `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler`; all four route to
   `RobustScaler`. Combined with Age and Number of active beneficiaries — formally tested for
@@ -982,7 +1117,7 @@ selected.
   support `StandardScaler`.
 
 - This choice fits the business requirement without depending on a specific model family. The
-  project's leading model candidate (Random Forest, per `hypotheses.ipynb`'s findings) is
+  project's leading model candidate (Random Forest, per `5_hypotheses.ipynb`'s findings) is
   scale-invariant, so no scaling choice is strictly required for it; but the project also commits
   to a regression baseline and to a single Decision Tree comparison, and any distance- or
   gradient-based method is sensitive to exactly the outlier-driven distortion Standard Scaling
@@ -991,6 +1126,121 @@ selected.
 
 Per this task's scope, this section confirms the escalation (scaling) type only; the specific
 scaler parameters (e.g. the quantile range per column) and their fitting remain implementation
-decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb`
+decisions for a later task, already partly demonstrated as a pattern in `4_data_preprocessing.ipynb`
 but not finalized here.
 
+#### Escalation Equation
+
+This section writes out the two classical feature-scaling equations, with the actual constants
+computed from this project's own data substituted in, for each of the three variables tested for
+normality above — matching the corresponding cells in
+`notebooks/normal_distribution_hypothesis_testing.ipynb`'s "Escalation Equation" section. Both
+equations are shown for every variable, for completeness; the project's actual selected scaling
+method remains **Robust Scaling** (median/IQR-based, see "Type of escalation (after testing)"
+above), chosen precisely because all three variables reject the normality assumption
+Standardization implicitly relies on, and because Normalization is highly sensitive to the extreme
+outliers already documented for these columns (most severely for billed value per claim item).
+Constants below are computed on the raw variables, before the `log1p` transform
+`data_preprocessing.ipynb` §4 additionally applies to billed value per claim item ahead of
+scaling.
+
+**Normalization (Min-Max Scaling).** For a value `X`, with the variable's observed minimum `min`
+and maximum `max`:
+
+`X' = (X − min) / (max − min)`
+
+**Standardization (Z-score Scaling).** For a value `X`, with the variable's mean `μ` and
+**population** standard deviation `σ` (`ddof = 0`, dividing by `N` rather than `N − 1`):
+
+`X' = (X − μ) / σ`
+
+**1. Patient age (bracket midpoint, years)** — N = 25,961; min = 0.5; max = 85.0; μ = 47.5741;
+σ = 14.0341
+
+- Normalization: `X' = (X − 0.5) / 84.5`
+- Standardization: `X' = (X − 47.5741) / 14.0341`
+
+**2. Active beneficiaries per stratum** — N = 170; min = 1; max = 88,867; μ = 11,847.8235;
+σ = 18,508.9009
+
+- Normalization: `X' = (X − 1) / 88,866`
+- Standardization: `X' = (X − 11,847.8235) / 18,508.9009`
+
+**3. Billed value per claim item (R$)** — N = 25,928; min = 0.0; max = 43,186.0; μ = 174.1731;
+σ = 937.6767
+
+- Normalization: `X' = (X − 0) / 43,186 = X / 43,186`
+- Standardization: `X' = (X − 174.1731) / 937.6767`
+
+Mean and σ are rounded to 4 decimal places above; the notebook cell that computes them holds full
+floating-point precision, and every value here is reproducible directly from
+`data/interim/breast_cancer_north_202507.csv` and `data/interim/beneficiary_links_north_202507.csv`.
+
+### Descriptive statistics for the scaling equations
+
+The two standard scaling formulas need two different sets of inputs, and this section records both
+up front so neither has to be recalculated later: **min–max normalization** needs the maximum and
+minimum of each variable, and **Z-score standardization** needs the mean and the standard
+deviation. All values below are computed over the **full dataset**, at the same grain each
+variable is tested at in "Execution of the test" above, not over a sample.
+
+**These are not the parameters the scaler this project selected will actually use.** The escalation
+type chosen above is **Robust Scaling**, which centres each variable on its **median** and divides
+by its **interquartile range** — deliberately avoiding the mean and standard deviation, because
+both are distorted by the heavy right tails documented throughout this section. The four statistics
+below are therefore recorded for two reasons: the task requires the inputs to the normalization and
+standardization equations to be stated explicitly, and having them alongside the distribution
+evidence makes the case for preferring a robust alternative concrete rather than asserted. They
+should not be read as a commitment to apply min–max or Z-score scaling.
+
+| Variable | N | Maximum | Minimum | Mean | Population standard deviation |
+|---|---:|---:|---:|---:|---:|
+| Patient age (bracket midpoint, years) | 25,961 | 85.00 | 0.50 | 47.5741 | 14.0341 |
+| Active beneficiaries per stratum | 170 | 88,867 | 1 | 11,847.8235 | 18,508.9009 |
+| Billed value per claim item (R$) | 25,928 | 43,186.00 | 0.00 | 174.1731 | 937.6767 |
+
+**Population, not sample, standard deviation.** Every figure in the last column is the *population*
+standard deviation (dividing by *N*, i.e. `numpy`'s default `ddof=0`), not the sample standard
+deviation (dividing by *N* − 1, Bessel's correction, which is `pandas`' default `ddof=1`). The two
+differ as follows:
+
+| Variable | Population (`ddof=0`) | Sample (`ddof=1`) | Difference |
+|---|---:|---:|---:|
+| Patient age (bracket midpoint, years) | 14.0341 | 14.0344 | 0.0003 |
+| Active beneficiaries per stratum | 18,508.9009 | 18,563.5802 | 54.6793 |
+| Billed value per claim item (R$) | 937.6767 | 937.6948 | 0.0181 |
+
+The distinction is numerically negligible for the two variables with *N* in the tens of thousands,
+where Bessel's correction changes the divisor by less than 0.004%. It is **not** negligible for
+active beneficiaries per stratum: at *N* = 170 the correction moves the standard deviation by
+roughly 55 beneficiary links. That variable is the reason this criterion is worth stating
+explicitly rather than assuming the two are interchangeable.
+
+**Three notes on reading these values.**
+
+1. **The minimum billed value of R$ 0.00 is an observed value, distinct from a missing one.** The
+   dataset contains line items whose recorded `VL_ITEM_EVENTO_INFORMADO` is exactly zero; rows
+   where that column is *missing* are excluded from the *N* = 25,928 above, per Section 4.2.1's
+   finding that the item-level columns share 1,234 structurally missing rows. The distinction
+   matters at the scaling stage: min–max normalization maps an observed zero to exactly 0, which
+   is the correct treatment for a recorded value, whereas a missing value would have to be handled
+   separately rather than scaled. What a zero billed value *means* in the ANS billing model —
+   a genuinely zero-cost procedure, an amount reported at event level rather than per line item,
+   or a reporting artifact — has **not** been independently validated by this project, so nothing
+   beyond "this is a recorded zero, not an absent value" should be inferred from it here.
+
+2. **The maximum and minimum for patient age are bracket midpoints, not observed ages.** 85.00 is
+   the midpoint assigned to `80 anos ou mais` and 0.50 the midpoint assigned to `Menos de 1 ano`;
+   neither is an age any patient was actually recorded as having. Min–max normalizing this
+   variable therefore normalizes the *midpoint scale*, not a true age range, and the resulting
+   0–1 values inherit the same discreteness (only 12 distinct levels) that caused this variable to
+   reject normality in "Execution of the test" above. Any downstream reading of a normalized age
+   value should be treated as a position on the bracket scale rather than a rescaled true age.
+
+3. **For active beneficiaries per stratum the standard deviation exceeds the mean** (18,508.9009
+   against 11,847.8235), giving a coefficient of variation above 1. This is consistent with the
+   right skew already reported for this variable (skewness 2.36, mean ≈ 11,848 vs.
+   median ≈ 4,054): a small number of very large strata sit alongside many small ones. It also
+   directly reinforces the Robust Scaling choice recorded above: a mean and standard deviation
+   that are this strongly influenced by the upper tail are exactly the statistics Z-score
+   standardization would rely on, and exactly the ones median/IQR-based scaling avoids.
