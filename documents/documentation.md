@@ -491,7 +491,46 @@ active beneficiary count per stratum, and one for billed value per claim item.
 
 #### Significance Level
 
+α = 0.05
+
+We adopt the conventional 5% threshold used across applied statistics and data science practice.
+The normality checks applied to patient age, active beneficiary count per stratum, and billed
+value per claim item are a diagnostic, exploratory step: their purpose is to establish whether
+downstream statistical procedures on these three variables (choice between parametric and
+non-parametric methods, or the validity of assumptions behind certain feature transformations)
+can assume normally distributed data. Since:
+
+- none of the three tests feeds a regulatory, clinical, or safety-critical decision, where a
+  stricter threshold (e.g. α = 0.01) would be warranted to minimize the risk of a false positive,
+  and
+- only three variables are tested, so no large family of simultaneous hypothesis tests is being
+  run that would call for a multiple-comparisons correction,
+
+there is no methodological reason to deviate from the standard α = 0.05 for any of the three
+tests. This value offers a widely accepted balance between the risk of incorrectly rejecting a
+true null hypothesis (Type I error, concluding a variable is not normal when it is) and the risk
+of failing to detect real non-normality (Type II error).
+
 #### Relation with p-value
+
+α is the threshold committed to **before** running any of the three tests — it represents the
+maximum probability we are willing to accept of rejecting H0 (the variable follows a normal
+distribution) for a given variable when H0 is actually true for that variable. The p-value, by
+contrast, is computed **after** each test is run on that variable's sample values: it is the
+probability of observing a result at least as extreme as the one obtained, assuming H0 is true.
+
+Comparing the two values produces each test's conclusion, following this decision rule, applied
+independently to patient age, active beneficiary count, and billed value per claim item:
+
+- **p-value < α → reject H0** (statistical evidence that the variable is not normally
+  distributed).
+- **p-value ≥ α → do not reject H0** (not enough statistical evidence to rule out normality).
+
+Fixing α at 0.05 in advance, rather than choosing it after seeing any of the three p-values,
+ensures the decision rule for all three variables is defined before their results are known —
+keeping each test's conclusion objective and preventing the threshold from being adjusted variable
+by variable to fit a desired outcome. This value is used directly in `notebooks/normal_distribution_hypothesis_testing.ipynb`'s test conclusions and in the results table
+presented in the "Exacution of the test" section below.
 
 
 ### Exacution of the test
