@@ -1216,9 +1216,14 @@ throughout, so the images and the commentary below cannot drift apart from the c
 Each figure shows the same variable three ways, with the same bin count over the same
 observations: the **original unscaled** column, the same column after **Normalization (Min-Max)**,
 and after **Standardization (Z-score)** using the population σ (`ddof = 0`) stated in the equations
-above. A normal curve fitted to each panel's own mean and standard deviation is overlaid in red, as
-in the pre-scaling histograms, so the degree of misfit against a normal distribution is comparable
-before and after.
+above. A normal curve fitted to each panel's own mean and **population** standard deviation
+(`ddof = 0`, the same σ the transform itself uses) is overlaid in red, so the curve, the axis it is
+drawn on, and the equations stated above all rest on one definition of σ; the degree of misfit
+against a normal distribution is therefore comparable before and after. This differs deliberately
+from the pre-scaling histograms earlier in this section, which fit their curve with the sample
+standard deviation (`ddof = 1`); the two agree to three significant figures for patient age and
+billed value, and differ in the fourth for active beneficiaries per stratum, where *N* = 170 makes
+Bessel's correction material.
 
 Both formulas are **affine transformations** (`X' = aX + b` with `a > 0`): they shift and rescale
 the horizontal axis but cannot reorder observations, so they cannot change the distribution's
