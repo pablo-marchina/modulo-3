@@ -952,6 +952,8 @@ distributed.
 
 ### Scaling
 
+<<<<<<< HEAD
+=======
 =======
 Of the three variables, only active beneficiary count per stratum (N = 170) is small enough for
 Shapiro–Wilk itself; patient age (N = 25,961) and billed value per claim item (N = 25,928) both
@@ -1036,6 +1038,7 @@ statistically significant evidence against normality within this sample, consist
 
 ### Scaling
 
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
 #### Type of escalation (before testing)
 
 Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler`), applied
@@ -1057,10 +1060,17 @@ Per this task's scope, this section selects the escalation (scaling) type only; 
 
 #### Type of escalation (after testing)
 
+<<<<<<< HEAD
+This section revisits the "before testing" decision above now that the Shapiro–Wilk normality
+test has actually been executed (see "Exacution of the test"), rather than anticipated from
+related evidence. The selection is unchanged; it is now backed by direct test results on the
+same three variables instead of by analogy.
+=======
 This section revisits the "before testing" decision above now that the normality test has
 actually been executed on all three variables (see "Exacution of the test"), rather than
 anticipated from related evidence. The selection is unchanged; it is now backed by direct test
 results on the same three variables instead of by analogy.
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
 
 Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler`), applied
 per numeric variable rather than a single scaler shared across all of them; `log1p` is applied
@@ -1070,6 +1080,18 @@ selected.
 **Justification**
 
 - The two variables the "before testing" section flagged as **pending their own test execution**
+<<<<<<< HEAD
+  now have that execution: Age (bracket midpoint, N = 4,000 subsample) rejects H0 with Shapiro–Wilk
+  W = 0.953115, p = 5.16e-34, and Number of active beneficiaries (N = 170) rejects H0 with
+  Shapiro–Wilk W = 0.634781, p = 6.77e-19, both well below α = 0.05 (see "Exacution of the test"
+  for the full results table). Neither variable is normally distributed, confirming rather than
+  merely anticipating that Standard Scaling's symmetry assumption does not hold for them either.
+
+- Billed value per claim item (`VL_ITEM_EVENTO_INFORMADO`), the variable the "before testing"
+  section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
+  and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by a formal test
+  executed in this same notebook ("Variable 3 of 3" section): D'Agostino–Pearson K² rejects H0
+=======
   now have that execution: Age (bracket midpoint, N = 25,961) rejects H0 with D'Agostino–Pearson
   K² = 44.5633, p = 2.10e-10, and Number of active beneficiaries (N = 170) rejects H0 with
   Shapiro–Wilk W = 0.6348, p = 6.77e-19 — both well below α = 0.05 and both cross-checked by
@@ -1081,6 +1103,7 @@ selected.
   section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
   and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
   in "Exacution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
   (statistic = 57,576.27, p ≈ 0.0000e+00), cross-checked by Anderson–Darling (statistic = 8,304.10,
   above its 5% critical value). Three independent pieces of evidence on this column now agree.
 
@@ -1089,10 +1112,23 @@ selected.
   contradicts it: `data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric
   columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`,
   `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler`; all four route to
+<<<<<<< HEAD
+  `RobustScaler`. Combined with the two newly-tested variables, every quantitative variable this
+  project has actually tested for normality, five in total, has rejected it.
+
+- Procedure/Treatment Category, the third variable named for this analysis, was **not** put
+  through Shapiro–Wilk at all: it is nominal, with no numeric scale a scaler could act on (see
+  "Exacution of the test" for the full rationale). This is not a gap in the scaling decision —
+  categorical variables are handled through encoding (one-hot, per `data_preprocessing.ipynb` §4),
+  not through the numeric-distribution logic Robust vs. Standard Scaling is choosing between. The
+  "after testing" evidence therefore narrows, rather than broadens, what Robust Scaling needs to
+  cover: the numeric variables only.
+=======
   `RobustScaler`. Combined with Age and Number of active beneficiaries — formally tested for
   normality for the first time in this notebook — every quantitative variable this project has
   actually examined for normality or symmetry, six columns across the two analyses, has failed to
   support `StandardScaler`.
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
 
 - This choice fits the business requirement without depending on a specific model family. The
   project's leading model candidate (Random Forest, per `hypotheses.ipynb`'s findings) is
@@ -1105,5 +1141,9 @@ selected.
 Per this task's scope, this section confirms the escalation (scaling) type only; the specific
 scaler parameters (e.g. the quantile range per column) and their fitting remain implementation
 decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb`
+<<<<<<< HEAD
+but not finalized here.
+=======
 but not finalized here.
 >>>>>>> Stashed changes
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
