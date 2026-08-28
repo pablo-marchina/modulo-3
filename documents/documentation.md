@@ -558,3 +558,58 @@ selected.
 Per this task's scope, this section selects the escalation (scaling) type only; the specific scaler parameters (e.g. the quantile range per column) and their fitting are implementation decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb` but not finalized here.
 
 #### Type of escalation (after testing)
+
+This section revisits the "before testing" decision above now that the Shapiro–Wilk normality
+test has actually been executed (see "Exacution of the test"), rather than anticipated from
+related evidence. The selection is unchanged; it is now backed by direct test results on the
+same three variables instead of by analogy.
+
+Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler`), applied
+per numeric variable rather than a single scaler shared across all of them; `log1p` is applied
+before scaling to the most heavily-tailed monetary column. Standard (Z-score) scaling is not
+selected.
+
+**Justification**
+
+- The two variables the "before testing" section flagged as **pending their own test execution**
+  now have that execution: Age (bracket midpoint, N = 4,000 subsample) rejects H0 with Shapiro–Wilk
+  W = 0.953115, p = 5.16e-34, and Number of active beneficiaries (N = 170) rejects H0 with
+  Shapiro–Wilk W = 0.634781, p = 6.77e-19, both well below α = 0.05 (see "Exacution of the test"
+  for the full results table). Neither variable is normally distributed, confirming rather than
+  merely anticipating that Standard Scaling's symmetry assumption does not hold for them either.
+
+- Billed value per claim item (`VL_ITEM_EVENTO_INFORMADO`), the variable the "before testing"
+  section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
+  and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by a formal test
+  executed in this same notebook ("Variable 3 of 3" section): D'Agostino–Pearson K² rejects H0
+  (statistic = 57,576.27, p ≈ 0.0000e+00), cross-checked by Anderson–Darling (statistic = 8,304.10,
+  above its 5% critical value). Three independent pieces of evidence on this column now agree.
+
+- The same symmetry rule applied to every other continuous numeric column already available in
+  this project's data produced the same answer before testing, and nothing in the new results
+  contradicts it: `data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric
+  columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`,
+  `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler`; all four route to
+  `RobustScaler`. Combined with the two newly-tested variables, every quantitative variable this
+  project has actually tested for normality, five in total, has rejected it.
+
+- Procedure/Treatment Category, the third variable named for this analysis, was **not** put
+  through Shapiro–Wilk at all: it is nominal, with no numeric scale a scaler could act on (see
+  "Exacution of the test" for the full rationale). This is not a gap in the scaling decision —
+  categorical variables are handled through encoding (one-hot, per `data_preprocessing.ipynb` §4),
+  not through the numeric-distribution logic Robust vs. Standard Scaling is choosing between. The
+  "after testing" evidence therefore narrows, rather than broadens, what Robust Scaling needs to
+  cover: the numeric variables only.
+
+- This choice fits the business requirement without depending on a specific model family. The
+  project's leading model candidate (Random Forest, per `hypotheses.ipynb`'s findings) is
+  scale-invariant, so no scaling choice is strictly required for it; but the project also commits
+  to a regression baseline and to a single Decision Tree comparison, and any distance- or
+  gradient-based method is sensitive to exactly the outlier-driven distortion Standard Scaling
+  would introduce on this data. Robust Scaling keeps the preprocessing pipeline valid for every
+  candidate model family under comparison, not just the leading one.
+
+Per this task's scope, this section confirms the escalation (scaling) type only; the specific
+scaler parameters (e.g. the quantile range per column) and their fitting remain implementation
+decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb`
+but not finalized here.
