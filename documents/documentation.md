@@ -1060,3 +1060,72 @@ Per this task's scope, this section confirms the escalation (scaling) type only;
 scaler parameters (e.g. the quantile range per column) and their fitting remain implementation
 decisions for a later task, already partly demonstrated as a pattern in `4_data_preprocessing.ipynb`
 but not finalized here.
+
+### Descriptive statistics for the scaling equations
+
+The two standard scaling formulas need two different sets of inputs, and this section records both
+up front so neither has to be recalculated later: **min–max normalization** needs the maximum and
+minimum of each variable, and **Z-score standardization** needs the mean and the standard
+deviation. All values below are computed over the **full dataset**, at the same grain each
+variable is tested at in "Execution of the test" above, not over a sample.
+
+**These are not the parameters the scaler this project selected will actually use.** The escalation
+type chosen above is **Robust Scaling**, which centres each variable on its **median** and divides
+by its **interquartile range** — deliberately avoiding the mean and standard deviation, because
+both are distorted by the heavy right tails documented throughout this section. The four statistics
+below are therefore recorded for two reasons: the task requires the inputs to the normalization and
+standardization equations to be stated explicitly, and having them alongside the distribution
+evidence makes the case for preferring a robust alternative concrete rather than asserted. They
+should not be read as a commitment to apply min–max or Z-score scaling.
+
+| Variable | N | Maximum | Minimum | Mean | Population standard deviation |
+|---|---:|---:|---:|---:|---:|
+| Patient age (bracket midpoint, years) | 25,961 | 85.00 | 0.50 | 47.5741 | 14.0341 |
+| Active beneficiaries per stratum | 170 | 88,867 | 1 | 11,847.8235 | 18,508.9009 |
+| Billed value per claim item (R$) | 25,928 | 43,186.00 | 0.00 | 174.1731 | 937.6767 |
+
+**Population, not sample, standard deviation.** Every figure in the last column is the *population*
+standard deviation (dividing by *N*, i.e. `numpy`'s default `ddof=0`), not the sample standard
+deviation (dividing by *N* − 1, Bessel's correction, which is `pandas`' default `ddof=1`). The two
+differ as follows:
+
+| Variable | Population (`ddof=0`) | Sample (`ddof=1`) | Difference |
+|---|---:|---:|---:|
+| Patient age (bracket midpoint, years) | 14.0341 | 14.0344 | 0.0003 |
+| Active beneficiaries per stratum | 18,508.9009 | 18,563.5802 | 54.6793 |
+| Billed value per claim item (R$) | 937.6767 | 937.6948 | 0.0181 |
+
+The distinction is numerically negligible for the two variables with *N* in the tens of thousands,
+where Bessel's correction changes the divisor by less than 0.004%. It is **not** negligible for
+active beneficiaries per stratum: at *N* = 170 the correction moves the standard deviation by
+roughly 55 beneficiary links. That variable is the reason this criterion is worth stating
+explicitly rather than assuming the two are interchangeable.
+
+**Three notes on reading these values.**
+
+1. **The minimum billed value of R$ 0.00 is an observed value, distinct from a missing one.** The
+   dataset contains line items whose recorded `VL_ITEM_EVENTO_INFORMADO` is exactly zero; rows
+   where that column is *missing* are excluded from the *N* = 25,928 above, per Section 4.2.1's
+   finding that the item-level columns share 1,234 structurally missing rows. The distinction
+   matters at the scaling stage: min–max normalization maps an observed zero to exactly 0, which
+   is the correct treatment for a recorded value, whereas a missing value would have to be handled
+   separately rather than scaled. What a zero billed value *means* in the ANS billing model —
+   a genuinely zero-cost procedure, an amount reported at event level rather than per line item,
+   or a reporting artifact — has **not** been independently validated by this project, so nothing
+   beyond "this is a recorded zero, not an absent value" should be inferred from it here.
+
+2. **The maximum and minimum for patient age are bracket midpoints, not observed ages.** 85.00 is
+   the midpoint assigned to `80 anos ou mais` and 0.50 the midpoint assigned to `Menos de 1 ano`;
+   neither is an age any patient was actually recorded as having. Min–max normalizing this
+   variable therefore normalizes the *midpoint scale*, not a true age range, and the resulting
+   0–1 values inherit the same discreteness (only 12 distinct levels) that caused this variable to
+   reject normality in "Execution of the test" above. Any downstream reading of a normalized age
+   value should be treated as a position on the bracket scale rather than a rescaled true age.
+
+3. **For active beneficiaries per stratum the standard deviation exceeds the mean** (18,508.9009
+   against 11,847.8235), giving a coefficient of variation above 1. This is consistent with the
+   right skew already reported for this variable (skewness 2.36, mean ≈ 11,848 vs.
+   median ≈ 4,054): a small number of very large strata sit alongside many small ones. It also
+   directly reinforces the Robust Scaling choice recorded above: a mean and standard deviation
+   that are this strongly influenced by the upper tail are exactly the statistics Z-score
+   standardization would rely on, and exactly the ones median/IQR-based scaling avoids.
