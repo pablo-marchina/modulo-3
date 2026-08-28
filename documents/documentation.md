@@ -1032,15 +1032,9 @@ selected.
   symmetry assumption does not hold for them either.
 
 - Billed value per claim item (`VL_ITEM_EVENTO_INFORMADO`), the variable the "before testing"
-<<<<<<< HEAD
-  section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
-  and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
-  in "Exacution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
-=======
   section already flagged as confirmed non-normal from `3_data_exploration.ipynb`'s skewness figure
   and `4_data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
   in "Execution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
->>>>>>> d06c14c1405f714321be789f25e0f6a63ab435e0
   (statistic = 57,576.27, p ≈ 0.0000e+00), cross-checked by Anderson–Darling (statistic = 8,304.10,
   above its 5% critical value). Three independent pieces of evidence on this column now agree.
 
@@ -1064,8 +1058,7 @@ selected.
 
 Per this task's scope, this section confirms the escalation (scaling) type only; the specific
 scaler parameters (e.g. the quantile range per column) and their fitting remain implementation
-<<<<<<< HEAD
-decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb`
+decisions for a later task, already partly demonstrated as a pattern in `4_data_preprocessing.ipynb`
 but not finalized here.
 
 #### Escalation Equation
@@ -1114,9 +1107,6 @@ and maximum `max`:
 Mean and σ are rounded to 4 decimal places above; the notebook cell that computes them holds full
 floating-point precision, and every value here is reproducible directly from
 `data/interim/breast_cancer_north_202507.csv` and `data/interim/beneficiary_links_north_202507.csv`.
-=======
-decisions for a later task, already partly demonstrated as a pattern in `4_data_preprocessing.ipynb`
-but not finalized here.
 
 ### Descriptive statistics for the scaling equations
 
@@ -1186,4 +1176,3 @@ explicitly rather than assuming the two are interchangeable.
    directly reinforces the Robust Scaling choice recorded above: a mean and standard deviation
    that are this strongly influenced by the upper tail are exactly the statistics Z-score
    standardization would rely on, and exactly the ones median/IQR-based scaling avoids.
->>>>>>> d06c14c1405f714321be789f25e0f6a63ab435e0
