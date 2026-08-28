@@ -186,7 +186,7 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 </div>
 
 <div align="center">
-  <strong>Figure 2 — Risk Matrix</strong><br><em>Source: own elaboration.</em>
+  <strong>Figure 2 — Risk Matrix.</strong><br><em>Source: own elaboration.</em>
 </div>
 
 
@@ -346,6 +346,74 @@ Emotion: exposure and exhaustion. The dominant feeling is public vulnerability r
 
 ##### Camila's Expectations
 The four opportunities present on the journey map point directly to what Camila brings into the scenario as expectations. She expects the underlying data to be as complete for non-vertical operators as it already is for vertical ones, the gap the Gather phase exposes. And she expects to walk into the committee meeting with a traceable rationale she can cite on the spot, rather than one she has to reconstruct under pressure, the gap the Present phase exposes.
+
+<div align="center">
+  <img src="../assets/LucasMoreiraJourneyMap1.png">
+  <img src="../assets/LucasMoreiraJourneyMap2.png">
+</div>
+
+<div align="center">
+  <strong>Figure 4 — Lucas Moreira's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+</div>
+<br>
+The quote attached to each phase records the persona's own voice at that moment of the process, while the opportunities band below the map states what the solution would change in that specific phase. Every action described here traces back to a pain documented in Section 4.1.4, rather than representing a general inconvenience.
+
+##### Phase 1: GATHER
+Lucas begins the cycle by receiving structured and semi-structured datasets from third parties and internal areas, in Excel and CSV, with no standardized schema, and complements them with ANS public records such as TISS/TUSS, beneficiary demographics and market share. He also has to check by hand whether each operator is vertically or non-vertically integrated, applying classification rules he keeps in memory and in past spreadsheets. The structural problem of this phase is that nothing validates the files before he opens them: missing columns, duplicated records and inconsistent identifiers only surface once he is already working inside each file.
+
+Emotion: guarded caution. Experience has taught him the files will be incomplete, so he starts the week expecting problems he cannot see yet.
+
+##### Phase 2: INTERPRET
+Preparation consumes the analysis window. Lucas reformats spreadsheets by hand, renaming columns, fixing encodings and standardizing municipality and operator identifiers, and reconciles the same operator appearing under different names across different sources. Decisions about missing and outlier values are made case by case, with no documented rule that can be repeated in the next cycle, which means the same work is redone from scratch every time the ANS data is updated.
+
+Emotion: frustration. This is the lowest point of his journey, hours of rework that produce no analytical insight and leave no reusable trace.
+
+##### Phase 3: BUILD
+With the time that remains, Lucas builds static demand estimates in large spreadsheets, using historical averages as the main method. A structural limitation appears here: TISS records billed events and procedures rather than identified unique patients, so converting procedures into an implied patient count depends on an assumption he has no defensible method to support. He then assembles summary tables and dashboard views for Product Managers and Market Access, formatting each one manually, and closes the estimate with a wide error margin and no room for a second pass.
+
+Emotion: unease. He is focused on the analysis, but aware that the method is weaker than the commercial decision it will support.
+
+##### Phase 4: PRESENT
+Lucas presents the estimates to non-technical commercial leaders who expect a single exact figure. When he tries to explain confidence intervals and baseline variance, the audience reads uncertainty as weak analysis rather than as honest measurement. Worse, if asked why a given non-vertical operator received a particular demand score, he cannot point to a stored trail, because the reasoning lives in formulas he built ad hoc for that cycle. In practice he ends up defending a point estimate he does not fully trust.
+
+Emotion: exposure. His statistical caution is interpreted as a lack of answers, and the credibility of the analysis rests on him personally rather than on a documented method.
+
+##### Lucas's Expectations
+The four opportunities on the map correspond directly to what Lucas brings into this scenario as expectations. He expects inputs that arrive standardized and automatically validated, so that data preparation stops consuming the analysis window, and a classification of vertical versus non-vertical operators that is documented and repeatable rather than dependent on memory. He also expects an estimation method that is defensible in front of non-technical leadership, not only fast, and a traceable path from each demand score back to the variables that produced it, which is precisely what the Present phase exposes as missing today.
+
+<div align="center">
+  <img src="../assets/RobertoAlvesJourneyMap1.png">
+  <img src="../assets/RobertoAlvesJourneyMap2.png">
+</div>
+
+<div align="center">
+  <strong>Figure 5 — Roberto Alves's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+</div>
+<br>
+Roberto is the downstream persona of the chain: he consumes the model's output without ever operating the model himself. His map therefore shows what happens when a prediction reaches someone who cannot interpret it in its technical form, and each phase below connects back to a pain documented in Section 4.1.4.
+
+##### Phase 1: GATHER
+Roberto receives the demand tables produced by the analytics team, in Excel and CSV, with no ranking he can act on. To make them usable he searches for complementary information about each operator manually, consulting public ANS pages, past proposals and notes from previous cycles, and sends follow-up questions to the data team by e-mail, then waits, because the tables arrive without the context he needs. A large share of the commercial cycle is therefore spent on research rather than on selling.
+
+Emotion: neutral start with underlying impatience. He knows the cycle will begin with work that is not his own.
+
+##### Phase 2: INTERPRET
+This is where the journey breaks. Roberto opens the file and finds every account labelled high priority, which makes the label meaningless as a decision tool. He skips over the model metrics, since feature weights and error margins mean nothing to him and no plain-language equivalent is provided, and falls back on proxies he can understand, such as operator size, existing relationship and last year's results. The consequence is that he ends up reading the data through intuition and history rather than through the model.
+
+Emotion: frustration. The instrument built to guide his decision is the one part of the material he cannot use.
+
+##### Phase 3: BUILD
+Roberto assembles the target account list ordered by criteria he can explain to himself but cannot trace to evidence, and writes a value proposition for each operator by hand, reusing material from previous cycles. He prepares the material for the account strategy meetings with key account managers with no shared source of truth behind the numbers, and cannot state, in a single sentence, why each operator made the list.
+
+Emotion: quiet insecurity. He is building a commercial strategy on instinct while presenting it as data-driven.
+
+##### Phase 4: PRESENT
+He runs the account strategy meetings and takes the proposal to the operator, presenting demand arguments he cannot fully substantiate when the client asks where the number comes from. When the leads turn out to be inaccurate or poorly organized in front of the operator, the cost is his own credibility, not the model's. Afterwards he sends feedback to the data team informally, with no structured way to record which predictions matched reality, so the next cycle starts from the same undifferentiated list. This is the point at which the operational loop described in Section 4.1.6 currently fails.
+
+Emotion: exposure followed by resignation. What he learns in the field has nowhere to go, and the same problem returns in the following cycle.
+
+##### Roberto's Expectations
+The opportunities mapped for Roberto follow directly from what he expects when he receives the model's output. He expects operators ranked into clear tiers, High, Medium and Low, instead of a flat list where everything is urgent, and a short, plain-language reason behind each ranking, phrased in terms he can repeat to a client. He also expects demand drivers expressed through intuitive parameters such as age, sex and location rather than model metrics, and evidence solid enough to survive a client's follow-up question without improvisation, which is what the Present phase shows he lacks today.
 
 #### 4.1.8. Privacy Policy
 
