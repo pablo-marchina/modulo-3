@@ -535,6 +535,123 @@ presented in the "Exacution of the test" section below.
 
 ### Exacution of the test
 
+This section documents the Shapiro–Wilk normality test executed in
+`notebooks/normal_distribution_hypothesis_testing.ipynb`, under its "Normality Test — Escalation
+Analysis Variables" section, on the three variables the escalation analysis is required to use:
+**Age**, **Number of active medical plan beneficiaries**, and **Procedure/Treatment Category**.
+
+#### Test Used
+
+**Shapiro–Wilk normality test** (`scipy.stats.shapiro`).
+
+Shapiro–Wilk was selected because it is the standard, most powerful test for normality on small-
+to-moderate numeric samples, and is the test this documentation's own "Hypothesis" section above
+names for this analysis. It evaluates, for a single numeric variable:
+
+- **H0 (null hypothesis):** the variable follows a normal distribution.
+- **H1 (alternative hypothesis):** the variable does not follow a normal distribution.
+
+The test returns a statistic **W** (how well the sample's shape matches a normal distribution;
+closer to 1 indicates a closer match) and a **p-value**, compared against **α = 0.05** per the
+decision rule already stated above (`p ≤ α` → reject H0; `p > α` → do not reject H0).
+
+Shapiro–Wilk requires a numeric sample. **Procedure/Treatment Category** is nominal (`category`,
+`str` dtype, 7 unrecorded labels — `screening_imaging`, `hormonal_targeted_therapy`,
+`radiotherapy`, `biopsy_diagnostic`, `surgery_therapeutic`, `biomarkers_lab`, `reconstruction` —
+with 0 missing values, confirmed by inspection) with no natural numeric scale between labels, so
+Shapiro–Wilk is **not applied to it**: an arbitrary integer encoding would impose a false interval
+structure and produce a result that reflects encoding order, not the data, and the only genuine
+numeric quantity attached to this column — the count of claims per category — has just 7 data
+points (one per category), too few to test and answering a different question ("are these 7
+totals normal") than "is treatment category normally distributed." This is a documented
+methodological decision, not an omission; the notebook cell below inspects the column rather than
+testing it. Categorical variables like this one are already handled elsewhere in this project
+through association tests (chi-square, per `hypotheses.ipynb`) and one-hot encoding
+(`data_preprocessing.ipynb` §4), not through normality tests or scaling.
+
+**Age** required one additional preparation step specific to this test: its full event-grain
+sample (N ≈ 26,000) exceeds the sample size `scipy` documents as reliable for Shapiro–Wilk
+(roughly N > 5000), and in this project's environment (`scipy` 1.18.0) calling
+`scipy.stats.shapiro` directly on the full sample crashes the Python process outright. A
+reproducible random subsample of 4,000 rows (fixed seed, `numpy.random.default_rng(42)`) is used
+instead, so the test can run at all. **Number of active beneficiaries** (N = 170) needed no such
+step.
+
+#### Code Used
+
+Category inspection (establishes why Shapiro–Wilk is not run on it):
+
+```python
+print("category dtype:", claims["category"].dtype)
+print("category missing values:", int(claims["category"].isna().sum()), "of", len(claims))
+print("category distinct values:", claims["category"].nunique())
+print()
+print("Value counts:")
+print(claims["category"].value_counts())
+```
+
+Shapiro–Wilk execution, on Age (bracket-midpoint subsample) and Number of active beneficiaries:
+
+```python
+SHAPIRO_MAX_N = 4000  # see rationale above: scipy.stats.shapiro is unreliable/crashes well above this size
+
+age_full = age_events["age_midpoint"].dropna().to_numpy(dtype=float)
+rng = np.random.default_rng(42)
+age_sample = rng.choice(age_full, size=SHAPIRO_MAX_N, replace=False)
+
+beneficiary_sample = beneficiary_links["QT_BENEFICIARIOS_ATIVOS"].dropna().to_numpy(dtype=float)
+
+escalation_variables = {
+    "Age (bracket midpoint, event grain)": age_sample,
+    "Number of active beneficiaries (per stratum)": beneficiary_sample,
+}
+
+escalation_shapiro_rows = []
+for name, x in escalation_variables.items():
+    W, p_value = stats.shapiro(x)
+    reject = p_value <= ALPHA
+    conclusion = (
+        "Reject H0 -- statistically significant evidence of deviation from normality"
+        if reject else
+        "Do not reject H0 -- insufficient evidence to conclude the data is not normally distributed"
+    )
+    print(f"=== {name} ===")
+    print(f"N = {len(x):,}")
+    print(f"Shapiro-Wilk W = {W:.6f}")
+    print(f"p-value = {p_value:.6e}")
+    print(f"alpha = {ALPHA}")
+    print(f"{conclusion}\n")
+    escalation_shapiro_rows.append({
+        "Variable": name, "N": len(x), "W": W, "p-value": p_value, "alpha": ALPHA,
+        "Reject H0?": "Yes" if reject else "No",
+    })
+
+escalation_shapiro_results = pd.DataFrame(escalation_shapiro_rows)
+escalation_shapiro_results
+```
+
+`ALPHA = 0.05` and `claims`/`beneficiary_links`/`age_events` are loaded/prepared earlier in the
+notebook (Setup and "Variable 1 of 3" sections) and reused here rather than reloaded.
+
+#### Result Obtained
+
+| Variable | Sample size (N) | W statistic | p-value | α | Conclusion |
+|---|---:|---:|---:|---:|---|
+| Age (bracket midpoint, event grain) | 4,000 (reproducible subsample of 25,961; see Code Used) | 0.953115 | 5.161617e-34 | 0.05 | p ≤ α → **Reject H0** — statistically significant evidence of deviation from normality |
+| Number of active beneficiaries (per stratum) | 170 | 0.634781 | 6.771011e-19 | 0.05 | p ≤ α → **Reject H0** — statistically significant evidence of deviation from normality |
+| Procedure/Treatment Category | — (nominal, 7 categories, 0 missing) | — | — | 0.05 | **Not tested** — Shapiro–Wilk is not statistically appropriate for a nominal variable; see Test Used above |
+
+**Interpretation.** Both quantitative variables reject H0 at α = 0.05 by a wide margin (`p ≤ α`
+in both cases): there is statistically significant evidence that **neither Age nor Number of
+active beneficiaries is normally distributed**. Age's rejection is driven mainly by the
+bracket-midpoint approximation collapsing every event into 12 distinct values (heavy ties a
+continuous normal distribution does not predict) rather than by skew, since its sample skewness is
+near zero (0.07); Number of active beneficiaries' rejection is driven by genuine right skew
+(sample skewness 2.36, mean ≈ 11,848 vs. median ≈ 4,054). Procedure/Treatment Category was not
+tested for the documented statistical reason above, not because a result was inconvenient. This
+result is consistent with, and provides a direct empirical check on, this project's [ART-5]
+escalation-type decision (Robust Scaling), which does not require its inputs to be normally
+distributed.
 
 ### Scaling
 
