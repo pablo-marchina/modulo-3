@@ -1010,6 +1010,32 @@ billed_value_result = run_normality_test(
 | Active beneficiaries per stratum | 170 | Shapiro–Wilk | W = 0.6348 | 6.7710e-19 | 0.05 | statistic 23.11 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
 | Billed value per claim item | 25,928 | D'Agostino–Pearson K² | 57,576.27 | ≈0.0000e+00 | 0.05 | statistic 8,304.10 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
 
+#### Histograms
+
+Each histogram below plots the same aggregation used by the test in "Code Used" above, with a
+normal curve fitted to that variable's own mean and standard deviation overlaid for visual
+comparison.
+
+![Histogram of patient age (bracket midpoint), with fitted normal curve](../assets/normal_distribution_hypothesis_testing/01_patient_age_histogram.png)
+
+**Patient age.** The histogram is visually closer to bell-shaped than the other two variables,
+consistent with its near-zero sample skewness (0.10). It nonetheless supports the test's
+rejection of H0 once looked at more carefully: the bars sit at only 12 distinct positions with
+empty gaps between them, a spiky, discretized shape a true continuous normal distribution would
+not produce. This matches the "Conclusion" explanation above — age's rejection stems from the
+bracket-midpoint construction, not from asymmetry.
+
+![Histogram of active beneficiaries per stratum, with fitted normal curve](../assets/normal_distribution_hypothesis_testing/02_active_beneficiaries_histogram.png)
+
+**Active beneficiaries per stratum.** The histogram shows a clear right skew: most strata cluster
+at a low beneficiary count, with a long, thin tail extending out to roughly 89,000. This visibly
+contradicts the fitted normal curve, which is far too short and too spread out to match the tall,
+narrow peak on the left, and directly supports the Shapiro–Wilk rejection of H0 (p = 6.77e-19).
+
+![Histogram of billed value per claim item, with fitted normal curve](../assets/normal_distribution_hypothesis_testing/03_billed_value_histogram.png)
+
+**Billed value per claim item.** The view is limited to the 99th percentile (R$1,040.67); 259 of the 25,928 points fall further right and aren't shown, since on a full linear scale the extreme right skew (sample skewness 20.75) would compress every visible bar into invisibility. Even within this narrowed window, claims are overwhelmingly concentrated near R$0-200 with a sharp drop-off, while the fitted normal curve (built from the full sample's mean of R$174.17 and standard deviation of R$937.69) is nearly flat across the same range, since the true standard deviation is far too large relative to where the data actually clusters. This mismatch between a sharp real spike and an essentially flat theoretical curve is the clearest visual confirmation of non-normality among the three variables, consistent with it having by far the strongest test statistic (D'Agostino-Pearson K² = 57,576.27).
+
 #### Conclusion
 
 **Verdict.** For all three variables `p < α = 0.05`, so **H0 is rejected in every case**: none of
