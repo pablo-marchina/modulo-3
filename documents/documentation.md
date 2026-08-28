@@ -1204,6 +1204,178 @@ Mean and σ are rounded to 4 decimal places above; the notebook cell that comput
 floating-point precision, and every value here is reproducible directly from
 `data/interim/breast_cancer_north_202507.csv` and `data/interim/beneficiary_links_north_202507.csv`.
 
+#### Histograms after scaling
+
+The section above states the two scaling equations but does not apply them. This section does, and
+compares the result against the pre-scaling histograms recorded under "Histograms" earlier in this
+Attachments section, so the before/after comparison can be made directly. Every figure is produced
+by the "Histograms after scaling" section of
+`notebooks/normal_distribution_hypothesis_testing.ipynb`, from the same two interim CSVs used
+throughout, so the images and the commentary below cannot drift apart from the code.
+
+Each figure shows the same variable three ways, with the same bin count over the same
+observations: the **original unscaled** column, the same column after **Normalization (Min-Max)**,
+and after **Standardization (Z-score)** using the population σ (`ddof = 0`) stated in the equations
+above. A normal curve fitted to each panel's own mean and standard deviation is overlaid in red, as
+in the pre-scaling histograms, so the degree of misfit against a normal distribution is comparable
+before and after.
+
+Both formulas are **affine transformations** (`X' = aX + b` with `a > 0`): they shift and rescale
+the horizontal axis but cannot reorder observations, so they cannot change the distribution's
+shape — its skewness, its modality, or the relative height of its bars. The figures below confirm
+that this is what actually happened, and the skewness table at the end of this subsection states it
+numerically.
+
+![Patient age before and after scaling: original, Min-Max normalized, and Z-score standardized histograms](../assets/normal_distribution_hypothesis_testing/04_patient_age_histogram_scaled.png)
+
+**Patient age (bracket midpoint).** The shape is preserved exactly against
+`01_patient_age_histogram.png`: all twelve isolated spikes survive in the same left-to-right order
+and at the same relative heights, the empty gaps between them remain, and skewness is unchanged at
+**0.1010** in all three panels. Only the horizontal axis differs — roughly 0.5–85 years originally,
+exactly **0–1** after normalization, and **centred on 0** spanning about **−3.35 to +2.67** after
+standardization. That standardized range is slightly asymmetric because the lowest bracket midpoint
+(0.5 years) sits further below the mean in standard-deviation units than the highest (85 years)
+sits above it. The vertical axis also changes, but only because a density histogram must integrate
+to 1 over a narrower axis, making the bars proportionally taller. The discreteness that caused this
+variable to reject H0 is fully intact after scaling: the fitted normal curve misfits the spiky bars
+in exactly the same way in all three panels.
+
+![Active beneficiaries per stratum before and after scaling: original, Min-Max normalized, and Z-score standardized histograms](../assets/normal_distribution_hypothesis_testing/05_active_beneficiaries_histogram_scaled.png)
+
+**Active beneficiaries per stratum.** The right skew is preserved unchanged against
+`02_active_beneficiaries_histogram.png`: the tall concentration in the leftmost bin, the rapid
+decay, and the sparse isolated bars far out in the tail all appear identically, the distribution
+stays unimodal with its mode in the first bin, and skewness holds at **2.3564** in every panel.
+The axis changes are again the only difference — 1 to 88,867 beneficiaries originally, exactly
+**0–1** after normalization, and about **−0.64 to +4.16** after standardization. Two details are
+worth noting. Under normalization the data does not spread across the available range: the median
+stratum lands at just **0.0456**, so half the strata are compressed into the leftmost 5% of the
+axis. Under standardization the range is markedly lopsided, because a count bounded below by 1
+cannot fall more than 0.64 standard deviations below its mean while the largest stratum reaches
+4.16 above it, where a genuinely normal variable would extend to roughly ±3 on both sides. That
+asymmetry is only readable after standardization, and it reinforces the scaler choice recorded
+above: the mean and standard deviation that Z-score scaling divides by are themselves inflated by
+the same long tail that median/IQR-based Robust Scaling ignores.
+
+![Billed value per claim item before and after scaling: original, Min-Max normalized, and Z-score standardized histograms](../assets/normal_distribution_hypothesis_testing/06_billed_value_histogram_scaled.png)
+
+**Billed value per claim item.** The extreme right skew is preserved exactly against
+`03_billed_value_histogram.png`: skewness remains **20.7490** in all three panels, and the sharp
+concentration of claims just above zero, the abrupt drop-off, and the near-flat fitted normal curve
+are visually indistinguishable between the original and scaled views. As in the pre-scaling figure
+the view is limited to the 99th percentile (R$1,040.67, with 259 of 25,928 points beyond it); the
+same excluded observations are dropped from all three panels, and all statistics are computed on
+the full column. The axis behaviour is where this variable is most informative. Originally it runs
+0 to R$43,186. After normalization it runs exactly **0–1**, but the visible p99 window ends at just
+**0.0241** — that is, **99% of all claim items are squeezed into the first ~2.4% of the 0–1 range**,
+because the single R$43,186 maximum defines the entire upper bound. After standardization it spans
+**−0.19 to +45.87**: a R$0.00 claim is only 0.19 standard deviations below a mean the tail has
+dragged upward, while the maximum sits nearly 46 standard deviations above it, a value effectively
+impossible under a true normal distribution. Both scaled views preserve the shape faithfully while
+demonstrating, on this project's own data, why neither formula is adopted here — normalization
+concentrates almost the whole dataset into a sliver of its output range, and standardization
+produces Z-scores far outside any range a normal assumption would justify. Both failure modes trace
+to the mean, standard deviation, and maximum being dominated by a handful of extreme claims, the
+exact quantities **Robust Scaling** replaces with the median and IQR.
+
+**Shape preservation, stated numerically.** Skewness is the summary statistic that would move first
+if a transformation altered a distribution's shape. It does not move for any variable under either
+formula:
+
+| Variable | Original (unscaled) | Normalized (Min-Max) | Standardized (Z-score) |
+|---|---:|---:|---:|
+| Patient age (bracket midpoint) | 0.1009920983 | 0.1009920983 | 0.1009920983 |
+| Active beneficiaries per stratum | 2.3564264405 | 2.3564264405 | 2.3564264405 |
+| Billed value per claim item | 20.7489674549 | 20.7489674549 | 20.7489674549 |
+
+The largest difference between any two panels of the same variable is 7.11 × 10⁻¹⁵, i.e.
+floating-point rounding noise rather than a real change. The corresponding axis ranges are:
+
+| Variable | Original range | Normalized range | Standardized range |
+|---|---|---|---|
+| Patient age (bracket midpoint, years) | 0.5 – 85 | 0 – 1 | −3.3543 – +2.6668 |
+| Active beneficiaries per stratum | 1 – 88,867 | 0 – 1 | −0.6401 – +4.1612 |
+| Billed value per claim item (R$) | 0 – 43,186 | 0 – 1 | −0.1858 – +45.8706 |
+
+##### Why the scaled histograms look the same as the originals
+
+The resemblance between each pair of before/after histograms is not a coincidence, an artefact of
+the plotting settings, or a sign that the scaling failed to apply. It is a mathematical guarantee of
+the two formulas themselves, and it holds for any dataset, not just this one. Three properties
+explain it.
+
+**1. Both formulas are affine transformations with a positive multiplier.** Each equation can be
+rewritten in the form `X' = aX + b` with `a > 0`:
+
+| Formula | As written | In `aX + b` form | Multiplier `a` |
+|---|---|---|---|
+| Normalization (Min-Max) | `X' = (X − min) / (max − min)` | `a = 1 / (max − min)`, `b = −min / (max − min)` | `1 / (max − min)` |
+| Standardization (Z-score) | `X' = (X − μ) / σ` | `a = 1 / σ`, `b = −μ / σ` | `1 / σ` |
+
+Because `max > min` and `σ > 0` for all three variables, `a` is strictly positive in every case.
+Multiplying by a positive number stretches or compresses the axis and adding `b` slides it
+sideways; neither operation can bend it. A histogram is a picture of how observations are spaced
+along that axis, so a uniform stretch-and-slide changes the axis labels and nothing else.
+
+**2. The transformation is strictly increasing, so no observation can overtake another.** If
+`X₁ < X₂` then `aX₁ + b < aX₂ + b` whenever `a > 0`. Every observation therefore keeps its rank,
+the sort order of the column is untouched, and every percentile maps through the identical formula:
+the median of the scaled column is exactly the scaled median of the original. Patient age
+demonstrates this directly: the raw median of 44.5 years becomes `(44.5 − 0.5) / 84.5 = 0.5207`
+after normalization and `(44.5 − 47.5741) / 14.0341 = −0.2190` after standardization, which are
+precisely the median values reported for those panels. Since the bins in each panel span that
+panel's own range, the *k*-th bin before scaling and the *k*-th bin after scaling contain the same
+observations, so the bars must have the same heights relative to one another. Shape — skewness,
+modality, the position of the peak, the length of the tail — is entirely a statement about relative
+spacing and ordering, and both survive untouched.
+
+**3. Skewness is a *standardized* moment, so the multiplier cancels out.** Sample skewness is
+defined as the third central moment divided by the cube of the standard deviation:
+
+`γ = E[(X − μ)³] / σ³`
+
+Under `X' = aX + b`, the numerator scales by `a³` and the denominator scales by `a³` as well, so
+the ratio is unchanged: `γ(X') = a³·E[(X − μ)³] / (a³·σ³) = γ(X)`. This is why the skewness column
+in the table above is identical to ten decimal places for every variable, and why the only
+discrepancy (about 7 × 10⁻¹⁵) is floating-point rounding rather than any real movement. The same
+cancellation applies to kurtosis and to every other standardized moment, which is what "shape" is
+measured by.
+
+**What does change, and why it is only cosmetic.** Two things differ visibly between panels, and
+both are consequences of the axis change rather than of the data:
+
+- **The x-axis range**, which is the intended effect of scaling: 0–1 under Normalization, and
+  centred on 0 with unit standard deviation under Standardization.
+- **The y-axis density values**, which move in the opposite direction to the axis. These histograms
+  are density-normalized, meaning the bars must enclose a total area of 1. Compressing the axis by a
+  factor `a` therefore multiplies every bar's height by `1 / a` to keep that area fixed. Patient age
+  illustrates the arithmetic exactly: its tallest bar has a density of **0.120755** on the original
+  axis; multiplying by `max − min = 84.5` gives **10.203767**, the peak in the normalized panel, and
+  multiplying by `σ = 14.0341` gives **1.694685**, the peak in the standardized panel. Both match
+  the plotted figures to six decimal places. The bars are taller, but the *ratios between them* —
+  which is what the eye reads as shape — are unchanged.
+
+**Why this matters for the deliverable.** The similarity is the intended result and is exactly what
+confirms the transformation was applied correctly: had a scaled histogram shown a different shape,
+that would have indicated a bug in the transformation, a mis-specified constant, or a formula
+applied to the wrong column. It also carries the substantive point that scaling and normality are
+independent concerns. Scaling changes the units a variable is expressed in; it does not change how
+that variable is distributed. None of the three variables became any closer to normal, which is why
+the non-normality established earlier in this section still stands after scaling, and why a
+shape-changing (non-affine) transformation such as `log1p` — which is *not* of the form `aX + b`
+and therefore *can* alter skewness — is the tool `4_data_preprocessing.ipynb` §4 uses on billed
+value per claim item when the goal is to compress a tail rather than merely rescale an axis.
+
+**Conclusion.** For all three variables the distribution shape is **preserved exactly** by both
+scaling formulas: skewness is identical to machine precision, modality is unchanged, and the bar
+patterns are visually indistinguishable from the pre-scaling histograms. The only differences are
+the horizontal axis range — **0 to 1** under Normalization and **centred on 0 with unit standard
+deviation** under Standardization — and the vertical density rescaling that necessarily accompanies
+a narrower axis. This is the expected outcome rather than a null finding: it confirms the equations
+were applied correctly, and it establishes that **scaling is not a normalizing transform**. None of
+the three variables became any closer to normal, and each fitted normal curve misfits its histogram
+after scaling exactly as badly as before, for the reasons set out immediately above.
+
 ### Descriptive statistics for the scaling equations
 
 The two standard scaling formulas need two different sets of inputs, and this section records both
@@ -1214,7 +1386,7 @@ variable is tested at in "Execution of the test" above, not over a sample.
 
 **These are not the parameters the scaler this project selected will actually use.** The escalation
 type chosen above is **Robust Scaling**, which centres each variable on its **median** and divides
-by its **interquartile range** — deliberately avoiding the mean and standard deviation, because
+by its **interquartile range**, deliberately avoiding the mean and standard deviation, because
 both are distorted by the heavy right tails documented throughout this section. The four statistics
 below are therefore recorded for two reasons: the task requires the inputs to the normalization and
 standardization equations to be stated explicitly, and having them alongside the distribution
