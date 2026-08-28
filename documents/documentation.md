@@ -1032,9 +1032,15 @@ selected.
   symmetry assumption does not hold for them either.
 
 - Billed value per claim item (`VL_ITEM_EVENTO_INFORMADO`), the variable the "before testing"
+<<<<<<< HEAD
+  section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
+  and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
+  in "Exacution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
+=======
   section already flagged as confirmed non-normal from `3_data_exploration.ipynb`'s skewness figure
   and `4_data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
   in "Execution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
+>>>>>>> d06c14c1405f714321be789f25e0f6a63ab435e0
   (statistic = 57,576.27, p ≈ 0.0000e+00), cross-checked by Anderson–Darling (statistic = 8,304.10,
   above its 5% critical value). Three independent pieces of evidence on this column now agree.
 
@@ -1058,6 +1064,57 @@ selected.
 
 Per this task's scope, this section confirms the escalation (scaling) type only; the specific
 scaler parameters (e.g. the quantile range per column) and their fitting remain implementation
+<<<<<<< HEAD
+decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb`
+but not finalized here.
+
+#### Escalation Equation
+
+This section writes out the two classical feature-scaling equations, with the actual constants
+computed from this project's own data substituted in, for each of the three variables tested for
+normality above — matching the corresponding cells in
+`notebooks/normal_distribution_hypothesis_testing.ipynb`'s "Escalation Equation" section. Both
+equations are shown for every variable, for completeness; the project's actual selected scaling
+method remains **Robust Scaling** (median/IQR-based, see "Type of escalation (after testing)"
+above), chosen precisely because all three variables reject the normality assumption
+Standardization implicitly relies on, and because Normalization is highly sensitive to the extreme
+outliers already documented for these columns (most severely for billed value per claim item).
+Constants below are computed on the raw variables, before the `log1p` transform
+`data_preprocessing.ipynb` §4 additionally applies to billed value per claim item ahead of
+scaling.
+
+**Normalization (Min-Max Scaling).** For a value `X`, with the variable's observed minimum `min`
+and maximum `max`:
+
+`X' = (X − min) / (max − min)`
+
+**Standardization (Z-score Scaling).** For a value `X`, with the variable's mean `μ` and
+**population** standard deviation `σ` (`ddof = 0`, dividing by `N` rather than `N − 1`):
+
+`X' = (X − μ) / σ`
+
+**1. Patient age (bracket midpoint, years)** — N = 25,961; min = 0.5; max = 85.0; μ = 47.5741;
+σ = 14.0341
+
+- Normalization: `X' = (X − 0.5) / 84.5`
+- Standardization: `X' = (X − 47.5741) / 14.0341`
+
+**2. Active beneficiaries per stratum** — N = 170; min = 1; max = 88,867; μ = 11,847.8235;
+σ = 18,508.9009
+
+- Normalization: `X' = (X − 1) / 88,866`
+- Standardization: `X' = (X − 11,847.8235) / 18,508.9009`
+
+**3. Billed value per claim item (R$)** — N = 25,928; min = 0.0; max = 43,186.0; μ = 174.1731;
+σ = 937.6767
+
+- Normalization: `X' = (X − 0) / 43,186 = X / 43,186`
+- Standardization: `X' = (X − 174.1731) / 937.6767`
+
+Mean and σ are rounded to 4 decimal places above; the notebook cell that computes them holds full
+floating-point precision, and every value here is reproducible directly from
+`data/interim/breast_cancer_north_202507.csv` and `data/interim/beneficiary_links_north_202507.csv`.
+=======
 decisions for a later task, already partly demonstrated as a pattern in `4_data_preprocessing.ipynb`
 but not finalized here.
 
@@ -1129,3 +1186,4 @@ explicitly rather than assuming the two are interchangeable.
    directly reinforces the Robust Scaling choice recorded above: a mean and standard deviation
    that are this strongly influenced by the upper tail are exactly the statistics Z-score
    standardization would rely on, and exactly the ones median/IQR-based scaling avoids.
+>>>>>>> d06c14c1405f714321be789f25e0f6a63ab435e0
