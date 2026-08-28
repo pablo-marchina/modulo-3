@@ -370,7 +370,7 @@ The TAPI project reaffirms its commitment to the ethical and secure use of data,
 
 #### 4.2.1. Data Exploration
 
-This section explores `breast_cancer_north_202507.csv`, the analysis-ready dataset built from ANS's public claims data [19] by `notebooks/data_pipeline.ipynb`. The dataset covers a single reference month (July 2025) and the seven states of Brazil's North Region (AC, AM, AP, PA, RO, RR, TO), and contains **27,162 claim rows across 36 columns**. The full exploration, including every table and chart reproduced below, is implemented in `notebooks/data_exploration.ipynb`.
+This section explores `breast_cancer_north_202507.csv`, the analysis-ready dataset built from ANS's public claims data [19] by `notebooks/2_data_pipeline.ipynb`. The dataset covers a single reference month (July 2025) and the seven states of Brazil's North Region (AC, AM, AP, PA, RO, RR, TO), and contains **27,162 claim rows across 36 columns**. The full exploration, including every table and chart reproduced below, is implemented in `notebooks/3_data_exploration.ipynb`.
 
 Each row is a claim line item, not a unique patient: a single patient can generate several rows within the one-month window covered here. This limitation recurs throughout the section and is revisited in the known-limitations list at the end.
 
@@ -499,7 +499,7 @@ The visualization excludes only the top 1% of values (above the global P99) so t
 
 ![Share of non-screening claims by plan network reach](../assets/data_exploration/06_network_reach_x_category.png)
 
-`data_pipeline.ipynb` (Section 9.1) flagged network reach as directly relevant to the access-barrier interpretation of hidden demand this project addresses. Every network-reach level has thousands of claims, so the comparison below is not a small-sample artifact:
+`2_data_pipeline.ipynb` (Section 9.1) flagged network reach as directly relevant to the access-barrier interpretation of hidden demand this project addresses. Every network-reach level has thousands of claims, so the comparison below is not a small-sample artifact:
 
 | Network reach | Non-screening | Screening | Total | Non-screening share |
 |---|---|---|---|---|
@@ -535,7 +535,7 @@ Among the three well-sampled cost-sharing levels (n ≥ 100), the non-screening 
 
 #### 4.2.2. Data Preprocessing
 
-This section applies the cleaning, outlier treatment, encoding, and scaling decisions that turn the 36-column exploratory dataset from Section 4.2.1 into a model-ready feature matrix. All of it is implemented in `notebooks/data_preprocessing.ipynb`, which loads `breast_cancer_north_202507.csv` fresh and repeats the variable classification from Section 4.2.1 rather than depending on that notebook's in-memory state.
+This section applies the cleaning, outlier treatment, encoding, and scaling decisions that turn the 36-column exploratory dataset from Section 4.2.1 into a model-ready feature matrix. All of it is implemented in `notebooks/4_data_preprocessing.ipynb`, which loads `breast_cancer_north_202507.csv` fresh and repeats the variable classification from Section 4.2.1 rather than depending on that notebook's in-memory state.
 
 ##### Duplicate records
 
@@ -614,7 +614,7 @@ The assembled `preprocessor` `ColumnTransformer` was validated end-to-end on the
 
 #### 4.2.3. Hypotheses
 
-The TAPI brief names three axes the predictive model must use: patient profile (sex and age), geography, and service. The three hypotheses below are built one per axis for the first two, plus a third tied directly to the project's core problem statement (vertical integration), rather than three hypotheses clustered on the same axis. Each is tested with a chi-square test of independence in `notebooks/hypotheses.ipynb`, over `breast_cancer_north_202507.csv` and the two comparison tables `data_pipeline.ipynb` produces (`region_comparison_202507.csv`, `inca_breast_cancer_incidence_2023.csv`).
+The TAPI brief names three axes the predictive model must use: patient profile (sex and age), geography, and service. The three hypotheses below are built one per axis for the first two, plus a third tied directly to the project's core problem statement (vertical integration), rather than three hypotheses clustered on the same axis. Each is tested with a chi-square test of independence in `notebooks/5_hypotheses.ipynb`, over `breast_cancer_north_202507.csv` and the two comparison tables `2_data_pipeline.ipynb` produces (`region_comparison_202507.csv`, `inca_breast_cancer_incidence_2023.csv`).
 
 ##### Hypothesis 1 — Patient age bracket is associated with treatment-stage category
 
@@ -622,7 +622,7 @@ Because a single claim event can carry more than one `DET` line item, testing at
 
 ![Non-screening treatment-stage category mix by age bucket](../assets/hypotheses/01_age_bracket_x_category_h1.png)
 
-The association is statistically significant, and the pattern is clinically coherent: the `<40` age bucket is dominated by `biopsy_diagnostic` (65 of its events), the acute diagnostic phase, while every bucket from `40-49` upward is dominated by `hormonal_targeted_therapy` (174, 198, 218, and 221 events respectively), long-term maintenance therapy for hormone-receptor-positive disease, consistent with the clinical guideline validation already performed in `data_pipeline.ipynb` [23]. This supports including age bracket as a categorical feature in the demand model, not merely as a filter.
+The association is statistically significant, and the pattern is clinically coherent: the `<40` age bucket is dominated by `biopsy_diagnostic` (65 of its events), the acute diagnostic phase, while every bucket from `40-49` upward is dominated by `hormonal_targeted_therapy` (174, 198, 218, and 221 events respectively), long-term maintenance therapy for hormone-receptor-positive disease, consistent with the clinical guideline validation already performed in `2_data_pipeline.ipynb` [23]. This supports including age bracket as a categorical feature in the demand model, not merely as a filter.
 
 ##### Hypothesis 2 — North Region's claim rate differs from a comparison sample's
 
@@ -650,7 +650,7 @@ The association is significant, and its direction matches the hypothesis's causa
 
 ##### Modeling unit
 
-`data_pipeline.ipynb`'s Section 10 deferred one decision to this notebook: what the model's target row should represent. A single claim has no meaningful "demand" value on its own, and the project's own MVP deliverable is a prediction base of patients per service and region, a stratum-level quantity, not a per-claim one. The target is therefore an aggregated count or rate per (region × service category × age bracket × sex) stratum, using `beneficiary_links_north_202507.csv` as the per-stratum denominator once the modeling stage begins. The row-level feature matrix from Section 4.2.2 remains useful for feature engineering, but the actual training table is built by aggregating to this stratum grain. Operator modality, the vertical-integration proxy from Hypothesis 3, is deliberately excluded from this grain: Hypothesis 3 validates the *business premise* behind the project, not a feature proposal, since modality is an attribute of the operator, not of the patient stratum being predicted.
+`2_data_pipeline.ipynb`'s Section 10 deferred one decision to this notebook: what the model's target row should represent. A single claim has no meaningful "demand" value on its own, and the project's own MVP deliverable is a prediction base of patients per service and region, a stratum-level quantity, not a per-claim one. The target is therefore an aggregated count or rate per (region × service category × age bracket × sex) stratum, using `beneficiary_links_north_202507.csv` as the per-stratum denominator once the modeling stage begins. The row-level feature matrix from Section 4.2.2 remains useful for feature engineering, but the actual training table is built by aggregating to this stratum grain. Operator modality, the vertical-integration proxy from Hypothesis 3, is deliberately excluded from this grain: Hypothesis 3 validates the *business premise* behind the project, not a feature proposal, since modality is an attribute of the operator, not of the patient stratum being predicted.
 
 All three hypotheses are consistent with the same model-family leaning: the predictors involved are categorical, several of the relationships above are non-monotonic (Section 4.2.1's network-reach finding, Hypothesis 1's age pattern), and multiple subgroups throughout this project's data are small. These conditions favor a **Random Forest** as the leading candidate over plain Regression — a hypothesis to validate during modeling, not a decision made here — with Regression and a single Decision Tree kept as required baselines rather than discarded.
 
@@ -741,4 +741,78 @@ This section presents the descriptive statistical analysis of three variables se
 These variables were not chosen in isolation. Age and treatment category jointly describe the clinical composition of the observed claims (who is affected, and at what stage of the journey), while the beneficiary count supplies the denominator required to convert those observed claims into comparable rates across operators and states of different sizes — a step that is essential given the wide variation in scale between non-vertically-integrated operators in the North Region. The statistics below characterize the distribution, central tendency, and dispersion of each variable individually before their joint relationships are explored in subsequent sections, and they should be read with the project's core caveat in mind: the underlying TISS data records claims, not unique patients, so none of the figures presented here can be interpreted as direct patient counts without the claims-to-patient conversion methodology addressed later in the pipeline.
 
 
+### Nomalcy Test
+
+#### Affirmation to be tested
+
+#### Hypothesis
+
+This test, executed in `notebooks/normal_distribution_hypothesis_testing.ipynb`, is a test of
+**distribution shape** for three quantitative variables individually, not of a relationship or
+association between variables (that question is addressed separately, in
+`notebooks/5_hypotheses.ipynb`). The three variables, each tied to one of this project's key data
+dimensions, are: **patient age** (approximated as the `FAIXA_ETARIA` bracket midpoint at
+claim-event grain, the demographic dimension), **active beneficiary count per stratum**
+(`QT_BENEFICIARIOS_ATIVOS`, one row per state × sex × age-bracket stratum, the population-base
+dimension), and **billed value per claim item** (`VL_ITEM_EVENTO_INFORMADO` the
+procedure/treatment dimension).
+
+The same pair of hypotheses is tested for each variable, applied to that variable's own values:
+
+- **H0 (null hypothesis).** The variable follows a normal distribution — any departure observed
+  in the sample is attributable to sampling variation.
+- **H1 (alternative hypothesis).** The variable does not follow a normal distribution — the
+  observed shape is not attributable to sampling variation alone.
+
+So there are three instances of this same H0/H1 pair to evaluate: one for patient age, one for
+active beneficiary count per stratum, and one for billed value per claim item.
+
+#### Significance Level
+
+α = 0.05
+
+We adopt the conventional 5% threshold used across applied statistics and data science practice.
+The normality checks applied to patient age, active beneficiary count per stratum, and billed
+value per claim item are a diagnostic, exploratory step: their purpose is to establish whether
+downstream statistical procedures on these three variables (choice between parametric and
+non-parametric methods, or the validity of assumptions behind certain feature transformations)
+can assume normally distributed data. Since:
+
+- none of the three tests feeds a regulatory, clinical, or safety-critical decision, where a
+  stricter threshold (e.g. α = 0.01) would be warranted to minimize the risk of a false positive,
+  and
+- only three variables are tested, so no large family of simultaneous hypothesis tests is being
+  run that would call for a multiple-comparisons correction,
+
+there is no methodological reason to deviate from the standard α = 0.05 for any of the three
+tests. This value offers a widely accepted balance between the risk of incorrectly rejecting a
+true null hypothesis (Type I error, concluding a variable is not normal when it is) and the risk
+of failing to detect real non-normality (Type II error).
+
+#### Relation with p-value
+
+α is the threshold committed to **before** running any of the three tests — it represents the
+maximum probability we are willing to accept of rejecting H0 (the variable follows a normal
+distribution) for a given variable when H0 is actually true for that variable. The p-value, by
+contrast, is computed **after** each test is run on that variable's sample values: it is the
+probability of observing a result at least as extreme as the one obtained, assuming H0 is true.
+
+Comparing the two values produces each test's conclusion, following this decision rule, applied
+independently to patient age, active beneficiary count, and billed value per claim item:
+
+- **p-value < α → reject H0** (statistical evidence that the variable is not normally
+  distributed).
+- **p-value ≥ α → do not reject H0** (not enough statistical evidence to rule out normality).
+
+Fixing α at 0.05 in advance, rather than choosing it after seeing any of the three p-values,
+ensures the decision rule for all three variables is defined before their results are known —
+keeping each test's conclusion objective and preventing the threshold from being adjusted variable
+by variable to fit a desired outcome. This value is used directly in `notebooks/normal_distribution_hypothesis_testing.ipynb`'s test conclusions and in the results table
+presented in the "Exacution of the test" section below.
+
+
+### Exacution of the test
+
+
+### Scaling
 
