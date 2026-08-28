@@ -325,25 +325,27 @@ In the context of our project, we applied the user journey framework as follows:
 The elements of the map highlighted in red were marked as challenges, showing how each action within every phase connects back to one of the persona's documented pains, as detailed in the phase descriptions below, rather than representing a general inconvenience.
 
 ##### Phase 1: GATHER
-Camila starts by pulling together whatever is available: the latest annual report (usually months old), fragmented public beneficiary counts, and historical data from vertically integrated operators, which she uses as a rough proxy since nothing better exists. Every source speaks a different "language," and none of them actually covers non-vertical operators with the granularity she needs.
+Camila starts by pulling together whatever exists: a months-old annual report, fragmented beneficiary counts, and historical data borrowed from vertically-integrated operators as a rough proxy. The gap is structural, not just inconvenient: non-vertical operators aren't required to report the same ANS beneficiary breakdowns that vertical operators are, so no single source actually covers the population she needs to estimate. That specific gap is what makes the eventual proposal hard to defend as data-driven rather than assumed.
 
-Emotion: anticipatory discouragement. She already knows, before she's even started analyzing, that what she has isn't going to be enough. It's not sharp frustration yet, more a low grade dread of "I know this won't hold up."
+Emotion: anticipatory discouragement. She senses, before she's even started analyzing, that the material won't hold up.
 
 ##### Phase 2: INTERPRET
-Without direct allocation data for non-vertically-integrated health plans, her #1 pain, Camila has to cross-reference the fragments she has and fill the gaps with intuition and domain experience. She's effectively guessing where breast cancer demand is concentrated, with no repeatable methodology to lean on.
+Without direct allocation data for that population, Camila cross-references the fragments she has and fills the rest with intuition and domain experience, effectively guessing where breast cancer demand concentrates, with no repeatable method to fall back on if questioned later.
 
-Emotion: quiet anxiety and isolation. She's making calls alone, with no way to validate whether she's right, and she knows she's relying on gut feeling more than she'd like to admit. This is where the insecurity starts building, even though it's still invisible to anyone but her.
+Emotion: quiet anxiety and isolation. She's deciding alone, with no way to check whether she's right.
 
 ##### Phase 3: BUILD
-She turns that uncertain interpretation into something concrete: a preliminary ranking of regions and operators, and a commercial budget-allocation proposal. But without a formal opportunity score or a transparent methodology, every number she writes down is also a personal bet, and she's already drafting justifications in anticipation of tough questions from the committee.
+She turns that interpretation into a preliminary regional ranking and a budget-allocation draft. Without a formal score behind it, each number is also a personal bet, one she starts pre-justifying before anyone has even asked a question.
 
-Emotion: vulnerability and heavy responsibility. This is the peak tension point of the journey. She's about to put her name on numbers she can't fully defend with solid data, knowing a misallocation could mean high cost pharmaceutical resources sent to the wrong place (her pain #3). There's also a thread of fragile hope: "maybe this holds up."
+Emotion: vulnerability. This is the peak tension point: she's about to put her name on numbers she can't fully back with evidence.
 
 ##### Phase 4: PRESENT
-She brings the proposal to the executive committee, within the one week deadline, and has to defend the numbers when challenged. But with no audit trail or repeatable methodology to point to, she falls back on intuition to justify herself. This is her pain #2 playing out live, in front of the people who decide.
+She brings the proposal to the executive committee within the week and, when challenged on the numbers, has no audit trail to point to, only her own reasoning, delivered live, in front of the people deciding.
 
-Emotion: exposure and exhaustion. The tension built up across the previous three phases peaks here. She feels put on the spot for something she didn't have the right tools to build solidly, and the dominant feeling is public vulnerability rather than confidence.
+Emotion: exposure and exhaustion. The dominant feeling is public vulnerability rather than confidence.
 
+##### Camila's Expectations
+The four opportunities present on the journey map point directly to what Camila brings into the scenario as expectations. She expects the underlying data to be as complete for non-vertical operators as it already is for vertical ones, the gap the Gather phase exposes. And she expects to walk into the committee meeting with a traceable rationale she can cite on the spot, rather than one she has to reconstruct under pressure, the gap the Present phase exposes.
 
 #### 4.1.8. Privacy Policy
 
