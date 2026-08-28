@@ -186,7 +186,7 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 </div>
 
 <div align="center">
-  <strong>Figure 2 — Risk Matrix.</strong><br><em>Source: own elaboration.</em>
+  <strong>Figure 2 — Risk Matrix</strong><br><em>Source: own elaboration.</em>
 </div>
 
 
@@ -310,16 +310,40 @@ A stakeholder map takes the projects stakeholders (set that also contains the ke
 
 
 #### 4.1.7. User Journeys
-```
-Insert your user journey maps here for model users.
 
-Remove this block at the end
-```
+In the context of our project, we applied the user journey framework as follows: an as-is map was created for each of the three personas, while a single to-be map was developed for Lucas Moreira only. This decision reflects our understanding that Lucas's to-be journey encapsulates many of the concepts and pain points present across all three personas' as-is journeys. To better illustrate each persona's pains, we divided the overall journey into two parts, before and after the solution, with the to-be map representing the complete process of a persona's experience once our solution is in use. Below are the three as-is journey maps, each representing a persona's process before the solution.
 
-##### Camila Nakamura - as/is
-<img src="../assets/camilaNakamuraJourneyMap1.png">
+<div align="center">
+  <img src="../assets/camilaNakamuraJourneyMap1.png">
+  <img src="../assets/camilaNakamuraJourneyMap2.png">
+</div>
 
-<img src="../assets/camilaNakamuraJourneyMap2.png">
+<div align="center">
+  <strong>Figure 3 — Camila Nakamura's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+</div>
+<br>
+The elements of the map highlighted in red were marked as challenges, showing how each action within every phase connects back to one of the persona's documented pains, as detailed in the phase descriptions below, rather than representing a general inconvenience.
+
+##### Phase 1: GATHER
+Camila starts by pulling together whatever is available: the latest annual report (usually months old), fragmented public beneficiary counts, and historical data from vertically integrated operators, which she uses as a rough proxy since nothing better exists. Every source speaks a different "language," and none of them actually covers non-vertical operators with the granularity she needs.
+
+Emotion: anticipatory discouragement. She already knows, before she's even started analyzing, that what she has isn't going to be enough. It's not sharp frustration yet, more a low grade dread of "I know this won't hold up."
+
+##### Phase 2: INTERPRET
+Without direct allocation data for non-vertically-integrated health plans, her #1 pain, Camila has to cross-reference the fragments she has and fill the gaps with intuition and domain experience. She's effectively guessing where breast cancer demand is concentrated, with no repeatable methodology to lean on.
+
+Emotion: quiet anxiety and isolation. She's making calls alone, with no way to validate whether she's right, and she knows she's relying on gut feeling more than she'd like to admit. This is where the insecurity starts building, even though it's still invisible to anyone but her.
+
+##### Phase 3: BUILD
+She turns that uncertain interpretation into something concrete: a preliminary ranking of regions and operators, and a commercial budget-allocation proposal. But without a formal opportunity score or a transparent methodology, every number she writes down is also a personal bet, and she's already drafting justifications in anticipation of tough questions from the committee.
+
+Emotion: vulnerability and heavy responsibility. This is the peak tension point of the journey. She's about to put her name on numbers she can't fully defend with solid data, knowing a misallocation could mean high cost pharmaceutical resources sent to the wrong place (her pain #3). There's also a thread of fragile hope: "maybe this holds up."
+
+##### Phase 4: PRESENT
+She brings the proposal to the executive committee, within the one week deadline, and has to defend the numbers when challenged. But with no audit trail or repeatable methodology to point to, she falls back on intuition to justify herself. This is her pain #2 playing out live, in front of the people who decide.
+
+Emotion: exposure and exhaustion. The tension built up across the previous three phases peaks here. She feels put on the spot for something she didn't have the right tools to build solidly, and the dominant feeling is public vulnerability rather than confidence.
+
 
 #### 4.1.8. Privacy Policy
 
