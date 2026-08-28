@@ -1141,7 +1141,7 @@ above), chosen precisely because all three variables reject the normality assump
 Standardization implicitly relies on, and because Normalization is highly sensitive to the extreme
 outliers already documented for these columns (most severely for billed value per claim item).
 Constants below are computed on the raw variables, before the `log1p` transform
-`data_preprocessing.ipynb` §4 additionally applies to billed value per claim item ahead of
+`4_data_preprocessing.ipynb` §4 additionally applies to billed value per claim item ahead of
 scaling.
 
 **Normalization (Min-Max Scaling).** For a value `X`, with the variable's observed minimum `min`
