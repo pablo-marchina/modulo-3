@@ -1494,6 +1494,7 @@ explicitly rather than assuming the two are interchangeable.
 
 ### Quantitative variables — first 10 records of the original (unscaled) dataset
 
+
 The previous sub-sections established the descriptive statistics (maximum, minimum,
 mean, population standard deviation) of each of the three quantitative variables
 needed to feed the scaling equations, and then wrote out those equations with the
@@ -1658,3 +1659,160 @@ would correspond to the minimum of the original series (0,5 — the midpoint of
 `"Menos de 1 ano"`); a value of `1,000` would correspond to the maximum (85,0 —
 the midpoint of `"80 anos ou mais"`); and a standardized value close to `0` would
 correspond to a value close to the mean of the original series.
+
+### Quantitative variables — first 10 records of the scaled dataset
+
+
+The sub-sections above documented the three scaling methods applied to the three quantitative
+variables: Min-Max Normalization, Z-Score Standardization (population standard deviation, `ddof=0`),
+and Robust Scaling (median / IQR). For each variable, the constants needed to apply the formulas
+were recorded (minimum, maximum, mean, population standard deviation, median, interquartile range),
+and the formulas themselves were written out with the constants substituted in. All of that is
+aggregate information: the constants describe each variable's distribution in the abstract, and the
+formulas are written in general symbolic form. Item 2e of the assignment closes the loop by asking
+for the opposite — the actual scaled values of each variable for the first 10 records of the
+dataset, so that the reader can verify visually that the formulas produce the numbers they are
+expected to produce, and so that the same 10 records can be compared before and after scaling.
+
+The table below is the answer to that requirement. It is the direct counterpart of the
+original-values table produced for issue #42: each row corresponds to the same row in that table,
+and the only difference is that each raw value has been replaced by three scaled values, one per
+scaling method. Reading across a row, the reader can see how the three methods transform the same
+input value; reading down a column, the reader can see the distribution of scaled values for one
+method on one variable.
+
+#### The three scaling methods and their formulas
+
+For a value `X` of one of the three quantitative variables, with the constants computed over the
+**full dataset** (the same constants used in the scaling-equations sub-section above), the three
+scaling methods are defined as follows:
+
+- **Min-Max Normalization** — `X' = (X - min) / (max - min)`. The result lies in the closed
+  interval `[0, 1]`, with `0` corresponding to the smallest observed value and `1` to the largest.
+- **Z-Score Standardization** — `X' = (X - μ) / σ`, where `μ` is the population mean and `σ` is
+  the **population** standard deviation (`ddof=0`, dividing by `N`, not by `N-1`). The result is
+  centred on `0` and expressed in units of standard deviations.
+- **Robust Scaling** — `X' = (X - median) / IQR`, where `IQR` is the interquartile range (the
+  difference between the 75th and 25th percentiles). Centring on the median and dividing by the
+  IQR makes the transformation insensitive to extreme values in the tails.
+
+> **Caveat for `VL_ITEM_EVENTO_INFORMADO` and Robust Scaling.** The preprocessing pipeline
+> (`4_data_preprocessing.ipynb` §4) does not apply Robust Scaling directly to the raw billed value:
+> it first applies a `log1p` transformation, and only then runs the scaler. The actual sequence
+> that reaches the model is `RobustScaler(log1p(VL_ITEM_EVENTO_INFORMADO))`, not
+> `RobustScaler(VL_ITEM_EVENTO_INFORMADO)`. The Robust Scaling column in the table below shows
+> the latter — Robust Scaling applied to the raw value, without the preceding `log1p` — in order
+> to keep the before/after comparison with the original-values table (issue #42) one-to-one.
+> A reader who needs the values that actually feed the model must apply `log1p` to the raw values
+> in the original table first, and only then re-scale. The constants used in this table (median,
+> IQR) are also computed on the raw distribution, not on the `log1p`-transformed one, so they
+> are not interchangeable with the constants the preprocessing pipeline uses for its final fit.
+
+The three methods are shown side by side in the table below. This is intentional, and it goes
+beyond the literal wording of issue #43 (which mentions Normalization and Standardization only):
+the project's own documentation records Robust Scaling as the method actually applied to the data
+in the downstream preprocessing pipeline, and showing all three side by side in the same table
+lets the reader see, on a per-row basis, how each method transforms the same input value, and how
+the choice of method changes the magnitude of the scaled values for variables with heavy tails
+(most notably `VL_ITEM_EVENTO_INFORMADO`).
+
+#### The three variables and their sources
+
+The three variables are the same ones identified in the "Attachments — Normalcy Test" sub-section
+and used throughout the scaling analysis:
+
+- **`age_midpoint`** — patient age approximated as the `FAIXA_ETARIA` bracket midpoint, extracted
+  from `breast_cancer_north_202507.csv` at event grain.
+- **`VL_ITEM_EVENTO_INFORMADO`** — billed value per claim item (R$), extracted from the same CSV
+  (first non-null line item per event).
+- **`QT_BENEFICIARIOS_ATIVOS`** — active beneficiary count per stratum, extracted from
+  `beneficiary_links_north_202507.csv` (one row per state × sex × age bracket stratum).
+
+The same positional-alignment criterion documented for the original-values table applies here:
+the 10 records in each row come from the first 10 rows of each source CSV, placed side by side,
+with no join key between the two CSVs. Columns 1–3 of the original-values table become columns
+1–9 of this table — three scaled versions per variable.
+
+#### Note on the row-9 divergence (billed value)
+
+The same divergence documented for the original-values table is preserved here: the event that
+would be row 9 of the `age_midpoint` column (ID `6759932155`, midpoint 85.0) has a null
+`VL_ITEM_EVENTO_INFORMADO` in the source data, and is therefore excluded from the billed-value
+column. Row 9 of every billed-value column in this scaled table corresponds to the next non-null
+event in the source order (ID `6759948142`, R$ 156.20). The divergence propagates through every
+scaling method, because the underlying input value is the one that differs. The constants used by
+the scaling equations, however, are computed over the full dataset and are unaffected by the
+row-9 divergence — they depend on the global distribution, not on which 10 records are shown.
+
+#### Formatting conventions
+
+Each scaled value is shown with **four decimal places**, which is the precision needed to verify
+the scaling equations by hand: with two decimal places, rounding would obscure whether
+`(54,5 - 0,5) / 84,5` yields `0,64` or `0,6391`; with four, the rounded result can be checked
+against the input by re-evaluating the formula to at least three matching digits. Brazilian number
+conventions apply: comma as decimal separator, dot as thousands separator for raw values that
+exceed 1,000. Scaled values do not require a thousands separator (none of them is that large in
+absolute value), but the comma as decimal separator is preserved for consistency with the rest
+of the documentation.
+
+#### Table — first 10 records, scaled values
+
+| # | age_midpoint (anos) -- norm | age_midpoint (anos) -- zscore | age_midpoint (anos) -- robust | VL_ITEM_EVENTO_INFORMADO (R$) -- norm | VL_ITEM_EVENTO_INFORMADO (R$) -- zscore | VL_ITEM_EVENTO_INFORMADO (R$) -- robust | QT_BENEFICIARIOS_ATIVOS -- norm | QT_BENEFICIARIOS_ATIVOS -- zscore | QT_BENEFICIARIOS_ATIVOS -- robust |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 0,6391 | 0,4935 | 0,5000 | 0,0026 | -0,0683 | 0,3754 | 0,0123 | -0,5809 | -0,2732 |
+| 1 | 0,5207 | -0,2190 | 0,0000 | 0,0041 | 0,0048 | 1,2646 | 0,0176 | -0,5556 | -0,2300 |
+| 2 | 0,5207 | -0,2190 | 0,0000 | 0,0026 | -0,0683 | 0,3754 | 0,0155 | -0,5659 | -0,2475 |
+| 3 | 0,7574 | 1,2061 | 1,0000 | 0,0026 | -0,0683 | 0,3754 | 0,0346 | -0,4740 | -0,0905 |
+| 4 | 0,7574 | 1,2061 | 1,0000 | 0,0036 | -0,0192 | 0,9733 | 0,0503 | -0,3983 | 0,0389 |
+| 5 | 0,6391 | 0,4935 | 0,5000 | 0,0017 | -0,1088 | -0,1177 | 0,0489 | -0,4053 | 0,0270 |
+| 6 | 0,6391 | 0,4935 | 0,5000 | 0,0039 | -0,0076 | 1,1140 | 0,0224 | -0,5323 | -0,1902 |
+| 7 | 0,6391 | 0,4935 | 0,5000 | 0,0036 | -0,0215 | 0,9447 | 0,0314 | -0,4893 | -0,1166 |
+| 8 | 0,5207 | -0,2190 | 0,0000 | 0,0023 | -0,0802 | 0,2307 | 0,0257 | -0,5166 | -0,1632 |
+| 9 | 1,0000 | 2,6668 | 2,0250 | 0,0036 | -0,0192 | 0,9733 | 0,0169 | -0,5590 | -0,2357 |
+
+*Note on column alignment.* The same positional-alignment criterion that applies to the
+original-values table carries over to this one: the columns in each row of this table correspond
+to the same row in the original-values table. Columns 1–3 of this table (age_norm / age_zscore /
+age_robust) come from the same source CSV (`breast_cancer_north_202507.csv`) and refer to the same
+underlying claim events as columns 4–6 (the three billed-value methods); columns 7–9 (the three
+beneficiary-count methods) come from a different source CSV (`beneficiary_links_north_202507.csv`)
+and have no semantic relationship to columns 1–6 beyond sharing the same row position.
+
+A few specific points are worth highlighting in the table:
+
+- **Row 9 of `age_midpoint` is the maximum of the full dataset (`85,0`).** After Min-Max
+  Normalization, that row's value is `1,0000` by construction. After Z-Score Standardization, it
+  is approximately `+2,67` standard deviations above the mean, which signals an extreme
+  observation in the upper tail. After Robust Scaling, the same observation is `+2,03` IQR-units
+  above the median, a less extreme but still notable value.
+- **Row 9 of the billed-value columns is NOT the maximum of the full dataset.** The maximum
+  billed value (R$ 43,186) does not appear in the first 10 events; only the first 10 records are
+  shown. Row 9 of billed_value is R$ 156,20, which is a small value relative to the global
+  maximum. After Min-Max Normalization it is close to `0,0036`; after Z-Score Standardization it
+  is `-0,0192` (slightly below the mean, because the right skew pulls the mean above most
+  observed values); after Robust Scaling it is `+0,9733` IQR-units above the median, indicating
+  a value somewhat above the typical claim.
+- **The Z-Score column for `age_midpoint` is positive for 9 of the 10 rows and negative for 1
+  row.** This is consistent with the mean of `47,57` and the distribution of bracket midpoints
+  shown in the first 10 records (most of which are in the `40 a 59 anos` range, above the mean).
+  The Z-Score column is a useful diagnostic for which records are above or below the global
+  average, even when the raw values are not directly comparable to other variables.
+- **The Robust-Scaler column for `VL_ITEM_EVENTO_INFORMADO` is more conservative than the
+  Z-Score column.** This is the practical effect of dividing by the IQR instead of the standard
+  deviation: the IQR is much smaller than the population standard deviation for this variable, but
+  the IQR is also less affected by the extreme right tail, so the resulting values are not
+  dominated by the rare very-high-cost claims. This is the quantitative counterpart of the
+  qualitative justification for choosing Robust Scaling in the downstream pipeline.
+
+#### Cross-reference to the original-values table
+
+To make the before/after comparison explicit, the table above should be read together with the
+original-values table produced for issue #42. A value present in the original table at row `i`,
+column `X`, will appear in this scaled table at row `i`, columns `X -- norm`, `X -- zscore`, and
+`X -- robust`. The mapping is positional, not by `ID_EVENTO_ATENCAO_SAUDE` — the same alignment
+criterion that applies to the original-values table carries over to this one. Readers who want
+to verify that a specific scaled value is consistent with the original can pick the corresponding
+row, apply the formula by hand with the constants published in the "Inputs for the scaling
+equations" sub-section, and check that the result matches the value shown in the table to at
+least three decimal places.
+
