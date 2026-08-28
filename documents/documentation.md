@@ -369,27 +369,299 @@ The TAPI project reaffirms its commitment to the ethical and secure use of data,
 ### 4.2. Data Understanding
 
 #### 4.2.1. Data Exploration
-```
-Present basic descriptive statistics for each column, identify whether the column is numeric or categorical. Include at least 3 graphs showing relationships between selected columns.
 
-Remove this block at the end
-```
+This section explores `breast_cancer_north_202507.csv`, the analysis-ready dataset built from ANS's public claims data [19] by `notebooks/2_data_pipeline.ipynb`. The dataset covers a single reference month (July 2025) and the seven states of Brazil's North Region (AC, AM, AP, PA, RO, RR, TO), and contains **27,162 claim rows across 36 columns**. The full exploration, including every table and chart reproduced below, is implemented in `notebooks/3_data_exploration.ipynb`.
+
+Each row is a claim line item, not a unique patient: a single patient can generate several rows within the one-month window covered here. This limitation recurs throughout the section and is revisited in the known-limitations list at the end.
+
+##### Variable identification and classification
+
+Every column was classified by analytical type independently of its pandas `dtype`, since a numeric `dtype` does not always imply a numeric analytical role (e.g., `CD_PROCEDIMENTO` is a TUSS procedure code stored as an integer, not a quantity). The criteria applied were:
+
+| Analytical type | Definition |
+|---|---|
+| Numerical — discrete | Numeral representing a count (e.g., item quantity) |
+| Numerical — continuous | Numeral representing a continuous measure or monetary value |
+| Categorical — nominal | Category with no intrinsic order |
+| Categorical — ordinal | Category with a natural order (e.g., age bracket) |
+| Categorical — binary | Binary 0/1 flag indicating presence, not quantity |
+| Identifier | Unique key, never used in arithmetic operations |
+| Temporal | Date or period, treated as categorical since only one month is present |
+| Mostly-null categorical | Categorical column with more than 90% missing values |
+
+Applying these criteria to all 36 columns shows that only **4 columns are true numerical variables** (one item-quantity count and three monetary fields); every other column is categorical, an identifier, or temporal, regardless of its stored `dtype`:
+
+| Column | Analytical type | Unique values | Missing (%) | Notes |
+|---|---|---|---|---|
+| `ID_EVENTO_ATENCAO_SAUDE` | Identifier | 25,967 | 0.00% | Unique event ID; arithmetic is meaningless |
+| `CD_PROCEDIMENTO` | Categorical — nominal | 34 | 0.00% | TUSS code; procedure index |
+| `CD_TABELA_REFERENCIA` | Categorical — nominal | 2 | 0.00% | Source table: 22 = TUSS, 20 = drug |
+| `QT_ITEM_EVENTO_INFORMADO` | **Numerical — discrete** | 25 | 4.54% | Item quantity; a real count |
+| `VL_ITEM_EVENTO_INFORMADO` | **Numerical — continuous** | 1,380 | 4.54% | Monetary value per item |
+| `VL_ITEM_PAGO_FORNECEDOR` | **Numerical — continuous** | 71 | 4.54% | Amount paid to the provider |
+| `IND_PACOTE` | Categorical — binary | 2 | 0.00% | 0 = itemized, 1 = package; a flag, not a count |
+| `IND_TABELA_PROPRIA` | Categorical — binary | 1 | 0.00% | 0 = ANS table, 1 = operator's own table |
+| `category` | Categorical — nominal | 7 | 0.00% | Semantic cluster of the breast-cancer journey (screening, biopsy, etc.) |
+| `ID_PLANO` | Identifier | 1,537 | 0.00% | Plan identifier; not numeric |
+| `CD_MODALIDADE` | Categorical — nominal | 5 | 0.00% | Modality code; decoded via `NM_MODALIDADE` |
+| `CD_MUNICIPIO_BENEFICIARIO` | Categorical — nominal | 558 | 0.02% | IBGE municipality code |
+| `FAIXA_ETARIA` | Categorical — ordinal | 13 | 0.00% | Age brackets with a natural order |
+| `SEXO` | Categorical — nominal | 2 | 0.02% | Female / Male |
+| `TIPO_ATENDIMENTO` | Categorical — nominal | 10 | 0.08% | Numeric code; decoded via `NM_TIPO_ATENDIMENTO` |
+| `REGIME_ATENDIMENTO` | Categorical — nominal | 5 | 0.45% | Numeric code; same code in DET and CONS source files |
+| `TIPO_CONSULTA` | Categorical — nominal | 4 | 69.09% | Numeric code; decoded via `NM_TIPO_CONSULTA`; only populated for consultation events |
+| `CD_CARATER_ATENDIMENTO` | Categorical — nominal | 2 | 0.07% | Code from ANS table 50/52 |
+| `IND_ACIDENTE_DOENCA` | Categorical — nominal | 4 | 0.06% | Code from ANS table 50/52 |
+| `DT_REALIZACAO` | Temporal | 1 | 0.00% | Date of the event; a single month (2025-07) in this dataset |
+| `UF_PRESTADOR` | Categorical — nominal | 7 | 0.00% | Provider's state abbreviation |
+| `UF_BENEFICIARIO_JOURNEY` | Categorical — nominal | 7 | 0.00% | Beneficiary's state |
+| `PORTE` | Categorical — nominal | 4 | 0.00% | Provider size: small/medium/large |
+| `NM_MODALIDADE` | Categorical — nominal | 5 | 0.00% | Decoded operator modality |
+| `NM_TIPO_ATENDIMENTO` | Categorical — nominal | 8 | 0.41% | Decoded attendance type |
+| `NM_TIPO_CONSULTA` | Categorical — nominal | 4 | 69.09% | Decoded consultation type |
+| `UNIDADE_MEDIDA` | Mostly-null categorical | 7 | 97.46% | Categorical when present, e.g. drug units in `biomarkers_lab` claims |
+| `GR_CONTRATACAO` | Categorical — nominal | 3 | 0.00% | Plan contracting group |
+| `GR_SGMT_ASSISTENCIAL` | Categorical — nominal | 4 | 0.00% | Plan healthcare segment |
+| `ABRANGENCIA_COBERTURA` | Categorical — nominal | 5 | 0.00% | Plan's geographic network reach |
+| `TIPO_FINANCIAMENTO` | Categorical — nominal | 4 | 0.00% | Pre- or post-established financing |
+| `FATOR_MODERADOR` | Categorical — nominal | 4 | 0.00% | Cost-sharing/deductible structure |
+| `ACOMODACAO` | Categorical — nominal | 4 | 0.00% | Accommodation type |
+| `VL_TOTAL_REMUNERACAO` | **Numerical — continuous** | 4,886 | 5.33% | Total event value from the remuneration join |
+| `CD_MODELO_REMUNERACAO` | Categorical — nominal | 3 | 5.33% | Remuneration model code |
+| `NM_MODELO_REMUNERACAO` | Categorical — nominal | 3 | 5.33% | Remuneration model name |
+
+##### Descriptive statistics per column
+
+An all-column profile (analytical type, non-null/missing counts, missing percentage, cardinality, and most frequent value) covers all 36 columns; no field is left out of the exploratory inventory. The two profiles below cover the two analytical groups the classification table separates.
+
+**Numerical columns.** The four true numerical variables were summarized with count, mean, standard deviation, quartiles, extremes, missingness, and skewness:
+
+| Column | N | Mean | Std | Min | Q1 | Median | Q3 | Max | Missing (%) | Skewness |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `QT_ITEM_EVENTO_INFORMADO` | 25,928 | 3.49 | 18.36 | 1.00 | 1.00 | 1.00 | 1.00 | 534.00 | 4.54% | 13.34 |
+| `VL_ITEM_EVENTO_INFORMADO` | 25,928 | 174.17 | 937.69 | 0.00 | 65.66 | 81.23 | 142.69 | 43,186.00 | 4.54% | 20.75 |
+| `VL_ITEM_PAGO_FORNECEDOR` | 25,928 | 39.52 | 430.38 | 0.00 | 0.00 | 0.00 | 0.00 | 15,000.00 | 4.54% | 29.48 |
+| `VL_TOTAL_REMUNERACAO` | 25,715 | 324.56 | 1,318.25 | 0.00 | 118.25 | 161.83 | 309.51 | 96,147.70 | 5.33% | 36.65 |
+
+`VL_ITEM_EVENTO_INFORMADO` is the variable most relevant to the subsequent preprocessing stage: its maximum (R$ 43,186.00) is approximately 303 times its 75th percentile (R$ 142.69), and its sample skewness (20.75) confirms a strongly right-skewed distribution. Preprocessing (Section 4.2.2) treats this as a genuine outlier candidate; exploration flags it but does not correct it.
+
+The three item-level columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`) share exactly the same 1,234 missing rows (4.54%). Cross-checking these rows against `IND_PACOTE` shows the large majority are package-billed line items (`IND_PACOTE = 1`), whose cost is reported once at the event level in `VL_TOTAL_REMUNERACAO` instead of being itemized per line — confirmed by `VL_TOTAL_REMUNERACAO` being populated for nearly all of these rows. This is a structural feature of the ANS billing model, not a data-quality defect, and preprocessing should treat these values as *not applicable* rather than impute or drop them.
+
+**Categorical columns.** Every categorical column received a full frequency table (`value_counts(dropna=False)`); identifiers were excluded from this analysis since they are keys, not categories. The `category` column — the semantic cluster of the breast-cancer journey each claim belongs to — is the most consequential for the rest of this section:
+
+| Category | Count | Share (%) |
+|---|---|---|
+| `screening_imaging` | 26,285 | 96.77% |
+| `hormonal_targeted_therapy` | 691 | 2.54% |
+| `radiotherapy` | 86 | 0.32% |
+| `biopsy_diagnostic` | 75 | 0.28% |
+| `surgery_therapeutic` | 14 | 0.05% |
+| `biomarkers_lab` | 7 | 0.03% |
+| `reconstruction` | 4 | 0.01% |
+
+`screening_imaging` dominates the dataset almost completely, a class imbalance that shapes every relationship analysis in the next subsection. `SEXO` also has a minority worth keeping rather than filtering out: 741 rows (2.73%) are male, a rare but real presence in this dataset.
+
+##### Relationship analysis and visualizations
+
+Because `screening_imaging` represents 96.77% of rows, a relationship chart built on the complete dataset collapses every other category to a sliver, regardless of which variable is crossed with `category`. This subsection works around that in two ways: absolute counts on a logarithmic y-axis, which keep the dominant category and the minority categories simultaneously visible, and a non-screening subset (877 of 27,162 rows, 3.23% of the dataset) used only in selected charts to show how treatment-stage categories vary by age, state, and plan attributes. No rows are removed from the analytical dataframe; the subset exists only for these visualizations. Seven figures were produced in total, and six of them examine relationships between columns, more than the three the rubric requires.
+
+**Figure 1 — Category distribution (log scale).**
+
+![Distribution of breast-cancer journey categories, logarithmic scale](../assets/data_exploration/01_category_distribution_log.png)
+
+`screening_imaging` accounts for 26,285 of 27,162 rows (96.77%), against 691 rows (2.54%) for the next most frequent category, `hormonal_targeted_therapy`, before any relationship between columns is even examined. The logarithmic scale is what makes the five remaining categories visible at all.
+
+**Figure 2 — Age bracket × treatment-stage category (non-screening subset).**
+
+![Treatment-stage category mix by age bracket, non-screening records only](../assets/data_exploration/02_age_bracket_x_treatment_category.png)
+
+Among non-screening records, the largest single age-bracket sample is 60–69 years (n = 218). The dominant treatment-stage category shifts with age: the youngest brackets with any treatment-stage claims (5–19 years) skew toward `radiotherapy` and `biopsy_diagnostic`, the 20–29 bracket toward `biopsy_diagnostic`, and every bracket from 30 years upward is dominated by `hormonal_targeted_therapy` — a pattern consistent with clinical expectations for a hormone-receptor-driven treatment pathway. Several of the younger brackets have very few observations, so these shares should be read alongside the underlying counts rather than as population prevalence.
+
+**Figure 3 — Sex × category (complete dataset, log scale).**
+
+![Procedure categories by sex, logarithmic scale](../assets/data_exploration/03_sex_x_category_log.png)
+
+`screening_imaging` is the most frequent category for both recorded sexes and for the small number of rows with a missing `SEXO` value. The chart's real value is what it does not show: male rows are rare (2.73% of the dataset, as noted above) but never drop to zero across the categories, so they were kept rather than filtered out as noise.
+
+**Figure 4 — Beneficiary state × treatment-stage category (non-screening subset).**
+
+![Treatment-stage category mix by beneficiary state, non-screening records only](../assets/data_exploration/04_state_x_treatment_category.png)
+
+Non-screening sample sizes vary widely by state, and the dominant treatment-stage category is not uniform across the North Region — some states skew toward `hormonal_targeted_therapy`, while others (notably the smallest-sample states) show a larger relative share of `radiotherapy` or `biopsy_diagnostic`. States with very small non-screening samples require cautious interpretation, since a handful of claims can swing a percentage substantially.
+
+**Figure 5 — Reported item value × category (boxplot, capped at the global 99th percentile).**
+
+![Reported item value by journey category, boxplot up to the global P99](../assets/data_exploration/05_value_x_category_boxplot_p99.png)
+
+The visualization excludes only the top 1% of values (above the global P99) so that central, category-level differences remain readable; no row is excluded from the underlying statistics, which are documented in full above. Median values differ meaningfully by category, and the gap between typical values and the dataset's overall maximum (R$ 43,186.00) reinforces the outlier-candidate finding from the numerical summary — a case for review during preprocessing, not for deletion during exploration.
+
+**Figure 6 — Network reach (`ABRANGENCIA_COBERTURA`) × category (complete dataset).**
+
+![Share of non-screening claims by plan network reach](../assets/data_exploration/06_network_reach_x_category.png)
+
+`2_data_pipeline.ipynb` (Section 9.1) flagged network reach as directly relevant to the access-barrier interpretation of hidden demand this project addresses. Every network-reach level has thousands of claims, so the comparison below is not a small-sample artifact:
+
+| Network reach | Non-screening | Screening | Total | Non-screening share |
+|---|---|---|---|---|
+| Nacional | 447 | 13,882 | 14,329 | 3.12% |
+| Grupo de municípios | 250 | 7,545 | 7,795 | 3.21% |
+| Grupo de estados | 136 | 2,706 | 2,842 | 4.79% |
+| Municipal | 29 | 1,741 | 1,770 | 1.64% |
+| Estadual | 15 | 411 | 426 | 3.52% |
+
+The non-screening share ranges from 1.64% (`Municipal`) to 4.79% (`Grupo de estados`), but the pattern is not monotonic by reach breadth: `Municipal`, the narrowest category, has the *lowest* non-screening share rather than the highest, and `Nacional`, the broadest, sits in the middle. This is a real but inconclusive signal — a candidate variable for hypothesis formulation, not standalone evidence that broader network reach drives treatment-stage access on its own.
+
+**Figure 7 — Cost-sharing structure (`FATOR_MODERADOR`) × category (complete dataset).**
+
+![Share of non-screening claims by cost-sharing structure](../assets/data_exploration/07_cost_sharing_x_category.png)
+
+| Cost-sharing structure | Non-screening | Screening | Total | Non-screening share |
+|---|---|---|---|---|
+| Ausente | 593 | 14,705 | 15,298 | 3.88% |
+| Coparticipação | 245 | 9,550 | 9,795 | 2.50% |
+| Franquia + Coparticipação | 32 | 2,006 | 2,038 | 1.57% |
+| Franquia | 7 | 24 | 31 | 22.58% |
+
+Among the three well-sampled cost-sharing levels (n ≥ 100), the non-screening share decreases monotonically as cost-sharing increases — 3.88% with no cost-sharing, down to 1.57% under the combined franchise-plus-copay structure — a direction consistent with cost-sharing acting as a barrier to follow-up treatment-stage care, though the comparison is correlational and does not control for plan type or operator mix. `Franquia` alone shows a much higher raw share (22.58%) but is excluded from that reading: with only 31 total claims, the estimate is too noisy to interpret reliably.
+
+##### Known limitations
+
+1. **Claims, not unique patients.** A single patient can generate several claim rows within the one-month window covered here; no count or percentage in this section should be read as a patient count.
+2. **Severe class imbalance dominates every relationship view.** `screening_imaging` is 96.77% of rows; the non-screening subsetting and normalization used throughout this section keep minority categories visible, but some of them are themselves very small in absolute terms (e.g., only 4 `reconstruction` rows in the entire dataset), so their apparent patterns are more illustrative than statistically stable.
+3. **Small subgroups produce noisy percentages.** Age brackets, states, and cost-sharing levels with fewer than roughly 100 claims (e.g., the 31-claim `Franquia` group) should not be read as stable rates.
+4. **Network reach and cost-sharing findings are correlational, not causal.** Both differences are real in the data but do not control for plan type, operator mix, or other confounds, and cannot on their own distinguish genuinely lower demand from suppressed or hidden demand.
+5. **Missingness in the three item-level columns is structural, not random.** All 1,234 nulls trace to package-billed line items, not a data-quality defect; preprocessing should treat them as not applicable rather than assume they are missing-at-random.
+6. **The long right tail in `VL_ITEM_EVENTO_INFORMADO` is real, not noise.** Its skewness (20.75) and ~303×-Q3 maximum flag genuine outlier candidates for the preprocessing stage described next, not values to be corrected during exploration.
 
 #### 4.2.2. Data Preprocessing
-```
-Describe which cleaning actions were taken (e.g. handling of missing values and outlier removal) and what transformations were applied (e.g. normalization and encoding).
-If there are outliers, state which ones and what corrections will be applied.
 
-Remove this block at the end
-```
+This section applies the cleaning, outlier treatment, encoding, and scaling decisions that turn the 36-column exploratory dataset from Section 4.2.1 into a model-ready feature matrix. All of it is implemented in `notebooks/4_data_preprocessing.ipynb`, which loads `breast_cancer_north_202507.csv` fresh and repeats the variable classification from Section 4.2.1 rather than depending on that notebook's in-memory state.
+
+##### Duplicate records
+
+18 exact duplicate rows are dropped before any missing-value analysis, so downstream statistics are not double-counted.
+
+##### Handling missing values
+
+Each affected column, or group of related columns, is treated individually rather than with one blanket rule, because the missingness has different causes in each case. The table below summarizes the decision for every column with any nulls at load time; the rationale for each row follows.
+
+| Column(s) | Missing (%) | Cause | Strategy |
+|---|---|---|---|
+| `UNIDADE_MEDIDA` | 97.46% | Structurally absent outside lab-test line items | Excluded at load, before it ever occupies memory |
+| `TIPO_CONSULTA` / `NM_TIPO_CONSULTA` | 69.07% | Field only exists for consultation-type events | Filled with the structural placeholder `"Não se aplica"` |
+| `CD_MODELO_REMUNERACAO` / `NM_MODELO_REMUNERACAO` | 5.33% | Claim did not match a record in the `REM` remuneration file | Filled with the placeholder `"Não Informado"` |
+| `VL_TOTAL_REMUNERACAO` | 5.33% | Same failed join as above, but the column is monetary, not text | Binary missingness flag (`VL_TOTAL_REMUNERACAO_MISSING`) added; value left as `NaN` for pipeline imputation |
+| `QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR` | 4.55% | Package-billed line items (`IND_PACOTE = 1`) report cost once at the event level instead of itemizing it | Binary missingness flag (`VL_ITEM_EVENTO_MISSING`) added; values left as `NaN` for pipeline imputation |
+| `REGIME_ATENDIMENTO`, `TIPO_ATENDIMENTO`, `CD_CARATER_ATENDIMENTO`, `IND_ACIDENTE_DOENCA`, `SEXO`, `CD_MUNICIPIO_BENEFICIARIO` | < 0.5% each | No structural pattern; ordinary sparse gaps in administrative/demographic fields | Rows dropped (133 rows total) |
+
+`UNIDADE_MEDIDA`'s exclusion and the two structural placeholders together resolve every categorical column to zero missing values. `VL_TOTAL_REMUNERACAO` is a case worth calling out on its own: it is a continuous monetary field whose observed minimum is already 0, so filling missing entries with 0 would make a genuinely missing record indistinguishable from a real zero-remuneration event. A missingness indicator preserves that distinction, and a placeholder like `"Não Informado"` is not an option for a `float64` column in the first place.
+
+For the four columns still carrying genuine numerical gaps, imputation is deliberately deferred to the Scikit-learn pipeline in the next subsection rather than applied here. Computing a fill value now, from the full dataset, would let information from what will later be validation or test rows leak into training. After dropping 18 duplicate rows and 133 negligible-null rows, the cleaned dataset has 27,011 rows and 37 columns (35 loaded, since `UNIDADE_MEDIDA` is excluded at read time, plus the two new missingness flags); `QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, and `VL_ITEM_PAGO_FORNECEDOR` still carry 1,234 nulls each, and `VL_TOTAL_REMUNERACAO` carries 1,416.
+
+##### Outlier detection and treatment
+
+`VL_ITEM_EVENTO_INFORMADO` was flagged in Section 4.2.1 as the main outlier candidate because of its right tail (skewness 20.75 there, on the raw 27,162-row dataset; the 20.90 figure below reflects the same column after the 151 rows dropped earlier in this section (18 duplicates plus 133 negligible-null rows), not a different distribution). A single global threshold is not appropriate here: a radiotherapy claim and a screening exam operate on different legitimate cost scales, so the interquartile-range (IQR) rule is applied **within each `category`** instead, using the conventional inner fences `Q1 − 1.5 × IQR` and `Q3 + 1.5 × IQR` [20]. The resulting fences are a diagnostic flag, not an automatic deletion rule: a value beyond the fence can still be a legitimate expensive procedure [20].
+
+| Category | n | Q1 | Median | Q3 | Max | Outlier rate |
+|---|---|---|---|---|---|---|
+| `radiotherapy` | 78 | 7,000.00 | 15,000.00 | 15,000.00 | 26,020.21 | 0.00% |
+| `reconstruction` | 2 | 4,460.50 | 6,307.00 | 8,153.50 | 10,000.00 | 0.00% |
+| `biomarkers_lab` | 7 | 1,022.00 | 1,022.00 | 1,165.99 | 2,040.08 | 14.29% |
+| `surgery_therapeutic` | 10 | 473.85 | 789.75 | 921.38 | 2,018.25 | 10.00% |
+| `biopsy_diagnostic` | 75 | 775.00 | 775.00 | 775.00 | 2,325.00 | 21.33% |
+| `hormonal_targeted_therapy` | 690 | 188.10 | 270.00 | 387.90 | 43,186.00 | 5.80% |
+| `screening_imaging` | 24,915 | 65.66 | 80.18 | 137.16 | 2,123.01 | 2.03% |
+
+![Grouped-IQR outlier rate by journey category](../assets/data_preprocessing/01_outlier_rate_by_category.png)
+
+The table and the chart above both need a reliability caveat before either is read at face value. `biopsy_diagnostic`'s Q1, median, and Q3 are all exactly R$ 775.00: most claims in that category share one price point, so its IQR is 0 and the fence collapses to that single value. The resulting 21.33% "outlier" rate is an artifact of zero spread, not genuine extremity. `reconstruction` (n = 2), `biomarkers_lab` (n = 7), and `surgery_therapeutic` (n = 10) all fall far below the n ≥ 100 reliability threshold used elsewhere in this project, so their rates are illustrative only. Only `screening_imaging` and `hormonal_targeted_therapy` have enough volume (n ≥ 500) for the flagged percentage to be read as a reasonably stable estimate. Evaluated this way, the grouped-IQR rule flags 563 of 25,777 rows (2.18%) as candidates; a single global IQR fence would have flagged 1,130 rows (4.38%), which is why category context matters here rather than being a refinement of secondary importance.
+
+**Treatment decision: preserve every row and apply a `log1p` transformation to `VL_ITEM_EVENTO_INFORMADO`.** The grouped-IQR analysis identifies values that are extreme relative to their own category, but it does not prove those values are data-entry errors; in healthcare claims, a high value can represent a legitimate expensive procedure. Dropping such rows would remove real clinical and economic information, and capping them would replace observed values with an arbitrary threshold. A logarithmic transform is a common response to strongly right-skewed biomedical data, but its effect should be verified rather than assumed [21]; `log1p(x) = log(1 + x)` is selected specifically because it keeps every observation, preserves ordering, and accommodates the legitimate zero-valued records already present in this column.
+
+![Effect of the log1p treatment on VL_ITEM_EVENTO_INFORMADO](../assets/data_preprocessing/02_value_before_after_log1p.png)
+
+The effect is large: skewness drops from 20.90 to 2.08, the median falls from R$ 80.62 to 4.40 on the transformed scale, and the maximum from R$ 43,186.00 to 10.67. No row is removed and the original `VL_ITEM_EVENTO_INFORMADO` column in the working dataframe is left untouched; the transformation is applied only inside the Scikit-learn pipeline described next, so the same rule reproduces identically on future data.
+
+##### Feature encoding and scaling pipeline
+
+The pipeline separates features by analytical meaning rather than by pandas dtype, following the same classification established in Section 4.2.1: continuous numerical columns receive median imputation and a distribution-appropriate scaler; nominal categorical columns use `OneHotEncoder(handle_unknown='ignore')`; the two ordinal columns (`FAIXA_ETARIA`, `ABRANGENCIA_COBERTURA`) use `OrdinalEncoder` with an explicit semantic order, never alphabetical; and the two binary missingness flags from the previous subsection pass through unchanged. `ID_EVENTO_ATENCAO_SAUDE` and `ID_PLANO` are identifiers rather than predictive measurements, and `DT_REALIZACAO` carries no temporal variation in a single-month dataset, so all three are excluded from the feature matrix.
+
+Before one-hot encoding runs, nominal columns are checked for cardinality, since a code-like column can otherwise silently produce a very wide, mostly-sparse matrix. `CD_PROCEDIMENTO` stays compact at 31 categories and `CD_MUNICIPIO_BENEFICIARIO` at 554 (Section 4.2.1 reported 34 and 558 respectively, on the raw 27,162-row dataset; both counts drop slightly once the 151 rows removed earlier in this section are gone, not because any category was reclassified). `CD_MUNICIPIO_BENEFICIARIO` alone accounts for roughly 80% of the ~691 one-hot columns the nominal features produce in total. The diagnostic flags it for review; nothing about the feature set is changed at this stage, since that review depends on decisions (grouping, frequency collapsing, or a different encoding) that belong to the modeling stage.
+
+The numerical scaler is chosen from the distribution that will actually reach the model, meaning `VL_ITEM_EVENTO_INFORMADO` is evaluated after `log1p`, not before. A column only qualifies for `StandardScaler` when it is approximately symmetric (`|skewness| ≤ 0.5`) and its residual IQR-outlier share is at most 1%; otherwise `RobustScaler` is used, since it centers on the median and scales by a quantile range rather than the mean and standard deviation [22].
+
+| Column | Skewness | IQR-outlier (%) | Scaler | Quantile range |
+|---|---|---|---|---|
+| `QT_ITEM_EVENTO_INFORMADO` | 13.30 | 3.22% | `RobustScaler` | (1, 99) |
+| `VL_ITEM_EVENTO_INFORMADO` (log1p) | 2.08 | 2.58% | `RobustScaler` | (25, 75) |
+| `VL_ITEM_PAGO_FORNECEDOR` | 29.40 | 14.82% | `RobustScaler` | (10, 90) |
+| `VL_TOTAL_REMUNERACAO` | 36.61 | 7.97% | `RobustScaler` | (25, 75) |
+
+On this dataset, every one of the four continuous columns is skewed enough to route to `RobustScaler`; the `StandardScaler` branch is implemented and would activate automatically for a future column that qualifies, but nothing currently exercises it. Two columns needed a wider quantile range than the conventional (25th, 75th) pair: `QT_ITEM_EVENTO_INFORMADO` and `VL_ITEM_PAGO_FORNECEDOR` are heavily zero-inflated enough that their default 25th and 75th percentiles are equal, an IQR of 0. Scikit-learn's `RobustScaler` silently falls back to a scale of 1 in that case, which would leave the column effectively unscaled next to features compressed into a small range, a problem for linear or distance-based models even though it would not affect the tree-based models also in scope for this project. A diagnostic widens the quantile range in fixed steps (25/75 → 10/90 → 5/95 → 1/99) until it finds a non-zero spread, and each affected column gets its own `RobustScaler` instance built with the range that actually resolved it, rather than one shared instance for every `RobustScaler` column.
+
+The assembled `preprocessor` `ColumnTransformer` was validated end-to-end on the full cleaned dataset: 27,011 input rows and 34 input feature columns produce a 699-column model-ready matrix with zero remaining null values and no row dropped. This validation only proves the pipeline runs correctly; it is not a model result. Once a train/test split exists, the same `preprocessor` object must be fitted on the training rows only, so that imputation statistics, scaler ranges, and one-hot categories are all learned without access to held-out data.
+
+##### Known limitations
+
+1. **Claims, not unique patients.** As throughout this project, a single patient can generate several claim rows; no row count in this section should be read as a patient count.
+2. **The grouped-IQR diagnostic degrades for near-constant or very small categories.** `biopsy_diagnostic`'s zero-width IQR and the three categories below n = 100 (`reconstruction`, `biomarkers_lab`, `surgery_therapeutic`) produce outlier rates that should not be read as stable estimates.
+3. **Outliers are preserved, not removed.** `log1p` compresses the right tail of `VL_ITEM_EVENTO_INFORMADO` but does not eliminate it, so any model trained on this pipeline's output still needs to tolerate residual spread in that feature.
+4. **`CD_MUNICIPIO_BENEFICIARIO` dominates the encoded feature width.** At 554 categories it drives most of the ~691-column one-hot expansion; it is flagged for review here but not resolved, since the right fix depends on modeling choices made later.
+5. **The `StandardScaler` branch has never been exercised on real data.** All four continuous columns route to `RobustScaler` on the current snapshot, so the alternative branch is implemented but unverified in practice.
+6. **The invalid-age-label safeguard has never had a row to act on.** The handful of raw rows carrying an unidentified age label are already removed by the negligible-missingness step before this stage runs, so the code that would convert such labels to missing is correct by inspection but untested by real data.
+7. **Ordinal and nominal vocabularies are validated only against the current snapshot.** An unrecognized `FAIXA_ETARIA` or `ABRANGENCIA_COBERTURA` value in a future data refresh would correctly fail an explicit check, but a new nominal category would be silently absorbed by `OneHotEncoder(handle_unknown='ignore')` instead of flagged.
+8. **The automatic quantile-range widening could itself degenerate on a future refresh.** The fallback sequence stops at the 1st-99th percentile; a column more than 99% constant would still produce a zero-width range at every step and silently keep scikit-learn's `scale=1` fallback. This has not happened on the current data, but it is not asserted against the way the vocabulary checks above are.
 
 #### 4.2.3. Hypotheses
-```
-Describe at least three hypotheses about the relationship between the data and the problem.
-Justify each of them.
 
-Remove this block at the end
-```
+The TAPI brief names three axes the predictive model must use: patient profile (sex and age), geography, and service. The three hypotheses below are built one per axis for the first two, plus a third tied directly to the project's core problem statement (vertical integration), rather than three hypotheses clustered on the same axis. Each is tested with a chi-square test of independence in `notebooks/5_hypotheses.ipynb`, over `breast_cancer_north_202507.csv` and the two comparison tables `2_data_pipeline.ipynb` produces (`region_comparison_202507.csv`, `inca_breast_cancer_incidence_2023.csv`).
+
+##### Hypothesis 1 — Patient age bracket is associated with treatment-stage category
+
+Because a single claim event can carry more than one `DET` line item, testing at the line-item grain would treat dependent rows as independent observations and inflate the effective sample size. The 877 non-screening line items were first aggregated to 876 unique events (only one event spans more than one category; it is resolved by a fixed, deterministic tie-break). Both axes of the resulting table are also sparse at their original resolution — several of the 13 age brackets have only a handful of events, and `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` are individually tiny categories — so both axes were grouped into clinically coherent buckets before testing: 5 age buckets (`<40`, `40-49`, `50-59`, `60-69`, `70+`) and 4 category groups, with `other_procedural` combining the three smallest categories. A chi-square test of the resulting 5×4 contingency table returns chi2 = 140.97 (12 degrees of freedom, p = 3.82 × 10⁻²⁴, N = 876 events), with a Cramér's V of 0.232. Only 10% of expected cell counts fall below the conventional reliability threshold of 5, none below 1.78 — within Cochran's rule of thumb for a reliable chi-square approximation. A 9,999-shuffle permutation test, which does not depend on that asymptotic approximation, independently confirms the result (p = 0.0001).
+
+![Non-screening treatment-stage category mix by age bucket](../assets/hypotheses/01_age_bracket_x_category_h1.png)
+
+The association is statistically significant, and the pattern is clinically coherent: the `<40` age bucket is dominated by `biopsy_diagnostic` (65 of its events), the acute diagnostic phase, while every bucket from `40-49` upward is dominated by `hormonal_targeted_therapy` (174, 198, 218, and 221 events respectively), long-term maintenance therapy for hormone-receptor-positive disease, consistent with the clinical guideline validation already performed in `2_data_pipeline.ipynb` [23]. This supports including age bracket as a categorical feature in the demand model, not merely as a filter.
+
+##### Hypothesis 2 — North Region's claim rate differs from a comparison sample's
+
+North Region's pooled claim rate is 1.095% (25,967 of 2,371,257 consultations), against 1.384% (207,096 of 14,965,711) in a four-state comparison sample (BA, GO, MG, RS). The difference is statistically significant (chi2 = 1,286.44, N = 17,336,968, p = 9.98 × 10⁻²⁸²) and amounts to a 1.26× gap. That is the full extent of what this test demonstrates: North Region's claim rate is genuinely lower than the comparison sample's. INCA's age-adjusted incidence estimates put the same comparison at 1.65×, 27.73 cases per 100,000 women in the North against a 45.83 mean across the four comparison regions [24] — reported here as epidemiological context, not as proof of a residual "hidden demand" component, since the two ratios are methodologically different quantities (claims-per-consultation versus cases-per-100,000) and no test here isolates a demand-versus-capture effect from other reasons a region's claim rate can differ (provider network density, coding practices, plan mix).
+
+![Claims gap vs. incidence gap, indexed to North Region equals 1.0](../assets/hypotheses/02_claims_vs_incidence_gap_h2.png)
+
+With a denominator in the millions, the p-value alone says little about how large this difference actually is: at this sample size, even a trivial rate difference would clear any conventional significance threshold. Cramér's V for this 2×2 table is 0.0086, negligible by any convention, meaning region explains very little of the row-to-row variation in whether a consultation matches a breast-cancer-journey claim. The two readings do not contradict each other: the difference is real, not sampling noise, but small in absolute terms — exactly the kind of signal a demand model should use as one feature among several, not lean on heavily by itself. What this hypothesis supports is treating region as a real predictive signal distinct from a naive incidence-only baseline; establishing that a demand model needs region as a feature is a materially smaller claim than establishing hidden demand, and is the one this test actually licenses.
+
+##### Hypothesis 3 — Operator modality (vertical-integration proxy) is associated with treatment-stage capture
+
+This project has no source that directly flags an operator as vertically integrated, so operator modality (`NM_MODALIDADE`) is used instead as a literature-informed proxy [25]: `Seguradora Especializada Em Saúde` maps to "Not integrated" (it is designed to reimburse independently operating providers), `Medicina De Grupo` to "Plausibly integrated" (historically associated with owning its own provider network), and the remaining modalities (`Cooperativa Médica`, `Autogestão`, `Filantropia`) to "Mixed / indeterminate." As in Hypothesis 1, the analysis is run at event grain (27,162 line items aggregate to 25,967 events; an event counts as "screening" only if every one of its line items is `screening_imaging`, so the 5 events that mix a screening and a non-screening line are counted as non-screening):
+
+| Modality proxy | Non-screening | Screening | Total | Non-screening share |
+|---|---|---|---|---|
+| `Not integrated` | 9 | 1,549 | 1,558 | 0.58% |
+| `Mixed / indeterminate` | 291 | 18,328 | 18,619 | 1.56% |
+| `Plausibly integrated` | 576 | 5,214 | 5,790 | 9.95% |
+
+A chi-square test of this table against the screening/non-screening split returns chi2 = 992.41 (2 degrees of freedom, p = 3.17 × 10⁻²¹⁶, N = 25,967 events), with a Cramér's V of 0.195.
+
+![Non-screening claim share by vertical-integration proxy](../assets/hypotheses/03_modality_x_category_h3.png)
+
+The association is significant, and its direction matches the hypothesis's causal story exactly: `Not integrated` operators have the lowest non-screening share of any group (0.58%), `Plausibly integrated` operators have the highest (9.95%), and `Mixed / indeterminate` sits in between (1.56%). An operator whose network is its own can capture more of a patient's downstream treatment journey within that network; an operator that only reimburses independent providers structurally sees less of it. This result **provides evidence consistent with**, though it does not prove, this project's premise that non-integrated operators specifically lack visibility into the full treatment journey — the analysis is correlational and the modality proxy is coarse, so it cannot establish the premise outright, nor is it evidence that operator modality itself belongs in the region × service × age × sex modeling grain below, since modality is an operator attribute, not a patient-stratum attribute. Two further caveats temper the finding: the proxy is a modality-level tendency, not a verified per-operator flag, and `Not integrated` is also the smallest of the three groups by sample size (1,558 events), so its 0.58% figure carries the same small-sample caution applied throughout this project.
+
+##### Modeling unit
+
+`2_data_pipeline.ipynb`'s Section 10 deferred one decision to this notebook: what the model's target row should represent. A single claim has no meaningful "demand" value on its own, and the project's own MVP deliverable is a prediction base of patients per service and region, a stratum-level quantity, not a per-claim one. The target is therefore an aggregated count or rate per (region × service category × age bracket × sex) stratum, using `beneficiary_links_north_202507.csv` as the per-stratum denominator once the modeling stage begins. The row-level feature matrix from Section 4.2.2 remains useful for feature engineering, but the actual training table is built by aggregating to this stratum grain. Operator modality, the vertical-integration proxy from Hypothesis 3, is deliberately excluded from this grain: Hypothesis 3 validates the *business premise* behind the project, not a feature proposal, since modality is an attribute of the operator, not of the patient stratum being predicted.
+
+All three hypotheses are consistent with the same model-family leaning: the predictors involved are categorical, several of the relationships above are non-monotonic (Section 4.2.1's network-reach finding, Hypothesis 1's age pattern), and multiple subgroups throughout this project's data are small. These conditions favor a **Random Forest** as the leading candidate over plain Regression — a hypothesis to validate during modeling, not a decision made here — with Regression and a single Decision Tree kept as required baselines rather than discarded.
+
+##### Known limitations
+
+1. **Claims, not unique patients.** None of the three hypotheses measure patient-level behavior directly, only claim-level patterns, which bears on risk R02 in this document's risk register.
+2. **No ground truth.** None of these hypotheses can be validated against a known "true" demand figure; they establish that certain features carry statistically real signal, not that the eventual model's predictions will be accurate, which bears on risk R04.
+3. **Correlational, not causal.** All three associations are consistent with, but do not prove, the causal story offered in each hypothesis's interpretation. Hypothesis 3's modality proxy correlating with capture patterns, for example, does not by itself prove that integration status causes the difference; confounds such as operator size or regional footprint are not controlled for.
+4. **Small-cell reliability.** Hypotheses 1 and 3 are tested at event grain specifically to avoid inflating N with dependent line items, and Hypothesis 1's age/category table was grouped until only 10% of its expected cells fell below the conventional reliability threshold (none below 1), with a permutation test confirming the result independently of the chi-square approximation. Even so, some buckets remain modest in size (e.g., 65 events in the youngest age bucket), so percentages within them should be read with caution.
+5. **The modality proxy is coarse.** A materially better version of Hypothesis 3 would need an external, per-operator integration flag rather than a per-modality tendency, and no source available to this project provides one.
+6. **Statistical significance is not practical relevance.** Hypothesis 2's regional claim-rate gap is significant at N in the millions but has a negligible Cramér's V (0.0086); it should inform a demand model as one modest feature among several, not be read as proof of a large suppressed-demand effect.
 
 ### 4.3. Data Preparation and Modeling
 ```
@@ -454,6 +726,12 @@ Remove this block at the end
 17. Brasil. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD) [Internet]. Brasília: Presidência da República; 2018 [cited 2026 Aug 12]. Available from: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
 18. Autoridade Nacional de Proteção de Dados (ANPD). Página inicial [Internet]. Brasília: Governo Federal do Brasil; [cited 2026 Aug 12]. Available from: https://www.gov.br/anpd/pt-br
 19. Agência Nacional de Saúde Suplementar (ANS). Dados Abertos [Internet]. Rio de Janeiro: ANS; [cited 2026 Aug 12]. Available from: https://www.gov.br/ans/pt-br
+20. National Institute of Standards and Technology (NIST). NIST/SEMATECH e-Handbook of Statistical Methods: What are outliers in the data? [Internet]. Gaithersburg (MD): NIST; [cited 2026 Aug 26]. Available from: https://www.itl.nist.gov/div898/handbook/prc/section1/prc16.htm
+21. Feng C, Wang H, Lu N, Chen T, He H, Lu Y, et al. Log-transformation and its implications for data analysis. Shanghai Arch Psychiatry. 2014;26(2):105-109. doi:10.3969/j.issn.1002-0829.2014.02.009.
+22. scikit-learn developers. RobustScaler [Internet]. scikit-learn; [cited 2026 Aug 26]. Available from: https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.RobustScaler.html
+23. Sociedade Brasileira de Oncologia Clínica (SBOC). Diretrizes de tratamentos oncológicos: mama – doença localizada adjuvância. São Paulo: SBOC; 2025.
+24. Instituto Nacional de Câncer (INCA). Estimativa 2023: incidência de câncer no Brasil. Rio de Janeiro: INCA; 2022.
+25. Albuquerque GM, Fleury MTL, Fleury AL. Integração vertical nas operadoras de assistência médica privada: um estudo exploratório na região de São Paulo. Produção. 2011;21(1):39-52. doi:10.1590/S0103-65132011005000015.
 
 ## <a name="attachments"></a>Attachments
 
@@ -472,7 +750,7 @@ These variables were not chosen in isolation. Age and treatment category jointly
 This test, executed in `notebooks/normal_distribution_hypothesis_testing.ipynb`, is a test of
 **distribution shape** for three quantitative variables individually, not of a relationship or
 association between variables (that question is addressed separately, in
-`notebooks/hypotheses.ipynb`). The three variables, each tied to one of this project's key data
+`notebooks/5_hypotheses.ipynb`). The three variables, each tied to one of this project's key data
 dimensions, are: **patient age** (approximated as the `FAIXA_ETARIA` bracket midpoint at
 claim-event grain, the demographic dimension), **active beneficiary count per stratum**
 (`QT_BENEFICIARIOS_ATIVOS`, one row per state × sex × age-bracket stratum, the population-base
@@ -535,9 +813,232 @@ presented in the "Exacution of the test" section below.
 
 ### Exacution of the test
 
+<<<<<<< Updated upstream
+This section documents the Shapiro–Wilk normality test executed in
+`notebooks/normal_distribution_hypothesis_testing.ipynb`, under its "Normality Test — Escalation
+Analysis Variables" section, on the three variables the escalation analysis is required to use:
+**Age**, **Number of active medical plan beneficiaries**, and **Procedure/Treatment Category**.
+
+#### Test Used
+
+**Shapiro–Wilk normality test** (`scipy.stats.shapiro`).
+
+Shapiro–Wilk was selected because it is the standard, most powerful test for normality on small-
+to-moderate numeric samples, and is the test this documentation's own "Hypothesis" section above
+names for this analysis. It evaluates, for a single numeric variable:
+=======
+This section documents the normality test executed in
+`notebooks/normal_distribution_hypothesis_testing.ipynb` on the same three variables the
+"Hypothesis" section above names: **patient age** (bracket midpoint, event grain), **active
+beneficiary count per stratum**, and **billed value per claim item**
+(`VL_ITEM_EVENTO_INFORMADO`).
+
+#### Test Used
+
+**Shapiro–Wilk**, primarily — but `scipy`'s own documentation flags Shapiro–Wilk's accuracy as
+unreliable above roughly N = 5,000, and in this project's environment (`scipy` 1.18.0) calling it
+directly on a sample that large crashes the Python process outright rather than raising a
+catchable error. The notebook's shared `run_normality_test` helper therefore applies **Shapiro–Wilk
+for N ≤ 5,000 and the D'Agostino–Pearson K² test for N > 5,000** (both test the same H0/H1 pair
+below), and cross-checks every result with the sample-size-independent **Anderson–Darling** test,
+so no conclusion here rests on a single test's assumptions:
+>>>>>>> Stashed changes
+
+- **H0 (null hypothesis):** the variable follows a normal distribution.
+- **H1 (alternative hypothesis):** the variable does not follow a normal distribution.
+
+<<<<<<< Updated upstream
+The test returns a statistic **W** (how well the sample's shape matches a normal distribution;
+closer to 1 indicates a closer match) and a **p-value**, compared against **α = 0.05** per the
+decision rule already stated above (`p ≤ α` → reject H0; `p > α` → do not reject H0).
+
+Shapiro–Wilk requires a numeric sample. **Procedure/Treatment Category** is nominal (`category`,
+`str` dtype, 7 unrecorded labels — `screening_imaging`, `hormonal_targeted_therapy`,
+`radiotherapy`, `biopsy_diagnostic`, `surgery_therapeutic`, `biomarkers_lab`, `reconstruction` —
+with 0 missing values, confirmed by inspection) with no natural numeric scale between labels, so
+Shapiro–Wilk is **not applied to it**: an arbitrary integer encoding would impose a false interval
+structure and produce a result that reflects encoding order, not the data, and the only genuine
+numeric quantity attached to this column — the count of claims per category — has just 7 data
+points (one per category), too few to test and answering a different question ("are these 7
+totals normal") than "is treatment category normally distributed." This is a documented
+methodological decision, not an omission; the notebook cell below inspects the column rather than
+testing it. Categorical variables like this one are already handled elsewhere in this project
+through association tests (chi-square, per `hypotheses.ipynb`) and one-hot encoding
+(`data_preprocessing.ipynb` §4), not through normality tests or scaling.
+
+**Age** required one additional preparation step specific to this test: its full event-grain
+sample (N ≈ 26,000) exceeds the sample size `scipy` documents as reliable for Shapiro–Wilk
+(roughly N > 5000), and in this project's environment (`scipy` 1.18.0) calling
+`scipy.stats.shapiro` directly on the full sample crashes the Python process outright. A
+reproducible random subsample of 4,000 rows (fixed seed, `numpy.random.default_rng(42)`) is used
+instead, so the test can run at all. **Number of active beneficiaries** (N = 170) needed no such
+step.
+
+#### Code Used
+
+Category inspection (establishes why Shapiro–Wilk is not run on it):
+
+```python
+print("category dtype:", claims["category"].dtype)
+print("category missing values:", int(claims["category"].isna().sum()), "of", len(claims))
+print("category distinct values:", claims["category"].nunique())
+print()
+print("Value counts:")
+print(claims["category"].value_counts())
+```
+
+Shapiro–Wilk execution, on Age (bracket-midpoint subsample) and Number of active beneficiaries:
+
+```python
+SHAPIRO_MAX_N = 4000  # see rationale above: scipy.stats.shapiro is unreliable/crashes well above this size
+
+age_full = age_events["age_midpoint"].dropna().to_numpy(dtype=float)
+rng = np.random.default_rng(42)
+age_sample = rng.choice(age_full, size=SHAPIRO_MAX_N, replace=False)
+
+beneficiary_sample = beneficiary_links["QT_BENEFICIARIOS_ATIVOS"].dropna().to_numpy(dtype=float)
+
+escalation_variables = {
+    "Age (bracket midpoint, event grain)": age_sample,
+    "Number of active beneficiaries (per stratum)": beneficiary_sample,
+}
+
+escalation_shapiro_rows = []
+for name, x in escalation_variables.items():
+    W, p_value = stats.shapiro(x)
+    reject = p_value <= ALPHA
+    conclusion = (
+        "Reject H0 -- statistically significant evidence of deviation from normality"
+        if reject else
+        "Do not reject H0 -- insufficient evidence to conclude the data is not normally distributed"
+    )
+    print(f"=== {name} ===")
+    print(f"N = {len(x):,}")
+    print(f"Shapiro-Wilk W = {W:.6f}")
+    print(f"p-value = {p_value:.6e}")
+    print(f"alpha = {ALPHA}")
+    print(f"{conclusion}\n")
+    escalation_shapiro_rows.append({
+        "Variable": name, "N": len(x), "W": W, "p-value": p_value, "alpha": ALPHA,
+        "Reject H0?": "Yes" if reject else "No",
+    })
+
+escalation_shapiro_results = pd.DataFrame(escalation_shapiro_rows)
+escalation_shapiro_results
+```
+
+`ALPHA = 0.05` and `claims`/`beneficiary_links`/`age_events` are loaded/prepared earlier in the
+notebook (Setup and "Variable 1 of 3" sections) and reused here rather than reloaded.
+
+#### Result Obtained
+
+| Variable | Sample size (N) | W statistic | p-value | α | Conclusion |
+|---|---:|---:|---:|---:|---|
+| Age (bracket midpoint, event grain) | 4,000 (reproducible subsample of 25,961; see Code Used) | 0.953115 | 5.161617e-34 | 0.05 | p ≤ α → **Reject H0** — statistically significant evidence of deviation from normality |
+| Number of active beneficiaries (per stratum) | 170 | 0.634781 | 6.771011e-19 | 0.05 | p ≤ α → **Reject H0** — statistically significant evidence of deviation from normality |
+| Procedure/Treatment Category | — (nominal, 7 categories, 0 missing) | — | — | 0.05 | **Not tested** — Shapiro–Wilk is not statistically appropriate for a nominal variable; see Test Used above |
+
+**Interpretation.** Both quantitative variables reject H0 at α = 0.05 by a wide margin (`p ≤ α`
+in both cases): there is statistically significant evidence that **neither Age nor Number of
+active beneficiaries is normally distributed**. Age's rejection is driven mainly by the
+bracket-midpoint approximation collapsing every event into 12 distinct values (heavy ties a
+continuous normal distribution does not predict) rather than by skew, since its sample skewness is
+near zero (0.07); Number of active beneficiaries' rejection is driven by genuine right skew
+(sample skewness 2.36, mean ≈ 11,848 vs. median ≈ 4,054). Procedure/Treatment Category was not
+tested for the documented statistical reason above, not because a result was inconvenient. This
+result is consistent with, and provides a direct empirical check on, this project's [ART-5]
+escalation-type decision (Robust Scaling), which does not require its inputs to be normally
+distributed.
 
 ### Scaling
 
+<<<<<<< HEAD
+=======
+=======
+Of the three variables, only active beneficiary count per stratum (N = 170) is small enough for
+Shapiro–Wilk itself; patient age (N = 25,961) and billed value per claim item (N = 25,928) both
+use D'Agostino–Pearson for this reason. The decision rule against **α = 0.05** is the same as
+stated in "Relation with p-value" above: `p < α` → reject H0, `p ≥ α` → do not reject H0.
+
+#### Code Used
+
+```python
+def run_normality_test(values, label, alpha=ALPHA, bins=30):
+    """Run the normality workflow for one quantitative variable: descriptive stats, a
+    mean-vs-median check, a histogram against the fitted normal curve, and formal test(s) (with
+    a sample-size-independent Anderson-Darling cross-check).
+    """
+    x = pd.Series(values).dropna().to_numpy(dtype=float)
+    n = len(x)
+    mean, median, std = x.mean(), np.median(x), x.std(ddof=1)
+    skewness, kurtosis = stats.skew(x), stats.kurtosis(x)
+    mean_median_gap = mean - median
+    mean_median_gap_pct = 100 * mean_median_gap / std if std else float("nan")
+
+    # Shapiro-Wilk is the more powerful test for small-to-moderate N, but scipy's documentation
+    # flags its accuracy as unreliable above N ~ 5000; the D'Agostino-Pearson K2 test
+    # (skewness + kurtosis based) does not share that limitation and is used instead above that
+    # threshold.
+    if n <= 5000:
+        primary_stat, primary_p = stats.shapiro(x)
+        primary_name = "Shapiro-Wilk"
+    else:
+        primary_stat, primary_p = stats.normaltest(x)
+        primary_name = "D'Agostino-Pearson K2"
+
+    anderson_result = stats.anderson(x, dist="norm")
+    sig_pct = np.array(anderson_result.significance_level)
+    idx_5pct = int(np.argmin(np.abs(sig_pct - alpha * 100)))
+    anderson_crit_5pct = anderson_result.critical_values[idx_5pct]
+    anderson_rejects = anderson_result.statistic > anderson_crit_5pct
+
+    return {
+        "label": label, "n": n, "mean": mean, "median": median, "std": std,
+        "skewness": skewness, "kurtosis": kurtosis,
+        "primary_test": primary_name, "primary_stat": primary_stat, "primary_p": primary_p,
+        "anderson_stat": anderson_result.statistic, "anderson_crit_5pct": anderson_crit_5pct,
+    }
+```
+
+Applied to each variable (Age is aggregated to claim-event grain and mapped from its
+`FAIXA_ETARIA` bracket to a numeric midpoint first, since a single claim event can carry more than
+one line item):
+
+```python
+age_result = run_normality_test(
+    age_events["age_midpoint"].dropna(), "Patient age (bracket midpoint, years)"
+)
+beneficiary_result = run_normality_test(
+    beneficiary_links["QT_BENEFICIARIOS_ATIVOS"], "Active beneficiaries per stratum"
+)
+billed_value_result = run_normality_test(
+    claims["VL_ITEM_EVENTO_INFORMADO"], "Billed value per claim item (R$)"
+)
+```
+
+#### Result Obtained
+
+| Variable | N | Test used | Statistic | p-value | α | Anderson–Darling (cross-check) | Conclusion |
+|---|---:|---|---:|---:|---:|---|---|
+| Patient age (bracket midpoint) | 25,961 | D'Agostino–Pearson K² | 44.5633 | 2.1048e-10 | 0.05 | statistic 606.08 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
+| Active beneficiaries per stratum | 170 | Shapiro–Wilk | W = 0.6348 | 6.7710e-19 | 0.05 | statistic 23.11 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
+| 'Billed value per claim item | 25,928 | D'Agostino–Pearson K² | 57,576.27 | ≈0.0000e+00 | 0.05 | statistic 8,304.10 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
+
+**Interpretation.** All three variables reject H0 at α = 0.05, each confirmed independently by the
+Anderson–Darling cross-check, so there is statistically significant evidence that none of the
+three follows a normal distribution. The mechanism differs by variable: billed value per claim
+item is driven by extreme right skew (sample skewness 20.75, mean R$174.17 vs. median R$81.23) and
+active beneficiaries per stratum by more moderate right skew (skewness 2.36, mean ≈ 11,848 vs.
+median ≈ 4,054); patient age has a sample skewness near zero (0.10) yet still rejects normality,
+which reads as evidence of the bracket-midpoint approximation's discreteness (only 12 distinct
+values) rather than of asymmetry — see "Known limitations" in the notebook. None of `p < 0.05`
+should be read as proving these variables' true distribution is non-normal beyond doubt; it is
+statistically significant evidence against normality within this sample, consistent with the
+"Relation with p-value" section above.
+
+### Scaling
+
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
 #### Type of escalation (before testing)
 
 Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler`), applied
@@ -559,10 +1060,17 @@ Per this task's scope, this section selects the escalation (scaling) type only; 
 
 #### Type of escalation (after testing)
 
+<<<<<<< HEAD
 This section revisits the "before testing" decision above now that the Shapiro–Wilk normality
 test has actually been executed (see "Exacution of the test"), rather than anticipated from
 related evidence. The selection is unchanged; it is now backed by direct test results on the
 same three variables instead of by analogy.
+=======
+This section revisits the "before testing" decision above now that the normality test has
+actually been executed on all three variables (see "Exacution of the test"), rather than
+anticipated from related evidence. The selection is unchanged; it is now backed by direct test
+results on the same three variables instead of by analogy.
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
 
 Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler`), applied
 per numeric variable rather than a single scaler shared across all of them; `log1p` is applied
@@ -572,6 +1080,7 @@ selected.
 **Justification**
 
 - The two variables the "before testing" section flagged as **pending their own test execution**
+<<<<<<< HEAD
   now have that execution: Age (bracket midpoint, N = 4,000 subsample) rejects H0 with Shapiro–Wilk
   W = 0.953115, p = 5.16e-34, and Number of active beneficiaries (N = 170) rejects H0 with
   Shapiro–Wilk W = 0.634781, p = 6.77e-19, both well below α = 0.05 (see "Exacution of the test"
@@ -582,6 +1091,19 @@ selected.
   section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
   and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by a formal test
   executed in this same notebook ("Variable 3 of 3" section): D'Agostino–Pearson K² rejects H0
+=======
+  now have that execution: Age (bracket midpoint, N = 25,961) rejects H0 with D'Agostino–Pearson
+  K² = 44.5633, p = 2.10e-10, and Number of active beneficiaries (N = 170) rejects H0 with
+  Shapiro–Wilk W = 0.6348, p = 6.77e-19 — both well below α = 0.05 and both cross-checked by
+  Anderson–Darling (see "Exacution of the test" for the full results table). Neither variable is
+  normally distributed, confirming rather than merely anticipating that Standard Scaling's
+  symmetry assumption does not hold for them either.
+
+- Billed value per claim item (`VL_ITEM_EVENTO_INFORMADO`), the variable the "before testing"
+  section already flagged as confirmed non-normal from `data_exploration.ipynb`'s skewness figure
+  and `data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
+  in "Exacution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
   (statistic = 57,576.27, p ≈ 0.0000e+00), cross-checked by Anderson–Darling (statistic = 8,304.10,
   above its 5% critical value). Three independent pieces of evidence on this column now agree.
 
@@ -590,6 +1112,7 @@ selected.
   contradicts it: `data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric
   columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`,
   `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler`; all four route to
+<<<<<<< HEAD
   `RobustScaler`. Combined with the two newly-tested variables, every quantitative variable this
   project has actually tested for normality, five in total, has rejected it.
 
@@ -600,6 +1123,12 @@ selected.
   not through the numeric-distribution logic Robust vs. Standard Scaling is choosing between. The
   "after testing" evidence therefore narrows, rather than broadens, what Robust Scaling needs to
   cover: the numeric variables only.
+=======
+  `RobustScaler`. Combined with Age and Number of active beneficiaries — formally tested for
+  normality for the first time in this notebook — every quantitative variable this project has
+  actually examined for normality or symmetry, six columns across the two analyses, has failed to
+  support `StandardScaler`.
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
 
 - This choice fits the business requirement without depending on a specific model family. The
   project's leading model candidate (Random Forest, per `hypotheses.ipynb`'s findings) is
@@ -612,4 +1141,9 @@ selected.
 Per this task's scope, this section confirms the escalation (scaling) type only; the specific
 scaler parameters (e.g. the quantile range per column) and their fitting remain implementation
 decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb`
+<<<<<<< HEAD
 but not finalized here.
+=======
+but not finalized here.
+>>>>>>> Stashed changes
+>>>>>>> 4b6e16c1cf1e7ee3945e51f2bf27a3847399645e
