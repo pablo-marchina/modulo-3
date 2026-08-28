@@ -415,6 +415,50 @@ Emotion: exposure followed by resignation. What he learns in the field has nowhe
 ##### Roberto's Expectations
 The opportunities mapped for Roberto follow directly from what he expects when he receives the model's output. He expects operators ranked into clear tiers, High, Medium and Low, instead of a flat list where everything is urgent, and a short, plain-language reason behind each ranking, phrased in terms he can repeat to a client. He also expects demand drivers expressed through intuitive parameters such as age, sex and location rather than model metrics, and evidence solid enough to survive a client's follow-up question without improvisation, which is what the Present phase shows he lacks today.
 
+<div align="center">
+  <img src="../assets/lucasMoreiraJourneyMapToBe1.png">
+  <img src="../assets/lucasMoreiraJourneyMapToBe2.png">
+</div>
+
+<div align="center">
+  <strong>Figure 6 — Lucas Moreira's User Journey (To-Be)</strong><br><em>Source: own elaboration.</em>
+</div>
+
+#### Phase 1: RECEIVE
+Lucas starts the cycle by uploading the ANS dataset and setting its scope (North region, breast cancer pathway, non-vertical operators), and then simply waits for the validation report instead of opening each file to see what's inside. Behind the scenes, the system ingests TISS/TUSS records, beneficiary demographics, and market share, automatically checking the schema and flagging missing columns, duplicates, and inconsistent identifiers before any analysis begins. This directly resolves his as-is pain of spending hours re-verifying fragmented, dirty public datasets case by case.
+
+Emotion: relief. He no longer has to brace for a day of manual data cleaning; the problems surface in minutes.
+
+This phase also closes a loop with Roberto: structured field feedback re-enters the cycle here, instead of being lost the way it is today.
+
+#### Phase 2: TRUST
+Lucas reviews the flagged records and applies the documented treatment rule instead of deciding case by case, then approves the treated dataset for the cycle. The system standardizes municipality and operator identifiers, reconciles duplicate operator names, and applies the stored rule separating vertical from non-vertical operators, work that used to consume hours of his manual reformatting.
+
+Emotion: growing confidence. The classification no longer depends on his memory or ad hoc judgment call by call.
+
+The standardized base built here feeds directly into Camila's Gather phase, replacing the fragmented regional counts she has to assemble herself today.
+
+#### Phase 3: REVIEW
+Lucas runs the demand estimate and explores it by state, municipality, age band, and sex, comparing scenarios before choosing which numbers to take forward. The system applies interpretable classical models (regression, decision trees) and returns the estimate with its error metrics, displaying in plain language the variables that drove each score, addressing his pain of executives treating predictive models as an unexplainable "black box."
+
+Emotion: engagement. He's finally doing analytical work instead of spreadsheet work.
+
+The preliminary ranking generated here feeds Camila's Build phase, replacing the unscored drafts she currently has to assemble on her own.
+
+#### Phase 4: CONFIRM
+Lucas opens the reasoning behind each operator's score, checks whether the drivers make sense, and chooses how to present uncertainty (range, scenario, or confidence interval). The system shows that uncertainty as a range instead of a single number, resolving the pain he flagged in his own persona quote: needing to trust the data lineage and interpretable logic behind every prediction before presenting it to commercial leads.
+
+Emotion: security. The reasoning is stored, not buried in improvised formulas he'd have to reconstruct from memory.
+
+The plain-language reasoning built here feeds both Camila's and Roberto's Present phases, since it's what she defends to the committee and what he repeats to the client.
+
+#### Phase 5: RELEASE
+Lucas publishes the estimate on the dashboard and can answer "why this operator" live, during the meeting itself, then hands the prioritized list to the commercial team without reformatting anything. The system versions the release, linking dataset, treatment rules, and model version, and generates the dashboard views and ready-made exports the commercial team needs.
+
+Emotion: recognition. He experiences himself as an analyst defending a number he trusts, not a spreadsheet operator hoping it holds up.
+
+This closes the loop by feeding Roberto's Gather phase: the prioritized list arrives ready for him to act on, ending his manual research cycle.
+
 #### 4.1.8. Privacy Policy
 
 **Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
