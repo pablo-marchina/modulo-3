@@ -538,3 +538,23 @@ presented in the "Exacution of the test" section below.
 
 ### Scaling
 
+#### Type of escalation (before testing)
+
+Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler`), applied
+per numeric variable rather than a single scaler shared across all of them; `log1p` is applied
+before scaling to the most heavily-tailed monetary column. Standard (Z-score) scaling is not
+selected.
+
+**Justification**
+
+-  The variable this project's data most directly evidences is already confirmed non-normal and heavy-tailed.`VL_ITEM_EVENTO_INFORMADO` (billed value per claim item, the procedure/treatment dimension) is one of the three quantitative variables under the normality test, and it is already characterized, from two independent, already-executed analyses on this project's own data, as strongly right-skewed: `data_exploration.ipynb` §3 reports a sample skewness of 20.75 with a maximum ≈303× the 75th percentile, and `data_preprocessing.ipynb` §4.2 independently scores this column (post-`log1p`) against an explicit symmetry rule (`|skewness| ≤ 0.5` and IQR-outlier share `≤ 1%`) and routes it to `RobustScaler` rather than `StandardScaler`. Standard scaling centers on the mean and divides by the standard deviation, both of which a small number of extreme high-cost claims would dominate; robust scaling (median and IQR) is unaffected by exactly this kind of outlier.
+
+- The same symmetry rule, applied to every other continuous numeric column already available in this project's data, produced the same answer. `data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`,`VL_ITEM_PAGO_FORNECEDOR`, `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler` on the current data snapshot, all four route to `RobustScaler`. This is not a single-variable finding; it is the consistent pattern across every continuous numeric column this project has actually measured for symmetry and outlier share.
+
+- The other two variables under the normality test are structurally the same kind of variable. Active beneficiary count per stratum (`QT_BENEFICIARIOS_ATIVOS`) is a non-negative count and patient age (the `FAIXA_ETARIA` bracket midpoint) is bounded below by zero; neither is the kind of variable a true normal distribution describes well, and counts in particular tend to concentrate unevenly across strata (a small number of high-population strata alongside many sparse ones), the same shape of departure from normality already observed in this project's monetary and quantity columns. Robust scaling does not require symmetry to behave sensibly, making it the safer default for these variables as well, pending their own test execution.
+
+- This choice fits the business requirement without depending on a specific model family. The project's leading model candidate (Random Forest, per `hypotheses.ipynb`'s findings) is scale-invariant, so no scaling choice is strictly required for it; but the project also commits to a regression baseline and to a single Decision Tree comparison, and any distance- or gradient-based method is sensitive to exactly the outlier-driven distortion Standard Scaling would introduce on this data. Selecting Robust Scaling now keeps the preprocessing pipeline valid for every candidate model family under comparison, not just the leading one, without committing to per-model scaling logic ahead of the modeling stage.
+
+Per this task's scope, this section selects the escalation (scaling) type only; the specific scaler parameters (e.g. the quantile range per column) and their fitting are implementation decisions for a later task, already partly demonstrated as a pattern in `data_preprocessing.ipynb` but not finalized here.
+
+#### Type of escalation (after testing)
