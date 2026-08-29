@@ -7,7 +7,13 @@
 *.tsv
 *.db
 *.sql
+*.parquet
+/data/*
+!/data/.gitkeep
 
 # pixi environments
 .pixi/*
 !.pixi/config.toml
+
+# OS junk
+.DS_Store
