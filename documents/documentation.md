@@ -909,6 +909,17 @@ Remove this block at the end
 
 ## <a name="attachments"></a>Attachments
 
+### Glossary
+
+This glossary fixes the meaning of the modeling terms introduced in Section 4.3, so every part of the write-up refers to them the same way.
+
+**Stratum.** A single combination of the four grouping columns used to segment the data: region (`SG_UF`), care category (`category`), age group (age bracket or `age_bucket`), and sex (`SEXO`). For example, *Amazonas · screening_imaging · 50–59 · female* is one stratum. Demand is estimated per stratum.
+
+**Grain.** The level of detail a single row of the training table represents. In this project the grain is one stratum per row: each row aggregates all claims that share the same region, category, age group, and sex, instead of representing an individual claim or patient.
+
+**Candidate model.** A model trained and evaluated as a possible choice for the final solution, before any final selection is made. This artifact compares three candidate models (Linear Regression, Decision Tree, and Random Forest); "candidate" signals that a model is still under consideration, not yet confirmed as the delivered one.
+
+
 ### Introduction 
 This section presents the descriptive statistical analysis of three variables selected for their direct relevance to the patient-demand estimation problem this project addresses: age, number of active medical plan beneficiaries, and billed value per claim item. Together, these variables cover the three dimensions needed to move from raw ANS claims data toward an estimate of potential patient demand: age captures the demographic profile of who is being treated, the count of active beneficiaries provides the population base against which claim volumes must be normalized, and the billed value per claim item measures the procedure/treatment dimension, the cost intensity of the care actually delivered at each point in the breast cancer care journey, such as screening, diagnosis, or active treatment. All three are quantitative, which is what allows the same three variables to carry through both the normality test below and the scaling decision that follows it; a nominal variable such as the procedure/treatment category column could support neither.
 
