@@ -41,12 +41,28 @@ Remove this block at the end
 ```
 
 ## <a name="3-methodology"></a>3. Methodology
-```
-Describe the CRISP-DM methodology and its development stages, citing theoretical references.
-You should only list the methods without yet describing how they were applied or the results obtained.
 
-Remove this block at the end
-```
+The methodology used is CRISP-DM (Cross-Industry Standard Process for Data Mining), an industry-standard framework that separates the data mining process into six phases [30]. Although these phases follow a logical order, their sequence is not rigid, and moving back and forth between them is often necessary throughout a project [31]. 
+
+### Business Understanding 
+The Business Understanding phase establishes the foundation of a CRISP-DM project by translating a project's business context into concrete objectives and requirements before any data is examined. It involves determining the business objectives and success criteria, assessing available resources and constraints, and converting these into specific data mining goals and a project plan [30].
+
+### Data Understanding 
+The Data Understanding phase consists of the initial data collection, in order to identify quality problems such as missing values and duplicate records [30]. It also enables the team to become more familiar with the data and to uncover first insights that may inform the later stages of the process.
+
+### Data Preparation
+The largest phase, covering approximately 80% of the project, Data Preparation covers all the activities that are needed to construct the final dataset that will be fed to the modeling tool. This phase generally includes five tasks: selecting, cleaning, constructing, integrating and formatting data [30,32].
+
+### Modeling 
+This phase builds and assesses several models based on different modeling techniques, calibrating their parameters to optimal values [30]. Its main tasks are selecting the modeling techniques, generating a test design, building the models and assessing them [32]; since some techniques impose specific requirements on the form of the data, stepping back to the Data Preparation phase is often necessary
+
+### Evaluation
+In the Evaluation phase, the models are assessed from a business perspective rather than a purely technical one, checking whether they meet the success criteria defined at the start of the project [31]. Its key objective is to determine whether any important business issue has not been sufficiently considered, and to decide whether to move on to deployment, iterate further, or start a new project [30].
+
+### Deployment
+The Deployment phase pertains to integrating the resulting models into an organization's decision-making processes, so that the knowledge gained becomes accessible and usable by the customer [30]. It usually encompasses planning the deployment, planning monitoring and maintenance, producing a final report and reviewing the project; its complexity can range from generating a simple report to implementing a repeatable process across the enterprise [32].
+
+
 
 ## <a name="c4"></a>4. Development and Results
 ### 4.1. Problem Understanding
@@ -887,6 +903,9 @@ Remove this block at the end
 27. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
 28. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
 29. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
+30. Chapman P, Clinton J, Kerber R, Khabaza T, Reinartz T, Shearer C, Wirth R. CRISP-DM 1.0: step-by-step data mining guide [Internet]. Chicago: SPSS Inc.; 2000 [cited 2026 Sep 1]. Available from: https://web.archive.org/web/20220401041957/https://www.the-modeling-agency.com/crisp-dm.pdf
+31. Schröer C, Kruse F, Gómez JM. A systematic literature review on applying CRISP-DM process model. Procedia Comput Sci. 2021;181:526-34.
+32. Hotz N. What is CRISP DM? [Internet]. Data Science PM; 2024 [cited 2026 Sep 1]. Available from: https://www.datascience-pm.com/crisp-dm-2/
 
 ## <a name="attachments"></a>Attachments
 
