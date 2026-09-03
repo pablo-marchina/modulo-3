@@ -870,7 +870,7 @@ Remove this block at the end
 
 The data preparation pipeline is described in the modeling notebook (`notebooks/6_modeling.ipynb`): a stratum-grain table of 143 observed strata (5 service categories after grouping the sparse categories `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` into `other_procedural`) with `demand_rate` as target, split 70/15/15 by `stratify=category` (#107), one-hot encoded with `OneHotEncoder(handle_unknown='ignore')` (#92), and scored with the shared `compute_metrics` module (#112).
 
-The second baseline (the first being Regression, #93) is a single `DecisionTreeRegressor(random_state=42)`, fitted on the encoded training split only, with `max_depth` tuned over `[2, 4, 6, 8, None]` and compared on validation MAE:
+The second baseline (the first being Regression, #93) is a single `DecisionTreeRegressor(random_state=42) [35]`, fitted on the encoded training split only, with `max_depth` tuned over `[2, 4, 6, 8, None]` and compared on validation MAE:
 
 | `max_depth` | Train MAE | Validation MAE | Overfit gap (val - train) |
 |-------------|-----------|----------------|---------------------------|
@@ -943,6 +943,8 @@ Remove this block at the end
 32. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
 33. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
 34. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
+35. Pedregosa F, Varoquaux G, Gramfort A, Michel V, Thirion B, Grisel O, et al. Scikit-learn: Machine Learning in Python. J Mach Learn Res. 2011;12:2825-2830.
+
 
 ## <a name="attachments"></a>Attachments
 
