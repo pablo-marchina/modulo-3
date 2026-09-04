@@ -958,7 +958,7 @@ This glossary fixes the meaning of the modeling terms introduced in Section 4.3,
 
 **Candidate model.** A model trained and evaluated as a possible choice for the final delivered solution. In this project the three models are compared as Regression and Decision Tree serving as baselines and Random Forest as the leading candidate; Section 4.4 selects among at least three candidate models before any final choice is confirmed.
 
-**Age group.** The demographic grouping used inside a stratum. The exact resolution (the native `FAIXA_ETARIA` age brackets versus the coarser five-bucket `age_bucket`) is not yet decided; the modeling stage will state which one it uses.
+**Age group.** The demographic grouping used inside a stratum. The resolution is the five-bucket `age_bucket`, not the native `FAIXA_ETARIA` brackets; Section 4.3(b) settled this on the observed July 2025 cell counts, since the finer native bands leave too many strata sparsely populated.
 
 
 
