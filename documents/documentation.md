@@ -847,6 +847,22 @@ d) Choice of recommendation system type and justification
 Remove this block at the end
 ```
 
+#### 4.3(b). Decision Tree baseline
+
+The data preparation pipeline is described in the modeling notebook (`notebooks/6_modeling.ipynb`): a stratum-grain table of 143 observed strata (5 service categories after grouping the sparse categories `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` into `other_procedural`) with `demand_rate` as target, split 70/15/15 by `stratify=category` (#107), one-hot encoded with `OneHotEncoder(handle_unknown='ignore')` (#92), and scored with the shared `compute_metrics` module (#112).
+
+The second baseline (the first being Regression, #93) is a single `DecisionTreeRegressor(random_state=42)`, fitted on the encoded training split only, with `max_depth` tuned over `[2, 4, 6, 8, None]` and compared on validation MAE:
+
+| `max_depth` | Train MAE | Validation MAE | Overfit gap (val - train) |
+|-------------|-----------|----------------|---------------------------|
+| 2           | 4.048     | 7.168          | +3.120                    |
+| **4**       | **1.980** | **2.905**      | **+0.925**                |
+| 6           | 1.135     | 3.414          | +2.280                    |
+| 8           | 0.371     | 2.872          | +2.501                    |
+| None        | 0.000     | 2.930          | +2.930                    |
+
+`max_depth=4` is selected. Below it (depth 2) the tree underfits — validation MAE is the worst in the grid (7.168). From depth 6 upward the tree begins memorizing the training set (by `None`, train MAE and RMSE are exactly 0) while validation error stalls around 2.87–2.93, the classic overfit divergence. Depth 4 achieves validation MAE 2.905 — within 0.03 of the best grid value — with the smallest overfit gap (+0.925), so it captures signal without validation error diverging from training error. The test split remains untouched, reserved for the final comparison against the Random Forest candidate (#114).
+
 ### 4.4. Model Comparison
 ```
 * Describe and justify the evaluation metric based on what is most important for assessing model quality
