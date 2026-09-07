@@ -847,7 +847,7 @@ d) Choice of recommendation system type and justification
 Remove this block at the end
 ```
 
-#### 4.3(b). Decision Tree baseline
+#### Decision Tree baseline
 
 The data preparation pipeline is described in the modeling notebook (`notebooks/6_modeling.ipynb`): a stratum-grain table of 143 observed strata (5 service categories after grouping the sparse categories `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` into `other_procedural`) with `demand_rate` as target, split 70/15/15 by `stratify=category` (#107), one-hot encoded with `OneHotEncoder(handle_unknown='ignore')` (#92), and scored with the shared `compute_metrics` module (#112).
 
