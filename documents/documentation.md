@@ -913,11 +913,15 @@ Remove this block at the end
 
 This glossary fixes the meaning of the modeling terms introduced in Section 4.3, so every part of the write-up refers to them the same way.
 
-**Stratum.** A single combination of the four grouping columns used to segment the data: region (`SG_UF`), care category (`category`), age group (age bracket or `age_bucket`), and sex (`SEXO`). For example, *Amazonas · screening_imaging · 50–59 · female* is one stratum. Demand is estimated per stratum.
+**Stratum.** A single combination of the four grouping columns that define the training table: state (`SG_UF`), care category (`category`), age group, and sex (`SEXO`). For example, *Amazonas · screening_imaging · 50-59 · female* is one stratum. This is distinct from the beneficiary table, which is grouped only by state, sex, and age group (no category) and supplies the population denominator. Demand is estimated per stratum.
 
-**Grain.** The level of detail a single row of the training table represents. In this project the grain is one stratum per row: each row aggregates all claims that share the same region, category, age group, and sex, instead of representing an individual claim or patient.
+**Grain.** The level of detail a single row of the training table represents. In this project the grain is one stratum per row: each row aggregates all claims that share the same state, category, age group, and sex, instead of representing an individual claim or patient.
 
-**Candidate model.** A model trained and evaluated as a possible choice for the final solution, before any final selection is made. This artifact compares three candidate models (Linear Regression, Decision Tree, and Random Forest); "candidate" signals that a model is still under consideration, not yet confirmed as the delivered one.
+**Candidate model.** A model trained and evaluated as a possible choice for the final delivered solution. In this project the three models are compared as Regression and Decision Tree serving as baselines and Random Forest as the leading candidate; Section 4.4 selects among at least three candidate models before any final choice is confirmed.
+
+**Age group.** The demographic grouping used inside a stratum. The exact resolution (the native `FAIXA_ETARIA` age brackets versus the coarser five-bucket `age_bucket`) is not yet decided; the modeling stage will state which one it uses.
+
+
 
 
 ### Introduction 
