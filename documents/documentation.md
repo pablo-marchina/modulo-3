@@ -946,6 +946,21 @@ Remove this block at the end
 
 ## <a name="attachments"></a>Attachments
 
+### Glossary
+
+This glossary fixes the meaning of the modeling terms introduced in Section 4.3, so every part of the write-up refers to them the same way.
+
+**Stratum.** A single combination of the four grouping columns that define the training table: state (`SG_UF`), care category (`category`), age group, and sex (`SEXO`). For example, *Amazonas · screening_imaging · 50-59 · female* is one stratum. This is distinct from the beneficiary table, which is grouped only by state, sex, and age group (no category) and supplies the population denominator. Demand is estimated per stratum.
+
+**Grain.** The level of detail a single row of the training table represents. In this project the grain is one stratum per row: each row aggregates all claims that share the same state, category, age group, and sex, instead of representing an individual claim or patient.
+
+**Candidate model.** A model trained and evaluated as a possible choice for the final delivered solution. In this project the three models are compared as Regression and Decision Tree serving as baselines and Random Forest as the leading candidate; Section 4.4 selects among at least three candidate models before any final choice is confirmed.
+
+**Age group.** The demographic grouping used inside a stratum. The exact resolution (the native `FAIXA_ETARIA` age brackets versus the coarser five-bucket `age_bucket`) is not yet decided; the modeling stage will state which one it uses.
+
+
+
+
 ### Introduction 
 This section presents the descriptive statistical analysis of three variables selected for their direct relevance to the patient-demand estimation problem this project addresses: age, number of active medical plan beneficiaries, and billed value per claim item. Together, these variables cover the three dimensions needed to move from raw ANS claims data toward an estimate of potential patient demand: age captures the demographic profile of who is being treated, the count of active beneficiaries provides the population base against which claim volumes must be normalized, and the billed value per claim item measures the procedure/treatment dimension, the cost intensity of the care actually delivered at each point in the breast cancer care journey, such as screening, diagnosis, or active treatment. All three are quantitative, which is what allows the same three variables to carry through both the normality test below and the scaling decision that follows it; a nominal variable such as the procedure/treatment category column could support neither.
 
