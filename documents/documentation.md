@@ -867,11 +867,32 @@ Describe the first candidate model and discuss its results, analyzing the chosen
 Remove this block at the end
 ```
 
+#### Regression baseline
+
+The training pipeline is described in the modeling notebook (`notebooks/6_modeling.ipynb`): a stratum-grain table of 143 observed strata with `demand_rate` as target, split 70/15/15 by `stratify=category`, one-hot encoded with `OneHotEncoder(handle_unknown='ignore')`, and scored with the shared `compute_metrics` module.
+
+The first baseline is a plain `LinearRegression`, fitted on the encoded training split only:
+
+| Split      | MAE     | RMSE    | R²     |
+|------------|---------|---------|--------|
+| Train      | 10.0668 | 12.2930 | 0.6519 |
+| Validation | 10.2700 | 12.2234 | 0.0225 |
+
+*Regression baseline metrics on the train and validation splits.*
+
+Because `SG_UF`, `category`, `age_bucket`, and `SEXO` are one-hot encoded without a `drop` argument, the design matrix is rank-deficient (16 of 19 columns), so individual coefficients are not interpretable as isolated effects; this baseline serves as a performance comparison point for the Decision Tree and Random Forest, not as a source of interpretable feature effects. More importantly, plain linear regression has no constraint keeping predictions non-negative, and `demand_rate` cannot be negative: the model predicts a negative value for 25 of 100 training rows and 3 of 21 validation rows, down to -25.33 and -17.31 respectively at the extremes. Validation R² (0.0225) is also not a stable estimate of quality; it is driven almost entirely by a single high-value validation stratum: removing it alone drops R² to -1.2367, and removing the top three drops it to -5.9444, meaning the model performs worse than predicting the mean for 20 of the 21 validation rows.
+
+![Linear Regression validation residuals: predicted demand_rate on the x-axis, residual (actual − predicted) on the y-axis, with a dashed line at y = 0.](../assets/modeling/01_regression_residuals_validation.png)
+
+*Residual diagnostic on the validation split: 15 of 21 strata are overpredicted, 6 underpredicted, mean residual -5.86, with a strong negative predicted-vs-residual correlation (-0.62), indicating systematic overprediction rather than random noise around zero.*
+
+Together with the low validation R² (≈0.02), this indicates the linear baseline is not adequately capturing the structure of the data, motivating comparison with the non-linear Decision Tree and Random Forest models below.
+
 #### Decision Tree baseline
 
-The data preparation pipeline is described in the modeling notebook (`notebooks/6_modeling.ipynb`): a stratum-grain table of 143 observed strata (5 service categories after grouping the sparse categories `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` into `other_procedural`) with `demand_rate` as target, split 70/15/15 by `stratify=category` (#107), one-hot encoded with `OneHotEncoder(handle_unknown='ignore')` (#92), and scored with the shared `compute_metrics` module (#112).
+The data preparation pipeline is described in the modeling notebook (`notebooks/6_modeling.ipynb`): a stratum-grain table of 143 observed strata (5 service categories after grouping the sparse categories `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` into `other_procedural`) with `demand_rate` as target, split 70/15/15 by `stratify=category`, one-hot encoded with `OneHotEncoder(handle_unknown='ignore')`, and scored with the shared `compute_metrics` module.
 
-The second baseline (the first being Regression, #93) is a single `DecisionTreeRegressor(random_state=42)`, fitted on the encoded training split only, with `max_depth` tuned over `[2, 4, 6, 8, None]` and compared on validation MAE:
+The second baseline (the first being Regression) is a single `DecisionTreeRegressor(random_state=42)`, fitted on the encoded training split only, with `max_depth` tuned over `[2, 4, 6, 8, None]` and compared on validation MAE:
 
 | `max_depth` | Train MAE | Validation MAE | Overfit gap (val - train) |
 |-------------|-----------|----------------|---------------------------|
@@ -881,7 +902,9 @@ The second baseline (the first being Regression, #93) is a single `DecisionTreeR
 | 8           | 0.371     | 2.872          | +2.501                    |
 | None        | 0.000     | 2.930          | +2.930                    |
 
-`max_depth=4` is selected. Below it (depth 2) the tree underfits — validation MAE is the worst in the grid (7.168). From depth 6 upward the tree begins memorizing the training set (by `None`, train MAE and RMSE are exactly 0) while validation error stalls around 2.87–2.93, the classic overfit divergence. Depth 4 achieves validation MAE 2.905 — within 0.03 of the best grid value — with the smallest overfit gap (+0.925), so it captures signal without validation error diverging from training error. The test split remains untouched, reserved for the final comparison against the Random Forest candidate (#114).
+*Decision Tree baseline train and validation MAE across the `max_depth` grid search.*
+
+`max_depth=4` is selected. Below it (depth 2) the tree underfits — validation MAE is the worst in the grid (7.168). From depth 6 upward the tree begins memorizing the training set (by `None`, train MAE and RMSE are exactly 0) while validation error stalls around 2.87–2.93, the classic overfit divergence. Depth 4 achieves validation MAE 2.905 — within 0.03 of the best grid value — with the smallest overfit gap (+0.925), so it captures signal without validation error diverging from training error. The test split remains untouched, reserved for the final comparison against the Random Forest candidate.
 
 ### 4.4. Model Comparison
 ```
