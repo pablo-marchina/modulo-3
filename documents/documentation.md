@@ -44,24 +44,23 @@ Remove this block at the end
 
 The methodology used is CRISP-DM (Cross-Industry Standard Process for Data Mining), an industry-standard framework that separates the data mining process into six phases [3]. Although these phases follow a logical order, their sequence is not rigid, and moving back and forth between them is often necessary throughout a project [4]. 
 
-### Business Understanding 
-The Business Understanding phase establishes the foundation of a CRISP-DM project by translating a project's business context into concrete objectives and requirements before any data is examined. It involves determining the business objectives and success criteria, assessing available resources and constraints, and converting these into specific data mining goals and a project plan [3].
+### 3.1 Business Understanding 
+The Business Understanding phase establishes the foundation of a CRISP-DM project by translating a project's business context into concrete objectives and requirements before any data is examined. It involves determining the business objectives and success criteria, assessing available resources and constraints, and converting these into specific data mining goals and a project plan [30].
 
-### Data Understanding 
-In the Data Understanding, the initial data collection happens, examining the data to identify quality problems such as missing values and duplicate records [3]. It also enables the team to become more familiar with the data and to uncover first insights that may inform the later stages of the process.
+### 3.2 Data Understanding 
+In the Data Understanding, the initial data collection happens, examining the data to identify quality problems such as missing values and duplicate records [30]. It also enables the team to become more familiar with the data and to uncover first insights that may inform the later stages of the process.
 
-### Data Preparation
-The largest phase, covering approximately 80% of the project, Data Preparation covers all the activities that are needed to construct the final dataset that will be fed to the modeling tool. This phase generally includes five tasks: selecting, cleaning, constructing, integrating and formatting data [3,5].
+### 3.3 Data Preparation
+The largest phase, covering approximately 80% of the project, Data Preparation covers all the activities that are needed to construct the final dataset that will be fed to the modeling tool. This phase generally includes five tasks: selecting, cleaning, constructing, integrating and formatting data [30,32].
 
-### Modeling 
-This phase builds and assesses several models based on different modeling techniques, calibrating their parameters to optimal values [3]. Its main tasks are selecting the modeling techniques, generating a test design, building the models and assessing them [5], and since some techniques impose specific requirements on the form of the data, stepping back to the Data Preparation phase is often necessary.
+### 3.4 Modeling 
+This phase builds and assesses several models based on different modeling techniques, calibrating their parameters to optimal values [30]. Its main tasks are selecting the modeling techniques, generating a test design, building the models and assessing them [32], and since some techniques impose specific requirements on the form of the data, stepping back to the Data Preparation phase is often necessary.
 
-### Evaluation
-In the Evaluation phase, the models are assessed from a business perspective rather than a purely technical one, checking whether they meet the success criteria defined at the start of the project [4]. Its key objective is to determine whether any important business issue has not been sufficiently considered, and to decide whether to move on to deployment, iterate further, or start a new project [3].
+### 3.5 Evaluation
+In the Evaluation phase, the models are assessed from a business perspective rather than a purely technical one, checking whether they meet the success criteria defined at the start of the project [31]. Its key objective is to determine whether any important business issue has not been sufficiently considered, and to decide whether to move on to deployment, iterate further, or start a new project [30].
 
-### Deployment
-The Deployment phase involves integrating the resulting models into an organization's decision-making processes, so that the knowledge gained becomes accessible and usable by the customer [3]. It usually encompasses planning the deployment, planning monitoring and maintenance, producing a final report and reviewing the project, and its complexity can range from generating a simple report to implementing a repeatable process across the enterprise [5].
-
+### 3.6 Deployment
+The Deployment phase involves integrating the resulting models into an organization's decision-making processes, so that the knowledge gained becomes accessible and usable by the customer [30]. It usually encompasses planning the deployment, planning monitoring and maintenance, producing a final report and reviewing the project, and its complexity can range from generating a simple report to implementing a repeatable process across the enterprise [32].
 
 
 ## <a name="c4"></a>4. Development and Results
