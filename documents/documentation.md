@@ -853,11 +853,26 @@ The modeling grain fixed by `5_hypotheses.ipynb`'s "Modeling unit" section [29] 
 **`NM_MODALIDADE` (operator modality) is deliberately excluded.** It is fully populated in the data and used elsewhere in this project (it is the vertical-integration proxy behind Hypothesis 3 and the classification underlying `2_data_pipeline.ipynb` Section 10 [30]), but it does not enter the feature set. Hypothesis 3 found that this proxy is significantly associated with treatment-stage claim capture: operators proxied as `Not integrated` show a markedly lower non-screening claim share (0.58%) than those proxied as `Plausibly integrated` (9.95%), with `Mixed / indeterminate` operators in between (1.56%) [28,29]. That result is evidence for the project's business premise, that non-integrated operators structurally see less of a patient's downstream treatment journey; it is not evidence that modality belongs in this model's feature set. The reason for the exclusion is structural, not statistical: modality is an attribute of the *operator*, not of the (state × category × age × sex) *stratum* the model predicts on, and two patients who fall into the exact same stratum can be covered by operators of entirely different modalities. A feature needs a single, well-defined value per row of the training table; `NM_MODALIDADE` does not have one at this grain, so including it would mean redefining the grain itself, a separate design change `5_hypotheses.ipynb` explicitly declines to make on the strength of Hypothesis 3's results alone [29].
 
 #### c) Model metrics (at least 3)
-```
-Describe and justify the model evaluation metrics (at least 3).
 
-Remove this block at the end
-```
+Three metrics are used to evaluate and compare the candidate models: Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and the coefficient of determination (R²).
+
+**Mean Absolute Error (MAE)** is the average absolute difference between predicted and actual `demand_rate` values, expressed in the same unit as the target. It states, on average, how far a prediction lands from the true value, weighting every error equally regardless of direction, and is not disproportionately sensitive to a handful of large mispredictions.
+
+**Root Mean Squared Error (RMSE)** is the square root of the average squared difference between predicted and actual values, also expressed in the same unit as the target. Squaring the errors before averaging makes RMSE penalize large mispredictions more heavily than small ones, so comparing MAE and RMSE for the same model reveals whether its errors are evenly spread (MAE close to RMSE) or dominated by a few large outliers (RMSE substantially above MAE).
+
+**R² (coefficient of determination)** measures the proportion of variance in `demand_rate` explained by the model, relative to a baseline that always predicts the mean. A value of 1 indicates perfect prediction, 0 indicates performance equivalent to predicting the mean, and negative values indicate performance worse than that baseline.
+
+All three metrics are computed on the training, validation, and test splits for each candidate model, using the shared `compute_metrics` module described in the modeling notebook (`notebooks/6_modeling.ipynb`).
+
+| Model         | Train MAE | Val MAE | Test MAE | Train RMSE | Val RMSE | Test RMSE | Train R² | Val R² | Test R² | Train-test MAE gap |
+|---------------|-----------|---------|----------|------------|----------|-----------|----------|--------|---------|---------------------|
+| Regression    | 10.07     | 10.27   | 11.92    | 12.29      | 12.22    | 15.34     | 0.65     | 0.02   | 0.54    | 1.85                |
+| Decision Tree | 1.98      | 2.90    | 4.27     | 5.50       | 6.28     | 8.96      | 0.93     | 0.74   | 0.84    | 2.29                |
+| Random Forest | 0.95      | 4.00    | 4.23     | 2.56       | 7.07     | 7.33      | 0.98     | 0.67   | 0.90    | 3.28                |
+
+*Train, validation, and test metrics for the three candidate models: Regression, Decision Tree, and Random Forest.*
+
+On the held-out test split, the Regression baseline reaches MAE 11.92, RMSE 15.34, and R² 0.54: it explains just over half of the variance in `demand_rate`, and its RMSE (15.34) is notably larger than its MAE (11.92), consistent with the negative-prediction and systematic-overprediction issues discussed in the Regression baseline results below. The Decision Tree reduces test MAE to 4.27 and RMSE to 8.96, raising R² to 0.84, a substantial improvement attributable to its ability to model non-linear splits across the stratum features rather than a single linear combination. The Random Forest achieves the strongest test-set performance of the three: MAE 4.23, RMSE 7.33, R² 0.90, with RMSE close enough to MAE to indicate errors that are not dominated by a handful of large misses. Its train-test MAE gap (3.28) is the largest of the three models, reflecting more visible overfitting on the training split than the Decision Tree (2.29) or the Regression baseline (1.85), but its test-set metrics remain the strongest overall, making it the leading candidate carried forward into the model comparison and evaluation sections below.
 
 #### d) First candidate model and a discussion on its results (metric analysis)
 ```
