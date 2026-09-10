@@ -832,11 +832,29 @@ All three hypotheses are consistent with the same model-family leaning: the pred
 ### 4.3. Data Preparation and Modeling
 
 #### a) Data organization (training, validation, and test sets)
-```
-Describe how the training, validation, and test sets were organized.
 
-Remove this block at the end
-```
+The dataset used by the supervised model is the stratum-level `training_table` built in `notebooks/6_modeling.ipynb`: 143 rows, one per observed (state × care category × age group × sex) stratum, aggregated from the 27,162-row claims table (`breast_cancer_north_202507.csv`) and the beneficiary census (`beneficiary_links_north_202507.csv`, 170 raw demographic rows, aggregated to 70 age-group-resolution denominator strata), both produced by `2_data_pipeline.ipynb` [30]. Six claim rows carrying an invalid age label (`Nao identificado` or `Informada Incorretamente`) and two demographic rows lacking a resolvable age group are excluded from the grain rather than silently mapped to a bucket, since neither is a genuine age band; every other row aggregates cleanly into one of the 143 observed strata. The **target variable is `demand_rate`**, computed per stratum as `claim_count / QT_BENEFICIARIOS_ATIVOS * 1000`: distinct `ID_EVENTO_ATENCAO_SAUDE` claim events per active-beneficiary-link count, scaled to a per-thousand rate so strata of very different sizes stay comparable [29].
+
+**Why a random split, not a chronological one.** `training_table` represents a single reference month (July 2025), so there is no time axis a chronological train/test boundary could use; evaluating generalization instead requires a random split across strata.
+
+**The split itself.** Two successive `train_test_split` calls [35] partition `training_table` into training, validation, and test sets. The first call separates 70% training data from a 30% temporary set; the second splits that 30% temporary set evenly, yielding 15% validation and 15% test. Both calls use `random_state=42` for reproducibility and `stratify=category` so every care category is represented in all three partitions rather than concentrated in one:
+
+| Split | Rows | Share |
+|---|---|---|
+| Training | 100 | 69.9% |
+| Validation | 21 | 14.7% |
+| Test | 22 | 15.4% |
+| **Total** | **143** | **100%** |
+
+*Row counts and realized share of `training_table` after the two-stage 70/15/15 split.*
+
+The realized shares land within 0.1 percentage points of the 70/15/15 target, well inside the ±2-point tolerance the notebook's own assertions enforce.
+
+**Why `category` is grouped before stratifying.** Three of the seven original care categories — `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` — are sparse enough that each collapses to a single-member stratum, which fails scikit-learn's requirement that a stratification column have at least two members per class. `5_hypotheses.ipynb` already groups these same three categories into `other_procedural` for its own chi-square analysis, for the same statistical reason [29]. Applying that grouping upstream, before the split, leaves five categories, each with 14 or more strata — comfortably above the two-per-class minimum — and guarantees every category appears in train, validation, and test rather than only in whichever partition happens to draw the sparse rows.
+
+**Purpose of each set.** Training fits the parameters of the three candidate models (Regression, Decision Tree, Random Forest — §4.3(c)/(d)). Validation selects hyperparameters without touching test: the Decision Tree's `max_depth` grid and the Random Forest's `n_estimators`/`max_depth` grid are both compared on validation MAE only. Test is scored exactly once, after every hyperparameter decision is already locked in, in the model comparison table (§4.3(c)); that ordering is what makes the test-set numbers reported there a genuine estimate of generalization rather than a result tuned to fit.
+
+**Preventing leakage.** Two distinct leakage risks are checked directly rather than assumed away. Row-level leakage — the same stratum appearing in more than one split — is ruled out by assertion: the notebook checks that the three splits' row indices are pairwise disjoint, that they sum back to the original 143 rows, and that all five care categories are present in every partition. Feature-level leakage is prevented at the encoding step: the categorical features (`SG_UF`, `category`, `age_bucket`, `SEXO`) are one-hot encoded with a `ColumnTransformer`/`OneHotEncoder(handle_unknown='ignore')` [35] fit only on the training split; validation and test are transformed with that already-fitted encoder rather than used to refit it, so no information about which category levels appear in validation or test can influence how the training features are represented.
 
 #### b) Problem modeling (feature proposal with full explanation of your reasoning)
 
