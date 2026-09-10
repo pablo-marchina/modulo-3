@@ -853,11 +853,20 @@ The modeling grain fixed by `5_hypotheses.ipynb`'s "Modeling unit" section [29] 
 **`NM_MODALIDADE` (operator modality) is deliberately excluded.** It is fully populated in the data and used elsewhere in this project (it is the vertical-integration proxy behind Hypothesis 3 and the classification underlying `2_data_pipeline.ipynb` Section 10 [30]), but it does not enter the feature set. Hypothesis 3 found that this proxy is significantly associated with treatment-stage claim capture: operators proxied as `Not integrated` show a markedly lower non-screening claim share (0.58%) than those proxied as `Plausibly integrated` (9.95%), with `Mixed / indeterminate` operators in between (1.56%) [28,29]. That result is evidence for the project's business premise, that non-integrated operators structurally see less of a patient's downstream treatment journey; it is not evidence that modality belongs in this model's feature set. The reason for the exclusion is structural, not statistical: modality is an attribute of the *operator*, not of the (state × category × age × sex) *stratum* the model predicts on, and two patients who fall into the exact same stratum can be covered by operators of entirely different modalities. A feature needs a single, well-defined value per row of the training table; `NM_MODALIDADE` does not have one at this grain, so including it would mean redefining the grain itself, a separate design change `5_hypotheses.ipynb` explicitly declines to make on the strength of Hypothesis 3's results alone [29].
 
 #### c) Model metrics (at least 3)
-```
-Describe and justify the model evaluation metrics (at least 3).
 
-Remove this block at the end
-```
+The full comparison of the three models across all evaluation metrics is shown below. The table and chart are produced by `notebooks/6_modeling.ipynb` and reproduced here without recomputation.
+
+| Model | train_MAE | val_MAE | test_MAE | train_RMSE | val_RMSE | test_RMSE | train_R2 | val_R2 | test_R2 | train_test_gap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Regression | 10.07 | 10.27 | 11.92 | 12.29 | 12.22 | 15.34 | 0.65 | 0.02 | 0.54 | 1.85 |
+| Decision Tree | 1.98 | 2.9 | 4.27 | 5.5 | 6.28 | 8.96 | 0.93 | 0.74 | 0.84 | 2.29 |
+| Random Forest | 0.95 | 4 | 4.23 | 2.56 | 7.07 | 7.33 | 0.98 | 0.67 | 0.9 | 3.28 |
+
+*Model comparison across train, validation, and test splits: MAE, RMSE, R2, and the train-test MAE gap for the Regression and Decision Tree baselines and the Random Forest candidate.*
+
+![Scatter plot of Random Forest predicted demand_rate against actual demand_rate on the test split, with a dashed diagonal reference line marking perfect prediction](../assets/data_exploration/predicted_vs_actual.png)
+
+*Random Forest predicted versus actual demand_rate on the test split; the dashed line marks perfect prediction.*
 
 #### d) First candidate model and a discussion on its results (metric analysis)
 ```
