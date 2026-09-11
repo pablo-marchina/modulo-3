@@ -862,7 +862,7 @@ The full comparison of the three models across all evaluation metrics is shown b
 | Decision Tree | 1.98 | 2.9 | 4.27 | 5.5 | 6.28 | 8.96 | 0.93 | 0.74 | 0.84 | 2.29 |
 | Random Forest | 0.95 | 4 | 4.23 | 2.56 | 7.07 | 7.33 | 0.98 | 0.67 | 0.9 | 3.28 |
 
-*Model comparison across train, validation, and test splits: MAE, RMSE, R2, and the train-test MAE gap for the Regression and Decision Tree baselines and the Random Forest candidate.*
+*Model comparison across train, validation, and test splits: MAE, RMSE, R², and the train-test MAE gap for the Regression and Decision Tree baselines and the Random Forest candidate.*
 
 ![Scatter plot of Random Forest predicted demand_rate against actual demand_rate on the test split, with a dashed diagonal reference line marking perfect prediction](../assets/data_exploration/predicted_vs_actual.png)
 
