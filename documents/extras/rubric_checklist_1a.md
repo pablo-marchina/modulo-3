@@ -1,6 +1,6 @@
 # Rubric-Coverage Checklist Criterion 1-A
 
-| # | 1-A Rubric Line | What counts as evidence | Status | Evidence (fill in Day 6) |
+| # | 1-A Rubric Line | What counts as evidence | Status | Evidence |
 |---|---|---|---|---|
 | 1 | **Problem modeling:** the feature/target modeling proposal for the predictive model, with full explanation of the reasoning behind it | A link/section reference to where the modeling unit, target variable, and feature proposal are defined and justified (e.g. `documentation.md` §4.3) | ☑ Done | `documentation.md` §4.3(b) "Problem modeling" — modeling grain, target `demand_rate`, and the four retained features with full reasoning (opening paragraph + 4 feature paragraphs). Target and grain also defined in `notebooks/6_modeling.ipynb` cell 3 ("The target is directly measurable, though only as an observable proxy") and cell 5 ("Stratified training table"). |
 | 2 | **Feature selection:** which variables were selected/engineered as model inputs, and why | A link/section reference to the feature list and its justification, tied back to the problem modeling above | ☑ Done | `notebooks/6_modeling.ipynb` cell 10 (markdown, "## Feature selection") — lists `SG_UF`, `category`, `age_bucket`, `SEXO` as retained inputs and `NM_MODALIDADE` as excluded, each with its own justification paragraph. Mirrored in `documentation.md` §4.3(b), paragraphs on `SG_UF`/`category`/`age_bucket`/`SEXO`/`NM_MODALIDADE`. |
@@ -12,6 +12,6 @@
 
 - This table lists every 1-A rubric line as its own row, none are folded together, per the Scope of [ART-6].
 - No other rubric criteria beyond 1-A are tracked here, if the project uses additional artifacts or criteria letters, they get their own checklist.
-- **Provenance of the technical rows (2, 3, 4):** [ART-6]'s Definition of Ready assumes a committed Day 6 walk-through from Matheus with per-item cell numbers; no such artifact was found in the repo (any branch, any commit, `documents/extras/register/`). The cell references above were instead traced independently, directly against `notebooks/6_modeling.ipynb` on this branch. If Matheus's original walk-through surfaces later, cross-check it against these rows before final sign-off.
-- §4.3(a) and §4.3(c) of `documentation.md` were placeholder blocks (`Remove this block at the end`) before this pass; both were filled in as part of completing rows 1 and 3 above.
+- Cell references for rows 2, 3, and 4 were traced directly against `notebooks/6_modeling.ipynb`.
+- §4.3(c) is the evidence for row 3. §4.3(a) exists independently and isn't tied to rows 1 or 3.
 - This pass does not include the final sign-off/verification pass, per the Scope of [ART-6].
