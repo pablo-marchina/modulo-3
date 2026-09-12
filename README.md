@@ -4,36 +4,37 @@
 <a href= "https://www.inteli.edu.br/"><img src="assets/inteli.png" alt="Inteli - Institute of Technology and Leadership" border="0"></a>
 </p>
 
-# Project Name
+# Predictive Model of Potential Patient Demand
 
-## Group Name
+## Group 03
 
 ## :student: Team Members: 
-- <a href="https://www.linkedin.com/in/victorbarq/">Team Member 1</a>
-- <a href="https://www.linkedin.com/in/victorbarq/">Team Member 2</a>
-- <a href="https://www.linkedin.com/in/victorbarq/">Team Member 3</a> 
-- <a href="https://www.linkedin.com/in/victorbarq/">Team Member 4</a> 
-- <a href="https://www.linkedin.com/in/victorbarq/">Team Member 5</a>
-- <a href="https://www.linkedin.com/in/victorbarq/">Team Member 6</a> 
-- <a href="https://www.linkedin.com/in/victorbarq/">Team Member 7</a>
+- Anna Castellini
+- Leonardo Blagevitch
+- Guilherme Nunes
+- Maria Clara Bosschart
+- Matheus Almeida
+- Oscar Luiggi
+- Pablo Marchina
+- Victoria Garcia
 
 ## :teacher: Faculty:
 ### Supervisor 
-- <a href="https://www.linkedin.com/in/victorbarq/">Supervisor Name</a>
+- TODO: name not yet confirmed by Inteli, see `context/team.md`
 ### Instructors
-- <a href="https://www.linkedin.com/in/victorbarq/">Instructor 1</a>
-- <a href="https://www.linkedin.com/in/victorbarq/">Instructor 2</a> 
-- <a href="https://www.linkedin.com/in/victorbarq/">Instructor 3</a> 
-- <a href="https://www.linkedin.com/in/victorbarq/">Instructor 4</a>
-- <a href="https://www.linkedin.com/in/victorbarq/">Instructor 5</a> 
+- TODO: names not yet confirmed by Inteli, see `context/team.md`
 
 ## 📝 Description
 
-Write a short description of your project (problem to be solved and proposed solution). (minimum 150 words, maximum 600 words)
+This project estimates potential patient demand for specialized healthcare services on behalf of Daiichi Sankyo, a Japanese pharmaceutical company with operations in Brazil. Daiichi Sankyo can already estimate demand when a health insurance operator is vertically integrated with the care provider, since both sides share the same corporate group and, with it, a direct data link. Most of the market is not vertically integrated, though, and without that link the company has no reliable way to anticipate how many patients in a given region and profile are likely to need a given treatment.
 
-<b>Link to demo video:</b> <a href="https://inteli.edu.br">Insert your link here</a>
+The team built a classical machine learning model (regression, decision tree, and random forest, explicitly no deep learning) that predicts patient demand per specialized service, region, and patient profile (sex and age) for non-vertically-integrated operators. The clinical scope is narrowed to oncology, specifically the breast cancer treatment journey, and the geographic scope to Brazil's North Region.
 
-If your predictive model is deployed in a web application, don’t forget to include the access link here.
+The MVP delivers three things: a prediction base (Excel/CSV) of estimated demand per service and region, a basic interactive dashboard with region and profile filters, and documented source code (Jupyter/Colab notebooks) covering data treatment, exploratory analysis, and model metrics. The data pipeline combines ANS/TISS claims data with the partner's own market-share exports; raw and partner data are never committed to this repository, per the data-protection commitment described in `documents/documentation.md` and enforced by `.gitignore`.
+
+<b>Link to demo video:</b> TODO: add once recorded
+
+This project does not include a deployed web application; the dashboard runs from the notebooks in `notebooks/`.
 
 ## 📁 Project Structure
 
@@ -49,25 +50,24 @@ Explanation of project root main folders and files:
 
 ## 💻 Running the Project
 
-Describe the requirements and steps to run the notebooks locally (using VS Code with Python installed) and in Google Colab environment. Include database connection instructions are expected (e.g. requirements and how to upload a .csv file to Notebook environment).
+This project manages its environment with [pixi](https://pixi.sh). Locally:
 
-> Don’t forget to inform users that, when using Colab, if they do not save a copy of the notebook to their own Google Drive, it will not be possible to save any changes made.
+1. Install pixi, then run `pixi install` from the repo root to set up the environment declared in `pixi.toml`/`pixi.lock` (pandas, numpy, scipy, matplotlib, seaborn, scikit-learn, and the notebook tooling).
+2. Run `pixi run jupyter lab` (or open the notebooks in VS Code with the pixi-managed Python interpreter selected).
+3. Run the notebooks in order, starting from `notebooks/1_data_download.ipynb`, which fetches every raw ANS and partner source automatically. No manual `.csv` upload is needed locally.
+
+Raw and partner data are intentionally excluded from this repository by `.gitignore` (see `documents/documentation.md` for the data-protection policy), so a fresh clone has none of the `.csv`/`.xlsx` files under `data/` until notebook 1 is run.
+
+> If running in Google Colab instead, save a copy of each notebook to your own Google Drive first, since changes made to a notebook opened directly from a shared link are not saved.
 
 ## 🗃 Release History
 
-*these are just examples below, write your own release notes here (erase these instructions after)*
+TODO: exact per-sprint submission dates aren't tracked anywhere in this repo (no git tags, no dated ART1/ART2/ART4 records). Filling this in accurately needs Guilherme or the docs team to confirm dates against the actual GitLab/Inteli submission history rather than guessing them here.
 
-* 1.0.0 - 10/11/2024  
-    * [sprint 5] Release of the first version of the predictive model with documentation.
-* 0.6.0 - 09/27/2024  
-    * [sprint 4] Predictive model comparison
-* 0.3.1 - 09/13/2024  
-    * [sprint 3] Data preparation and preliminary predictive model
-* 0.2.7 - 08/30/2024  
-    * [sprint 2] Exploratory analysis and hypothesis development
-* 0.1.3 - 08/16/2024  
-    * [sprint 1] Business understanding documentation
+* [Sprint 3 / Artifact 6] Data preparation and modeling (Regression, Decision Tree, Random Forest baselines), documentation §3/§4.3.
+* [Sprint 2 / Artifact 3 & 5] Data exploration, preprocessing, hypothesis testing, normality/scaling analysis.
+* [Sprint 1] Business understanding documentation (SWOT, personas, risk register, privacy policy).
 
 ## 📋 License
 
-<img style="height:22px!important;margin-left:3px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/cc.svg?ref=chooser-v1"><img style="height:22px!important;margin-left:3px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/by.svg?ref=chooser-v1"><p xmlns:cc="http://creativecommons.org/ns#" xmlns:dct="http://purl.org/dc/terms/"><a property="dct:title" rel="cc:attributionURL" href="https://github.dev/Intelihub/Template_M3">GIT MODEL INTELI</a>(change to your project name) by Inteli (include group members here) is licensed under <a href="http://creativecommons.org/licenses/by/4.0/?ref=chooser-v1" target="_blank" rel="license noopener noreferrer" style="display:inline-block;">Attribution 4.0 International</a>.</p>
+<img style="height:22px!important;margin-left:3px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/cc.svg?ref=chooser-v1"><img style="height:22px!important;margin-left:3px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/by.svg?ref=chooser-v1"><p xmlns:cc="http://creativecommons.org/ns#" xmlns:dct="http://purl.org/dc/terms/"><a property="dct:title" rel="cc:attributionURL" href="https://github.dev/Intelihub/Template_M3">Predictive Model of Potential Patient Demand</a> by Anna Castellini, Leonardo Blagevitch, Guilherme Nunes, Maria Clara Bosschart, Matheus Almeida, Oscar Luiggi, Pablo Marchina, and Victoria Garcia (Inteli, Group 03) is licensed under <a href="http://creativecommons.org/licenses/by/4.0/?ref=chooser-v1" target="_blank" rel="license noopener noreferrer" style="display:inline-block;">Attribution 4.0 International</a>.</p>

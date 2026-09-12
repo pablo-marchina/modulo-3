@@ -13,54 +13,58 @@ Anna Castellini, Leonardo Blagevitch, Guilherme Nunes, Maria Clara Bosschart, Ma
 [Attachments](#attachments)
 
 ## <a name="c1"></a>1. Introduction
-Daiichi Sankyo is a Japanese multinational pharmaceutical company with more than 100 years of operating history and a presence in more than 20 countries worldwide, employing approximately 16,000 people globally [1]. The company is the second-largest pharmaceutical company in Japan by revenue, having reported revenue exceeding JPY 1.278 trillion in 2022 [2]. In Brazil and across Latin America, the company maintains consolidated operations focused on the development and commercialization of innovative therapies, with a primary focus on oncology and cardiovascular disease [1]. Through continuous investment in research, strategic partnerships, and regional expansion, the company seeks to broaden patient access to advanced healthcare solutions while consolidating its competitive position in the pharmaceutical market.
+Daiichi Sankyo is a Japanese multinational pharmaceutical company with more than 100 years of operating history and a presence in more than 20 countries worldwide, employing approximately 16,000 people globally [1]. The company is the second-largest pharmaceutical company in Japan by revenue, having reported revenue exceeding JPY 1.278 trillion in 2022 [2,3]. In Brazil and across Latin America, the company maintains consolidated operations focused on the development and commercialization of innovative therapies, with a primary focus on oncology and cardiovascular disease [1]. Through continuous investment in research, strategic partnerships, and regional expansion, the company seeks to broaden patient access to advanced healthcare solutions while consolidating its competitive position in the pharmaceutical market.
 
 One of the company's central strategic challenges concerns estimating the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators. Whereas demand can be reasonably estimated within vertically integrated healthcare networks — in which the insurance operator and the service provider belong to the same structure — visibility into patient allocation is considerably more limited when operators and specialized providers function independently. This gap in direct information hinders the accurate estimation of the number of patients likely to require specific treatments, reducing the effectiveness of the company's market planning, resource allocation, and access strategies. Addressing this challenge therefore requires a more reliable approach to anticipating potential patient demand based on available historical and demographic data.
 
 
 ## <a name="c2"></a>2. Objectives and Justification
 ### 2.1 Objectives
-```
-Briefly describe the general and specific objectives of your business partner.
 
-Remove this block at the end
-```
+**General objective.** Estimate, from historical ANS data, the potential number of patients who will need specialized healthcare technologies among health insurance operators that are not vertically integrated with the provider network, closing the visibility gap Daiichi Sankyo already resolves for vertically integrated operators through direct data access.
+
+**Specific objectives**, as defined in the project's assignment term:
+1. Structure and clean the relevant ANS datasets (TISS claims, beneficiary demographics, TUSS terminology) and identify correlations between patient profile (sex, age), geography, and service utilization.
+2. Train a supervised, classical Machine Learning model (Regression, Decision Tree, or Random Forest, explicitly excluding deep learning) that predicts demand per specialized service, region, and patient profile (sex, age) for non-vertically-integrated operators.
+3. Present the model's output through a decision-maker-facing visualization with filters by service, region, and patient profile.
 
 ### 2.2 Proposed Solution
-```
-Briefly describe your predictive model proposal and how it intends to solve the problem while meeting the objectives.
 
-Remove this block at the end
-```
+The team will develop a Machine Learning predictive model that estimates potential patient demand for specialized healthcare technologies among non-vertically-integrated operators, combining ANS/TISS claims data with the partner's own market-share exports. The clinical scope is narrowed to oncology, specifically the breast cancer treatment journey, and the geographic scope of the MVP to Brazil's North Region, as detailed in Section 4.1.3.
+
+TISS records billed claims, not identified unique patients, so a literal one-claim-to-one-patient count cannot be defended (risk **R02**, Section 4.1.5.4). Consistent with R02's own contingency plan, the model's actual target is `demand_rate`, a claims-based rate per stratum (claim events per 1,000 active beneficiaries, Section 4.3(a)), which the deliverable reports as a relative demand/potential index rather than a literal patient count.
+
+The MVP delivers three components within the project's 10-week cycle: a structured prediction base (Excel/CSV) listing the estimated demand index per specialized service and region; a basic interactive dashboard with region and patient-profile filters, fed by the model's output; and documented source code (Jupyter/Colab notebooks) covering data treatment, exploratory analysis, and model evaluation metrics.
 
 ### 2.3 Justification
-```
-Provide a brief rationale for your proposed solution, its potential, benefits, and how it stands out.
 
-Remove this block at the end
-```
+The classical ML approach (Regression, Decision Tree, Random Forest) is required by the project's assignment term rather than chosen freely, but it also fits the actual decision-making context described in Section 4.1.4's personas: commercial stakeholders such as Roberto (Marketing Specialist) need rankings they can act on without understanding the model itself, while data stewards such as Lucas need to defend the model's output to non-technical leadership. Tree-based and regression models keep that explanation tractable in a way a deep learning model would not, without giving up the predictive power the task needs.
+
+The clinical scope narrows to breast cancer at the partner's own suggestion, given the clinical and strategic relevance of that patient journey, using the Brazilian Society of Clinical Oncology's treatment guidelines as the clinical reference [4]. The North Region MVP lets the team validate the full pipeline, from ANS/TISS ingestion through a trained model to a working dashboard, against one region's market-share data before deciding whether to extend geographic coverage.
+
+If successful, the model turns raw ANS data into actionable predictive intelligence: it lets Daiichi Sankyo anticipate demand in the non-vertically-integrated market with statistical evidence rather than manual estimation, supporting the strategic access-expansion and resource-allocation decisions described in Section 4.1.3's success criteria.
 
 ## <a name="3-methodology"></a>3. Methodology
 
-The methodology used is CRISP-DM (Cross-Industry Standard Process for Data Mining), an industry-standard framework that separates the data mining process into six phases [3]. Although these phases follow a logical order, their sequence is not rigid, and moving back and forth between them is often necessary throughout a project [4]. The six phases are outlined below in the order the framework presents them, and Section 4 reports how this project worked through them.
+The methodology used is CRISP-DM (Cross-Industry Standard Process for Data Mining), an industry-standard framework that separates the data mining process into six phases [5]. Although these phases follow a logical order, their sequence is not rigid, and moving back and forth between them is often necessary throughout a project [6]. The six phases are outlined below in the order the framework presents them, and Section 4 reports how this project worked through them.
 
 ### 3.1. Business Understanding
-The Business Understanding phase establishes the foundation of a CRISP-DM project by translating a project's business context into concrete objectives and requirements before any data is examined. It involves determining the business objectives and success criteria, assessing available resources and constraints, and converting these into specific data mining goals and a project plan [3].
+The Business Understanding phase establishes the foundation of a CRISP-DM project by translating a project's business context into concrete objectives and requirements before any data is examined. It involves determining the business objectives and success criteria, assessing available resources and constraints, and converting these into specific data mining goals and a project plan [5].
 
 ### 3.2. Data Understanding
-In the Data Understanding phase, the initial data collection happens, examining the data to identify quality problems such as missing values and duplicate records [3]. It also enables the team to become more familiar with the data and to uncover first insights that may inform the later stages of the process.
+In the Data Understanding phase, the initial data collection happens, examining the data to identify quality problems such as missing values and duplicate records [5]. It also enables the team to become more familiar with the data and to uncover first insights that may inform the later stages of the process.
 
 ### 3.3. Data Preparation
-The largest phase, covering approximately 80% of the project, Data Preparation encompasses all the activities needed to construct the final dataset that will be fed to the modeling tool. This phase generally includes five tasks: selecting, cleaning, constructing, integrating and formatting data [3,5].
+The largest phase, covering approximately 80% of the project, Data Preparation encompasses all the activities needed to construct the final dataset that will be fed to the modeling tool. This phase generally includes five tasks: selecting, cleaning, constructing, integrating and formatting data [5,7].
 
 ### 3.4. Modeling
-This phase builds and assesses several models based on different modeling techniques, calibrating their parameters to optimal values [3]. Its main tasks are selecting the modeling techniques, generating a test design, building the models and assessing them [5], and since some techniques impose specific requirements on the form of the data, stepping back to the Data Preparation phase is often necessary.
+This phase builds and assesses several models based on different modeling techniques, calibrating their parameters to optimal values [5]. Its main tasks are selecting the modeling techniques, generating a test design, building the models and assessing them [7], and since some techniques impose specific requirements on the form of the data, stepping back to the Data Preparation phase is often necessary.
 
 ### 3.5. Evaluation
-In the Evaluation phase, the models are assessed from a business perspective rather than a purely technical one, checking whether they meet the success criteria defined at the start of the project [4]. Its key objective is to determine whether any important business issue has not been sufficiently considered, and to decide whether to move on to deployment, iterate further, or start a new project [3].
+In the Evaluation phase, the models are assessed from a business perspective rather than a purely technical one, checking whether they meet the success criteria defined at the start of the project [6]. Its key objective is to determine whether any important business issue has not been sufficiently considered, and to decide whether to move on to deployment, iterate further, or start a new project [5].
 
 ### 3.6. Deployment
-The Deployment phase involves integrating the resulting models into an organization's decision-making processes, so that the knowledge gained becomes accessible and usable by the customer [3]. It usually encompasses planning the deployment, planning monitoring and maintenance, producing a final report and reviewing the project, and its complexity can range from generating a simple report to implementing a repeatable process across the enterprise [5].
+The Deployment phase involves integrating the resulting models into an organization's decision-making processes, so that the knowledge gained becomes accessible and usable by the customer [5]. It usually encompasses planning the deployment, planning monitoring and maintenance, producing a final report and reviewing the project, and its complexity can range from generating a simple report to implementing a repeatable process across the enterprise [7].
 
 
 ## <a name="c4"></a>4. Development and Results
@@ -70,27 +74,27 @@ The Deployment phase involves integrating the resulting models into an organizat
 
 While Daiichi Sankyo focuses heavily on innovation in areas such as Cardiology and Oncology, it faces significant competition from other major global pharmaceutical companies operating in the Brazilian market. Three main competitors in these specific therapeutic areas include Roche, which maintains a dominant presence in oncology treatments and targeted therapies; Novartis, which competes directly with a robust portfolio in both cardiovascular health and oncology; and AstraZeneca, a global powerhouse that aggressively disputes market share in the oncology sector. These companies continuously vie for market access, aiming to integrate their specialized treatments into the coverage networks of Brazilian health insurance operators.
 
-Daiichi Sankyo is a global pharmaceutical company of Japanese origin that researches, develops, and supplies innovative medicines for a wide range of medical specialties, with a primary focus on Cardiology and Oncology. In Brazil, its business model relies on supplying these advanced treatments, exporting to the broader Latin American market, and expanding operations through strategic partnerships. A core component of their commercial strategy is the "Market Access" area, which works to understand and predict patient demand within health insurance operators. By transforming raw public data into predictive intelligence, the company effectively guides the distribution of its resources and commercial efforts based on solid statistical evidence, ensuring its technologies reach the specialized healthcare services where they are most needed.
+Daiichi Sankyo is a global pharmaceutical company of Japanese origin, with a primary focus on Cardiology and Oncology. In Brazil, its business model relies on supplying these treatments, exporting to the broader Latin American market, and expanding operations through strategic partnerships. Its "Market Access" area works to understand and predict patient demand within health insurance operators, using public data to guide where the company directs resources and commercial effort.
 
-A major trend in the Brazilian supplementary health sector is the shift towards data-driven strategic planning and the use of artificial intelligence to map healthcare consumption. Stakeholders are increasingly abandoning traditional mathematical models in favor of classical Machine Learning techniques to resolve the complexity of demographic, geographic, and infrastructure variables. Furthermore, there is a strong push to leverage public regulatory data from the ANS (Agência Nacional de Saúde Suplementar), such as the TISS and TUSS datasets — to uncover "hidden demand" within non-vertically-integrated health insurance operators. This transparency allows the industry to better anticipate patient volume for specific treatments (like breast cancer protocols) and optimize the allocation of health investments across outpatient and hospital settings.
+A major trend in the Brazilian supplementary health sector is the shift towards data-driven strategic planning and the use of artificial intelligence to map healthcare consumption. Stakeholders are increasingly abandoning traditional mathematical models in favor of classical Machine Learning techniques to resolve the complexity of demographic, geographic, and infrastructure variables. There is also a strong push to leverage public regulatory data from the ANS (Agência Nacional de Saúde Suplementar), such as the TISS and TUSS datasets, to uncover "hidden demand" within non-vertically-integrated health insurance operators, which lets the industry better anticipate patient volume for specific treatments (like breast cancer protocols) and optimize the allocation of health investments across outpatient and hospital settings.
 
 
 ##### 4.1.1.2 Porter’s Five Forces
 
 ##### Competitive rivalry (High, but geographically uneven):
-The national operator market is characterized as competitive, and the consolidation trend underway since 2006 has not yet pushed the largest regional markets into even moderate concentration [6]. This competitiveness, however, is not uniform: Amapá is the state with the fewest plan options and the highest concentration, and Belo Horizonte sits at the threshold between highly competitive and moderately concentrated [6]. Rivalry is most intense between two distinct operator profiles: vertically-integrated giants, such as Hapvida/NotreDame Intermédica, which has more than 15 million beneficiaries and surpassed 815 owned facilities in 2025 [7], or the Unimed System, with more than 20 million beneficiaries and 38% national market share [8], and smaller, non-vertically-integrated operators, which are financially more fragile, 45% of operators with fewer than one million beneficiaries ended 2025 at a loss [7].
+The national operator market is characterized as competitive, and the consolidation trend underway since 2006 has not yet pushed the largest regional markets into even moderate concentration [8]. This competitiveness, however, is not uniform: Amapá is the state with the fewest plan options and the highest concentration, and Belo Horizonte sits at the threshold between highly competitive and moderately concentrated [8]. Rivalry is most intense between two distinct operator profiles: vertically-integrated giants, such as Hapvida/NotreDame Intermédica, which has more than 15 million beneficiaries and surpassed 815 owned facilities in 2025 [9], or the Unimed System, with more than 20 million beneficiaries and 38% national market share [10], and smaller, non-vertically-integrated operators, which are financially more fragile, 45% of operators with fewer than one million beneficiaries ended 2025 at a loss [9].
 
 ##### Bargaining power of suppliers (Moderate to High):
-For a non-vertically-integrated operator, "suppliers" are the hospitals, labs, and credentialed networks it depends on without owning them. Hospitals have been restricting credentialing and reducing coverage terms with operators in recent years, which led hospital groups such as Kora, in Vitória, to launch their own operators rather than remain dependent on operator contracts [9]. This "reverse" verticalization, with hospitals taking on the operator role themselves, increases the bargaining power of the provider link specifically over operators without their own network, the target segment of the predictive model.
+For a non-vertically-integrated operator, "suppliers" are the hospitals, labs, and credentialed networks it depends on without owning them. Hospitals have been restricting credentialing and reducing coverage terms with operators in recent years, which led hospital groups such as Kora, in Vitória, to launch their own operators rather than remain dependent on operator contracts [11]. This "reverse" verticalization, with hospitals taking on the operator role themselves, increases the bargaining power of the provider link specifically over operators without their own network, the target segment of the predictive model.
 
 ##### Bargaining power of buyers (Moderate, and rising):
-On one hand, regulatory and judicial pressure functions as a proxy for beneficiary power: assistance-related complaints made up 80.8% of ANS NIP complaints recorded between January and October 2025, and lawsuits against operators accelerated between 2020 and 2024 [10]. On the other, the sector's record profitability in 2025, with a total revenue of 391.6 billion Brazilian Reais and net profit of 24.4 billion Brazilian Reais, with an ROE of 16.4% [11], suggests this power has not yet meaningfully compressed margins at the top of the market. Profit concentration is telling: three of the largest operators captured nearly half of the sector's aggregate profit [11], which shows that smaller, non-vertically-integrated operators have thinner margins and less capacity to absorb utilization shocks, making demand forecasting more critical, not less, for this segment.
+On one hand, regulatory and judicial pressure functions as a proxy for beneficiary power: assistance-related complaints made up 80.8% of ANS NIP complaints recorded between January and October 2025, and lawsuits against operators accelerated between 2020 and 2024 [12]. On the other, the sector's record profitability in 2025, with a total revenue of 391.6 billion Brazilian Reais and net profit of 24.4 billion Brazilian Reais, with an ROE of 16.4% [13], suggests this power has not yet meaningfully compressed margins at the top of the market. Profit concentration is telling: three of the largest operators captured nearly half of the sector's aggregate profit [13], which shows that smaller, non-vertically-integrated operators have thinner margins and less capacity to absorb utilization shocks, making demand forecasting more critical, not less, for this segment.
 
 ##### Threat of substitutes (Moderate):
-The most direct substitute to the traditional operator-intermediation model is the health plan launched directly by hospitals, such as Kora [9], Hospital Sagrada Família, and Rede [9], which capture the beneficiary directly without needing an intermediary operator. SUS (the public system) remains a structural backstop substitute, though it's less preferred by those who can afford private coverage. This substitution risk hits non-vertically-integrated operators asymmetrically, since the market's own largest players are the ones building the vertically-integrated substitute.
+The most direct substitute to the traditional operator-intermediation model is the health plan launched directly by hospitals, such as Kora [11], Hospital Sagrada Família, and Rede [11], which capture the beneficiary directly without needing an intermediary operator. SUS (the public system) remains a structural backstop substitute, though it's less preferred by those who can afford private coverage. This substitution risk hits non-vertically-integrated operators asymmetrically, since the market's own largest players are the ones building the vertically-integrated substitute.
 
 ##### Threat of new entrants (Low to Moderate):
-Regulatory barriers are significant: operators must meet ANS capital reserve and financial guarantee requirements, which have become harder for small companies to satisfy, accelerating their exit from the market [6]. Capital intensity also raises the barrier, especially given the verticalization trend, which requires hospital and lab infrastructure investment that a new entrant can hardly replicate [12]. The main entry threat, however, doesn't come from new traditional operators, but from providers (hospitals) migrating into the operator model themselves [9].
+Regulatory barriers are significant: operators must meet ANS capital reserve and financial guarantee requirements, which have become harder for small companies to satisfy, accelerating their exit from the market [8]. Capital intensity also raises the barrier, especially given the verticalization trend, which requires hospital and lab infrastructure investment that a new entrant can hardly replicate [14]. The main entry threat, however, doesn't come from new traditional operators, but from providers (hospitals) migrating into the operator model themselves [11].
 
 
 
@@ -105,17 +109,17 @@ Regulatory barriers are significant: operators must meet ANS capital reserve and
 </div>
 
 #### Strengths:
- &emsp;  With regard to the strengths identified, Brazil stands out as one of Daiichi Sankyo's three largest markets globally. Since 2022, oncology has been the company's main growth driver in the country, helping the Brazilian subsidiary reach R$2.1 billion in annual revenue by July 2025, supported by a diversified portfolio spanning cardiology, psychiatry, and oncology [13]. These figures reflect the strength of the company's position in Brazil and its broader influence within the pharmaceutical market. To reinforce this position, Daiichi Sankyo announced in December 2024 an investment of R$420 million to expand local manufacturing, with the goal at that time of doubling revenue to R$1.8 billion within five years, an investment that also increases the company's production capacity [14]. Another key strength is the company's strong local R&D commitment, which generates Brazil-specific clinical data to support regulatory approvals and reinforces its institutional reputation in the market [15].
+ &emsp;  Brazil is one of Daiichi Sankyo's three largest markets globally. Since 2022, oncology has been the company's main growth driver in the country, helping the Brazilian subsidiary reach R$2.1 billion in annual revenue by July 2025, supported by a diversified portfolio spanning cardiology, psychiatry, and oncology [15]. These figures reflect the strength of the company's position in Brazil and its broader influence within the pharmaceutical market. To reinforce this position, Daiichi Sankyo announced in December 2024 an investment of R$420 million to expand local manufacturing, with the goal at that time of doubling revenue to R$1.8 billion within five years, an investment that also increases the company's production capacity [16]. Another key strength is the company's strong local R&D commitment, which generates Brazil-specific clinical data to support regulatory approvals and reinforces its institutional reputation in the market [17].
 
 #### Weaknesses:
- &emsp;  On the other hand, weaknesses were also identified. Brazil represents only between 2.5% and 3% of Daiichi Sankyo's global sales [14], showing that the country holds a relatively low market share within the company's global portfolio. This limits the operation's ability to benefit from broader economies of scale and may reduce its strategic priority relative to larger markets. According to the commercial strategist RWE leader from Daiichi Sankyo, this low percentage can be partly explained by the company’s pricing strategy, where they priced their drugs at more accessible levels to maintain market access, given Brazilians' comparatively lower purchasing power. Additionally, the company shows a heavy reliance on the private segment rather than on guaranteed public-system revenue, representing a structural weakness since most of the company's Brazilian revenue depends on private insurers and hospitals, while sales to Brazil's public health system (SUS) currently account for only about 10% of activity [14]. Furthermore, there is limited visibility into patient demand from non-vertically-integrated health insurance operators, restricting accurate market sizing within the private segment and limiting the company's ability to reach this segment as effectively as it could [16].
+ &emsp;  Brazil represents only between 2.5% and 3% of Daiichi Sankyo's global sales [16], a relatively low share of the company's global portfolio that limits its ability to benefit from broader economies of scale and may reduce its strategic priority relative to larger markets. According to the commercial strategist RWE leader from Daiichi Sankyo, this low percentage can be partly explained by the company's pricing strategy, pricing drugs at more accessible levels to maintain market access given Brazilians' comparatively lower purchasing power. The company also relies heavily on the private segment rather than on guaranteed public-system revenue: most of its Brazilian revenue depends on private insurers and hospitals, while sales to Brazil's public health system (SUS) currently account for only about 10% of activity [16]. Limited visibility into patient demand from non-vertically-integrated health insurance operators compounds this, restricting accurate market sizing within the private segment and limiting the company's ability to reach it effectively [18].
 
 
 #### Opportunities:
- &emsp;  Turning to the external factors Daiichi Sankyo should take into account, starting with opportunities, one significant opportunity is the substantial unmet oncology demand in Brazil, as breast cancer alone affects more than 66,000 women in the country [17]. Additionally, the company's plans to expand distribution across Latin America from its Brazilian manufacturing base, as well as to incorporate Daiichi Sankyo medicines into SUS [14], represent further opportunities that could help the company grow, gain greater market share, meet existing demand, and expand its geographical reach. Furthermore, the company's two established global alliances, with AstraZeneca and MSD, may enable upcoming oncology product launches in Brazil [14], allowing it to serve customers more efficiently and further diversify its portfolio.
+ &emsp;  A significant opportunity is the substantial unmet oncology demand in Brazil, as breast cancer alone affects more than 66,000 women in the country [19]. The company's plans to expand distribution across Latin America from its Brazilian manufacturing base, and to incorporate Daiichi Sankyo medicines into SUS [16], could help it grow, gain greater market share, meet existing demand, and expand its geographical reach. Its two established global alliances, with AstraZeneca and MSD, may also enable upcoming oncology product launches in Brazil [16], letting it serve customers more efficiently and diversify its portfolio further.
 
 #### Threats:
- &emsp;  Finally, competing pharmaceutical companies such as Roche, a global leader in oncology, represent a major threat to Daiichi Sankyo by directly competing for the same patient base [18]. Another threat is that a major hospital network in Brazil, which is a large purchaser of Daiichi Sankyo's antibody-drug Enhertu, is currently facing a financial crisis that has stalled treatments and purchases, potentially affecting patient access and complicating demand forecasting [19]. In addition, the yen has weakened against the dollar and the euro, inflating costs and posing further financial challenges in the future [19]. Lastly, the 2026 Brazilian elections may introduce further uncertainty, as there is concern that new political pressure on health insurance plans could extend to the regulation of hospitals, clinics, medicines, and medical devices [14].
+ &emsp;  Competing pharmaceutical companies such as Roche, a global leader in oncology, represent a major threat to Daiichi Sankyo by directly competing for the same patient base [20]. A major hospital network in Brazil, a large purchaser of Daiichi Sankyo's antibody-drug Enhertu, is currently facing a financial crisis that has stalled treatments and purchases, potentially affecting patient access and complicating demand forecasting [21]. The yen has also weakened against the dollar and the euro, inflating costs and posing further financial challenges [21]. The 2026 Brazilian elections may introduce further uncertainty too, as there is concern that new political pressure on health insurance plans could extend to the regulation of hospitals, clinics, medicines, and medical devices [16].
 
 #### 4.1.3. General Solution Planning
 ##### The data provided
@@ -127,28 +131,28 @@ The project uses two primary sources of data. First, we use the public data from
 ##### The proposed solution
 
 
-To address the challenge of estimating patient demand in non-vertically integrated structures, we will develop a Machine Learning predictive model capable of predicting the potential demand of patients needing specialized healthcare technologies, using an initial clinical scope focused on oncology and the breast cancer treatment journey.
+To address the challenge of estimating patient demand in non-vertically integrated structures, we will develop a Machine Learning predictive model that estimates potential demand for specialized healthcare technologies, using an initial clinical scope focused on oncology and the breast cancer treatment journey.
 
 
 ##### How it will be used
 
 
-We will produce a user-friendly dashboard fed by structured data files (Excel/CSV) generated by our model, clearly listing the estimated number of potential patients allocated per specialized service and region. The application, designed for decision-makers within Daiichi Sankyo’s Market Access and Pricing teams, will equip them with data-backed statistical evidence to negotiate more effectively with hospitals and healthcare providers. This will allow them to prioritize commercial efforts where demand is highest and ultimately accelerate patient access to critical, life-saving oncology treatments.
+We will produce a dashboard fed by structured data files (Excel/CSV) generated by our model, listing the estimated demand per specialized service and region. The application, designed for decision-makers within Daiichi Sankyo's Market Access and Pricing teams, gives them data-backed statistical evidence to negotiate more effectively with hospitals and healthcare providers, letting them prioritize commercial efforts where demand is highest.
 
 
 ##### The benefits
 
 
-The solution will allow Daiichi Sankyo to predict the demand in the non-vertically-integrated market. As a result, strategic and marketing decisions can be improved and supported by real evidence.
+The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated market, so strategic and marketing decisions can be supported by real evidence rather than guesswork.
 
 
 ##### The success criteria
 
 
-- MVP Deliverables: Successfully delivering a prototype consisting of documented Google Colab notebooks (detailing the treatment of the ANS dataset), structured prediction files (Excel/CSV) detailing allocated patient volumes, and an interactive dashboard with dynamic geographic and demographic filters.  
+- MVP Deliverables: Successfully delivering a prototype consisting of documented Google Colab notebooks (detailing the treatment of the ANS dataset), structured prediction files (Excel/CSV) detailing estimated demand per service and region, and an interactive dashboard with dynamic geographic and demographic filters.  
 
 
-- Model Accuracy & Evaluation: Achieving high predictive precision and low error metrics using classical supervised Machine Learning algorithms (such as Random Forest or Decision Trees) to estimate non-vertically integrated patient demand.  
+- Model Accuracy & Evaluation: Achieving high predictive precision and low error metrics using classical supervised Machine Learning algorithms (such as Random Forest or Decision Trees) to estimate non-vertically integrated demand.  
 
 
 - Strategic Utility: Providing actionable prioritization metrics, such as opportunity rankings or high/medium/low potential segmentations, to directly support commercial decision-making for Daiichi Sankyo's Market Access and Pricing teams.
@@ -164,9 +168,9 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 
  &emsp;His main pain and frustration come from the fact that he deals with incomplete or inconsistent third-party datasets, which forces him into hours of manual rework, being responsible for reformatting Excel and CSV spreadsheets. On the other hand, he struggles with pressure from non-technical commercial leaders, who want exact point predictions and fail to understand confidence intervals and baseline regression variance, meaning that he constantly has to defend statistical subtlety to an audience that wants certainty. His main goal is to automate parts of data validation while preserving and strengthening his ability to explain why the model produced a given result. 
 
- &emsp;This is where our predictive model comes in: it cuts down the manual data-wrangling with automated checks and standardized tables, and gives him a clear trail to back up every number, which he can point to when a commercial leader asks why a specific non-vertical operator received a particular demand score, eliminating the need to defend the statistical variations that executives were quick to dismiss. This way, by generating regional demand forecasts for medications, treatments, and healthcare technologies using interpretable classical ML approaches, such as regression and decision trees, the solution directly addresses his biggest pains. 
+ &emsp;Our predictive model cuts down the manual data-wrangling with automated checks and standardized tables, and gives him a clear trail to back up every number when a commercial leader asks why a specific non-vertical operator received a particular demand score. By generating regional demand forecasts using interpretable classical ML approaches such as regression and decision trees, the solution addresses his biggest pains directly.
 
- &emsp;In short, the biggest gain creator and the problem it solves for him will be that our predictive model reviews automated tabular pipeline outputs from Decision Tree/Regression models, verifying accuracy before releasing validated demand rankings to commercial teams, as opposed to before, in which he had to manually calculate static demand estimates in large spreadsheets, using basic historical averages, leading to high error rates and slow turnarounds. This gives Lucas the interpretability and traceability he needs to do his job with confidence in front of people who don't think in statistical terms. 
+ &emsp;Before, Lucas had to manually calculate static demand estimates in large spreadsheets using basic historical averages, leading to high error rates and slow turnarounds. Now he reviews automated tabular pipeline outputs from Decision Tree/Regression models, verifying accuracy before releasing validated demand rankings to commercial teams. This gives him the interpretability and traceability he needs to do his job with confidence in front of people who don't think in statistical terms. 
 
 ##### Persona 2: Project Manager
 
@@ -174,25 +178,25 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 
  &emsp;Camila Nakamura is a 41 year-old product manager at Daiichi Sankyo, with a bachelor’s degree in pharmacology and an MBA in Healthcare Management. She spent 8 years at Pharma Market Access at the company, most recently as a strategy lead for treatment access expansion and resource allocation, with a focus on the intersection of commercial strategy and health economics, such as cost-effectiveness, ANS supplementary health dynamics, operator typologies and market tendencies. As the strategic owner in the AI and Machine Learning (ML) chain, her job is to take demand estimates and turn them into commercial market access strategies that leadership can greenlight, apart from evaluating non-vertical operator demand forecasts to decide where to prioritize market entry and where to place specialized technologies, assess cost-effectiveness and opportunity scores to allocate commercial budgets across Brazilian regions and act as the bridge between business outcomes, executive budget approvals, and what actually happens in the field.
 
- &emsp;Her main pain comes from the fact that she lacks visibility, because non-vertically integrated health plans don't come with the same clear allocation data that vertical networks do, which leave blind spots in her commercial planning. Furthermore, she suffers from constantly having to explain model assumptions to non-technical executives, that are comparing different underlying demands, and from the fear of misallocating expensive pharmaceutical resources because the market size estimate was incorrect. 
+ &emsp;Her main pain comes from lacking visibility: non-vertically integrated health plans don't come with the same clear allocation data that vertical networks do, leaving blind spots in her commercial planning. She also has to constantly explain model assumptions to non-technical executives comparing different underlying demands, and fears misallocating expensive pharmaceutical resources because a market size estimate was wrong.
 
- &emsp;With that, her main desire is to uncover hidden patient demand in non-vertical operators before competitors do, maximizing access to innovative therapies and technologies, all while optimizing the return on investment (ROI). Apart from that, she wants the commercial strategies grounded in transparent, repeatable demand modeling built on official ANS data, and not subjective impressions or stale reports, and she needs to present clear, evidence-based proposals and opportunity score matrices, to expose in meetings with the executive level committee. 
+ &emsp;Her main desire is to uncover hidden patient demand in non-vertical operators before competitors do, maximizing access to innovative therapies and technologies while optimizing return on investment (ROI). She wants commercial strategies grounded in transparent, repeatable demand modeling built on official ANS data, not subjective impressions or stale reports, and needs clear, evidence-based proposals and opportunity score matrices to present to the executive committee.
 
- &emsp;Our predictive model does exactly that: offers dashboards that she can filter dynamically, by state, municipality, sex, age group, operator, or technology, to generate heatmaps and opportunity rankings, by engaging with the tool weekly, through executive dashboards, scenario modeling, and exportable strategic summaries. Furthermore, with the adoption of our model, Camila will make proactive, data-backed decisions using dynamic demand estimates generated by classical ML algorithms that infer patient volume from regional demographic profiles. Finally, exportable strategic summaries are provided, for regional budget allocation and market access proposals. 
+ &emsp;Our predictive model offers dashboards she can filter dynamically by state, municipality, sex, age group, operator, or technology, generating heatmaps and opportunity rankings; she engages with it weekly through executive dashboards, scenario modeling, and exportable strategic summaries for regional budget allocation and market access proposals. This lets her make proactive, data-backed decisions using dynamic demand estimates generated by classical ML algorithms that infer patient volume from regional demographic profiles.
 
- &emsp;In short, the predictive demand models let her see through the lack of visibility in non-vertical operators, showing exactly where specialized technologies are needed most to expand patient access. And that’s exactly the gap that our ML model closes for her, by creating a defensible way to point commercial resources at where the real demand is. 
+ &emsp;The predictive demand models let her see through the lack of visibility in non-vertical operators, showing exactly where specialized technologies are needed most to expand patient access, a defensible way to point commercial resources at where the real demand is. 
 
 ##### Persona 3: Marketing and Key Account Strategist
 
 ![Value Proposition Canvas: Persona 3](../assets/ValuePropositionCanvas-Persona3.png)
 
- &emsp;Roberto Alves is a 36 year old Marketing Specialist, with a BA in Marketing & Communications. Alves has been, in the last 4 years, at Daiichi-Sankyo working as an account strategist, messenger and campaign planner, meaning that he needs clear and reliable rankings that show who to target and why, without having to use the model himself. Furthermore, his daily functions are developing commercial value propositions and accounts, made specifically to target non-vertical operators based on predicted medication volume, running account strategy meetings with important account managers and matching sales efforts to expected demand, tracking results, and sharing feedback with the data team.
+ &emsp;Roberto Alves is a 36 year old Marketing Specialist, with a BA in Marketing & Communications. He has spent the last 4 years at Daiichi Sankyo working as an account strategist, messenger, and campaign planner, so he needs clear and reliable rankings that show who to target and why, without having to use the model himself. His daily work includes developing commercial value propositions and accounts targeting non-vertical operators based on predicted medication volume, running account strategy meetings with account managers, matching sales efforts to expected demand, tracking results, and sharing feedback with the data team.
 
- &emsp;His main struggles are that he doesn’t understand predictive modeling, statistical terminology or complex ANS data structures and, because of that, gets frustrated when code or jargon are present. This causes him to lose credibility with operator clients when he shows up with inaccurate or unorganized demand leads, and because every account is listed as “high priority”, he can’t prioritize them. 
+ &emsp;His main struggles are that he doesn't understand predictive modeling, statistical terminology, or complex ANS data structures, and gets frustrated when code or jargon are present. This causes him to lose credibility with operator clients when he shows up with inaccurate or unorganized demand leads, and because every account is listed as "high priority," he can't prioritize them.
 
- &emsp;With that, to relieve his pains, clear lists of health plans ranked by demand (High, Medium and Low) should be created, accompanied by brief explanations as to why they were ranked that way, on top of replacing confusing model metrics with intuitive parameters like age, sex, and location to make score explanations instant and foolproof. Apart from that, Roberto also wants to save research time, in order to increase his chances of winning proposals. 
+ &emsp;To relieve his pains, clear lists of health plans ranked by demand (High, Medium, Low) should be created, with brief explanations for the ranking, replacing confusing model metrics with intuitive parameters like age, sex, and location so score explanations are instant and foolproof. Roberto also wants to save research time, to increase his chances of winning proposals.
 
- &emsp;And that’s exactly what our predictive model provides him: an interactive dashboard with clear visual indicators, opportunity rankings, clear, natural language demand drivers, such as high female 40–60 density for Breast Cancer pathways, ready for client pitches and the key demographic drivers behind each score, on top of pre-made and summarized Excel and CSV exports from monthly account plannings. That’s exactly what he needs, the non-vertical operators, separated by demand and priority, so that he can turn the data presented to him into a client-facing pitch. 
+ &emsp;Our predictive model provides him an interactive dashboard with clear visual indicators, opportunity rankings, natural-language demand drivers (such as high female 40–60 density for breast cancer pathways) ready for client pitches, the key demographic drivers behind each score, and pre-made, summarized Excel and CSV exports from monthly account plannings, non-vertical operators separated by demand and priority so he can turn the data into a client-facing pitch. 
 
 #### 4.1.5. Risk Matrix
 
@@ -288,25 +292,25 @@ The solution will allow Daiichi Sankyo to predict the demand in the non-vertical
 
 ##### Persona Choice Justification
 
-Our selection of Lucas Moreira, Camila Nakamura, and Roberto Alves establishes the minimum viable persona set required to span the end-to-end decision lifecycle identified during alignment sessions with Daiichi Sankyo. Rather than modeling every enterprise stakeholder, these three roles were explicitly chosen because they represent the critical handoff points where data risk, strategic translation, and field adoption typically break down.
+Lucas Moreira, Camila Nakamura, and Roberto Alves were chosen because, together, they span the decision lifecycle identified during alignment sessions with Daiichi Sankyo, rather than trying to model every stakeholder. Each represents a point in that lifecycle where data risk, strategic translation, or field adoption tends to break down.
 
 <img src="../assets/lucasMoreira.png">
 
-###### Lucas Moreira (Data Steward & Senior Commercial Data Analyst) — Technical Verification & Governance:
+###### Lucas Moreira (Data Steward & Senior Commercial Data Analyst): Technical Verification & Governance
 
-Solves the upstream trust deficit by auditing feature pipelines (ANS and demographic inputs) and model error distributions. Lucas acts as the gatekeeper, ensuring that automated operator classifications meet internal compliance and accuracy baselines before outputs are exposed to commercial teams.
+Audits feature pipelines (ANS and demographic inputs) and model error distributions, closing the upstream trust gap. Lucas acts as the gatekeeper, ensuring automated operator classifications meet internal compliance and accuracy baselines before outputs reach commercial teams.
 
 <img src="../assets/camilaNakamura.png">
 
-###### Camila Nakamura (Product Manager) — Tactical Planning & Market Access Strategy:
+###### Camila Nakamura (Product Manager): Tactical Planning & Market Access Strategy
 
-Bridges data insights and resource allocation. Camila operates under strategic time constraints, requiring dynamic cohort filtering (UF, municipality, age, sex, technology) to evaluate non-vertical operator potential and construct market access proposals for Oncology and Cardiology pathways without manual SQL/data engineering overhead.
+Bridges data insights and resource allocation. Working under time pressure, Camila needs dynamic cohort filtering (state, municipality, age, sex, technology) to evaluate non-vertical operator potential and build market access proposals for Oncology and Cardiology pathways without manual SQL or data-engineering work.
 
 <img src="../assets/robertoAlves.png">
 
-###### Roberto Alves (Marketing & Key Account Strategist) — Field Execution & B2B Account Planning:
+###### Roberto Alves (Marketing & Key Account Strategist): Field Execution & B2B Account Planning
 
-Overcomes the cognitive barrier of complex ML outputs during client-facing negotiations. Roberto relies on simplified explainability features that translate model logic into visual priority tiers (High/Medium/Low) alongside actionable clinical drivers, allowing him to conduct targeted B2B account planning without needing to interpret raw feature weights or code.
+Needs model outputs he can use in client-facing negotiations without interpreting raw feature weights or code, so he relies on simplified explainability features that translate model logic into visual priority tiers (High/Medium/Low) alongside actionable clinical drivers for targeted B2B account planning.
 
 ###### Note:
 Most of the material used as reference for the confection of the personas was actually obtained from the two meetings that were held with Daiichi Sankyo. The references cited in the personas' visual representations were used as a way to further solidify the decision of choosing the roles that were chosen.
@@ -317,7 +321,7 @@ Here's the link to the notes that were taken during the meetings (mostly roughly
 These personas do not operate in a vacuum; they form an operational feedback loop. Upstream governance by Lucas provides the trusted foundation for Camila's tactical targeting. As Roberto executes in the field, qualitative account outcomes and operator responses are fed back into the workflow to audit model utility, informing Camila's next planning cycle and triggering Lucas's pipeline re-evaluations.
 
 ##### Stakeholder Map and Power / Interest Matrix
-A stakeholder map takes the projects stakeholders (set that also contains the key personas that were chosen) and organizes them by operational proximity to the platform. The different "levels" would be: core hands-on users, direct internal/field contributors, and the indirect external ecosystem. That shows who is actually touching the system day to day. A power/interest matrix then reclassifies the same stakeholders by organizational authority versus reliance on the model's output, to determine how much engagement effort each one warrants, from close collaboration to simple monitoring. Together, they turn the persona profiles into a plan for where to focus communication and involvement as the project moves forward. In sum, these visual schemes build on the personas above by mapping how the existent stakeholders relate to the predictive demand-modeling platform and to each other.
+A stakeholder map takes the project's stakeholders, a set that also includes the personas above, and organizes them by operational proximity to the platform: core hands-on users, direct internal/field contributors, and the indirect external ecosystem, showing who actually touches the system day to day. A power/interest matrix then reclassifies the same stakeholders by organizational authority versus reliance on the model's output, to determine how much engagement effort each one warrants, from close collaboration to simple monitoring. Together, they turn the persona profiles into a plan for where to focus communication and involvement as the project moves forward.
 
 <img src="../assets/circularStakeholderMap.png">
 
@@ -478,7 +482,7 @@ This closes the loop by feeding Roberto's Gather phase: the prioritized list arr
 
 **1. General Information**
 
-This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD [20]. The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
+This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD [22]. The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
 
 
 **2. Collected Data**
@@ -488,7 +492,7 @@ The solution does not collect personal data from end users. In terms of the two 
 Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
 Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
 
-The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [21], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
+The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
 
 **3. Purpose of Processing**
 
@@ -496,7 +500,7 @@ The sole purpose of processing this data is the development of a predictive mode
 
 **4. Storage and Retention**
 
-Location: cloud services — the project's private GitLab repository and Google Drive — with access restricted to members of the academic team and the supervising professors at Inteli.
+Location: cloud services (the project's private GitLab repository and Google Drive), with access restricted to members of the academic team and the supervising professors at Inteli.
 Duration: the data is retained only for the duration of the project and is deleted or anonymized upon its conclusion.
 
 **5. Data Sharing**
@@ -513,7 +517,7 @@ Confidentiality: the team and the institution are aware of their obligation not 
 
 **7. Data Subject Rights**
 
-Under the LGPD, data subjects have the right to access, correct, delete, and withdraw consent regarding their personal data [20]. Since this solution does not collect personal data from end users or patients, these rights do not apply directly; should any request arise, it may be addressed to the team and, ultimately, to the National Data Protection Authority (ANPD) [22]. Requests can be sent via email: leonardo.blagevitch@sou.inteli.edu.br.
+Under the LGPD, data subjects have the right to access, correct, delete, and withdraw consent regarding their personal data [22]. Since this solution does not collect personal data from end users or patients, these rights do not apply directly; should any request arise, it may be addressed to the team and, ultimately, to the National Data Protection Authority (ANPD) [24]. Requests can be sent via email: leonardo.blagevitch@sou.inteli.edu.br.
 
 **8. Data Protection Officer (DPO)**
 
@@ -526,7 +530,7 @@ The TAPI project reaffirms its commitment to the ethical and secure use of data,
 
 #### 4.2.1. Data Exploration
 
-This section explores `breast_cancer_north_202507.csv`, the analysis-ready dataset built from ANS's public claims data [21] by `notebooks/2_data_pipeline.ipynb`. The dataset covers a single reference month (July 2025) and the seven states of Brazil's North Region (AC, AM, AP, PA, RO, RR, TO), and contains **27,162 claim rows across 36 columns**. The full exploration, including every table and chart reproduced below, is implemented in `notebooks/3_data_exploration.ipynb`.
+This section explores `breast_cancer_north_202507.csv`, the analysis-ready dataset built from ANS's public claims data [23] by `notebooks/2_data_pipeline.ipynb`. The dataset covers a single reference month (July 2025) and the seven states of Brazil's North Region (AC, AM, AP, PA, RO, RR, TO), and contains **27,162 claim rows across 36 columns**. The full exploration, including every table and chart reproduced below, is implemented in `notebooks/3_data_exploration.ipynb`.
 
 Each row is a claim line item, not a unique patient: a single patient can generate several rows within the one-month window covered here. This limitation recurs throughout the section and is revisited in the known-limitations list at the end.
 
@@ -649,7 +653,7 @@ Non-screening sample sizes vary widely by state, and the dominant treatment-stag
 
 ![Reported item value by journey category, log1p-scaled boxplot, each category capped at its own P99](../assets/data_exploration/05_value_x_category_boxplot_p99.png)
 
-Claim value spans two orders of magnitude across categories (median R$ 80.18 for `screening_imaging` versus R$ 15,000.00 for `radiotherapy`), so a single dataset-wide P99 cap is the wrong tool here: it would trim the cheap majority category correctly but silently discard whole high-cost, low-volume categories whose entire range sits above that global threshold — an earlier version of this figure did exactly that, dropping `radiotherapy` from the chart entirely with no indication it had happened. Each category is instead capped at its own 99th percentile (still hiding only 1.00% of rows from this figure; no row is excluded from the underlying statistics, documented in full above), and the y-axis uses a `log1p` transform so categories of very different magnitude remain comparable on one chart, consistent with the `log1p` treatment Section 4.2.2 later applies to this same column. Categories with fewer than 100 observations (`radiotherapy`, `biopsy_diagnostic`, `surgery_therapeutic`, `biomarkers_lab`, `reconstruction`) render as thin or fully collapsed boxes because of small sample size or near-zero within-category spread, not a plotting defect — read them as illustrative only. Median values still differ meaningfully by category, and the gap between typical values and the dataset's overall maximum (R$ 43,186.00) reinforces the outlier-candidate finding from the numerical summary, a case for review during preprocessing, not for deletion during exploration.
+Claim value spans two orders of magnitude across categories (median R$ 80.18 for `screening_imaging` versus R$ 15,000.00 for `radiotherapy`), so a single dataset-wide P99 cap is the wrong tool here: it would trim the cheap majority category correctly but silently discard whole high-cost, low-volume categories whose entire range sits above that global threshold (an earlier version of this figure did exactly that, dropping `radiotherapy` from the chart entirely with no indication it had happened). Each category is instead capped at its own 99th percentile (still hiding only 1.00% of rows from this figure; no row is excluded from the underlying statistics, documented in full above), and the y-axis uses a `log1p` transform so categories of very different magnitude remain comparable on one chart, consistent with the `log1p` treatment Section 4.2.2 later applies to this same column. Categories with fewer than 100 observations (`radiotherapy`, `biopsy_diagnostic`, `surgery_therapeutic`, `biomarkers_lab`, `reconstruction`) render as thin or fully collapsed boxes because of small sample size or near-zero within-category spread, not a plotting defect: read them as illustrative only. Median values still differ meaningfully by category, and the gap between typical values and the dataset's overall maximum (R$ 43,186.00) reinforces the outlier-candidate finding from the numerical summary, a case for review during preprocessing, not for deletion during exploration.
 
 A box in a boxplot only has visible height when a category's first and third quartiles differ by a noticeable amount on the chart's scale. `biopsy_diagnostic` is the most extreme case: its Q1, median, and Q3 are all exactly R$ 775.00 (documented in full in Section 4.2.2), so the box has zero height. `biomarkers_lab` shows a milder version of the same effect. Four of its six plotted claims are tied at exactly R$ 1,022.00, and the other two sit at R$ 1,069.20 and R$ 1,262.79, so its quartiles differ by roughly 0.03 log1p units on an axis spanning about seven log1p units end to end: enough spread to exist, not enough to be visible next to `radiotherapy`'s box, whose own Q1-to-Q3 span is about 0.76 log1p units. In both cases the flat line reflects a real property of the data, since many claims within a category are billed at one fixed price point, not a rendering error, and it matches the categories already flagged above as too small to read as stable estimates.
 
@@ -693,7 +697,7 @@ Among the three well-sampled cost-sharing levels (n ≥ 100), the non-screening 
 
 #### 4.2.2. Data Preprocessing
 
-This section applies the cleaning, outlier treatment, encoding, and scaling decisions that turn the 36-column exploratory dataset from Section 4.2.1 into a model-ready feature matrix. All of it is implemented in `notebooks/4_data_preprocessing.ipynb`, which loads `breast_cancer_north_202507.csv` fresh and repeats the variable classification from Section 4.2.1 rather than depending on that notebook's in-memory state.
+This section applies the cleaning, outlier treatment, encoding, and scaling decisions that turn the 36-column exploratory dataset from Section 4.2.1 into a model-ready feature matrix, at the row-level (individual claim) grain this notebook operates at. All of it is implemented in `notebooks/4_data_preprocessing.ipynb`, which loads `breast_cancer_north_202507.csv` fresh and repeats the variable classification from Section 4.2.1 rather than depending on that notebook's in-memory state. This row-level matrix is not itself the input to the supervised model in §4.3: the model trains on a separate, stratum-level `training_table` built in `notebooks/6_modeling.ipynb` (see §4.2.3's "Modeling unit" and §4.3(a)), with its own four-column `ColumnTransformer`. What carries over from this section to modeling is the encoding pattern and the scaler-selection rule (skewness and IQR-outlier thresholds), not this section's own 699-column matrix.
 
 ##### Duplicate records
 
@@ -712,13 +716,15 @@ Each affected column, or group of related columns, is treated individually rathe
 | `QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR` | 4.55% | Package-billed line items (`IND_PACOTE = 1`) report cost once at the event level instead of itemizing it | Binary missingness flag (`VL_ITEM_EVENTO_MISSING`) added; values left as `NaN` for pipeline imputation |
 | `REGIME_ATENDIMENTO`, `TIPO_ATENDIMENTO`, `CD_CARATER_ATENDIMENTO`, `IND_ACIDENTE_DOENCA`, `SEXO`, `CD_MUNICIPIO_BENEFICIARIO` | < 0.5% each | No structural pattern; ordinary sparse gaps in administrative/demographic fields | Rows dropped (133 rows total) |
 
+The item-level columns' missing share shifts from 4.54% in Section 4.2.1 to 4.55% above for the same 1,234 rows: Section 4.2.1 reports it against the raw 27,162-row dataset, while this section's percentages are computed after the 18 duplicate rows dropped earlier in this section are removed (1,234 / 27,144), the same denominator shift documented for the skewness figure later in this section, not a different count.
+
 `UNIDADE_MEDIDA`'s exclusion and the two structural placeholders together resolve every categorical column to zero missing values. `VL_TOTAL_REMUNERACAO` is a case worth calling out on its own: it is a continuous monetary field whose observed minimum is already 0, so filling missing entries with 0 would make a genuinely missing record indistinguishable from a real zero-remuneration event. A missingness indicator preserves that distinction, and a placeholder like `"Não Informado"` is not an option for a `float64` column in the first place.
 
 For the four columns still carrying genuine numerical gaps, imputation is deliberately deferred to the Scikit-learn pipeline in the next subsection rather than applied here. Computing a fill value now, from the full dataset, would let information from what will later be validation or test rows leak into training. After dropping 18 duplicate rows and 133 negligible-null rows, the cleaned dataset has 27,011 rows and 37 columns (35 loaded, since `UNIDADE_MEDIDA` is excluded at read time, plus the two new missingness flags); `QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, and `VL_ITEM_PAGO_FORNECEDOR` still carry 1,234 nulls each, and `VL_TOTAL_REMUNERACAO` carries 1,416.
 
 ##### Outlier detection and treatment
 
-`VL_ITEM_EVENTO_INFORMADO` was flagged in Section 4.2.1 as the main outlier candidate because of its right tail (skewness 20.75 there, on the raw 27,162-row dataset; the 20.90 figure below reflects the same column after the 151 rows dropped earlier in this section (18 duplicates plus 133 negligible-null rows), not a different distribution). A single global threshold is not appropriate here: a radiotherapy claim and a screening exam operate on different legitimate cost scales, so the interquartile-range (IQR) rule is applied **within each `category`** instead, using the conventional inner fences `Q1 − 1.5 × IQR` and `Q3 + 1.5 × IQR` [23]. The resulting fences are a diagnostic flag, not an automatic deletion rule: a value beyond the fence can still be a legitimate expensive procedure [23].
+`VL_ITEM_EVENTO_INFORMADO` was flagged in Section 4.2.1 as the main outlier candidate because of its right tail (skewness 20.75 there, on the raw 27,162-row dataset; the 20.90 figure below reflects the same column after the 151 rows dropped earlier in this section (18 duplicates plus 133 negligible-null rows), not a different distribution). A single global threshold is not appropriate here: a radiotherapy claim and a screening exam operate on different legitimate cost scales, so the interquartile-range (IQR) rule is applied **within each `category`** instead, using the conventional inner fences `Q1 − 1.5 × IQR` and `Q3 + 1.5 × IQR` [25]. The resulting fences are a diagnostic flag, not an automatic deletion rule: a value beyond the fence can still be a legitimate expensive procedure [25].
 
 | Category | n | Q1 | Median | Q3 | Max | Outlier rate |
 |---|---|---|---|---|---|---|
@@ -734,7 +740,7 @@ For the four columns still carrying genuine numerical gaps, imputation is delibe
 
 The table and the chart above both need a reliability caveat before either is read at face value. `biopsy_diagnostic`'s Q1, median, and Q3 are all exactly R$ 775.00: most claims in that category share one price point, so its IQR is 0 and the fence collapses to that single value. The resulting 21.33% "outlier" rate is an artifact of zero spread, not genuine extremity. `reconstruction` (n = 2), `biomarkers_lab` (n = 7), and `surgery_therapeutic` (n = 10) all fall far below the n ≥ 100 reliability threshold used elsewhere in this project, so their rates are illustrative only. Only `screening_imaging` and `hormonal_targeted_therapy` have enough volume (n ≥ 500) for the flagged percentage to be read as a reasonably stable estimate. Evaluated this way, the grouped-IQR rule flags 563 of 25,777 rows (2.18%) as candidates; a single global IQR fence would have flagged 1,130 rows (4.38%), which is why category context matters here rather than being a refinement of secondary importance.
 
-**Treatment decision: preserve every row and apply a `log1p` transformation to `VL_ITEM_EVENTO_INFORMADO`.** The grouped-IQR analysis identifies values that are extreme relative to their own category, but it does not prove those values are data-entry errors; in healthcare claims, a high value can represent a legitimate expensive procedure. Dropping such rows would remove real clinical and economic information, and capping them would replace observed values with an arbitrary threshold. A logarithmic transform is a common response to strongly right-skewed biomedical data, but its effect should be verified rather than assumed [24]; `log1p(x) = log(1 + x)` is selected specifically because it keeps every observation, preserves ordering, and accommodates the legitimate zero-valued records already present in this column.
+**Treatment decision: preserve every row and apply a `log1p` transformation to `VL_ITEM_EVENTO_INFORMADO`.** The grouped-IQR analysis identifies values that are extreme relative to their own category, but it does not prove those values are data-entry errors; in healthcare claims, a high value can represent a legitimate expensive procedure. Dropping such rows would remove real clinical and economic information, and capping them would replace observed values with an arbitrary threshold. A logarithmic transform is a common response to strongly right-skewed biomedical data, but its effect should be verified rather than assumed [26]; `log1p(x) = log(1 + x)` is selected specifically because it keeps every observation, preserves ordering, and accommodates the legitimate zero-valued records already present in this column.
 
 ![Effect of the log1p treatment on VL_ITEM_EVENTO_INFORMADO](../assets/data_preprocessing/02_value_before_after_log1p.png)
 
@@ -746,7 +752,7 @@ The pipeline separates features by analytical meaning rather than by pandas dtyp
 
 Before one-hot encoding runs, nominal columns are checked for cardinality, since a code-like column can otherwise silently produce a very wide, mostly-sparse matrix. `CD_PROCEDIMENTO` stays compact at 31 categories and `CD_MUNICIPIO_BENEFICIARIO` at 554 (Section 4.2.1 reported 34 and 558 respectively, on the raw 27,162-row dataset; both counts drop slightly once the 151 rows removed earlier in this section are gone, not because any category was reclassified). `CD_MUNICIPIO_BENEFICIARIO` alone accounts for roughly 80% of the ~691 one-hot columns the nominal features produce in total. The diagnostic flags it for review; nothing about the feature set is changed at this stage, since that review depends on decisions (grouping, frequency collapsing, or a different encoding) that belong to the modeling stage.
 
-The numerical scaler is chosen from the distribution that will actually reach the model, meaning `VL_ITEM_EVENTO_INFORMADO` is evaluated after `log1p`, not before. A column only qualifies for `StandardScaler` when it is approximately symmetric (`|skewness| ≤ 0.5`) and its residual IQR-outlier share is at most 1%; otherwise `RobustScaler` is used, since it centers on the median and scales by a quantile range rather than the mean and standard deviation [25].
+The numerical scaler is chosen from the distribution that will actually reach the model, meaning `VL_ITEM_EVENTO_INFORMADO` is evaluated after `log1p`, not before. A column only qualifies for `StandardScaler` when it is approximately symmetric (`|skewness| ≤ 0.5`) and its residual IQR-outlier share is at most 1%; otherwise `RobustScaler` is used, since it centers on the median and scales by a quantile range rather than the mean and standard deviation [27].
 
 | Column | Skewness | IQR-outlier (%) | Scaler | Quantile range |
 |---|---|---|---|---|
@@ -757,7 +763,7 @@ The numerical scaler is chosen from the distribution that will actually reach th
 
 On this dataset, every one of the four continuous columns is skewed enough to route to `RobustScaler`; the `StandardScaler` branch is implemented and would activate automatically for a future column that qualifies, but nothing currently exercises it. Two columns needed a wider quantile range than the conventional (25th, 75th) pair: `QT_ITEM_EVENTO_INFORMADO` and `VL_ITEM_PAGO_FORNECEDOR` are heavily zero-inflated enough that their default 25th and 75th percentiles are equal, an IQR of 0. Scikit-learn's `RobustScaler` silently falls back to a scale of 1 in that case, which would leave the column effectively unscaled next to features compressed into a small range, a problem for linear or distance-based models even though it would not affect the tree-based models also in scope for this project. A diagnostic widens the quantile range in fixed steps (25/75 → 10/90 → 5/95 → 1/99) until it finds a non-zero spread, and each affected column gets its own `RobustScaler` instance built with the range that actually resolved it, rather than one shared instance for every `RobustScaler` column.
 
-The assembled `preprocessor` `ColumnTransformer` was validated end-to-end on the full cleaned dataset: 27,011 input rows and 34 input feature columns produce a 699-column model-ready matrix with zero remaining null values and no row dropped. This validation only proves the pipeline runs correctly; it is not a model result. Once a train/test split exists, the same `preprocessor` object must be fitted on the training rows only, so that imputation statistics, scaler ranges, and one-hot categories are all learned without access to held-out data.
+The assembled `preprocessor` `ColumnTransformer` was validated end-to-end on the full cleaned dataset: 27,011 input rows and 34 input feature columns produce a 699-column model-ready matrix with zero remaining null values and no row dropped. This validation only proves the pipeline runs correctly at row grain; it is not a model result, and this 699-column matrix is not what the supervised model in §4.3 trains on (that model uses the separate stratum-level `training_table`, as noted above). Once a train/test split exists at whichever grain a pipeline is actually applied to, the same kind of `preprocessor` object must be fitted on the training rows only, so that imputation statistics, scaler ranges, and one-hot categories are all learned without access to held-out data.
 
 ##### Known limitations
 
@@ -772,15 +778,15 @@ The assembled `preprocessor` `ColumnTransformer` was validated end-to-end on the
 
 #### 4.2.3. Hypotheses
 
-The TAPI brief names three axes the predictive model must use: patient profile (sex and age), geography, and service. The three hypotheses below are built one per axis for the first two, plus a third tied directly to the project's core problem statement (vertical integration), rather than three hypotheses clustered on the same axis. Each is tested with a chi-square test of independence in `notebooks/5_hypotheses.ipynb`, over `breast_cancer_north_202507.csv` and the two comparison tables `2_data_pipeline.ipynb` produces (`region_comparison_202507.csv`, `inca_breast_cancer_incidence_2023.csv`).
+The TAPI brief names three axes the predictive model must use: patient profile (sex and age), geography, and service. The three hypotheses below are built one per axis for the first two, plus a third tied directly to the project's core problem statement (vertical integration), rather than three hypotheses clustered on the same axis. Each is tested with a chi-square test of independence [28] in `notebooks/5_hypotheses.ipynb`, over `breast_cancer_north_202507.csv` and the two comparison tables `2_data_pipeline.ipynb` produces (`region_comparison_202507.csv`, `inca_breast_cancer_incidence_2023.csv`).
 
 ##### Hypothesis 1: Patient age bracket is associated with treatment-stage category
 
-Because a single claim event can carry more than one `DET` line item, testing at the line-item grain would treat dependent rows as independent observations and inflate the effective sample size. The 877 non-screening line items were first aggregated to 876 unique events (only one event spans more than one category; it is resolved by a fixed, deterministic tie-break). Both axes of the resulting table are also sparse at their original resolution: several of the 13 age brackets have only a handful of events, and `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` are individually tiny categories, so both axes were grouped into clinically coherent buckets before testing: 5 age buckets (`<40`, `40-49`, `50-59`, `60-69`, `70+`) and 4 category groups, with `other_procedural` combining the three smallest categories. A chi-square test of the resulting 5×4 contingency table returns chi2 = 140.97 (12 degrees of freedom, p = 3.82 × 10⁻²⁴, N = 876 events), with a Cramér's V of 0.232. Only 10% of expected cell counts fall below the conventional reliability threshold of 5, none below 1.78, within Cochran's rule of thumb for a reliable chi-square approximation. A 9,999-shuffle permutation test, which does not depend on that asymptotic approximation, independently confirms the result (p = 0.0001).
+Because a single claim event can carry more than one `DET` line item, testing at the line-item grain would treat dependent rows as independent observations and inflate the effective sample size. The 877 non-screening line items were first aggregated to 876 unique events (only one event spans more than one category; it is resolved by a fixed, deterministic tie-break). Both axes of the resulting table are also sparse at their original resolution: several of the 13 age brackets have only a handful of events, and `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` are individually tiny categories, so both axes were grouped into clinically coherent buckets before testing: 5 age buckets (`<40`, `40-49`, `50-59`, `60-69`, `70+`) and 4 category groups, with `other_procedural` combining the three smallest categories. A chi-square test of the resulting 5×4 contingency table returns chi2 = 140.97 (12 degrees of freedom, p = 3.82 × 10⁻²⁴, N = 876 events), with a Cramér's V [29] of 0.232. Only 10% of expected cell counts fall below the conventional reliability threshold of 5, none below 1.78, within Cochran's rule of thumb for a reliable chi-square approximation. A 9,999-shuffle permutation test [30], which does not depend on that asymptotic approximation, independently confirms the result (p = 0.0001).
 
 ![Non-screening treatment-stage category mix by age bucket](../assets/hypotheses/01_age_bracket_x_category_h1.png)
 
-The association is statistically significant, and the pattern is clinically coherent: the `<40` age bucket is dominated by `biopsy_diagnostic` (65 of its events), the acute diagnostic phase, while every bucket from `40-49` upward is dominated by `hormonal_targeted_therapy` (174, 198, 218, and 221 events respectively), long-term maintenance therapy for hormone-receptor-positive disease, consistent with the clinical guideline validation already performed in `2_data_pipeline.ipynb` [26]. This supports including age bracket as a categorical feature in the demand model, not merely as a filter, confirmed directly below across the full dataset, not just this non-screening subset.
+The association is statistically significant, and the pattern is clinically coherent: the `<40` age bucket is dominated by `biopsy_diagnostic` (65 of its events), the acute diagnostic phase, while every bucket from `40-49` upward is dominated by `hormonal_targeted_therapy` (174, 198, 218, and 221 events respectively), long-term maintenance therapy for hormone-receptor-positive disease, consistent with the clinical guideline validation already performed in `2_data_pipeline.ipynb` [4]. This supports including age bracket as a categorical feature in the demand model, not merely as a filter, confirmed directly below across the full dataset, not just this non-screening subset.
 
 **Extension: does age predict category across the full dataset, not just the non-screening subset?** The test above establishes an association only within the 876 non-screening events (3.4% of all events), a narrower claim than "age is a useful predictor of category in the demand model," which needs to hold across the full outcome space the model actually predicts, dominated 96.6% by `screening_imaging`. Re-running the same event-grain, 5-bucket test against all 25,961 events with a usable age bracket (6 of 25,967 excluded as `Nao identificado`), with `screening_imaging` included as its own category group, tests the broader claim directly rather than assuming it follows from the narrower one: chi2 = 870.24 (dof = 16, p = 6.37 × 10⁻¹⁷⁵, N = 25,961 events), Cramér's V = 0.0915, a small-to-moderate effect, roughly an order of magnitude larger than Hypothesis 2's negligible 0.0086 but well below the narrower non-screening-only test's own 0.232 above, the expected result of trading a rare, sharply-differentiated event type for the much more common, less-differentiated `screening_imaging` majority. Only 8% of expected cell counts fall below 5 (none below 1.62), comfortably within Cochran's rule, so this is not a sparsity-driven artifact.
 
@@ -788,7 +794,7 @@ The pattern is a clean, monotonic dose-response gradient: the screening share fa
 
 ##### Hypothesis 2: North Region's claim rate differs from a comparison sample's
 
-North Region's pooled claim rate is 1.095% (25,967 of 2,371,257 consultations), against 1.384% (207,096 of 14,965,711) in a four-state comparison sample (BA, GO, MG, RS). The difference is statistically significant (chi2 = 1,286.44, N = 17,336,968, p = 9.98 × 10⁻²⁸²) and amounts to a 1.26× gap. That is the full extent of what this test demonstrates: North Region's claim rate is genuinely lower than the comparison sample's. INCA's age-adjusted incidence estimates put the same comparison at 1.65×, 27.73 cases per 100,000 women in the North against a 45.83 mean across the four comparison regions [27], reported here as epidemiological context, not as proof of a residual "hidden demand" component, since the two ratios are methodologically different quantities (claims-per-consultation versus cases-per-100,000) and no test here isolates a demand-versus-capture effect from other reasons a region's claim rate can differ (provider network density, coding practices, plan mix).
+North Region's pooled claim rate is 1.095% (25,967 of 2,371,257 consultations), against 1.384% (207,096 of 14,965,711) in a four-state comparison sample (BA, GO, MG, RS). The difference is statistically significant (chi2 = 1,286.44, N = 17,336,968, p = 9.98 × 10⁻²⁸²) and amounts to a 1.26× gap. That is the full extent of what this test demonstrates: North Region's claim rate is genuinely lower than the comparison sample's. INCA's age-adjusted incidence estimates put the same comparison at 1.65×, 27.73 cases per 100,000 women in the North against a 45.83 mean across the four comparison regions [31], reported here as epidemiological context, not as proof of a residual "hidden demand" component, since the two ratios are methodologically different quantities (claims-per-consultation versus cases-per-100,000) and no test here isolates a demand-versus-capture effect from other reasons a region's claim rate can differ (provider network density, coding practices, plan mix).
 
 ![Claims gap vs. incidence gap, indexed to North Region equals 1.0](../assets/hypotheses/02_claims_vs_incidence_gap_h2.png)
 
@@ -796,7 +802,7 @@ With a denominator in the millions, the p-value alone says little about how larg
 
 ##### Hypothesis 3: Operator modality (vertical-integration proxy) is associated with treatment-stage capture
 
-This project has no source that directly flags an operator as vertically integrated, so operator modality (`NM_MODALIDADE`) is used instead as a literature-informed proxy [28]: `Seguradora Especializada Em Saúde` maps to "Not integrated" (it is designed to reimburse independently operating providers), `Medicina De Grupo` to "Plausibly integrated" (historically associated with owning its own provider network), and the remaining modalities (`Cooperativa Médica`, `Autogestão`, `Filantropia`) to "Mixed / indeterminate." As in Hypothesis 1, the analysis is run at event grain (27,162 line items aggregate to 25,967 events; an event counts as "screening" only if every one of its line items is `screening_imaging`, so the 5 events that mix a screening and a non-screening line are counted as non-screening):
+This project has no source that directly flags an operator as vertically integrated, so operator modality (`NM_MODALIDADE`) is used instead as a literature-informed proxy [32]: `Seguradora Especializada Em Saúde` maps to "Not integrated" (it is designed to reimburse independently operating providers), `Medicina De Grupo` to "Plausibly integrated" (historically associated with owning its own provider network), and the remaining modalities (`Cooperativa Médica`, `Autogestão`, `Filantropia`) to "Mixed / indeterminate." As in Hypothesis 1, the analysis is run at event grain (27,162 line items aggregate to 25,967 events; an event counts as "screening" only if every one of its line items is `screening_imaging`, so the 5 events that mix a screening and a non-screening line are counted as non-screening):
 
 | Modality proxy | Non-screening | Screening | Total | Non-screening share |
 |---|---|---|---|---|
@@ -808,13 +814,13 @@ A chi-square test of this table against the screening/non-screening split return
 
 ![Non-screening claim share by vertical-integration proxy](../assets/hypotheses/03_modality_x_category_h3.png)
 
-The association is significant, and its direction matches the hypothesis's causal story exactly: `Not integrated` operators have the lowest non-screening share of any group (0.58%), `Plausibly integrated` operators have the highest (9.95%), and `Mixed / indeterminate` sits in between (1.56%). An operator whose network is its own can capture more of a patient's downstream treatment journey within that network; an operator that only reimburses independent providers structurally sees less of it. This result **provides evidence consistent with**, though it does not prove, this project's premise that non-integrated operators specifically lack visibility into the full treatment journey. The analysis is correlational and the modality proxy is coarse, so it cannot establish the premise outright, nor is it evidence that operator modality itself belongs in the region × service × age × sex modeling grain below, since modality is an operator attribute, not a patient-stratum attribute. Three further caveats temper the finding: the proxy is a modality-level tendency, not a verified per-operator flag; the source study behind that mapping [28] is itself scoped to operators in the São Paulo region, Brazil's largest and most vertically-consolidated insurance market, not the North Region this project analyzes, so the modality-to-integration tendency it documents may not transfer cleanly to a different regional operator mix; and `Not integrated` is also the smallest of the three groups by sample size (1,558 events), so its 0.58% figure carries the same small-sample caution applied throughout this project.
+The association is significant, and its direction matches the hypothesis's causal story exactly: `Not integrated` operators have the lowest non-screening share of any group (0.58%), `Plausibly integrated` operators have the highest (9.95%), and `Mixed / indeterminate` sits in between (1.56%). An operator whose network is its own can capture more of a patient's downstream treatment journey within that network; an operator that only reimburses independent providers structurally sees less of it. This result **provides evidence consistent with**, though it does not prove, this project's premise that non-integrated operators specifically lack visibility into the full treatment journey. The analysis is correlational and the modality proxy is coarse, so it cannot establish the premise outright, nor is it evidence that operator modality itself belongs in the region × service × age × sex modeling grain below, since modality is an operator attribute, not a patient-stratum attribute. Three further caveats temper the finding: the proxy is a modality-level tendency, not a verified per-operator flag; the source study behind that mapping [32] is itself scoped to operators in the São Paulo region, Brazil's largest and most vertically-consolidated insurance market, not the North Region this project analyzes, so the modality-to-integration tendency it documents may not transfer cleanly to a different regional operator mix; and `Not integrated` is also the smallest of the three groups by sample size (1,558 events), so its 0.58% figure carries the same small-sample caution applied throughout this project.
 
 ##### Modeling unit
 
 `2_data_pipeline.ipynb`'s Section 10 deferred one decision to this notebook: what the model's target row should represent. A single claim has no meaningful "demand" value on its own, and the project's own MVP deliverable is a prediction base of patients per service and region, a stratum-level quantity, not a per-claim one. The target is therefore an aggregated count or rate per (region × service category × age bracket × sex) stratum, using `beneficiary_links_north_202507.csv` as the per-stratum denominator once the modeling stage begins. The row-level feature matrix from Section 4.2.2 remains useful for feature engineering, but the actual training table is built by aggregating to this stratum grain. Operator modality, the vertical-integration proxy from Hypothesis 3, is deliberately excluded from this grain: Hypothesis 3 validates the *business premise* behind the project, not a feature proposal, since modality is an attribute of the operator, not of the patient stratum being predicted.
 
-One open tension to resolve before modeling begins: this section has not pinned down which age resolution the stratum should use. Hypothesis 1 only reaches a valid chi-square approximation after collapsing `FAIXA_ETARIA`'s 13 native brackets into 5 broader buckets, while `beneficiary_links_north_202507.csv` was instead harmonized to the claims data's native, finer-grained age bands. Stratifying the model at that finer, native resolution would reintroduce the same small-cell sparsity Hypothesis 1 needed to group away to test reliably, so whichever resolution the modeling stage adopts should be stated explicitly rather than assumed.
+The age resolution the stratum should use is resolved directly below by the age-resolution sparsity check, not left open: Hypothesis 1 only reaches a valid chi-square approximation after collapsing `FAIXA_ETARIA`'s 13 native brackets into 5 broader buckets, while `beneficiary_links_north_202507.csv` was instead harmonized to the claims data's native, finer-grained age bands, so stratifying the model at that finer, native resolution would reintroduce the same small-cell sparsity Hypothesis 1 needed to group away to test reliably. The sparsity check compares both options on the real July 2025 cell counts and locks the modeling grain to `SG_UF × category × SEXO × age_bucket`, detailed in §4.3(b).
 
 All three hypotheses are consistent with the same model-family leaning: the predictors involved are categorical, several of the relationships above are non-monotonic (Section 4.2.1's network-reach finding, Hypothesis 1's age pattern), and multiple subgroups throughout this project's data are small. These conditions favor a **Random Forest** as the leading candidate over plain Regression, a hypothesis to validate during modeling, not a decision made here, with Regression and a single Decision Tree kept as required baselines rather than discarded.
 
@@ -827,17 +833,17 @@ All three hypotheses are consistent with the same model-family leaning: the pred
 5. **The modality proxy is coarse.** A materially better version of Hypothesis 3 would need an external, per-operator integration flag rather than a per-modality tendency, and no source available to this project provides one.
 6. **Statistical significance is not practical relevance.** Hypothesis 2's regional claim-rate gap is significant at N in the millions but has a negligible Cramér's V (0.0086); it should inform a demand model as one modest feature among several, not be read as proof of a large suppressed-demand effect.
 7. **Comparison-state selection is a convenience sample.** The four-state comparison sample (BA, GO, MG, RS) used in Hypothesis 2 was chosen chiefly to keep data volume manageable, not by a formal per-state representativeness criterion within each region; a different state per region could shift the pooled comparison rate somewhat.
-8. **Age-resolution mismatch between Hypothesis 1 and the modeling denominator.** Hypothesis 1's association is validated only after grouping `FAIXA_ETARIA` into 5 buckets, while the beneficiary denominator table retains the finer, native age bands; which resolution the modeling stage will actually use is not yet decided.
+8. **Age-resolution mismatch between Hypothesis 1 and the beneficiary denominator table.** Hypothesis 1's association is validated only after grouping `FAIXA_ETARIA` into 5 buckets, while the beneficiary denominator table retains the finer, native age bands; the modeling stage resolves this by locking to the 5-bucket `age_bucket` (see the age-resolution sparsity check above and §4.3(b)), so the denominator is aggregated to that same resolution before use, not left at its native bands.
 
 ### 4.3. Data Preparation and Modeling
 
 #### a) Data organization (training, validation, and test sets)
 
-The dataset used by the supervised model is the stratum-level `training_table` built in `notebooks/6_modeling.ipynb`: 143 rows, one per observed (state × care category × age group × sex) stratum, aggregated from the 27,162-row claims table (`breast_cancer_north_202507.csv`) and the beneficiary census (`beneficiary_links_north_202507.csv`, 170 raw demographic rows, aggregated to 70 age-group-resolution denominator strata), both produced by `2_data_pipeline.ipynb` [30]. Six claim rows carrying an invalid age label (`Nao identificado` or `Informada Incorretamente`) and two demographic rows lacking a resolvable age group are excluded from the grain rather than silently mapped to a bucket, since neither is a genuine age band; every other row aggregates cleanly into one of the 143 observed strata. The **target variable is `demand_rate`**, computed per stratum in `notebooks/6_modeling.ipynb` as `claim_count / QT_BENEFICIARIO_ATIVO * 1000`: distinct `ID_EVENTO_ATENCAO_SAUDE` claim events per active-beneficiary-link count, scaled to a per-thousand rate so strata of very different sizes stay comparable.
+The dataset used by the supervised model is the stratum-level `training_table` built in `notebooks/6_modeling.ipynb`: 143 rows, one per observed (state × care category × age group × sex) stratum, aggregated from the 27,162-row claims table (`breast_cancer_north_202507.csv`) and the beneficiary census (`beneficiary_links_north_202507.csv`, 170 raw demographic rows, aggregated to 70 age-group-resolution denominator strata), both produced by `2_data_pipeline.ipynb` [33]. Six claim rows carrying an invalid age label (`Nao identificado` or `Informada Incorretamente`) and two demographic rows lacking a resolvable age group are excluded from the grain rather than silently mapped to a bucket, since neither is a genuine age band; every other row aggregates cleanly into one of the 143 observed strata. The **target variable is `demand_rate`**, computed per stratum in `notebooks/6_modeling.ipynb` as `claim_count / QT_BENEFICIARIO_ATIVO * 1000`: distinct `ID_EVENTO_ATENCAO_SAUDE` claim events per active-beneficiary-link count, scaled to a per-thousand rate so strata of very different sizes stay comparable. This is an observed claims-based rate, not a count of unique patients or a verified measure of true patient demand (risk **R02**, §4.1.5.4); every model built on it in this section should be read as predicting that rate, and the discussion in §4.3(d) returns to what this proxy does and does not establish.
 
 **Why a random split, not a chronological one.** `training_table` represents a single reference month (July 2025), so there is no time axis a chronological train/test boundary could use; evaluating generalization instead requires a random split across strata.
 
-**The split itself.** Two successive `train_test_split` calls [35] partition `training_table` into training, validation, and test sets. The first call separates 70% training data from a 30% temporary set; the second splits that 30% temporary set evenly, yielding 15% validation and 15% test. Both calls use `random_state=42` for reproducibility and `stratify=category` so every care category is represented in all three partitions rather than concentrated in one:
+**The split itself.** Two successive `train_test_split` calls [34] partition `training_table` into training, validation, and test sets. The first call separates 70% training data from a 30% temporary set; the second splits that 30% temporary set evenly, yielding 15% validation and 15% test. Both calls use `random_state=42` for reproducibility and `stratify=category` so every care category is represented in all three partitions rather than concentrated in one:
 
 | Split | Rows | Share |
 |---|---|---|
@@ -848,27 +854,27 @@ The dataset used by the supervised model is the stratum-level `training_table` b
 
 *Row counts and realized share of `training_table` after the two-stage 70/15/15 split.*
 
-Training lands 0.1 points under its 70% target, validation 0.3 points under 15%, and test 0.4 points over 15% — all within the ±2-point tolerance the notebook's own assertions enforce.
+Training lands 0.1 points under its 70% target, validation 0.3 points under 15%, and test 0.4 points over 15%, all within the ±2-point tolerance the notebook's own assertions enforce.
 
-**Why `category` is grouped before stratifying.** Three of the seven original care categories — `surgery_therapeutic` (10 strata), `biomarkers_lab` (4 strata), and `reconstruction` (3 strata) — are too sparse on their own for scikit-learn's requirement that a stratification column have at least two members per class once split three ways. `5_hypotheses.ipynb` already groups these same three categories into `other_procedural` for its own chi-square analysis, for the same statistical reason [29]. Applying that grouping upstream, before the split, leaves five categories; the smallest, `other_procedural` itself, still has 12 strata, comfortably above the two-per-class minimum, and every category ends up represented in train, validation, and test rather than concentrated in whichever partition happens to draw the sparse rows.
+**Why `category` is grouped before stratifying.** Three of the seven original care categories, `surgery_therapeutic` (10 strata), `biomarkers_lab` (4 strata), and `reconstruction` (3 strata), are too sparse on their own for scikit-learn's requirement that a stratification column have at least two members per class once split three ways. `5_hypotheses.ipynb` already groups these same three categories into `other_procedural` for its own chi-square analysis, for the same statistical reason [35]. Applying that grouping upstream, before the split, leaves five categories; the smallest, `other_procedural` itself, still has 12 strata, comfortably above the two-per-class minimum, and every category ends up represented in train, validation, and test rather than concentrated in whichever partition happens to draw the sparse rows.
 
-**Purpose of each set.** Training fits the parameters of the three candidate models (Regression, Decision Tree, Random Forest — §4.3(c)/(d)). Validation selects hyperparameters without touching test: the Decision Tree's `max_depth` grid is compared on validation MAE alongside the train/validation gap (favoring the depth where the gap is smallest, not just the lowest validation MAE in isolation — §4.3(d)), and the Random Forest's `n_estimators`/`max_depth` grid is compared on validation MAE. Test is held out from every hyperparameter decision and is only scored afterward, first in the model comparison table (§4.3(c)) and again in the predicted-vs-actual diagnostic that follows it — never during model selection itself, which is what makes its numbers a genuine estimate of generalization rather than a result tuned to fit.
+**Purpose of each set.** Training fits the parameters of the three candidate models (Regression, Decision Tree, Random Forest; §4.3(c)/(d)). Validation selects hyperparameters without touching test: the Decision Tree's `max_depth` grid is compared on validation MAE alongside the train/validation gap (favoring the depth where the gap is smallest, not just the lowest validation MAE in isolation; §4.3(d)), and the Random Forest's `n_estimators`/`max_depth` grid is compared on validation MAE. Test is held out from every hyperparameter decision and is only scored afterward, first in the model comparison table (§4.3(c)) and again in the predicted-vs-actual diagnostic that follows it, never during model selection itself, which is what makes its numbers a genuine estimate of generalization rather than a result tuned to fit.
 
-**Preventing leakage.** Three distinct risks are checked directly rather than assumed away, and they are not the same thing. Row-level leakage — the same stratum appearing in more than one split — is ruled out by assertion: the notebook checks that the three splits' row indices are pairwise disjoint. Separately, two representativeness checks confirm the split didn't drop or duplicate anything: the three splits' row counts sum back to the original 143, and all five care categories are present in every partition. Target leakage through the features is prevented structurally: the `ColumnTransformer` only ever sees `NOMINAL_COLUMNS` (`SG_UF`, `category`, `age_bucket`, `SEXO`) and drops every other column, including `claim_count` and `QT_BENEFICIARIO_ATIVO`, the two quantities `demand_rate` is computed from — so the target's own ingredients can never reach the model as inputs. Finally, encoding itself is fit only on the training split: the `OneHotEncoder(handle_unknown='ignore')` [35] learns its category levels from training data alone, and validation/test are transformed with that already-fitted encoder rather than used to refit it.
+**Preventing leakage.** Three distinct risks are checked directly rather than assumed away, and they are not the same thing. Row-level leakage, the same stratum appearing in more than one split, is ruled out by assertion: the notebook checks that the three splits' row indices are pairwise disjoint. Separately, two representativeness checks confirm the split didn't drop or duplicate anything: the three splits' row counts sum back to the original 143, and all five care categories are present in every partition. Target leakage through the features is prevented structurally: the `ColumnTransformer` only ever sees `NOMINAL_COLUMNS` (`SG_UF`, `category`, `age_bucket`, `SEXO`) and drops every other column, including `claim_count` and `QT_BENEFICIARIO_ATIVO`, the two quantities `demand_rate` is computed from, so the target's own ingredients can never reach the model as inputs. Finally, encoding itself is fit only on the training split: the `OneHotEncoder(handle_unknown='ignore')` [34] learns its category levels from training data alone, and validation/test are transformed with that already-fitted encoder rather than used to refit it.
 
 #### b) Problem modeling (feature proposal with full explanation of your reasoning)
 
-The modeling grain fixed by `5_hypotheses.ipynb`'s "Modeling unit" section [29] is one row per (state × care category × age group × sex) stratum, not a row-level claim, so every feature proposed below is a property of that stratum, not of an individual claim or operator. Four features are retained, mapping directly onto the three axes the TAPI names as required for the predictive model [16]: patient profile, geography, and service. One candidate feature already in the data is deliberately excluded.
+The modeling grain fixed by `5_hypotheses.ipynb`'s "Modeling unit" section [35] is one row per (state × care category × age group × sex) stratum, not a row-level claim, so every feature proposed below is a property of that stratum, not of an individual claim or operator. Four features are retained, mapping directly onto the three axes the TAPI names as required for the predictive model [18]: patient profile, geography, and service. One candidate feature already in the data is deliberately excluded.
 
-**`SG_UF` (state) carries the geography axis.** North Region's states differ materially in claim volume and provider network density (Section 4.2.1), and Hypothesis 2 confirmed that this geography signal is real rather than assumed: North Region's pooled breast-cancer-journey claim rate (1.095%) is statistically significantly lower than a four-state comparison sample's (1.384%), a difference too large to be sampling noise at a denominator in the millions [29]. That difference is small in absolute effect size (Cramér's V = 0.0086), so `SG_UF` is retained as one signal among several rather than a feature the model should lean on heavily by itself, exactly the role a stratum-level regression needs it to play, distinguishing genuine regional variation from a naive incidence-only baseline without overstating how much of the outcome region alone explains.
+**`SG_UF` (state) carries the geography axis.** North Region's states differ materially in claim volume and provider network density (Section 4.2.1), and Hypothesis 2 confirmed that this geography signal is real rather than assumed: North Region's pooled breast-cancer-journey claim rate (1.095%) is statistically significantly lower than a four-state comparison sample's (1.384%), a difference too large to be sampling noise at a denominator in the millions [35]. That difference is small in absolute effect size (Cramér's V = 0.0086), so `SG_UF` is retained as one signal among several rather than a feature the model should lean on heavily by itself, exactly the role a stratum-level regression needs it to play, distinguishing genuine regional variation from a naive incidence-only baseline without overstating how much of the outcome region alone explains.
 
-**`category` (care category) carries the service axis.** Hypothesis 1 found that age bracket is significantly associated with which treatment-stage category a non-screening claim event falls into, and that the same categorical, non-monotonic relationship holds across the full dataset, not only the treatment-stage slice of it [29]. That finding matters for feature selection as much as it does for the model-family choice: it shows `category` is associated with age, one of the other proposed features — Hypothesis 1 tests that pairing specifically, not `category` against the proposed feature set as a whole — so a demand model that ignored it would collapse genuinely different types of demand, screening, biopsy, therapy, and other procedural care, into a single undifferentiated rate. Retaining `category` as its own stratum dimension lets the model distinguish between those demand types instead of estimating only one blended figure per state/age/sex combination.
+**`category` (care category) carries the service axis.** Hypothesis 1 found that age bracket is significantly associated with which treatment-stage category a non-screening claim event falls into, and that the same categorical, non-monotonic relationship holds across the full dataset, not only the treatment-stage slice of it [35]. That finding matters for feature selection as much as it does for the model-family choice: it shows `category` is associated with age, one of the other proposed features (Hypothesis 1 tests that pairing specifically, not `category` against the proposed feature set as a whole), so a demand model that ignored it would collapse genuinely different types of demand, screening, biopsy, therapy, and other procedural care, into a single undifferentiated rate. Retaining `category` as its own stratum dimension lets the model distinguish between those demand types instead of estimating only one blended figure per state/age/sex combination.
 
-**The age dimension is retained as `age_bucket`, not the native `FAIXA_ETARIA`.** This is part of the TAPI's patient-profile axis [16], alongside `SEXO`, and the choice of resolution was settled directly on the observed July 2025 cell counts by `5_hypotheses.ipynb`'s age-resolution sparsity check [29]. Holding `SG_UF`, `category`, and `SEXO` fixed, the native `FAIXA_ETARIA` resolution (13 brackets) produced 227 observed strata, 169 of them (74.45%) with fewer than 30 events, against 146 strata for the 5-bucket `age_bucket`, only 101 of them (69.18%) under that same threshold [29]. Age itself was not in question; Hypothesis 1 had already established it as a real predictor of category. What remained open was only the granularity at which the stratum grain should carry it, and the finer native bands would reintroduce exactly the small-cell sparsity that made the underlying chi-square test unreliable at its original resolution, so the coarser bucket is the one that keeps the training table's strata populated enough to be usable.
+**The age dimension is retained as `age_bucket`, not the native `FAIXA_ETARIA`.** This is part of the TAPI's patient-profile axis [18], alongside `SEXO`, and the choice of resolution was settled directly on the observed July 2025 cell counts by `5_hypotheses.ipynb`'s age-resolution sparsity check [35]. Holding `SG_UF`, `category`, and `SEXO` fixed, the native `FAIXA_ETARIA` resolution (13 brackets) produced 229 observed strata, 171 of them (74.67%) with fewer than 30 events, against 148 strata for the 5-bucket `age_bucket`, only 103 of them (69.59%) under that same threshold [35]. Age itself was not in question; Hypothesis 1 had already established it as a real predictor of category. What remained open was only the granularity at which the stratum grain should carry it, and the finer native bands would reintroduce exactly the small-cell sparsity that made the underlying chi-square test unreliable at its original resolution, so the coarser bucket is the one that keeps the training table's strata populated enough to be usable.
 
-**`SEXO` (sex) completes the patient-profile axis alongside age.** It is retained at its native `CONS` resolution because none of the resolution tension that applies to age applies here: sex is already a small, complete, non-sparse categorical field, so there is no equivalent grouping decision to make before it can enter the stratum grain. Its inclusion follows directly from the TAPI's own framing of patient profile as sex and age together [16], not from a dedicated statistical test the way `category` and `SG_UF` are; none of this project's three hypotheses tested `SEXO` specifically, so its case rests on the brief's requirement rather than on fresh evidence produced here.
+**`SEXO` (sex) completes the patient-profile axis alongside age.** It is retained at its native `CONS` resolution because none of the resolution tension that applies to age applies here: sex is already a small, complete, non-sparse categorical field, so there is no equivalent grouping decision to make before it can enter the stratum grain. Its inclusion follows directly from the TAPI's own framing of patient profile as sex and age together [18], not from a dedicated statistical test the way `category` and `SG_UF` are; none of this project's three hypotheses tested `SEXO` specifically, so its case rests on the brief's requirement rather than on fresh evidence produced here.
 
-**`NM_MODALIDADE` (operator modality) is deliberately excluded.** It is fully populated in the data and used elsewhere in this project, the vertical-integration proxy behind Hypothesis 3, and the classification underlying `2_data_pipeline.ipynb` Section 10 [30], but it does not enter the feature set. Hypothesis 3 found that this proxy is significantly associated with treatment-stage claim capture: operators proxied as `Not integrated` show a markedly lower non-screening claim share (0.58%) than those proxied as `Plausibly integrated` (9.95%), with `Mixed / indeterminate` operators in between (1.56%) [28,29]. That result is evidence for the project's business premise, that non-integrated operators structurally see less of a patient's downstream treatment journey; it is not evidence that modality belongs in this model's feature set. The reason for the exclusion is structural, not statistical: modality is an attribute of the *operator*, not of the (state × care category × age group × sex) *stratum* the model predicts on, and two patients who fall into the exact same stratum can be covered by operators of entirely different modalities. A feature needs a single, well-defined value per row of the training table; `NM_MODALIDADE` does not have one at this grain, so including it would mean redefining the grain itself, a separate design change `5_hypotheses.ipynb` explicitly declines to make on the strength of Hypothesis 3's results alone [29].
+**`NM_MODALIDADE` (operator modality) is deliberately excluded.** It is fully populated in the data and used elsewhere in this project, the vertical-integration proxy behind Hypothesis 3, and the classification underlying `2_data_pipeline.ipynb` Section 10 [33], but it does not enter the feature set. Hypothesis 3 found that this proxy is significantly associated with treatment-stage claim capture: operators proxied as `Not integrated` show a markedly lower non-screening claim share (0.58%) than those proxied as `Plausibly integrated` (9.95%), with `Mixed / indeterminate` operators in between (1.56%) [32,35]. That result is evidence for the project's business premise, that non-integrated operators structurally see less of a patient's downstream treatment journey; it is not evidence that modality belongs in this model's feature set. The reason for the exclusion is structural, not statistical: modality is an attribute of the *operator*, not of the (state × care category × age group × sex) *stratum* the model predicts on, and two patients who fall into the exact same stratum can be covered by operators of entirely different modalities. A feature needs a single, well-defined value per row of the training table; `NM_MODALIDADE` does not have one at this grain, so including it would mean redefining the grain itself, a separate design change `5_hypotheses.ipynb` explicitly declines to make on the strength of Hypothesis 3's results alone [35].
 
 #### c) Model metrics (at least 3)
 
@@ -892,23 +898,29 @@ All three metrics are computed on the training, validation, and test splits for 
 
 On the held-out test split, the Regression baseline reaches MAE 11.92, RMSE 15.34, and R² 0.54: it explains just over half of the variance in `demand_rate`, and its RMSE (15.34) is notably larger than its MAE (11.92), consistent with the negative-prediction and systematic-overprediction issues discussed in the Regression baseline results below. The Decision Tree reduces test MAE to 4.27 and RMSE to 8.96, raising R² to 0.84, a substantial improvement attributable to its ability to model non-linear splits across the stratum features rather than a single linear combination. The Random Forest achieves the strongest test-set performance of the three: MAE 4.23, RMSE 7.33, R² 0.90, with RMSE close enough to MAE to indicate errors that are not dominated by a handful of large misses. Its train-test MAE gap (3.28) is the largest of the three models, reflecting more visible overfitting on the training split than the Decision Tree (2.29) or the Regression baseline (1.85), but its test-set metrics remain the strongest overall, making it the leading candidate carried forward into the model comparison and evaluation sections below.
 
+![Predicted vs Actual, Random Forest, test split: actual demand_rate on the x-axis, predicted demand_rate on the y-axis, with a dashed diagonal marking perfect prediction.](../assets/data_exploration/predicted_vs_actual.png)
+
+*Random Forest's test-split predictions plotted against the actual `demand_rate` values, reproduced from the same test-set predictions `notebooks/6_modeling.ipynb` scores in the table above, so points close to the dashed diagonal are accurate predictions and points far from it are the model's largest test-set misses.*
+
 #### d) First candidate model and a discussion on its results (metric analysis)
 
-Random Forest is this project's candidate model, carried forward on the strength of `5_hypotheses.ipynb`'s closing recommendation [29]: the predictors entering the stratum grain are categorical, several of the relationships they carry are non-monotonic (Hypothesis 1's age-bracket × treatment-category association, Section 4.2.1's network-reach finding), and multiple subgroups throughout the data are small — conditions that favor a tree-based ensemble over plain Regression, with Decision Tree and Regression retained as required baselines rather than discarded. The candidate itself is a `RandomForestRegressor` tuned on the validation split alone, over a grid of `n_estimators = [100, 200, 300]` × `max_depth = [None, 5, 10]`; `n_estimators=300, max_depth=10` was selected for the lowest validation MAE of all nine configurations (#114), with the test split held untouched until the three-model comparison in §4.3(c).
+Random Forest is this project's candidate model, carried forward on the strength of `5_hypotheses.ipynb`'s closing recommendation [35]: the predictors entering the stratum grain are categorical, several of the relationships they carry are non-monotonic (Hypothesis 1's age-bracket × treatment-category association, Section 4.2.1's network-reach finding), and multiple subgroups throughout the data are small, conditions that favor a tree-based ensemble over plain Regression, with Decision Tree and Regression retained as required baselines rather than discarded. The candidate itself is a `RandomForestRegressor` tuned on the validation split alone, over a grid of `n_estimators = [100, 200, 300]` × `max_depth = [None, 5, 10]`; `n_estimators=300, max_depth=10` was selected for the lowest validation MAE of all nine configurations (#114), with the test split held untouched until the three-model comparison in §4.3(c).
 
-On that held-out test split, Random Forest reaches MAE 4.23, RMSE 7.33, and R² 0.90 (§4.3(c)) — the strongest result of the three candidate models on every metric reported there.
+On that held-out test split, Random Forest reaches MAE 4.23, RMSE 7.33, and R² 0.90 (§4.3(c)), the strongest result of the three candidate models on every metric reported there.
 
-Against the Regression baseline, the win is decisive and structurally explainable, not a tuning artifact. Regression's test MAE (11.92) is roughly 2.8× Random Forest's, its RMSE (15.34) is roughly 2.1× Random Forest's, and its R² (0.54) leaves nearly half of `demand_rate`'s test-set variance unexplained against Random Forest's 0.90. `5_hypotheses.ipynb` [29] is the reason this gap was expected before either model was fit: a single linear combination of one-hot dummies has no mechanism for the conditional, non-additive effects that Hypothesis 1's non-monotonic age × category association and Hypothesis 3's modality-dependent capture pattern imply. That structural mismatch is consistent with what the Regression baseline itself shows in `notebooks/6_modeling.ipynb` — systematic overprediction on the validation split (mean residual -5.86, a -0.62 correlation between predicted values and residuals, rather than a patternless error cloud) and predictions below zero for a target, `demand_rate`, that cannot be negative. Random Forest's ensemble of trees can split on exactly the conditional structure the hypotheses evidenced; its test-set numbers reflect that structural advantage rather than incidental noise.
+Against the Regression baseline, the win is decisive and structurally explainable, not a tuning artifact. Regression's test MAE (11.92) is roughly 2.8× Random Forest's, its RMSE (15.34) is roughly 2.1× Random Forest's, and its R² (0.54) leaves nearly half of `demand_rate`'s test-set variance unexplained against Random Forest's 0.90. `5_hypotheses.ipynb` [35] is the reason this gap was expected before either model was fit: a single linear combination of one-hot dummies has no mechanism for the conditional, non-additive effects that Hypothesis 1's non-monotonic age × category association and Hypothesis 3's modality-dependent capture pattern imply. That structural mismatch is consistent with what the Regression baseline itself shows in `notebooks/6_modeling.ipynb`: systematic overprediction on the validation split (mean residual -5.86, a -0.62 correlation between predicted values and residuals, rather than a patternless error cloud) and predictions below zero for a target, `demand_rate`, that cannot be negative. Random Forest's ensemble of trees can split on exactly the conditional structure the hypotheses evidenced; its test-set numbers reflect that structural advantage rather than incidental noise.
 
-Against the Decision Tree baseline, Random Forest still wins, but by a margin that should not be overstated. Test MAE is nearly identical (4.23 vs. 4.27, a 0.04 difference), while RMSE (7.33 vs. 8.96) and R² (0.90 vs. 0.84) separate more visibly. Because RMSE penalizes large errors more heavily than MAE while MAE weights every error equally (§4.3(c)), that pattern points to Random Forest's advantage coming mainly from a handful of large misses the single tree is more exposed to, not from a broadly sharper typical-case prediction — the variance-reduction argument for averaging across an ensemble of trees rather than relying on one, and the same small-subgroup condition `5_hypotheses.ipynb` flagged as favoring an ensemble. The comparison also carries a caution in the other direction: Random Forest's train-test MAE gap (3.28) is the largest of the three models, wider than the Decision Tree's (2.29) and the Regression baseline's (1.85), meaning it fits its own training split more closely than either baseline does. That gap does not reverse the test-set ranking above, which is what governs model choice, but it does mean Random Forest's edge over a single tree is a real, moderate improvement rather than a difference in kind.
+Against the Decision Tree baseline, Random Forest still wins, but by a margin that should not be overstated. Test MAE is nearly identical (4.23 vs. 4.27, a 0.04 difference), while RMSE (7.33 vs. 8.96) and R² (0.90 vs. 0.84) separate more visibly. Because RMSE penalizes large errors more heavily than MAE while MAE weights every error equally (§4.3(c)), that pattern points to Random Forest's advantage coming mainly from a handful of large misses the single tree is more exposed to, not from a broadly sharper typical-case prediction: the variance-reduction argument for averaging across an ensemble of trees rather than relying on one, and the same small-subgroup condition `5_hypotheses.ipynb` flagged as favoring an ensemble. The comparison also carries a caution in the other direction: Random Forest's train-test MAE gap (3.28) is the largest of the three models, wider than the Decision Tree's (2.29) and the Regression baseline's (1.85), meaning it fits its own training split more closely than either baseline does. That gap does not reverse the test-set ranking above, which is what governs model choice, but it does mean Random Forest's edge over a single tree is a real, moderate improvement rather than a difference in kind.
 
-Two risks from this project's risk register (§4.1.5.4) temper how this comparison should be read and communicated. **R04** (model validity may not be reliably demonstrated due to the absence of ground truth): `demand_rate` is a claims-based proxy for patient demand, not a verified measure of the underlying quantity, so Random Forest's strong test metrics show it reproduces held-out values of that proxy well, not that its predictions are clinically accurate — the triangulated validation O04 calls for is a separate step this metric comparison does not substitute for. **R10** (model outputs may be interpreted with false precision): the test split has only 22 rows, and the 0.04 MAE gap separating Random Forest from the Decision Tree is small enough that it could plausibly shift under a different train/test split rather than reflect a robust, general advantage — the same statistically-real-but-practically-small pattern Hypothesis 2 already warned against when its regional claim-rate gap cleared significance at N in the millions while carrying a negligible Cramér's V (0.0086) [29]. Random Forest is the candidate this project carries forward on the strength of its test-set metrics, but that specific margin over the Decision Tree should not be presented to decision-makers as a settled or precise result.
+Two risks from this project's risk register (§4.1.5.4) temper how this comparison should be read and communicated. **R04** (model validity may not be reliably demonstrated due to the absence of ground truth): `demand_rate` is a claims-based proxy for patient demand, not a verified measure of the underlying quantity, so Random Forest's strong test metrics show it reproduces held-out values of that proxy well, not that its predictions are clinically accurate; the triangulated validation O04 calls for is a separate step this metric comparison does not substitute for. **R10** (model outputs may be interpreted with false precision): the test split has only 22 rows, and the 0.04 MAE gap separating Random Forest from the Decision Tree is small enough that it could plausibly shift under a different train/test split rather than reflect a robust, general advantage, the same statistically-real-but-practically-small pattern Hypothesis 2 already warned against when its regional claim-rate gap cleared significance at N in the millions while carrying a negligible Cramér's V (0.0086) [35]. Random Forest is the candidate this project carries forward on the strength of its test-set metrics, but that specific margin over the Decision Tree should not be presented to decision-makers as a settled or precise result.
 
-#### Regression baseline
+The two subsections below give the per-baseline detail (residual diagnostics, hyperparameter grid) the comparison above draws on, supporting §4.3(c)'s metrics and §4.3(d)'s discussion rather than introducing a separate lettered item.
+
+##### Regression baseline
 
 The training pipeline is described in the modeling notebook (`notebooks/6_modeling.ipynb`): a stratum-grain table of 143 observed strata with `demand_rate` as target, split 70/15/15 by `stratify=category`, one-hot encoded with `OneHotEncoder(handle_unknown='ignore')`, and scored with the shared `compute_metrics` module.
 
-The first baseline is a plain `LinearRegression` [35], fitted on the encoded training split only:
+The first baseline is a plain `LinearRegression` [34], fitted on the encoded training split only:
 
 | Split      | MAE     | RMSE    | R²     |
 |------------|---------|---------|--------|
@@ -925,7 +937,7 @@ Because `SG_UF`, `category`, `age_bucket`, and `SEXO` are one-hot encoded withou
 
 Together with the low validation R² (≈0.02), this indicates the linear baseline is not adequately capturing the structure of the data, motivating comparison with the non-linear Decision Tree and Random Forest models below.
 
-#### Decision Tree baseline
+##### Decision Tree baseline
 
 The data preparation pipeline is described in the modeling notebook (`notebooks/6_modeling.ipynb`): a stratum-grain table of 143 observed strata (5 care categories after grouping the sparse categories `surgery_therapeutic`, `biomarkers_lab`, and `reconstruction` into `other_procedural`) with `demand_rate` as target, split 70/15/15 by `stratify=category` (#107), one-hot encoded with `OneHotEncoder(handle_unknown='ignore')` (#92), and scored with the shared `compute_metrics` module (#112).
 
@@ -942,7 +954,7 @@ The second baseline (the first being Regression) is a single `DecisionTreeRegres
 
 *Decision Tree baseline train and validation MAE across the `max_depth` grid search.*
 
-`max_depth=4` is selected. Below it (depth 2) the tree underfits — validation MAE is the worst in the grid (7.168). From depth 6 upward the tree begins memorizing the training set (by `None`, train MAE and RMSE are exactly 0) while validation error stalls around 2.87–2.93, the classic overfit divergence. Depth 4 achieves validation MAE 2.905 — within 0.03 of the best grid value — with the smallest overfit gap (+0.925), so it captures signal without validation error diverging from training error. The test split remains untouched, reserved for the final comparison against the Random Forest candidate model (#114).
+`max_depth=4` is selected. Below it (depth 2) the tree underfits: validation MAE is the worst in the grid (7.168). From depth 6 upward the tree begins memorizing the training set (by `None`, train MAE and RMSE are exactly 0) while validation error stalls around 2.87–2.93, the classic overfit divergence. Depth 4 achieves validation MAE 2.905, within 0.03 of the best grid value, with the smallest overfit gap (+0.925), so it captures signal without validation error diverging from training error. The test split remains untouched, reserved for the final comparison against the Random Forest candidate model (#114).
 
 ### 4.4. Model Comparison
 ```
@@ -971,41 +983,48 @@ Remove this block at the end
 ```
 
 ## <a name="c6"></a>6. References
+
 1. Daiichi Sankyo, Inc. Company profile [Internet]. Basking Ridge (NJ): Daiichi Sankyo US; 2026 [cited 2026 Aug 3]. Available from: https://daiichisankyo.us/corporate-information
-2. Wikipedia. Daiichi Sankyo [Internet]. San Francisco: Wikimedia Foundation; 2026 [cited 2026 Aug 3]. Available from: https://en.wikipedia.org/wiki/Daiichi_Sankyo
-3. Chapman P, Clinton J, Kerber R, Khabaza T, Reinartz T, Shearer C, Wirth R. CRISP-DM 1.0: step-by-step data mining guide [Internet]. Chicago: SPSS Inc.; 2000 [cited 2026 Sep 1]. Available from: https://web.archive.org/web/20220401041957/https://www.the-modeling-agency.com/crisp-dm.pdf
-4. Schröer C, Kruse F, Gómez JM. A systematic literature review on applying CRISP-DM process model. Procedia Comput Sci. 2021;181:526-34.
-5. Hotz N. What is CRISP DM? [Internet]. Data Science PM; 2024 [cited 2026 Sep 1]. Available from: https://www.datascience-pm.com/crisp-dm-2/
-6. Instituto de Estudos de Saúde Suplementar (IESS). A concorrência no setor de saúde suplementar [Internet]. São Paulo: IESS; [cited 2026 Aug 14]. Available from: https://www.iess.org.br/node/1561
-7. Medicina S/A. O custo invisível da verticalização e o futuro da Saúde Suplementar [Internet]. Medicina S/A; 2026 May 21 [cited 2026 Aug 14]. Available from: https://medicinasa.com.br/custo-invisivel-verticalizacao/
-8. Gastal FL. Saúde Suplementar em 2025: desafios, oportunidades e perspectivas para o setor [Internet]. Medicina S/A; 2025 Feb 27 [cited 2026 Aug 14]. Available from: https://medicinasa.com.br/saude-suplementar-2025/
-9. CQCS. Com aumento da verticalização, hospitais investem em seus próprios planos de saúde [Internet]. CQCS; 2025 Sep 3 [cited 2026 Aug 14]. Available from: https://cqcs.com.br/noticia/com-aumento-da-verticalizacao-hospitais-investem-em-seus-proprios-planos-de-saude/
-10. Vieira FB. Panorama da saúde suplementar no Brasil em 2025: lucro x conflitos [Internet]. Migalhas; 2026 Jan 10 [cited 2026 Aug 14]. Available from: https://www.migalhas.com.br/depeso/447569/panorama-da-saude-suplementar-no-brasil-em-2025-lucro-x-conflitos
-11. CTS Consultoria. ANS 2025: dados econômico-financeiros e lucro recorde [Internet]. 2026 Mar 17 [cited 2026 Aug 14]. Available from: https://ctsconsultoria.com.br/ans-dados-economico-financeiros-2025/
-12. Claudino BHC. Impacto da verticalização das operadoras de saúde no Brasil: uma análise do retorno dos ativos do setor [dissertation]. São Paulo: Escola de Economia de São Paulo, Fundação Getulio Vargas; 2019.
-13. Giussani D. Esta gigante japonesa aposta em tecnologia para curar o câncer — e inclui o Brasil na estratégia [Internet]. Exame; 2025 Jul 22 [cited 2026 Aug 14]. Available from: https://exame.com/negocios/esta-gigante-japonesa-aposta-em-tecnologia-para-curar-o-cancer-e-inclui-o-brasil-na-estrategia/
-14. Machado R. Daiichi Sankyo expande fábrica no Brasil e planeja incorporação de medicamentos ao SUS [Internet]. Futuro da Saúde; 2024 Dec 11 [cited 2026 Aug 14]. Available from: https://futurodasaude.com.br/daiichi-sankyo-expande-fabrica-no-brasil/
-15. Medicina S/A. Daiichi Sankyo aposta na oncologia para crescer no Brasil [Internet]. Medicina S/A; 2021 [cited 2026 Aug 11]. Available from: https://medicinasa.com.br/daiichi-sankyo-oncologia/
-16. Project Assignment Term (TAPI): Prediction Logic with AI – Daiichi Sankyo T24 [Internet]. São Paulo: Inteli; 2026.
-17. Instituto Nacional de Câncer (INCA). INCA lança estimativas de casos novos de câncer para o triênio 2020-2022 [Internet]. Rio de Janeiro: INCA; 2020 Feb 4 [cited 2026 Aug 14]. Available from: https://www.gov.br/inca/pt-br/canais-de-atendimento/imprensa/releases/2020/inca-lanca-estimativas-de-casos-novos-de-cancer-para-o-trienio-2020-2022
-18. Roche Brasil. Roche Brasil [Internet]. Roche; [cited 2026 Aug 11]. Available from: https://www.roche.com.br/
-19. BigGo Finance. Daiichi Sankyo Lifts Revenue Target to ¥2.34tn on Enhertu Boom, but Inventory Loss and Governance Gaffes Cloud Outlook [Internet]. BigGo Finance; 2026 Jul 31 [cited 2026 Aug 11]. Available from: https://finance.biggo.com/news/JP_4568.T_2026-07-31
-20. Brasil. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD) [Internet]. Brasília: Presidência da República; 2018 [cited 2026 Aug 12]. Available from: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
-21. Agência Nacional de Saúde Suplementar (ANS). Dados Abertos [Internet]. Rio de Janeiro: ANS; [cited 2026 Aug 12]. Available from: https://www.gov.br/ans/pt-br
-22. Autoridade Nacional de Proteção de Dados (ANPD). Página inicial [Internet]. Brasília: Governo Federal do Brasil; [cited 2026 Aug 12]. Available from: https://www.gov.br/anpd/pt-br
-23. National Institute of Standards and Technology (NIST). NIST/SEMATECH e-Handbook of Statistical Methods: What are outliers in the data? [Internet]. Gaithersburg (MD): NIST; [cited 2026 Aug 26]. Available from: https://www.itl.nist.gov/div898/handbook/prc/section1/prc16.htm
-24. Feng C, Wang H, Lu N, Chen T, He H, Lu Y, et al. Log-transformation and its implications for data analysis. Shanghai Arch Psychiatry. 2014;26(2):105-109. doi:10.3969/j.issn.1002-0829.2014.02.009.
-25. scikit-learn developers. RobustScaler [Internet]. scikit-learn; [cited 2026 Aug 26]. Available from: https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.RobustScaler.html
-26. Sociedade Brasileira de Oncologia Clínica (SBOC). Diretrizes de tratamentos oncológicos: mama – doença localizada adjuvância. São Paulo: SBOC; 2025.
-27. Instituto Nacional de Câncer (INCA). Estimativa 2023: incidência de câncer no Brasil. Rio de Janeiro: INCA; 2022.
-28. Albuquerque GM, Fleury MTL, Fleury AL. Integração vertical nas operadoras de assistência médica privada: um estudo exploratório na região de São Paulo. Produção. 2011;21(1):39-52. doi:10.1590/S0103-65132011005000015.
-29. T24 G03. Hypothesis Formulation — Breast Cancer Demand (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/5_hypotheses.ipynb.
-30. T24 G03. Breast Cancer Journey — Data Pipeline (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/2_data_pipeline.ipynb.
-31. Shapiro SS, Wilk MB. An analysis of variance test for normality (complete samples). Biometrika. 1965;52(3-4):591-611. doi:10.1093/biomet/52.3-4.591.
-32. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
-33. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
-34. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
-35. Pedregosa F, Varoquaux G, Gramfort A, Michel V, Thirion B, Grisel O, et al. Scikit-learn: Machine Learning in Python. J Mach Learn Res. 2011;12:2825-2830.
+2. Daiichi Sankyo Co., Ltd. FY2022 financial results presentation [Internet]. Tokyo: Daiichi Sankyo; 2023 Apr 27 [cited 2026 Sep 11]. Available from: https://www.daiichisankyo.com/files/investors/library/quarterly_result/2022/FY2022_Q4_Financial_Results_Presentation_E3.pdf
+3. PMLiVE. Top 15 pharma companies headquartered in Japan [Internet]. PMGroup; [cited 2026 Sep 11]. Available from: https://pmlive.com/top_pharma_list/top-15-pharma-japan-hq
+4. Sociedade Brasileira de Oncologia Clínica (SBOC). Diretrizes de tratamentos oncológicos: mama – doença localizada adjuvância. São Paulo: SBOC; 2025.
+5. Chapman P, Clinton J, Kerber R, Khabaza T, Reinartz T, Shearer C, Wirth R. CRISP-DM 1.0: step-by-step data mining guide [Internet]. Chicago: SPSS Inc.; 2000 [cited 2026 Sep 1]. Available from: https://web.archive.org/web/20220401041957/https://www.the-modeling-agency.com/crisp-dm.pdf
+6. Schröer C, Kruse F, Gómez JM. A systematic literature review on applying CRISP-DM process model. Procedia Comput Sci. 2021;181:526-34.
+7. Hotz N. What is CRISP DM? [Internet]. Data Science PM; 2024 [cited 2026 Sep 1]. Available from: https://www.datascience-pm.com/crisp-dm-2/
+8. Instituto de Estudos de Saúde Suplementar (IESS). A concorrência no setor de saúde suplementar [Internet]. São Paulo: IESS; [cited 2026 Aug 14]. Available from: https://www.iess.org.br/node/1561
+9. Medicina S/A. O custo invisível da verticalização e o futuro da Saúde Suplementar [Internet]. Medicina S/A; 2026 May 21 [cited 2026 Aug 14]. Available from: https://medicinasa.com.br/custo-invisivel-verticalizacao/
+10. Gastal FL. Saúde Suplementar em 2025: desafios, oportunidades e perspectivas para o setor [Internet]. Medicina S/A; 2025 Feb 27 [cited 2026 Aug 14]. Available from: https://medicinasa.com.br/saude-suplementar-2025/
+11. CQCS. Com aumento da verticalização, hospitais investem em seus próprios planos de saúde [Internet]. CQCS; 2025 Sep 3 [cited 2026 Aug 14]. Available from: https://cqcs.com.br/noticia/com-aumento-da-verticalizacao-hospitais-investem-em-seus-proprios-planos-de-saude/
+12. Vieira FB. Panorama da saúde suplementar no Brasil em 2025: lucro x conflitos [Internet]. Migalhas; 2026 Jan 10 [cited 2026 Aug 14]. Available from: https://www.migalhas.com.br/depeso/447569/panorama-da-saude-suplementar-no-brasil-em-2025-lucro-x-conflitos
+13. CTS Consultoria. ANS 2025: dados econômico-financeiros e lucro recorde [Internet]. 2026 Mar 17 [cited 2026 Aug 14]. Available from: https://ctsconsultoria.com.br/ans-dados-economico-financeiros-2025/
+14. Claudino BHC. Impacto da verticalização das operadoras de saúde no Brasil: uma análise do retorno dos ativos do setor [dissertation]. São Paulo: Escola de Economia de São Paulo, Fundação Getulio Vargas; 2019.
+15. Giussani D. Esta gigante japonesa aposta em tecnologia para curar o câncer — e inclui o Brasil na estratégia [Internet]. Exame; 2025 Jul 22 [cited 2026 Aug 14]. Available from: https://exame.com/negocios/esta-gigante-japonesa-aposta-em-tecnologia-para-curar-o-cancer-e-inclui-o-brasil-na-estrategia/
+16. Machado R. Daiichi Sankyo expande fábrica no Brasil e planeja incorporação de medicamentos ao SUS [Internet]. Futuro da Saúde; 2024 Dec 11 [cited 2026 Aug 14]. Available from: https://futurodasaude.com.br/daiichi-sankyo-expande-fabrica-no-brasil/
+17. Medicina S/A. Daiichi Sankyo aposta na oncologia para crescer no Brasil [Internet]. Medicina S/A; 2021 [cited 2026 Aug 11]. Available from: https://medicinasa.com.br/daiichi-sankyo-oncologia/
+18. Project Assignment Term (TAPI): Prediction Logic with AI – Daiichi Sankyo T24 [Internet]. São Paulo: Inteli; 2026.
+19. Instituto Nacional de Câncer (INCA). INCA lança estimativas de casos novos de câncer para o triênio 2020-2022 [Internet]. Rio de Janeiro: INCA; 2020 Feb 4 [cited 2026 Aug 14]. Available from: https://www.gov.br/inca/pt-br/canais-de-atendimento/imprensa/releases/2020/inca-lanca-estimativas-de-casos-novos-de-cancer-para-o-trienio-2020-2022
+20. Roche Brasil. Roche Brasil [Internet]. Roche; [cited 2026 Aug 11]. Available from: https://www.roche.com.br/
+21. BigGo Finance. Daiichi Sankyo Lifts Revenue Target to ¥2.34tn on Enhertu Boom, but Inventory Loss and Governance Gaffes Cloud Outlook [Internet]. BigGo Finance; 2026 Jul 31 [cited 2026 Aug 11]. Available from: https://finance.biggo.com/news/JP_4568.T_2026-07-31
+22. Brasil. Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD) [Internet]. Brasília: Presidência da República; 2018 [cited 2026 Aug 12]. Available from: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+23. Agência Nacional de Saúde Suplementar (ANS). Dados Abertos [Internet]. Rio de Janeiro: ANS; [cited 2026 Aug 12]. Available from: https://www.gov.br/ans/pt-br
+24. Autoridade Nacional de Proteção de Dados (ANPD). Página inicial [Internet]. Brasília: Governo Federal do Brasil; [cited 2026 Aug 12]. Available from: https://www.gov.br/anpd/pt-br
+25. National Institute of Standards and Technology (NIST). NIST/SEMATECH e-Handbook of Statistical Methods: What are outliers in the data? [Internet]. Gaithersburg (MD): NIST; [cited 2026 Aug 26]. Available from: https://www.itl.nist.gov/div898/handbook/prc/section1/prc16.htm
+26. Feng C, Wang H, Lu N, Chen T, He H, Lu Y, et al. Log-transformation and its implications for data analysis. Shanghai Arch Psychiatry. 2014;26(2):105-109. doi:10.3969/j.issn.1002-0829.2014.02.009.
+27. scikit-learn developers. RobustScaler [Internet]. scikit-learn; [cited 2026 Aug 26]. Available from: https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.RobustScaler.html
+28. Pearson K. On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling. Philos Mag Ser 5. 1900;50(302):157-175. doi:10.1080/14786440009463897.
+29. Cramér H. Mathematical Methods of Statistics. Princeton: Princeton University Press; 1946.
+30. Fisher RA. The Design of Experiments. Edinburgh: Oliver & Boyd; 1935.
+
+
+31. Instituto Nacional de Câncer (INCA). Estimativa 2023: incidência de câncer no Brasil. Rio de Janeiro: INCA; 2022.
+32. Albuquerque GM, Fleury MTL, Fleury AL. Integração vertical nas operadoras de assistência médica privada: um estudo exploratório na região de São Paulo. Produção. 2011;21(1):39-52. doi:10.1590/S0103-65132011005000015.
+33. T24 G03. Breast Cancer Journey — Data Pipeline (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/2_data_pipeline.ipynb.
+34. Pedregosa F, Varoquaux G, Gramfort A, Michel V, Thirion B, Grisel O, et al. Scikit-learn: Machine Learning in Python. J Mach Learn Res. 2011;12:2825-2830.
+35. T24 G03. Hypothesis Formulation — Breast Cancer Demand (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/5_hypotheses.ipynb.
+36. Shapiro SS, Wilk MB. An analysis of variance test for normality (complete samples). Biometrika. 1965;52(3-4):591-611. doi:10.1093/biomet/52.3-4.591.
+37. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
+38. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
+39. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
 
 
 ## <a name="attachments"></a>Attachments
@@ -1025,10 +1044,11 @@ This glossary fixes the meaning of the modeling terms introduced in Section 4.3,
 
 
 
-### Introduction 
-This section presents the descriptive statistical analysis of three variables selected for their direct relevance to the patient-demand estimation problem this project addresses: age, number of active medical plan beneficiaries, and billed value per claim item. Together, these variables cover the three dimensions needed to move from raw ANS claims data toward an estimate of potential patient demand: age captures the demographic profile of who is being treated, the count of active beneficiaries provides the population base against which claim volumes must be normalized, and the billed value per claim item measures the procedure/treatment dimension, the cost intensity of the care actually delivered at each point in the breast cancer care journey, such as screening, diagnosis, or active treatment. All three are quantitative, which is what allows the same three variables to carry through both the normality test below and the scaling decision that follows it; a nominal variable such as the procedure/treatment category column could support neither.
+### Introduction
 
-These variables were not chosen in isolation. Age and billed value per claim item jointly describe the clinical composition of the observed claims (who is affected, and how cost-intensive the care they receive is), while the beneficiary count supplies the denominator required to convert those observed claims into comparable rates across operators and states of different sizes — a step that is essential given the wide variation in scale between non-vertically-integrated operators in the North Region. The statistics below characterize the distribution, central tendency, and dispersion of each variable individually before their joint relationships are explored in subsequent sections, and they should be read with the project's core caveat in mind: the underlying TISS data records claims, not unique patients, so none of the figures presented here can be interpreted as direct patient counts without the claims-to-patient conversion methodology addressed later in the pipeline.
+This section analyzes three quantitative variables: age, number of active medical plan beneficiaries, and billed value per claim item. Age captures who is being treated, the beneficiary count is the population base claim volumes get normalized against, and billed value per claim item measures cost intensity at each point in the breast cancer care journey (screening, diagnosis, active treatment). All three are quantitative, which is what lets them carry through both the normality test below and the scaling decision that follows it; a nominal variable such as the procedure/treatment category column could support neither.
+
+Age and billed value per claim item describe the clinical composition of the observed claims (who is affected, and how cost-intensive their care is), while the beneficiary count supplies the denominator needed to convert claims into comparable rates across operators and states of different sizes, given the wide variation in scale between non-vertically-integrated operators in the North Region. The statistics below characterize each variable's distribution, central tendency, and dispersion individually, before their joint relationships are explored in later sections. One caveat applies throughout: the underlying TISS data records claims, not unique patients, so none of these figures are direct patient counts without the claims-to-patient conversion methodology addressed later in the pipeline.
 
 
 ### Normalcy Test
@@ -1059,9 +1079,9 @@ procedure/treatment dimension).
 
 The same pair of hypotheses is tested for each variable, applied to that variable's own values:
 
-- **H0 (null hypothesis).** The variable follows a normal distribution — any departure observed
+- **H0 (null hypothesis).** The variable follows a normal distribution; any departure observed
   in the sample is attributable to sampling variation.
-- **H1 (alternative hypothesis).** The variable does not follow a normal distribution — the
+- **H1 (alternative hypothesis).** The variable does not follow a normal distribution; the
   observed shape is not attributable to sampling variation alone.
 
 So there are three instances of this same H0/H1 pair to evaluate: one for patient age, one for
@@ -1091,7 +1111,7 @@ of failing to detect real non-normality (Type II error).
 
 #### Relation with p-value
 
-α is the threshold committed to **before** running any of the three tests — it represents the
+α is the threshold committed to **before** running any of the three tests: it represents the
 maximum probability we are willing to accept of rejecting H0 (the variable follows a normal
 distribution) for a given variable when H0 is actually true for that variable. The p-value, by
 contrast, is computed **after** each test is run on that variable's sample values: it is the
@@ -1105,7 +1125,7 @@ independently to patient age, active beneficiary count, and billed value per cla
 - **p-value ≥ α → do not reject H0** (not enough statistical evidence to rule out normality).
 
 Fixing α at 0.05 in advance, rather than choosing it after seeing any of the three p-values,
-ensures the decision rule for all three variables is defined before their results are known —
+ensures the decision rule for all three variables is defined before their results are known,
 keeping each test's conclusion objective and preventing the threshold from being adjusted variable
 by variable to fit a desired outcome. This value is used directly in `notebooks/normal_distribution_hypothesis_testing.ipynb`'s test conclusions and in the results table
 presented in the "Execution of the test" section below.
@@ -1121,13 +1141,13 @@ beneficiary count per stratum**, and **billed value per claim item**
 
 #### Test Used
 
-**Shapiro–Wilk** [31], primarily — but `scipy`'s own documentation [32] flags Shapiro–Wilk's
+**Shapiro–Wilk** [36], primarily, but `scipy`'s own documentation [37] flags Shapiro–Wilk's
 accuracy as unreliable above roughly N = 5,000, and in this project's environment (`scipy` 1.18.0)
 calling it directly on a sample that large crashes the Python process outright rather than raising
 a catchable error. The notebook's shared `run_normality_test` helper therefore applies
-**Shapiro–Wilk for N ≤ 5,000 and the D'Agostino–Pearson K² test [33] for N > 5,000** (both test the
+**Shapiro–Wilk for N ≤ 5,000 and the D'Agostino–Pearson K² test [38] for N > 5,000** (both test the
 same H0/H1 pair below), and cross-checks every result with the sample-size-independent
-**Anderson–Darling** test [34], so no conclusion here rests on a single test's assumptions:
+**Anderson–Darling** test [39], so no conclusion here rests on a single test's assumptions:
 
 - **H0 (null hypothesis):** the variable follows a normal distribution.
 - **H1 (alternative hypothesis):** the variable does not follow a normal distribution.
@@ -1139,7 +1159,7 @@ stated in "Relation with p-value" above: `p < α` → reject H0, `p ≥ α` → 
 
 #### Code Used
 
-The excerpt below trims the notebook's `run_normality_test` down to the statistical core —
+The excerpt below trims the notebook's `run_normality_test` down to the statistical core;
 its `print()` diagnostics and the one `FutureWarning` it silences around `scipy.stats.anderson`
 are omitted for readability. The full, executable version lives in
 `notebooks/normal_distribution_hypothesis_testing.ipynb`; the histogram against the fitted
@@ -1220,7 +1240,7 @@ comparison.
 consistent with its near-zero sample skewness (0.10). It nonetheless supports the test's
 rejection of H0 once looked at more carefully: the bars sit at only 12 distinct positions with
 empty gaps between them, a spiky, discretized shape a true continuous normal distribution would
-not produce. This matches the "Conclusion" explanation above — age's rejection stems from the
+not produce. This matches the "Conclusion" explanation above: age's rejection stems from the
 bracket-midpoint construction, not from asymmetry.
 
 ![Histogram of active beneficiaries per stratum, with fitted normal curve](../assets/normal_distribution_hypothesis_testing/02_active_beneficiaries_histogram.png)
@@ -1236,130 +1256,51 @@ narrow peak on the left, and directly supports the Shapiro–Wilk rejection of H
 
 #### Conclusion
 
-**Verdict.** For all three variables `p < α = 0.05`, so **H0 is rejected in every case**: none of
-the three is normally distributed.
+For all three variables `p < α = 0.05`, so H0 is rejected in every case: none of the three is normally distributed.
 
-- **Patient age (bracket midpoint)** — D'Agostino–Pearson K² = 44.5633, p = 2.1048e-10 →
-  reject H0.
-- **Active beneficiaries per stratum** — Shapiro–Wilk W = 0.6348, p = 6.7710e-19 → reject H0.
-- **Billed value per claim item** — D'Agostino–Pearson K² = 57,576.27, p ≈ 0 → reject H0.
+- Patient age (bracket midpoint): D'Agostino–Pearson K² = 44.5633, p = 2.1048e-10, reject H0.
+- Active beneficiaries per stratum: Shapiro–Wilk W = 0.6348, p = 6.7710e-19, reject H0.
+- Billed value per claim item: D'Agostino–Pearson K² = 57,576.27, p ≈ 0, reject H0.
 
-Each rejection is confirmed independently by the Anderson–Darling cross-check, whose statistic
-exceeds its 5% critical value for all three variables (606.08, 23.11 and 8,304.10 against critical
-values of ≈0.75). No conclusion here therefore rests on a single test's assumptions, nor on the
-large-sample approximation that Shapiro–Wilk itself could not have supported at these sample sizes.
+Each rejection is confirmed independently by the Anderson–Darling cross-check, whose statistic exceeds its 5% critical value for all three variables (606.08, 23.11 and 8,304.10 against critical values of ≈0.75). No conclusion here rests on a single test's assumptions, or on the large-sample approximation that Shapiro–Wilk itself could not have supported at these sample sizes.
 
-**Why each variable departs from normality.** The mechanism differs by variable, and the
-distinction matters for how each should be treated downstream. Billed value per claim item is
-driven by extreme right skew (sample skewness 20.75, mean R$174.17 vs. median R$81.23) and active
-beneficiaries per stratum by more moderate right skew (skewness 2.36, mean ≈ 11,848 vs.
-median ≈ 4,054), both are genuinely asymmetric quantities. Patient age is different: its sample
-skewness is near zero (0.10), so it rejects normality not through asymmetry but because the
-bracket-midpoint approximation collapses every event onto only 12 distinct values, a discreteness
-no continuous normal curve predicts. Age's rejection is thus partly an artifact of how the variable
-had to be constructed from `FAIXA_ETARIA`, and is reported as such rather than as evidence that
-patient age is inherently non-normal in the underlying population.
+The mechanism differs by variable. Billed value per claim item is driven by extreme right skew (sample skewness 20.75, mean R$174.17 vs. median R$81.23), and active beneficiaries per stratum by more moderate right skew (skewness 2.36, mean ≈ 11,848 vs. median ≈ 4,054); both are genuinely asymmetric quantities. Patient age is different: its sample skewness is near zero (0.10), so it rejects normality not through asymmetry but because the bracket-midpoint approximation collapses every event onto only 12 distinct values, a discreteness no continuous normal curve predicts. Age's rejection is thus partly an artifact of how the variable had to be constructed from `FAIXA_ETARIA`, not evidence that patient age is inherently non-normal in the underlying population.
 
-**On variable selection.** The three variables were deliberately chosen to span structurally
-different quantities: a discretized demographic attribute, a bounded-below count aggregated over
-strata, and an unbounded right-skewed monetary value, precisely because they could plausibly have
-behaved differently under a normality test. All three rejected H0 anyway, so this section reports
-three rejections rather than a mix. That uniform outcome is the result of actually running the
-test rather than assuming its answer: substituting a worse-fitting variable in order to produce a
-"do not reject" row would have made this section less honest, not more complete.
+The three variables were chosen to span structurally different quantities on purpose: a discretized demographic attribute, a bounded-below count aggregated over strata, and an unbounded right-skewed monetary value, precisely because they could plausibly have behaved differently under a normality test. All three rejected H0 anyway. That uniform outcome comes from actually running the test rather than assuming its answer; substituting a worse-fitting variable to produce a "do not reject" row would have made this section less honest, not more complete.
 
-**What this does and does not establish.** None of these `p < 0.05` results proves the variables'
-true distributions are non-normal beyond doubt. Each is statistically significant evidence against
-normality *within this sample*, consistent with the "Relation with p-value" section above. Two of
-the three variables carry N in the tens of thousands, where even practically minor departures from
-normality reach significance, so the size of each p-value should not be read as the size of the
-departure, the skewness and mean-vs-median figures above describe that, and the p-values only
-answer whether the departure is attributable to sampling variation.
+None of these `p < 0.05` results proves the variables' true distributions are non-normal beyond doubt. Each is statistically significant evidence against normality within this sample, consistent with the "Relation with p-value" section above. Two of the three variables carry N in the tens of thousands, where even practically minor departures from normality reach significance, so the size of each p-value should not be read as the size of the departure (the skewness and mean-vs-median figures above describe that); the p-values only answer whether the departure is attributable to sampling variation.
 
-**Consequence for the next stage.** Because no variable in the trio satisfies the symmetry
-assumption that Standard (Z-score) scaling relies on, the scaling decision that follows is
-straightforward and is now backed by direct test results rather than by analogy: Robust Scaling
-(median/IQR-based), with `log1p` applied first to the heavily-tailed monetary column. This is
-developed in the "Scaling" section below.
+Because no variable in the trio satisfies the symmetry assumption Standard (Z-score) scaling relies on, the scaling decision that follows is now backed by direct test results rather than by analogy: Robust Scaling (median/IQR-based), with `log1p` applied first to the heavily-tailed monetary column. This is developed in the "Scaling" section below.
 
 ### Scaling
 
 #### Type of escalation (before testing)
 
-Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler` [25]), applied
-per numeric variable rather than a single scaler shared across all of them; `log1p` is applied
-before scaling to the most heavily-tailed monetary column. Standard (Z-score) scaling is not
-selected.
+Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler` [27]), applied per numeric variable rather than a single shared scaler; `log1p` is applied before scaling to the most heavily-tailed monetary column. Standard (Z-score) scaling is not selected.
 
-**Justification**
+**Justification.** `VL_ITEM_EVENTO_INFORMADO` (billed value per claim item) is already characterized as strongly right-skewed by two independent analyses on this project's own data: `3_data_exploration.ipynb` §3 reports a sample skewness of 20.75 with a maximum ≈303× the 75th percentile, and `4_data_preprocessing.ipynb` §4.2 scores this column (post-`log1p`) against an explicit symmetry rule (`|skewness| ≤ 0.5` and IQR-outlier share `≤ 1%`) and routes it to `RobustScaler` rather than `StandardScaler`. Standard scaling centers on the mean and divides by the standard deviation, both of which a small number of extreme high-cost claims would dominate; robust scaling (median and IQR) is unaffected by that kind of outlier.
 
--  The variable this project's data most directly evidences is already confirmed non-normal and heavy-tailed. `VL_ITEM_EVENTO_INFORMADO` (billed value per claim item, the procedure/treatment dimension) is one of the three quantitative variables under the normality test, and it is already characterized, from two independent, already-executed analyses on this project's own data, as strongly right-skewed: `3_data_exploration.ipynb` §3 reports a sample skewness of 20.75 with a maximum ≈303× the 75th percentile, and `4_data_preprocessing.ipynb` §4.2 independently scores this column (post-`log1p`) against an explicit symmetry rule (`|skewness| ≤ 0.5` and IQR-outlier share `≤ 1%`) and routes it to `RobustScaler` rather than `StandardScaler`. Standard scaling centers on the mean and divides by the standard deviation, both of which a small number of extreme high-cost claims would dominate; robust scaling (median and IQR) is unaffected by exactly this kind of outlier.
+The same symmetry rule, applied to every other continuous numeric column already available (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`, `VL_TOTAL_REMUNERACAO` in `4_data_preprocessing.ipynb` §4.2), produced the same answer: none qualify for `StandardScaler`, all four route to `RobustScaler`. Active beneficiary count per stratum (`QT_BENEFICIARIOS_ATIVOS`) and patient age (the `FAIXA_ETARIA` bracket midpoint) are structurally similar, a non-negative count and a variable bounded below by zero, and counts in particular tend to concentrate unevenly across strata. Neither is the kind of variable a normal distribution describes well, so Robust Scaling is the safer default for them too, pending their own test execution.
 
-- The same symmetry rule, applied to every other continuous numeric column already available in this project's data, produced the same answer. `4_data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`, `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler` on the current data snapshot, all four route to `RobustScaler`. This is not a single-variable finding; it is the consistent pattern across every continuous numeric column this project has actually measured for symmetry and outlier share.
+The choice also fits the business requirement without depending on a specific model family: the leading candidate (Random Forest, per `5_hypotheses.ipynb`) is scale-invariant, so no scaling choice is strictly required for it, but the regression baseline and Decision Tree comparison are both sensitive to the outlier-driven distortion Standard Scaling would introduce. Robust Scaling keeps the preprocessing pipeline valid for every candidate model family under comparison, not just the leading one.
 
-- The other two variables under the normality test are structurally the same kind of variable. Active beneficiary count per stratum (`QT_BENEFICIARIOS_ATIVOS`) is a non-negative count and patient age (the `FAIXA_ETARIA` bracket midpoint) is bounded below by zero; neither is the kind of variable a true normal distribution describes well, and counts in particular tend to concentrate unevenly across strata (a small number of high-population strata alongside many sparse ones), the same shape of departure from normality already observed in this project's monetary and quantity columns. Robust scaling does not require symmetry to behave sensibly, making it the safer default for these variables as well, pending their own test execution.
-
-- This choice fits the business requirement without depending on a specific model family. The project's leading model candidate (Random Forest, per `5_hypotheses.ipynb`'s findings) is scale-invariant, so no scaling choice is strictly required for it; but the project also commits to a regression baseline and to a single Decision Tree comparison, and any distance- or gradient-based method is sensitive to exactly the outlier-driven distortion Standard Scaling would introduce on this data. Selecting Robust Scaling now keeps the preprocessing pipeline valid for every candidate model family under comparison, not just the leading one, without committing to per-model scaling logic ahead of the modeling stage.
-
-Per this task's scope, this section selects the escalation (scaling) type only; the specific scaler parameters (e.g. the quantile range per column) and their fitting are implementation decisions for a later task, already partly demonstrated as a pattern in `4_data_preprocessing.ipynb` but not finalized here.
+This section selects the escalation type only; scaler parameters (e.g. the quantile range per column) are implementation decisions for a later task, already partly demonstrated as a pattern in `4_data_preprocessing.ipynb` but not finalized here.
 
 #### Type of escalation (after testing)
 
-This section revisits the "before testing" decision above now that the normality test has
-actually been executed on all three variables (see "Execution of the test"), rather than
-anticipated from related evidence. The selection is unchanged; it is now backed by direct test
-results on the same three variables instead of by analogy.
+The normality test has now actually been executed on all three variables (see "Execution of the test"). The selection is unchanged, Robust Scaling, applied per numeric variable, `log1p` before scaling the monetary column, Standard scaling not selected, but it is now backed by direct test results rather than by analogy.
 
-Robust Scaling (median/IQR-based, e.g. scikit-learn's `RobustScaler`), applied
-per numeric variable rather than a single scaler shared across all of them; `log1p` is applied
-before scaling to the most heavily-tailed monetary column. Standard (Z-score) scaling is not
-selected.
+**Justification.** Age (bracket midpoint, N = 25,961) rejects H0 with D'Agostino–Pearson K² = 44.5633, p = 2.10e-10, and active beneficiary count (N = 170) rejects H0 with Shapiro–Wilk W = 0.6348, p = 6.77e-19, both well below α = 0.05 and both cross-checked by Anderson–Darling. Billed value per claim item (N = 25,928) is confirmed the same way: D'Agostino–Pearson K² rejects H0 (statistic = 57,576.27, p ≈ 0.0000e+00), cross-checked by Anderson–Darling (statistic = 8,304.10, above its 5% critical value). None of the three variables is normally distributed.
 
-**Justification**
+Combined with the four continuous columns `4_data_preprocessing.ipynb` §4.2 already routed to `RobustScaler` (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`, `VL_TOTAL_REMUNERACAO`), every quantitative variable this project has examined for normality or symmetry, six columns across the two analyses, fails to support `StandardScaler`. As before testing, this also keeps the preprocessing pipeline valid for the regression baseline and Decision Tree comparison, not just the scale-invariant Random Forest candidate.
 
-- The two variables the "before testing" section flagged as **pending their own test execution**
-  now have that execution: Age (bracket midpoint, N = 25,961) rejects H0 with D'Agostino–Pearson
-  K² = 44.5633, p = 2.10e-10, and Number of active beneficiaries (N = 170) rejects H0 with
-  Shapiro–Wilk W = 0.6348, p = 6.77e-19 — both well below α = 0.05 and both cross-checked by
-  Anderson–Darling (see "Execution of the test" for the full results table). Neither variable is
-  normally distributed, confirming rather than merely anticipating that Standard Scaling's
-  symmetry assumption does not hold for them either.
-
-- Billed value per claim item (`VL_ITEM_EVENTO_INFORMADO`), the variable the "before testing"
-  section already flagged as confirmed non-normal from `3_data_exploration.ipynb`'s skewness figure
-  and `4_data_preprocessing.ipynb`'s `RobustScaler` routing, is now also confirmed by the formal test
-  in "Execution of the test" above (N = 25,928): D'Agostino–Pearson K² rejects H0
-  (statistic = 57,576.27, p ≈ 0.0000e+00), cross-checked by Anderson–Darling (statistic = 8,304.10,
-  above its 5% critical value). Three independent pieces of evidence on this column now agree.
-
-- The same symmetry rule applied to every other continuous numeric column already available in
-  this project's data produced the same answer before testing, and nothing in the new results
-  contradicts it: `4_data_preprocessing.ipynb` §4.2 evaluated all four of its continuous numeric
-  columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORMADO`, `VL_ITEM_PAGO_FORNECEDOR`,
-  `VL_TOTAL_REMUNERACAO`) and found that none qualify for `StandardScaler`; all four route to
-  `RobustScaler`. Combined with Age and Number of active beneficiaries — formally tested for
-  normality for the first time in this notebook — every quantitative variable this project has
-  actually examined for normality or symmetry, six columns across the two analyses, has failed to
-  support `StandardScaler`.
-
-- This choice fits the business requirement without depending on a specific model family. The
-  project's leading model candidate (Random Forest, per `5_hypotheses.ipynb`'s findings) is
-  scale-invariant, so no scaling choice is strictly required for it; but the project also commits
-  to a regression baseline and to a single Decision Tree comparison, and any distance- or
-  gradient-based method is sensitive to exactly the outlier-driven distortion Standard Scaling
-  would introduce on this data. Robust Scaling keeps the preprocessing pipeline valid for every
-  candidate model family under comparison, not just the leading one.
-
-Per this task's scope, this section confirms the escalation (scaling) type only; the specific
-scaler parameters (e.g. the quantile range per column) and their fitting remain implementation
-decisions for a later task, already partly demonstrated as a pattern in `4_data_preprocessing.ipynb`
-but not finalized here.
+This section confirms the escalation type only; scaler parameters remain an implementation decision for a later task, not finalized here.
 
 #### Escalation Equation
 
 This section writes out the two classical feature-scaling equations, with the actual constants
 computed from this project's own data substituted in, for each of the three variables tested for
-normality above — matching the corresponding cells in
+normality above, matching the corresponding cells in
 `notebooks/normal_distribution_hypothesis_testing.ipynb`'s "Escalation Equation" section. Both
 equations are shown for every variable, for completeness; the project's actual selected scaling
 method remains **Robust Scaling** (median/IQR-based, see "Type of escalation (after testing)"
@@ -1380,19 +1321,19 @@ and maximum `max`:
 
 `X' = (X − μ) / σ`
 
-**1. Patient age (bracket midpoint, years)** — N = 25,961; min = 0.5; max = 85.0; μ = 47.5741;
+**1. Patient age (bracket midpoint, years).** N = 25,961; min = 0.5; max = 85.0; μ = 47.5741;
 σ = 14.0341
 
 - Normalization: `X' = (X − 0.5) / 84.5`
 - Standardization: `X' = (X − 47.5741) / 14.0341`
 
-**2. Active beneficiaries per stratum** — N = 170; min = 1; max = 88,867; μ = 11,847.8235;
+**2. Active beneficiaries per stratum.** N = 170; min = 1; max = 88,867; μ = 11,847.8235;
 σ = 18,508.9009
 
 - Normalization: `X' = (X − 1) / 88,866`
 - Standardization: `X' = (X − 11,847.8235) / 18,508.9009`
 
-**3. Billed value per claim item (R$)** — N = 25,928; min = 0.0; max = 43,186.0; μ = 174.1731;
+**3. Billed value per claim item (R$).** N = 25,928; min = 0.0; max = 43,186.0; μ = 174.1731;
 σ = 937.6767
 
 - Normalization: `X' = (X − 0) / 43,186 = X / 43,186`
@@ -1404,82 +1345,23 @@ floating-point precision, and every value here is reproducible directly from
 
 #### Histograms after scaling
 
-The section above states the two scaling equations but does not apply them. This section does, and
-compares the result against the pre-scaling histograms recorded under "Histograms" earlier in this
-Attachments section, so the before/after comparison can be made directly. Every figure is produced
-by the "Histograms after scaling" section of
-`notebooks/normal_distribution_hypothesis_testing.ipynb`, from the same two interim CSVs used
-throughout, so the images and the commentary below cannot drift apart from the code.
+The equations above are stated but not yet applied. This section applies them and compares the result against the pre-scaling histograms recorded under "Histograms" earlier, so the before/after comparison can be made directly. Every figure is produced by the "Histograms after scaling" section of `notebooks/normal_distribution_hypothesis_testing.ipynb`, from the same two interim CSVs used throughout, so the images and the commentary below cannot drift apart from the code.
 
-Each figure shows the same variable three ways, with the same bin count over the same
-observations: the **original unscaled** column, the same column after **Normalization (Min-Max)**,
-and after **Standardization (Z-score)** using the population σ (`ddof = 0`) stated in the equations
-above. A normal curve fitted to each panel's own mean and **population** standard deviation
-(`ddof = 0`, the same σ the transform itself uses) is overlaid in red, so the curve, the axis it is
-drawn on, and the equations stated above all rest on one definition of σ; the degree of misfit
-against a normal distribution is therefore comparable before and after. This differs deliberately
-from the pre-scaling histograms earlier in this section, which fit their curve with the sample
-standard deviation (`ddof = 1`); the two agree to three significant figures for patient age and
-billed value, and differ in the fourth for active beneficiaries per stratum, where *N* = 170 makes
-Bessel's correction material.
+Each figure shows the same variable three ways, over the same observations and bin count: the original unscaled column, the same column after Normalization (Min-Max), and after Standardization (Z-score) using the population σ (`ddof = 0`) stated in the equations above. A normal curve fitted to each panel's own mean and population standard deviation (the same σ the transform uses) is overlaid in red, so the curve, the axis, and the equations above all rest on one definition of σ, and the degree of misfit is comparable before and after. This differs from the pre-scaling histograms earlier in this section, which fit their curve with the sample standard deviation (`ddof = 1`); the two agree to three significant figures for patient age and billed value, and differ in the fourth for active beneficiaries per stratum, where N = 170 makes Bessel's correction material.
 
-Both formulas are **affine transformations** (`X' = aX + b` with `a > 0`): they shift and rescale
-the horizontal axis but cannot reorder observations, so they cannot change the distribution's
-shape — its skewness, its modality, or the relative height of its bars. The figures below confirm
-that this is what actually happened, and the skewness table at the end of this subsection states it
-numerically.
+Both formulas are affine transformations (`X' = aX + b` with `a > 0`): they shift and rescale the horizontal axis but cannot reorder observations, so they cannot change the distribution's shape, its skewness, modality, or the relative height of its bars. The figures below confirm this, and the skewness table at the end of this subsection states it numerically.
 
 ![Patient age before and after scaling: original, Min-Max normalized, and Z-score standardized histograms](../assets/normal_distribution_hypothesis_testing/04_patient_age_histogram_scaled.png)
 
-**Patient age (bracket midpoint).** The shape is preserved exactly against
-`01_patient_age_histogram.png`: all twelve isolated spikes survive in the same left-to-right order
-and at the same relative heights, the empty gaps between them remain, and skewness is unchanged at
-**0.1010** in all three panels. Only the horizontal axis differs — roughly 0.5–85 years originally,
-exactly **0–1** after normalization, and **centred on 0** spanning about **−3.35 to +2.67** after
-standardization. That standardized range is slightly asymmetric because the lowest bracket midpoint
-(0.5 years) sits further below the mean in standard-deviation units than the highest (85 years)
-sits above it. The vertical axis also changes, but only because a density histogram must integrate
-to 1 over a narrower axis, making the bars proportionally taller. The discreteness that caused this
-variable to reject H0 is fully intact after scaling: the fitted normal curve misfits the spiky bars
-in exactly the same way in all three panels.
+**Patient age (bracket midpoint).** The shape is preserved exactly against `01_patient_age_histogram.png`: all twelve isolated spikes survive in the same left-to-right order and at the same relative heights, the empty gaps between them remain, and skewness is unchanged at 0.1010 in all three panels. Only the horizontal axis differs: roughly 0.5–85 years originally, exactly 0–1 after normalization, centred on 0 and spanning about −3.35 to +2.67 after standardization. That standardized range is slightly asymmetric because the lowest bracket midpoint (0.5 years) sits further below the mean in standard-deviation units than the highest (85 years) sits above it. The vertical axis changes too, only because a density histogram must integrate to 1 over a narrower axis, making the bars proportionally taller. The discreteness that caused this variable to reject H0 is fully intact after scaling: the fitted normal curve misfits the spiky bars the same way in all three panels.
 
 ![Active beneficiaries per stratum before and after scaling: original, Min-Max normalized, and Z-score standardized histograms](../assets/normal_distribution_hypothesis_testing/05_active_beneficiaries_histogram_scaled.png)
 
-**Active beneficiaries per stratum.** The right skew is preserved unchanged against
-`02_active_beneficiaries_histogram.png`: the tall concentration in the leftmost bin, the rapid
-decay, and the sparse isolated bars far out in the tail all appear identically, the distribution
-stays unimodal with its mode in the first bin, and skewness holds at **2.3564** in every panel.
-The axis changes are again the only difference — 1 to 88,867 beneficiaries originally, exactly
-**0–1** after normalization, and about **−0.64 to +4.16** after standardization. Two details are
-worth noting. Under normalization the data does not spread across the available range: the median
-stratum lands at just **0.0456**, so half the strata are compressed into the leftmost 5% of the
-axis. Under standardization the range is markedly lopsided, because a count bounded below by 1
-cannot fall more than 0.64 standard deviations below its mean while the largest stratum reaches
-4.16 above it, where a genuinely normal variable would extend to roughly ±3 on both sides. That
-asymmetry is only readable after standardization, and it reinforces the scaler choice recorded
-above: the mean and standard deviation that Z-score scaling divides by are themselves inflated by
-the same long tail that median/IQR-based Robust Scaling ignores.
+**Active beneficiaries per stratum.** The right skew is preserved unchanged against `02_active_beneficiaries_histogram.png`: the tall concentration in the leftmost bin, the rapid decay, and the sparse isolated bars far out in the tail all appear identically, the distribution stays unimodal with its mode in the first bin, and skewness holds at 2.3564 in every panel. The axis changes are again the only difference: 1 to 88,867 beneficiaries originally, exactly 0–1 after normalization, about −0.64 to +4.16 after standardization. Under normalization the data does not spread across the available range: the median stratum lands at just 0.0456, so half the strata are compressed into the leftmost 5% of the axis. Under standardization the range is markedly lopsided, because a count bounded below by 1 cannot fall more than 0.64 standard deviations below its mean while the largest stratum reaches 4.16 above it, where a genuinely normal variable would extend to roughly ±3 on both sides. That asymmetry is only readable after standardization, and it reinforces the scaler choice above: the mean and standard deviation Z-score scaling divides by are themselves inflated by the same long tail median/IQR-based Robust Scaling ignores.
 
 ![Billed value per claim item before and after scaling: original, Min-Max normalized, and Z-score standardized histograms](../assets/normal_distribution_hypothesis_testing/06_billed_value_histogram_scaled.png)
 
-**Billed value per claim item.** The extreme right skew is preserved exactly against
-`03_billed_value_histogram.png`: skewness remains **20.7490** in all three panels, and the sharp
-concentration of claims just above zero, the abrupt drop-off, and the near-flat fitted normal curve
-are visually indistinguishable between the original and scaled views. As in the pre-scaling figure
-the view is limited to the 99th percentile (R$1,040.67, with 259 of 25,928 points beyond it); the
-same excluded observations are dropped from all three panels, and all statistics are computed on
-the full column. The axis behaviour is where this variable is most informative. Originally it runs
-0 to R$43,186. After normalization it runs exactly **0–1**, but the visible p99 window ends at just
-**0.0241** — that is, **99% of all claim items are squeezed into the first ~2.4% of the 0–1 range**,
-because the single R$43,186 maximum defines the entire upper bound. After standardization it spans
-**−0.19 to +45.87**: a R$0.00 claim is only 0.19 standard deviations below a mean the tail has
-dragged upward, while the maximum sits nearly 46 standard deviations above it, a value effectively
-impossible under a true normal distribution. Both scaled views preserve the shape faithfully while
-demonstrating, on this project's own data, why neither formula is adopted here — normalization
-concentrates almost the whole dataset into a sliver of its output range, and standardization
-produces Z-scores far outside any range a normal assumption would justify. Both failure modes trace
-to the mean, standard deviation, and maximum being dominated by a handful of extreme claims, the
-exact quantities **Robust Scaling** replaces with the median and IQR.
+**Billed value per claim item.** The extreme right skew is preserved exactly against `03_billed_value_histogram.png`: skewness remains 20.7490 in all three panels, and the sharp concentration of claims just above zero, the abrupt drop-off, and the near-flat fitted normal curve are visually indistinguishable between the original and scaled views. As in the pre-scaling figure the view is limited to the 99th percentile (R$1,040.67, with 259 of 25,928 points beyond it); the same excluded observations are dropped from all three panels, and all statistics are computed on the full column. The axis is where this variable is most informative: originally it runs 0 to R$43,186; after normalization it runs exactly 0–1, but the visible p99 window ends at just 0.0241, meaning 99% of all claim items are squeezed into the first ~2.4% of the 0–1 range, because the single R$43,186 maximum defines the entire upper bound. After standardization it spans −0.19 to +45.87: a R$0.00 claim is only 0.19 standard deviations below a mean the tail has dragged upward, while the maximum sits nearly 46 standard deviations above it, a value effectively impossible under a true normal distribution. Both scaled views preserve the shape faithfully while demonstrating why neither formula is adopted here: normalization concentrates almost the whole dataset into a sliver of its output range, and standardization produces Z-scores far outside any range a normal assumption would justify. Both failure modes trace to the mean, standard deviation, and maximum being dominated by a handful of extreme claims, the exact quantities Robust Scaling replaces with the median and IQR.
 
 **Shape preservation, stated numerically.** Skewness is the summary statistic that would move first
 if a transformation altered a distribution's shape. It does not move for any variable under either
@@ -1528,8 +1410,8 @@ demonstrates this directly: the raw median of 44.5 years becomes `(44.5 − 0.5)
 after normalization and `(44.5 − 47.5741) / 14.0341 = −0.2190` after standardization, which are
 precisely the median values reported for those panels. Since the bins in each panel span that
 panel's own range, the *k*-th bin before scaling and the *k*-th bin after scaling contain the same
-observations, so the bars must have the same heights relative to one another. Shape — skewness,
-modality, the position of the peak, the length of the tail — is entirely a statement about relative
+observations, so the bars must have the same heights relative to one another. Shape, skewness,
+modality, the position of the peak, the length of the tail, is entirely a statement about relative
 spacing and ordering, and both survive untouched.
 
 **3. Skewness is a *standardized* moment, so the multiplier cancels out.** Sample skewness is
@@ -1544,40 +1426,9 @@ discrepancy (about 7 × 10⁻¹⁵) is floating-point rounding rather than any r
 cancellation applies to kurtosis and to every other standardized moment, which is what "shape" is
 measured by.
 
-**What does change, and why it is only cosmetic.** Two things differ visibly between panels, and
-both are consequences of the axis change rather than of the data:
+**What does change, and why it is only cosmetic.** Two things differ visibly between panels, both consequences of the axis change rather than of the data: the x-axis range (the intended effect of scaling, 0–1 under Normalization, centred on 0 with unit standard deviation under Standardization), and the y-axis density values, which move in the opposite direction. These histograms are density-normalized, so the bars must enclose a total area of 1; compressing the axis by a factor `a` multiplies every bar's height by `1 / a` to keep that area fixed. Patient age illustrates the arithmetic exactly: its tallest bar has a density of 0.120755 on the original axis; multiplying by `max − min = 84.5` gives 10.203767, the peak in the normalized panel, and multiplying by `σ = 14.0341` gives 1.694685, the peak in the standardized panel, both matching the plotted figures to six decimal places. The bars are taller, but the ratios between them, which is what the eye reads as shape, are unchanged.
 
-- **The x-axis range**, which is the intended effect of scaling: 0–1 under Normalization, and
-  centred on 0 with unit standard deviation under Standardization.
-- **The y-axis density values**, which move in the opposite direction to the axis. These histograms
-  are density-normalized, meaning the bars must enclose a total area of 1. Compressing the axis by a
-  factor `a` therefore multiplies every bar's height by `1 / a` to keep that area fixed. Patient age
-  illustrates the arithmetic exactly: its tallest bar has a density of **0.120755** on the original
-  axis; multiplying by `max − min = 84.5` gives **10.203767**, the peak in the normalized panel, and
-  multiplying by `σ = 14.0341` gives **1.694685**, the peak in the standardized panel. Both match
-  the plotted figures to six decimal places. The bars are taller, but the *ratios between them* —
-  which is what the eye reads as shape — are unchanged.
-
-**Why this matters for the deliverable.** The similarity is the intended result and is exactly what
-confirms the transformation was applied correctly: had a scaled histogram shown a different shape,
-that would have indicated a bug in the transformation, a mis-specified constant, or a formula
-applied to the wrong column. It also carries the substantive point that scaling and normality are
-independent concerns. Scaling changes the units a variable is expressed in; it does not change how
-that variable is distributed. None of the three variables became any closer to normal, which is why
-the non-normality established earlier in this section still stands after scaling, and why a
-shape-changing (non-affine) transformation such as `log1p` — which is *not* of the form `aX + b`
-and therefore *can* alter skewness — is the tool `4_data_preprocessing.ipynb` §4 uses on billed
-value per claim item when the goal is to compress a tail rather than merely rescale an axis.
-
-**Conclusion.** For all three variables the distribution shape is **preserved exactly** by both
-scaling formulas: skewness is identical to machine precision, modality is unchanged, and the bar
-patterns are visually indistinguishable from the pre-scaling histograms. The only differences are
-the horizontal axis range — **0 to 1** under Normalization and **centred on 0 with unit standard
-deviation** under Standardization — and the vertical density rescaling that necessarily accompanies
-a narrower axis. This is the expected outcome rather than a null finding: it confirms the equations
-were applied correctly, and it establishes that **scaling is not a normalizing transform**. None of
-the three variables became any closer to normal, and each fitted normal curve misfits its histogram
-after scaling exactly as badly as before, for the reasons set out immediately above.
+This matters for the deliverable because the similarity confirms the transformation was applied correctly: a scaled histogram with a different shape would have indicated a bug, a mis-specified constant, or a formula applied to the wrong column. It also makes the substantive point that scaling and normality are independent: scaling changes the units a variable is expressed in, not how it is distributed. None of the three variables became any closer to normal, which is why the non-normality established earlier in this section still stands after scaling, and why a shape-changing (non-affine) transformation such as `log1p`, not of the form `aX + b` and therefore able to alter skewness, is the tool `4_data_preprocessing.ipynb` §4 actually uses on billed value per claim item to compress its tail.
 
 ### Descriptive statistics for the scaling equations
 
@@ -1627,9 +1478,9 @@ explicitly rather than assuming the two are interchangeable.
    finding that the item-level columns share 1,234 structurally missing rows. The distinction
    matters at the scaling stage: min–max normalization maps an observed zero to exactly 0, which
    is the correct treatment for a recorded value, whereas a missing value would have to be handled
-   separately rather than scaled. What a zero billed value *means* in the ANS billing model —
+   separately rather than scaled. What a zero billed value *means* in the ANS billing model,
    a genuinely zero-cost procedure, an amount reported at event level rather than per line item,
-   or a reporting artifact — has **not** been independently validated by this project, so nothing
+   or a reporting artifact, has **not** been independently validated by this project, so nothing
    beyond "this is a recorded zero, not an absent value" should be inferred from it here.
 
 2. **The maximum and minimum for patient age are bracket midpoints, not observed ages.** 85.00 is
@@ -1650,325 +1501,78 @@ explicitly rather than assuming the two are interchangeable.
 
 ### Quantitative variables — first 10 records of the original (unscaled) dataset
 
+Item 2e of the Artifact 5 assignment asks for the first 10 records of the three quantitative variables used in the normality and scaling analysis above. Those three variables live at two different grains in two different source files: `age_midpoint` and `VL_ITEM_EVENTO_INFORMADO` both come from `breast_cancer_north_202507.csv` at event grain, one row per claim event, joined by `ID_EVENTO_ATENCAO_SAUDE`, while `QT_BENEFICIARIOS_ATIVOS` comes from `beneficiary_links_north_202507.csv` at stratum grain, one row per state × sex × age-bracket combination. The two files share no join key. An earlier version of this section combined all three columns into one table by row position alone, which mixed two unrelated grains under a single index and was corrected after review flagged it as a structural error: a feature matrix has to keep one consistent observational grain per table. The two grains are shown as two separate tables below instead.
 
-The previous sub-sections established the descriptive statistics (maximum, minimum,
-mean, population standard deviation) of each of the three quantitative variables
-needed to feed the scaling equations, and then wrote out those equations with the
-constants substituted in. All of that is aggregate information: it tells the reader
-how each variable behaves in the aggregate, but it does not show any single concrete
-data point. Item 2e of the assignment closes the loop by asking for the opposite —
-the actual values of each variable, not their summary statistics — so that the
-reader can see, on a per-record basis, what the data looks like in its original
-(un-scaled) form, before any of the Normalization, Standardization, or Robust
-Scaling transformations are applied. The table below is the answer to that
-requirement.
+**Table A — event grain.** The first 10 claim events with both a valid `FAIXA_ETARIA` bracket and a non-null `VL_ITEM_EVENTO_INFORMADO`, deduplicated to one row per `ID_EVENTO_ATENCAO_SAUDE` (first line item kept per event). `age_midpoint` is the midpoint of the event's age bracket, from the same `AGE_BRACKET_MIDPOINT` mapping used throughout this section. 24,830 of the claims table's events have both values present; the other two columns of the table are read directly off the same 10 events, so no positional trick is needed.
 
-#### The three variables and their sources
-
-Each of the three quantitative variables was extracted from a specific source file
-and processed by a specific pipeline. The pipeline details are restated here so the
-table can be read and reproduced by anyone with access to the same `data/interim/`
-files.
-
-- **`age_midpoint`** — extracted from `breast_cancer_north_202507.csv`. The source
-  column `FAIXA_ETARIA` is a categorical text string indicating the patient's age
-  bracket (e.g. `"40 a 49 anos"`); it is not a numeric value. The pipeline converts
-  each bracket to the midpoint of its range using the `AGE_BRACKET_MIDPOINT`
-  dictionary, producing a continuous numeric variable. To avoid double-counting
-  events that have multiple line items, the data is aggregated by
-  `ID_EVENTO_ATENCAO_SAUDE` before extracting the bracket (one bracket per event,
-  taken from the first line item). The output is a series with one value per unique
-  event in the source CSV.
-
-- **`VL_ITEM_EVENTO_INFORMADO`** — extracted from the same CSV. Each event can have
-  multiple line items (one per procedure performed). The pipeline takes the first
-  non-null value per event, after applying `dropna()` to remove events that have no
-  billed value recorded. The output is a series with slightly fewer rows than the
-  age series — the difference is the number of events with no billed value recorded.
-  The choice to use the first non-null item — rather than the sum, the mean, or the
-  maximum across line items — is deliberate: it keeps the same extraction logic
-  already used by the normality test in the "Attachments — Normalcy Test"
-  sub-section, so that the values shown in the table below are directly comparable
-  to the statistics (mean, median, standard deviation) computed there.
-
-- **`QT_BENEFICIARIOS_ATIVOS`** — extracted from a different source,
-  `beneficiary_links_north_202507.csv`. This table operates at a fundamentally
-  different grain: each row represents a geographic-demographic stratum (state
-  `SG_UF` × sex `SEXO` × age bracket `FAIXA_ETARIA`), not a claim event. The table
-  has 170 rows (7 states × 2 sexes × 13 age brackets, minus a small number of rows
-  with `FAIXA_ETARIA == "Nao identificado"` that are excluded from the analysis).
-  Crucially, **there is no join key between this CSV and the claims CSV**: the
-  beneficiary table has no `ID_EVENTO_ATENCAO_SAUDE` column, and the claims table
-  has no stratum-level aggregated beneficiary count. The two tables describe
-  different things — events of medical care vs. the population of insured persons —
-  and any apparent relationship between them is analytical, not present in the raw
-  data.
-
-#### Why a single table with positional alignment?
-
-Item 2e of the assignment asks for "a table showing the three quantitative
-variables with the first 10 records from the original dataset". Read literally,
-this requires a single table with the three variables side by side as columns — not
-three separate tables. But the three variables originate from two different CSVs at
-two different grains (event grain vs. stratum grain), and there is no join key
-between the two CSVs. Three approaches were considered to resolve this tension.
-
-1. **Three separate tables, one per variable.** This is the most honest option
-   with respect to the data structure: each variable gets its own 10-record table,
-   taken from its own source CSV, and the reader interprets each table
-   independently. The drawback is that it does not match the literal wording of
-   item 2e, which asks for "a table" (singular) showing the three variables.
-
-2. **A single table with positional alignment** (the approach adopted here). The
-   first 10 rows of each CSV are taken and placed side by side, row by row.
-   Columns 1 and 2 come from the same CSV (claims) and are semantically related
-   (same event grain, same underlying entity). Column 3 comes from a different
-   CSV (beneficiaries) and has no semantic relationship to columns 1 and 2 beyond
-   sharing the same row position. The alignment is **exclusively positional** —
-   not a join, not a semantic correspondence.
-
-3. **Force a semantic join** between the two CSVs. This option was discarded
-   because there is no join key: the beneficiary table has no event identifier,
-   and the claims table has no stratum-level aggregated beneficiary count. Any
-   join would require a fabricated relationship that does not exist in the data.
-
-Option 2 was chosen because it is the only one that simultaneously satisfies (i)
-the literal requirement of item 2e (one table, three variables), (ii) the actual
-structure of the data (two CSVs, two grains, no join key), and (iii) analytical
-honesty (no fabricated correspondences, and the limitation of the alignment is
-stated explicitly in the table heading). The price is that each column must be
-read and interpreted independently; the reader cannot infer, from the table alone,
-that the same row in different columns refers to the same underlying entity —
-because for column 3 vs. columns 1–2, it does not.
-
-#### Note on the divergence at row 9 (billed value)
-
-A specific technical point deserves to be flagged before the reader examines the
-table. The `VL_ITEM_EVENTO_INFORMADO` column was constructed by applying
-`dropna()` before `groupby("ID_EVENTO_ATENCAO_SAUDE").first()`. The event that
-would be row 9 of the age column (ID `6759932155`, bracket `"80 anos ou mais"`,
-midpoint 85.0) has a null `VL_ITEM_EVENTO_INFORMADO` in the source data, and is
-therefore excluded from the billed-value column. Row 9 of the billed-value column
-corresponds to the next non-null event in the source order (ID `6759948142`, R$
-156.20).
-
-This is the same behaviour that the pipeline applies throughout
-`notebooks/normal_distribution_hypothesis_testing.ipynb` — the same `dropna()` is
-used by the normality test for `VL_ITEM_EVENTO_INFORMADO` in the "Variable 3 of 3"
-cell. Replicating the same logic here ensures consistency between the table and
-the statistics: the values shown in the table are drawn from exactly the same
-extraction as the values that produced the earlier normality and scaling
-statistics. The divergence at row 9 is therefore a direct consequence of the data,
-not a bug.
-
-#### Formatting conventions
-
-Each column follows a formatting convention chosen to match the nature of the
-variable and the conventions already used elsewhere in the documentation:
-
-- `age_midpoint` is shown with one decimal place (e.g. `44,5`). This is the
-  precision of the bracket midpoint, not an observed measurement.
-- `VL_ITEM_EVENTO_INFORMADO` is shown in Brazilian reais (R$) with two decimal
-  places, following standard Brazilian accounting convention. Null values were
-  excluded before the first 10 records were extracted (see row-9 note above).
-- `QT_BENEFICIARIOS_ATIVOS` is shown as an integer with Brazilian thousands
-  separator (dot), since it is a count of persons — a discrete quantity for which
-  decimals have no meaning.
-
-The Brazilian number format (comma as decimal separator, dot as thousands
-separator) is consistent with the rest of this documentation and with the country
-where the partner (Daiichi Sankyo Brasil) operates and where the ANS data is
-produced.
-
-#### Table — first 10 records, original (unscaled) values
-
-| # | age_midpoint (anos) | VL_ITEM_EVENTO_INFORMADO (R$) | QT_BENEFICIARIOS_ATIVOS |
+| # | ID_EVENTO_ATENCAO_SAUDE | age_midpoint (anos) | VL_ITEM_EVENTO_INFORMADO (R$) |
 |---:|---:|---:|---:|
-| 0 | 54,5 | R$ 110,15 | 1.096 |
-| 1 | 44,5 | R$ 178,64 | 1.564 |
-| 2 | 44,5 | R$ 110,15 | 1.374 |
-| 3 | 64,5 | R$ 110,15 | 3.074 |
-| 4 | 64,5 | R$ 156,20 | 4.475 |
-| 5 | 54,5 | R$ 72,16 | 4.346 |
-| 6 | 54,5 | R$ 167,04 | 1.995 |
-| 7 | 54,5 | R$ 154,00 | 2.791 |
-| 8 | 44,5 | R$ 99,00 | 2.287 |
-| 9 | 85,0 | R$ 156,20 | 1.502 |
+| 0 | 6758574643 | 54,5 | R$ 110,15 |
+| 1 | 6758590543 | 44,5 | R$ 178,64 |
+| 2 | 6758634877 | 44,5 | R$ 110,15 |
+| 3 | 6758634889 | 64,5 | R$ 110,15 |
+| 4 | 6758852146 | 64,5 | R$ 156,20 |
+| 5 | 6759683954 | 54,5 | R$ 72,16 |
+| 6 | 6759723480 | 54,5 | R$ 167,04 |
+| 7 | 6759777631 | 54,5 | R$ 154,00 |
+| 8 | 6759778383 | 44,5 | R$ 99,00 |
+| 9 | 6759948142 | 74,5 | R$ 156,20 |
 
-*Note on column alignment.* Columns 1 and 2 come from the same CSV
-(`breast_cancer_north_202507.csv`) and for rows 0–8 they refer to the same
-underlying claim events. Row 9 diverges as explained in the preceding sub-section.
-Column 3 comes from a different CSV (`beneficiary_links_north_202507.csv`) and has
-no semantic relationship to columns 1 and 2 beyond sharing the same row position.
-The three columns are aligned exclusively by position — the criterion adopted to
-satisfy the literal requirement of item 2e while preserving analytical honesty
-about the absence of a join key between the two source CSVs. The reader should
-not interpret the same row index in different columns as referring to the same
-underlying entity except in the case of columns 1 and 2, rows 0–8.
+**Table B — stratum grain.** The first 10 rows of `beneficiary_links_north_202507.csv` (170 rows total), each one state × sex × age-bracket stratum's active beneficiary count.
 
-This table is the **before** reference for the table of the same 10 records after
-the scaling transformations (normalization, standardization, robust scaling),
-which will be produced in issue #43. Together, the two tables allow the reader to
-verify visually that the scaling equations are being applied correctly to real
-data — a normalized `age_midpoint` value of `0,000` in the post-scaling table
-would correspond to the minimum of the original series (0,5 — the midpoint of
-`"Menos de 1 ano"`); a value of `1,000` would correspond to the maximum (85,0 —
-the midpoint of `"80 anos ou mais"`); and a standardized value close to `0` would
-correspond to a value close to the mean of the original series.
+| # | SG_UF | SEXO | FAIXA_ETARIA | QT_BENEFICIARIOS_ATIVOS |
+|---:|---|---|---|---:|
+| 0 | AC | Feminino | 1 a 4 anos | 1.096 |
+| 1 | AC | Feminino | 10 a 14 anos | 1.564 |
+| 2 | AC | Feminino | 15 a 19 anos | 1.374 |
+| 3 | AC | Feminino | 20 a 29 anos | 3.074 |
+| 4 | AC | Feminino | 30 a 39 anos | 4.475 |
+| 5 | AC | Feminino | 40 a 49 anos | 4.346 |
+| 6 | AC | Feminino | 5 a 9 anos | 1.995 |
+| 7 | AC | Feminino | 50 a 59 anos | 2.791 |
+| 8 | AC | Feminino | 60 a 69 anos | 2.287 |
+| 9 | AC | Feminino | 70 a 79 anos | 1.502 |
+
+**Formatting.** `age_midpoint` uses one decimal place (bracket-midpoint precision, not an observed measurement). `VL_ITEM_EVENTO_INFORMADO` uses two decimal places in Brazilian reais. `QT_BENEFICIARIOS_ATIVOS` is an integer with a thousands separator, since it counts people. Comma as decimal separator and dot as thousands separator follow Brazilian convention throughout, consistent with the rest of this documentation and with where the partner and the ANS data are based.
+
+These two tables are the **before** reference for the scaled version of the same 20 records, produced in the next sub-section.
 
 ### Quantitative variables — first 10 records of the scaled dataset
 
+This sub-section is the **after** counterpart of Tables A and B above: the same 10+10 records, with each raw value replaced by its Min-Max Normalization, Z-Score Standardization, and Robust Scaling result. The constants (minimum, maximum, mean, population standard deviation, median, interquartile range) are the same full-dataset values recorded in "Descriptive statistics for the scaling equations" above, and the same grain split applies, since scaling a variable does not change what grain it lives at.
 
-The sub-sections above documented the three scaling methods applied to the three quantitative
-variables: Min-Max Normalization, Z-Score Standardization (population standard deviation, `ddof=0`),
-and Robust Scaling (median / IQR). For each variable, the constants needed to apply the formulas
-were recorded (minimum, maximum, mean, population standard deviation, median, interquartile range),
-and the formulas themselves were written out with the constants substituted in. All of that is
-aggregate information: the constants describe each variable's distribution in the abstract, and the
-formulas are written in general symbolic form. Item 2e of the assignment closes the loop by asking
-for the opposite — the actual scaled values of each variable for the first 10 records of the
-dataset, so that the reader can verify visually that the formulas produce the numbers they are
-expected to produce, and so that the same 10 records can be compared before and after scaling.
+> **Caveat for `VL_ITEM_EVENTO_INFORMADO` and Robust Scaling.** The preprocessing pipeline (`4_data_preprocessing.ipynb` §4) does not apply Robust Scaling directly to the raw billed value: it first applies a `log1p` transformation, and only then runs the scaler. The actual sequence that reaches the model is `RobustScaler(log1p(VL_ITEM_EVENTO_INFORMADO))`, not `RobustScaler(VL_ITEM_EVENTO_INFORMADO)`. The Robust Scaling column below shows the latter, Robust Scaling applied to the raw value without the preceding `log1p`, to keep a direct one-to-one comparison against Table A. A reader who needs the values that actually feed the model must apply `log1p` to the raw values first, and only then re-scale; the median and IQR used here are computed on the raw distribution, not the `log1p`-transformed one.
 
-The table below is the answer to that requirement. It is the direct counterpart of the
-original-values table produced for issue #42: each row corresponds to the same row in that table,
-and the only difference is that each raw value has been replaced by three scaled values, one per
-scaling method. Reading across a row, the reader can see how the three methods transform the same
-input value; reading down a column, the reader can see the distribution of scaled values for one
-method on one variable.
+**Table A′ — event grain, scaled.**
 
-#### The three scaling methods and their formulas
+| # | ID_EVENTO_ATENCAO_SAUDE | age -- norm | age -- zscore | age -- robust | billed -- norm | billed -- zscore | billed -- robust |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 6758574643 | 0,6391 | 0,4935 | 0,5000 | 0,0026 | -0,0683 | 0,3754 |
+| 1 | 6758590543 | 0,5207 | -0,2190 | 0,0000 | 0,0041 | 0,0048 | 1,2646 |
+| 2 | 6758634877 | 0,5207 | -0,2190 | 0,0000 | 0,0026 | -0,0683 | 0,3754 |
+| 3 | 6758634889 | 0,7574 | 1,2061 | 1,0000 | 0,0026 | -0,0683 | 0,3754 |
+| 4 | 6758852146 | 0,7574 | 1,2061 | 1,0000 | 0,0036 | -0,0192 | 0,9733 |
+| 5 | 6759683954 | 0,6391 | 0,4935 | 0,5000 | 0,0017 | -0,1088 | -0,1177 |
+| 6 | 6759723480 | 0,6391 | 0,4935 | 0,5000 | 0,0039 | -0,0076 | 1,1140 |
+| 7 | 6759777631 | 0,6391 | 0,4935 | 0,5000 | 0,0036 | -0,0215 | 0,9447 |
+| 8 | 6759778383 | 0,5207 | -0,2190 | 0,0000 | 0,0023 | -0,0802 | 0,2307 |
+| 9 | 6759948142 | 0,8757 | 1,9186 | 1,5000 | 0,0036 | -0,0192 | 0,9733 |
 
-For a value `X` of one of the three quantitative variables, with the constants computed over the
-**full dataset** (the same constants used in the scaling-equations sub-section above), the three
-scaling methods are defined as follows:
+**Table B′ — stratum grain, scaled.**
 
-- **Min-Max Normalization** — `X' = (X - min) / (max - min)`. The result lies in the closed
-  interval `[0, 1]`, with `0` corresponding to the smallest observed value and `1` to the largest.
-- **Z-Score Standardization** — `X' = (X - μ) / σ`, where `μ` is the population mean and `σ` is
-  the **population** standard deviation (`ddof=0`, dividing by `N`, not by `N-1`). The result is
-  centred on `0` and expressed in units of standard deviations.
-- **Robust Scaling** — `X' = (X - median) / IQR`, where `IQR` is the interquartile range (the
-  difference between the 75th and 25th percentiles). Centring on the median and dividing by the
-  IQR makes the transformation insensitive to extreme values in the tails.
+| # | SG_UF | SEXO | FAIXA_ETARIA | norm | zscore | robust |
+|---:|---|---|---|---:|---:|---:|
+| 0 | AC | Feminino | 1 a 4 anos | 0,0123 | -0,5809 | -0,2732 |
+| 1 | AC | Feminino | 10 a 14 anos | 0,0176 | -0,5556 | -0,2300 |
+| 2 | AC | Feminino | 15 a 19 anos | 0,0155 | -0,5659 | -0,2475 |
+| 3 | AC | Feminino | 20 a 29 anos | 0,0346 | -0,4740 | -0,0905 |
+| 4 | AC | Feminino | 30 a 39 anos | 0,0503 | -0,3983 | 0,0389 |
+| 5 | AC | Feminino | 40 a 49 anos | 0,0489 | -0,4053 | 0,0270 |
+| 6 | AC | Feminino | 5 a 9 anos | 0,0224 | -0,5323 | -0,1902 |
+| 7 | AC | Feminino | 50 a 59 anos | 0,0314 | -0,4893 | -0,1166 |
+| 8 | AC | Feminino | 60 a 69 anos | 0,0257 | -0,5166 | -0,1632 |
+| 9 | AC | Feminino | 70 a 79 anos | 0,0169 | -0,5590 | -0,2357 |
 
-> **Caveat for `VL_ITEM_EVENTO_INFORMADO` and Robust Scaling.** The preprocessing pipeline
-> (`4_data_preprocessing.ipynb` §4) does not apply Robust Scaling directly to the raw billed value:
-> it first applies a `log1p` transformation, and only then runs the scaler. The actual sequence
-> that reaches the model is `RobustScaler(log1p(VL_ITEM_EVENTO_INFORMADO))`, not
-> `RobustScaler(VL_ITEM_EVENTO_INFORMADO)`. The Robust Scaling column in the table below shows
-> the latter — Robust Scaling applied to the raw value, without the preceding `log1p` — in order
-> to keep the before/after comparison with the original-values table (issue #42) one-to-one.
-> A reader who needs the values that actually feed the model must apply `log1p` to the raw values
-> in the original table first, and only then re-scale. The constants used in this table (median,
-> IQR) are also computed on the raw distribution, not on the `log1p`-transformed one, so they
-> are not interchangeable with the constants the preprocessing pipeline uses for its final fit.
+**Reading the tables.** Row 9 of Table A′ is the largest age value among these 10 events (74,5, not the global maximum of 85,0, which does not appear in the first 10 events with both columns present), so its scaled values sit above the others in the age columns without being pinned to exactly 1,0000/the norm ceiling. The billed-value columns are not dominated by the global maximum (R$ 43.186,00) either, since that value does not appear in these first 10 events; every Robust Scaling value here stays within roughly ±1,3 IQR-units of the median, while a Z-Score column computed the same way would compress those same values closer to 0 because `VL_ITEM_EVENTO_INFORMADO`'s population standard deviation is inflated by the right tail this section's Robust Scaling choice was made to avoid. Table B′ shows every stratum in this sample well below the population mean (all Z-scores negative), consistent with `QT_BENEFICIARIOS_ATIVOS`'s own right skew: a handful of large strata pull the mean well above the median, so ten strata drawn from the start of the file land below it.
 
-The three methods are shown side by side in the table below. This is intentional, and it goes
-beyond the literal wording of issue #43 (which mentions Normalization and Standardization only):
-the project's own documentation records Robust Scaling as the method actually applied to the data
-in the downstream preprocessing pipeline, and showing all three side by side in the same table
-lets the reader see, on a per-row basis, how each method transforms the same input value, and how
-the choice of method changes the magnitude of the scaled values for variables with heavy tails
-(most notably `VL_ITEM_EVENTO_INFORMADO`).
-
-#### The three variables and their sources
-
-The three variables are the same ones identified in the "Attachments — Normalcy Test" sub-section
-and used throughout the scaling analysis:
-
-- **`age_midpoint`** — patient age approximated as the `FAIXA_ETARIA` bracket midpoint, extracted
-  from `breast_cancer_north_202507.csv` at event grain.
-- **`VL_ITEM_EVENTO_INFORMADO`** — billed value per claim item (R$), extracted from the same CSV
-  (first non-null line item per event).
-- **`QT_BENEFICIARIOS_ATIVOS`** — active beneficiary count per stratum, extracted from
-  `beneficiary_links_north_202507.csv` (one row per state × sex × age bracket stratum).
-
-The same positional-alignment criterion documented for the original-values table applies here:
-the 10 records in each row come from the first 10 rows of each source CSV, placed side by side,
-with no join key between the two CSVs. Columns 1–3 of the original-values table become columns
-1–9 of this table — three scaled versions per variable.
-
-#### Note on the row-9 divergence (billed value)
-
-The same divergence documented for the original-values table is preserved here: the event that
-would be row 9 of the `age_midpoint` column (ID `6759932155`, midpoint 85.0) has a null
-`VL_ITEM_EVENTO_INFORMADO` in the source data, and is therefore excluded from the billed-value
-column. Row 9 of every billed-value column in this scaled table corresponds to the next non-null
-event in the source order (ID `6759948142`, R$ 156.20). The divergence propagates through every
-scaling method, because the underlying input value is the one that differs. The constants used by
-the scaling equations, however, are computed over the full dataset and are unaffected by the
-row-9 divergence — they depend on the global distribution, not on which 10 records are shown.
-
-#### Formatting conventions
-
-Each scaled value is shown with **four decimal places**, which is the precision needed to verify
-the scaling equations by hand: with two decimal places, rounding would obscure whether
-`(54,5 - 0,5) / 84,5` yields `0,64` or `0,6391`; with four, the rounded result can be checked
-against the input by re-evaluating the formula to at least three matching digits. Brazilian number
-conventions apply: comma as decimal separator, dot as thousands separator for raw values that
-exceed 1,000. Scaled values do not require a thousands separator (none of them is that large in
-absolute value), but the comma as decimal separator is preserved for consistency with the rest
-of the documentation.
-
-#### Table — first 10 records, scaled values
-
-| # | age_midpoint (anos) -- norm | age_midpoint (anos) -- zscore | age_midpoint (anos) -- robust | VL_ITEM_EVENTO_INFORMADO (R$) -- norm | VL_ITEM_EVENTO_INFORMADO (R$) -- zscore | VL_ITEM_EVENTO_INFORMADO (R$) -- robust | QT_BENEFICIARIOS_ATIVOS -- norm | QT_BENEFICIARIOS_ATIVOS -- zscore | QT_BENEFICIARIOS_ATIVOS -- robust |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0 | 0,6391 | 0,4935 | 0,5000 | 0,0026 | -0,0683 | 0,3754 | 0,0123 | -0,5809 | -0,2732 |
-| 1 | 0,5207 | -0,2190 | 0,0000 | 0,0041 | 0,0048 | 1,2646 | 0,0176 | -0,5556 | -0,2300 |
-| 2 | 0,5207 | -0,2190 | 0,0000 | 0,0026 | -0,0683 | 0,3754 | 0,0155 | -0,5659 | -0,2475 |
-| 3 | 0,7574 | 1,2061 | 1,0000 | 0,0026 | -0,0683 | 0,3754 | 0,0346 | -0,4740 | -0,0905 |
-| 4 | 0,7574 | 1,2061 | 1,0000 | 0,0036 | -0,0192 | 0,9733 | 0,0503 | -0,3983 | 0,0389 |
-| 5 | 0,6391 | 0,4935 | 0,5000 | 0,0017 | -0,1088 | -0,1177 | 0,0489 | -0,4053 | 0,0270 |
-| 6 | 0,6391 | 0,4935 | 0,5000 | 0,0039 | -0,0076 | 1,1140 | 0,0224 | -0,5323 | -0,1902 |
-| 7 | 0,6391 | 0,4935 | 0,5000 | 0,0036 | -0,0215 | 0,9447 | 0,0314 | -0,4893 | -0,1166 |
-| 8 | 0,5207 | -0,2190 | 0,0000 | 0,0023 | -0,0802 | 0,2307 | 0,0257 | -0,5166 | -0,1632 |
-| 9 | 1,0000 | 2,6668 | 2,0250 | 0,0036 | -0,0192 | 0,9733 | 0,0169 | -0,5590 | -0,2357 |
-
-*Note on column alignment.* The same positional-alignment criterion that applies to the
-original-values table carries over to this one: the columns in each row of this table correspond
-to the same row in the original-values table. Columns 1–3 of this table (age_norm / age_zscore /
-age_robust) come from the same source CSV (`breast_cancer_north_202507.csv`) and refer to the same
-underlying claim events as columns 4–6 (the three billed-value methods); columns 7–9 (the three
-beneficiary-count methods) come from a different source CSV (`beneficiary_links_north_202507.csv`)
-and have no semantic relationship to columns 1–6 beyond sharing the same row position.
-
-A few specific points are worth highlighting in the table:
-
-- **Row 9 of `age_midpoint` is the maximum of the full dataset (`85,0`).** After Min-Max
-  Normalization, that row's value is `1,0000` by construction. After Z-Score Standardization, it
-  is approximately `+2,67` standard deviations above the mean, which signals an extreme
-  observation in the upper tail. After Robust Scaling, the same observation is `+2,03` IQR-units
-  above the median, a less extreme but still notable value.
-- **Row 9 of the billed-value columns is NOT the maximum of the full dataset.** The maximum
-  billed value (R$ 43,186) does not appear in the first 10 events; only the first 10 records are
-  shown. Row 9 of billed_value is R$ 156,20, which is a small value relative to the global
-  maximum. After Min-Max Normalization it is close to `0,0036`; after Z-Score Standardization it
-  is `-0,0192` (slightly below the mean, because the right skew pulls the mean above most
-  observed values); after Robust Scaling it is `+0,9733` IQR-units above the median, indicating
-  a value somewhat above the typical claim.
-- **The Z-Score column for `age_midpoint` is positive for 9 of the 10 rows and negative for 1
-  row.** This is consistent with the mean of `47,57` and the distribution of bracket midpoints
-  shown in the first 10 records (most of which are in the `40 a 59 anos` range, above the mean).
-  The Z-Score column is a useful diagnostic for which records are above or below the global
-  average, even when the raw values are not directly comparable to other variables.
-- **The Robust-Scaler column for `VL_ITEM_EVENTO_INFORMADO` is more conservative than the
-  Z-Score column.** This is the practical effect of dividing by the IQR instead of the standard
-  deviation: the IQR is much smaller than the population standard deviation for this variable, but
-  the IQR is also less affected by the extreme right tail, so the resulting values are not
-  dominated by the rare very-high-cost claims. This is the quantitative counterpart of the
-  qualitative justification for choosing Robust Scaling in the downstream pipeline.
-
-#### Cross-reference to the original-values table
-
-To make the before/after comparison explicit, the table above should be read together with the
-original-values table produced for issue #42. A value present in the original table at row `i`,
-column `X`, will appear in this scaled table at row `i`, columns `X -- norm`, `X -- zscore`, and
-`X -- robust`. The mapping is positional, not by `ID_EVENTO_ATENCAO_SAUDE` — the same alignment
-criterion that applies to the original-values table carries over to this one. Readers who want
-to verify that a specific scaled value is consistent with the original can pick the corresponding
-row, apply the formula by hand with the constants published in the "Inputs for the scaling
-equations" sub-section, and check that the result matches the value shown in the table to at
-least three decimal places.
-
+**Formatting.** Each scaled value uses four decimal places, the precision needed to verify a formula by hand without rounding ambiguity. Brazilian number conventions apply throughout, as in Tables A and B.
