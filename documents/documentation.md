@@ -964,6 +964,22 @@ The second baseline (the first being Regression) is a single `DecisionTreeRegres
 Remove this block at the end
 ```
 
+#### 4.4.1 Evaluation Metric Selection & Justification 
+
+#### 4.4.2 Candidate Model 1 
+
+#### 4.4.3 Candidate Model 2 
+
+#### 4.4.4 Candidate Model 3
+
+#### 4.4.5 Model Explainability 
+
+#### 4.4.6 Hyperparameter Optimization Summary 
+
+#### 4.4.7 Comparison Discussion & Text–Code Integration
+
+
+
 ### 4.5. Evaluation
 ```
 * Describe the final predictive model solution and justify its selection. Align your reasoning with Section 4.1, referencing business understanding and personas.
