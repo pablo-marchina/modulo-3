@@ -964,21 +964,21 @@ The second baseline (the first being Regression) is a single `DecisionTreeRegres
 Remove this block at the end
 ```
 
-#### 4.4.1 Evaluation Metric Selection & Justification 
+> Definitions used in this section (utilization proxy, exposure, valid zeros, model selection, partner-facing limitations) and the criterion-to-evidence map are frozen in [evidence_framework_4_4.md](evidence_framework_4_4.md). Reference them there instead of redefining them here.
 
-#### 4.4.2 Candidate Model 1 
+#### 4.4.1 Evaluation Metric Selection & Justification
 
-#### 4.4.3 Candidate Model 2 
+#### 4.4.2 Regression Baseline
 
-#### 4.4.4 Candidate Model 3
+#### 4.4.3 Decision Tree Baseline
 
-#### 4.4.5 Model Explainability 
+#### 4.4.4 Random Forest Candidate
 
-#### 4.4.6 Hyperparameter Optimization Summary 
+#### 4.4.5 Model Explainability
+
+#### 4.4.6 Hyperparameter Optimization Summary
 
 #### 4.4.7 Comparison Discussion & Text–Code Integration
-
-
 
 ### 4.5. Evaluation
 ```
