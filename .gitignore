@@ -10,6 +10,7 @@
 *.parquet
 /data/*
 !/data/.gitkeep
+assets/model_comparison/figures/_smoke/
 
 # pixi environments
 .pixi/*
