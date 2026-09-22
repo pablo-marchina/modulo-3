@@ -1,0 +1,22 @@
+{
+  "model": "random_forest",
+  "params": {
+    "max_depth": null,
+    "min_samples_leaf": 20
+  },
+  "n_estimators": 300,
+  "random_state": 42,
+  "cv_test_mae_development_folds": 1.4143823947779663,
+  "cv_mae_std_development_folds": 0.41218216618315034,
+  "refit_train_metrics_dev_folds": {
+    "mae": 4.718999340558913,
+    "rmse": 32.409245625133316,
+    "r2": 0.07834877793336215,
+    "exposure_weighted_mae": 0.7623124327757655,
+    "event_count_mae": 0.4285063780092907,
+    "poisson_deviance": 12.310787335002386
+  },
+  "scored_on": "development only",
+  "sealed_holdout_used": false,
+  "sealed_holdout_municipalities_verified": 186
+}
