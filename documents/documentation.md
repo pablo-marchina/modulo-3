@@ -1030,8 +1030,6 @@ Remove this block at the end
 28. Pearson K. On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling. Philos Mag Ser 5. 1900;50(302):157-175. doi:10.1080/14786440009463897.
 29. Cramér H. Mathematical Methods of Statistics. Princeton: Princeton University Press; 1946.
 30. Fisher RA. The Design of Experiments. Edinburgh: Oliver & Boyd; 1935.
-
-
 31. Instituto Nacional de Câncer (INCA). Estimativa 2023: incidência de câncer no Brasil. Rio de Janeiro: INCA; 2022.
 32. Albuquerque GM, Fleury MTL, Fleury AL. Integração vertical nas operadoras de assistência médica privada: um estudo exploratório na região de São Paulo. Produção. 2011;21(1):39-52. doi:10.1590/S0103-65132011005000015.
 33. T24 G03. Breast Cancer Journey — Data Pipeline (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/2_data_pipeline.ipynb.
@@ -1041,6 +1039,11 @@ Remove this block at the end
 37. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
 38. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
 39. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
+40. Kohavi R. A study of cross-validation and bootstrap for accuracy estimation and model selection. In: Proceedings of the 14th International Joint Conference on Artificial Intelligence, Vol 2. San Francisco: Morgan Kaufmann; 1995. p. 1137-1143.
+41. Draper NR, Smith H. Applied Regression Analysis. 3rd ed. New York: Wiley; 1998.
+42. Breiman L, Friedman JH, Olshen RA, Stone CJ. Classification and Regression Trees. Belmont (CA): Wadsworth International Group; 1984.
+43. Breiman L. Random forests. Mach Learn. 2001;45(1):5-32. doi:10.1023/A:1010933404324.
+44. Friedman JH. Greedy function approximation: a gradient boosting machine. Ann Stat. 2001;29(5):1189-1232.
 
 
 ## <a name="attachments"></a>Attachments
