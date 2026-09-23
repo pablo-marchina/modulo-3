@@ -1083,8 +1083,6 @@ Remove this block at the end
 28. Pearson K. On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling. Philos Mag Ser 5. 1900;50(302):157-175. doi:10.1080/14786440009463897.
 29. Cramér H. Mathematical Methods of Statistics. Princeton: Princeton University Press; 1946.
 30. Fisher RA. The Design of Experiments. Edinburgh: Oliver & Boyd; 1935.
-
-
 31. Instituto Nacional de Câncer (INCA). Estimativa 2023: incidência de câncer no Brasil. Rio de Janeiro: INCA; 2022.
 32. Albuquerque GM, Fleury MTL, Fleury AL. Integração vertical nas operadoras de assistência médica privada: um estudo exploratório na região de São Paulo. Produção. 2011;21(1):39-52. doi:10.1590/S0103-65132011005000015.
 33. T24 G03. Breast Cancer Journey — Data Pipeline (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/2_data_pipeline.ipynb.
@@ -1102,7 +1100,6 @@ Remove this block at the end
 45. Roberts DR, Bahn V, Ciuti S, Hartig F, Hauenstein S, Lahoz-Monfort JJ, et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography. 2017;40(8):913-929. doi:10.1111/ecog.02881.
 46. T24 G03. Model Comparison — Portable Execution Scaffold [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/7_model_comparison.ipynb.
 47. T24 G03. Shared V2 Evaluation Module [Python module]. São Paulo: Inteli; 2026. Available from: notebooks/evaluation_benchmark.py.
-
 
 ## <a name="attachments"></a>Attachments
 
