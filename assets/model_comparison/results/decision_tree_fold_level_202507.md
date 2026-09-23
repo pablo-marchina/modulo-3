@@ -1,0 +1,32 @@
+| model         | params                                   |   fold |   train_mae |   val_mae |
+|:--------------|:-----------------------------------------|-------:|------------:|----------:|
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 20} |      0 |      0.9038 |    1.2586 |
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 20} |      1 |      0.8834 |    1.6693 |
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 20} |      2 |      1.0396 |    1.2679 |
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 20} |      3 |      1.0452 |    1.1150 |
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 20} |      4 |      1.0380 |    1.7059 |
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 50} |      0 |      0.9038 |    1.2586 |
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 50} |      1 |      0.8834 |    1.6693 |
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 50} |      2 |      1.0396 |    1.2679 |
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 50} |      3 |      1.0452 |    1.1150 |
+| decision_tree | {'max_depth': 3, 'min_samples_leaf': 50} |      4 |      1.0380 |    1.7059 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 20} |      0 |      0.4557 |    0.6107 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 20} |      1 |      0.6012 |    1.4855 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 20} |      2 |      0.3994 |    1.0289 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 20} |      3 |      0.3829 |    0.9325 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 20} |      4 |      0.4100 |    1.5937 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 50} |      0 |      0.6126 |    0.6328 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 50} |      1 |      0.6043 |    1.8847 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 50} |      2 |      0.5016 |    1.1703 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 50} |      3 |      0.4849 |    0.9122 |
+| decision_tree | {'max_depth': 5, 'min_samples_leaf': 50} |      4 |      0.5287 |    1.6781 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 20} |      0 |      0.4057 |    0.5310 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 20} |      1 |      0.5224 |    1.4164 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 20} |      2 |      0.3216 |    0.9364 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 20} |      3 |      0.2898 |    1.0268 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 20} |      4 |      0.3154 |    1.9671 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 50} |      0 |      0.5944 |    0.5277 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 50} |      1 |      0.5407 |    2.0704 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 50} |      2 |      0.4427 |    1.1172 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 50} |      3 |      0.4290 |    0.9840 |
+| decision_tree | {'max_depth': 8, 'min_samples_leaf': 50} |      4 |      0.4604 |    1.9190 |
