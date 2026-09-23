@@ -10,10 +10,17 @@
 *.parquet
 /data/*
 !/data/.gitkeep
+assets/model_comparison/figures/_smoke/
 
 # pixi environments
 .pixi/*
 !.pixi/config.toml
 
+# secrets / local config — see .env.example
+.env
+
 # OS junk
 .DS_Store
+
+# Python bytecode cache (notebooks/evaluation_benchmark.py is now an imported module, #145)
+__pycache__/
