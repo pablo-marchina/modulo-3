@@ -1,0 +1,124 @@
+{
+  "artifact": "unified_development_model_comparison",
+  "reference_month": "202507",
+  "provenance": "common development-only refreeze on the latest consistent 19,855-row V2 execution recorded in the attached candidate-package notebook outputs; stale partial-run outputs are not mixed",
+  "v2_rows": 19855,
+  "development_rows": 15810,
+  "sealed_holdout_rows_excluded": 4045,
+  "selection_rule": "lowest mean exposure-weighted validation MAE (cv_test_mae) within each candidate family",
+  "validation_protocol": "municipality GroupKFold(n_splits=5) on development only",
+  "benchmark": "stratified_rate_benchmark",
+  "sealed_holdout_used": false,
+  "records": [
+    {
+      "model": "hgb_poisson",
+      "role": "candidate",
+      "params": {
+        "learning_rate": 0.1,
+        "max_leaf_nodes": 31
+      },
+      "cv_train_mae": 0.400905,
+      "cv_test_mae": 1.01005,
+      "cv_mae_std": 0.534471,
+      "source_package": "#135 gradient-family search space, common-run refreeze",
+      "train_validation_gap": 0.6091449999999998,
+      "delta_vs_benchmark": -0.0009895677478859444,
+      "delta_vs_benchmark_pct": -0.09787626315063312,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "stratified_rate_benchmark",
+      "role": "benchmark",
+      "params": {},
+      "cv_train_mae": 0.3386374452455448,
+      "cv_test_mae": 1.0110395677478858,
+      "cv_mae_std": 0.5201789500669681,
+      "source_package": "#145 stratified-rate benchmark",
+      "train_validation_gap": 0.6724021225023411,
+      "delta_vs_benchmark": 0.0,
+      "delta_vs_benchmark_pct": 0.0,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "poisson_regression",
+      "role": "candidate",
+      "params": {
+        "alpha": 0.0003
+      },
+      "cv_train_mae": 0.508491,
+      "cv_test_mae": 1.091093,
+      "cv_mae_std": 0.464976,
+      "source_package": "#152 widened Poisson package",
+      "train_validation_gap": 0.5826020000000001,
+      "delta_vs_benchmark": 0.08005343225211425,
+      "delta_vs_benchmark_pct": 7.917932671065994,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "decision_tree",
+      "role": "candidate",
+      "params": {
+        "max_depth": 5,
+        "min_samples_leaf": 20
+      },
+      "cv_train_mae": 0.449872,
+      "cv_test_mae": 1.13024,
+      "cv_mae_std": 0.363426,
+      "source_package": "#154 Decision Tree search space, common-run refreeze",
+      "train_validation_gap": 0.6803679999999999,
+      "delta_vs_benchmark": 0.11920043225211407,
+      "delta_vs_benchmark_pct": 11.789887958355163,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "random_forest",
+      "role": "candidate",
+      "params": {
+        "max_depth": null,
+        "min_samples_leaf": 20
+      },
+      "cv_train_mae": 0.711629,
+      "cv_test_mae": 1.414382,
+      "cv_mae_std": 0.412182,
+      "source_package": "#150 Random Forest package",
+      "train_validation_gap": 0.7027530000000001,
+      "delta_vs_benchmark": 0.4033424322521142,
+      "delta_vs_benchmark_pct": 39.89383255796495,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "gradient_boosting",
+      "role": "candidate",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3
+      },
+      "cv_train_mae": 0.861786,
+      "cv_test_mae": 1.447674,
+      "cv_mae_std": 0.343825,
+      "source_package": "#135 gradient-family search space, common-run refreeze",
+      "train_validation_gap": 0.5858879999999999,
+      "delta_vs_benchmark": 0.43663443225211407,
+      "delta_vs_benchmark_pct": 43.186680935220714,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    }
+  ]
+}
