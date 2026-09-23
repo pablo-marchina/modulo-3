@@ -1,0 +1,8 @@
+| model         | params                                      |   cv_train_mae |   cv_test_mae |   cv_mae_std |   min_val_mae |   max_val_mae |   val_range |   train_val_gap |   max_depth |   min_samples_leaf |
+|:--------------|:--------------------------------------------|---------------:|--------------:|-------------:|--------------:|--------------:|------------:|----------------:|------------:|-------------------:|
+| random_forest | {'max_depth': None, 'min_samples_leaf': 20} |         0.7116 |        1.4144 |       0.4122 |        0.809  |        1.8627 |      1.0537 |          0.7028 |         nan |                 20 |
+| random_forest | {'max_depth': 8, 'min_samples_leaf': 20}    |         0.7118 |        1.4145 |       0.4123 |        0.809  |        1.8631 |      1.0541 |          0.7027 |           8 |                 20 |
+| random_forest | {'max_depth': 5, 'min_samples_leaf': 20}    |         0.7165 |        1.4166 |       0.412  |        0.8148 |        1.8677 |      1.053  |          0.7001 |           5 |                 20 |
+| random_forest | {'max_depth': None, 'min_samples_leaf': 50} |         0.9917 |        1.4516 |       0.2694 |        1.1223 |        1.8585 |      0.7361 |          0.4599 |         nan |                 50 |
+| random_forest | {'max_depth': 8, 'min_samples_leaf': 50}    |         0.9917 |        1.4516 |       0.2694 |        1.1223 |        1.8585 |      0.7361 |          0.4599 |           8 |                 50 |
+| random_forest | {'max_depth': 5, 'min_samples_leaf': 50}    |         0.9926 |        1.4517 |       0.2693 |        1.123  |        1.859  |      0.736  |          0.4591 |           5 |                 50 |
