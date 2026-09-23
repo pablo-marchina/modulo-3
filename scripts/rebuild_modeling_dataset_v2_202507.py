@@ -1,0 +1,486 @@
+#!/usr/bin/env python3
+"""Rebuild and validate the rebaselined V2 modeling dataset for reference month 202507.
+
+The transformation recipe is intentionally taken from the approved historical pipeline
+commit instead of being copied into this script. The original 19,855-row source snapshot
+was not retained and ANS later revised the 202507 beneficiary files, so Artifact 7 is
+rebaselined on the currently reproducible snapshot (19,880 rows) and then locked by hash.
+Raw and derived CSV files stay Git-ignored; only non-row-level provenance may be committed.
+
+Source of truth
+---------------
+commit:   cd9a4eaa83d0b5dd8df848cad1afe1cc2e165ee5
+notebook: notebooks/2_data_pipeline.ipynb
+cells:    2, 13, 14, 16, 18, 23, 50, 52
+
+Typical usage from the repository root:
+    pixi run rebuild-modeling-v2
+
+Windows wrapper:
+    .\\scripts\\rebuild-modeling-dataset-v2-202507.ps1
+
+Use the full `reproduce-art7` path with --write-lock to accept a rebaseline only after the
+model comparison also passes. The rebuild command can still validate the dataset by itself;
+future accepted runs fail if source files or the canonical CSV differ from the frozen hashes.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+import zipfile
+from pathlib import Path
+
+COMMIT = "cd9a4eaa83d0b5dd8df848cad1afe1cc2e165ee5"
+NOTEBOOK_PATH = "notebooks/2_data_pipeline.ipynb"
+CELLS = [2, 13, 14, 16, 18, 23, 50, 52]
+NORTH_STATES = ["AC", "AM", "AP", "PA", "RO", "RR", "TO"]
+REFERENCE_MONTH = "202507"
+REFERENCE_MONTH_ICB_FILE = "2025_07"
+MANIFEST_REL = Path("assets/modeling/manifests/modeling_dataset_v2_202507.expected.json")
+USER_AGENT = "Inteli-G03-reproducibility/1.0"
+
+TUSS_FILES = [
+    "pda-049-tabela_22_procedimentos_e_eventos_em_saude.csv",
+    "pda-049-tabela_20_medicamentos.csv",
+    "pda-049-tabela_50_terminologia_de_tipo_de_atendimento.csv",
+    "pda-049-tabela_52_terminologia_de_tipo_de_consulta.csv",
+]
+
+
+def load_manifest(repo: Path) -> dict:
+    path = repo / MANIFEST_REL
+    if not path.exists():
+        raise FileNotFoundError(f"Canonical manifest missing: {path}")
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    generator = manifest.get("generator", {})
+    expected_generator = {
+        "commit": COMMIT,
+        "notebook": NOTEBOOK_PATH,
+        "cells": CELLS,
+    }
+    if generator != expected_generator:
+        raise AssertionError(
+            "Manifest generator no longer matches the frozen reconstruction recipe: "
+            f"{generator!r} != {expected_generator!r}"
+        )
+    return manifest
+
+
+def _download(url: str, destination: Path, retries: int = 3) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    tmp = destination.with_suffix(destination.suffix + ".part")
+    tmp.unlink(missing_ok=True)
+    last_error: Exception | None = None
+    for attempt in range(1, retries + 1):
+        print(f"[download {attempt}/{retries}] {url}")
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=120) as response, tmp.open("wb") as handle:
+                shutil.copyfileobj(response, handle)
+            if tmp.stat().st_size == 0:
+                raise IOError("downloaded file is empty")
+            tmp.replace(destination)
+            return
+        except Exception as exc:  # noqa: BLE001 - include network/HTTP/IO errors in retry
+            last_error = exc
+            tmp.unlink(missing_ok=True)
+            if attempt < retries:
+                time.sleep(2 * attempt)
+    raise RuntimeError(f"Could not download {url}: {last_error}") from last_error
+
+
+def download_and_extract(url: str, extract_to: Path, expected: Path) -> None:
+    extract_to.mkdir(parents=True, exist_ok=True)
+    if expected.exists():
+        print(f"[skip] {expected}")
+        return
+    zip_path = extract_to / "__download.zip"
+    zip_path.unlink(missing_ok=True)
+    try:
+        _download(url, zip_path)
+        with zipfile.ZipFile(zip_path) as zf:
+            bad = zf.testzip()
+            if bad is not None:
+                raise zipfile.BadZipFile(f"CRC failure in archive member: {bad}")
+            zf.extractall(extract_to)
+    finally:
+        zip_path.unlink(missing_ok=True)
+    if not expected.exists():
+        raise FileNotFoundError(
+            f"Archive downloaded but expected file was not extracted: {expected}"
+        )
+
+
+def source_paths(repo: Path) -> list[Path]:
+    raw = repo / "data" / "raw" / "ans"
+    paths = [raw / "tuss" / "extracted" / name for name in TUSS_FILES]
+    paths += [
+        raw / "tiss" / "ambulatorial" / "extracted" / sub / f"{uf}_{REFERENCE_MONTH}_AMB_{kind}.csv"
+        for uf in NORTH_STATES
+        for kind, sub in [("DET", uf), ("CONS", f"{uf}_CONS")]
+    ]
+    paths += [
+        raw / "beneficiarios" / "extracted" / f"pda-024-icb-{uf}-{REFERENCE_MONTH_ICB_FILE}.csv"
+        for uf in NORTH_STATES
+    ]
+    return paths
+
+
+def ensure_inputs(repo: Path, download: bool) -> None:
+    raw = repo / "data" / "raw"
+    ans = raw / "ans"
+
+    tuss_dir = ans / "tuss" / "extracted"
+    tuss_missing = [tuss_dir / name for name in TUSS_FILES if not (tuss_dir / name).exists()]
+    if tuss_missing and download:
+        url = (
+            "https://dadosabertos.ans.gov.br/FTP/PDA/"
+            "terminologia_unificada_saude_suplementar_TUSS-049/pda-049-tuss.zip"
+        )
+        tuss_dir.mkdir(parents=True, exist_ok=True)
+        zpath = tuss_dir / "__download.zip"
+        zpath.unlink(missing_ok=True)
+        try:
+            _download(url, zpath)
+            with zipfile.ZipFile(zpath) as zf:
+                bad = zf.testzip()
+                if bad is not None:
+                    raise zipfile.BadZipFile(f"CRC failure in TUSS archive member: {bad}")
+                zf.extractall(tuss_dir)
+        finally:
+            zpath.unlink(missing_ok=True)
+
+    amb_dir = ans / "tiss" / "ambulatorial" / "extracted"
+    amb_base = "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025"
+    for uf in NORTH_STATES:
+        for kind, subfolder in [("DET", uf), ("CONS", f"{uf}_CONS")]:
+            target_dir = amb_dir / subfolder
+            target = target_dir / f"{uf}_{REFERENCE_MONTH}_AMB_{kind}.csv"
+            if not target.exists() and download:
+                download_and_extract(
+                    f"{amb_base}/{uf}/{uf}_{REFERENCE_MONTH}_AMB_{kind}.zip",
+                    target_dir,
+                    target,
+                )
+
+    ben_dir = ans / "beneficiarios" / "extracted"
+    for uf in NORTH_STATES:
+        target = ben_dir / f"pda-024-icb-{uf}-{REFERENCE_MONTH_ICB_FILE}.csv"
+        if not target.exists() and download:
+            download_and_extract(
+                "https://dadosabertos.ans.gov.br/FTP/PDA/"
+                "informacoes_consolidadas_de_beneficiarios-024/"
+                f"{REFERENCE_MONTH}/pda-024-icb-{uf}-{REFERENCE_MONTH_ICB_FILE}.zip",
+                ben_dir,
+                target,
+            )
+
+    missing = [path for path in source_paths(repo) if not path.exists()]
+    if missing:
+        preview = "\n".join(f"  - {path}" for path in missing[:30])
+        mode = "Download was disabled." if not download else "Automatic download did not supply them."
+        raise FileNotFoundError(f"Missing required raw inputs. {mode}\n{preview}")
+
+
+def historical_notebook(repo: Path) -> dict:
+    try:
+        raw = subprocess.check_output(
+            ["git", "show", f"{COMMIT}:{NOTEBOOK_PATH}"],
+            cwd=repo,
+            stderr=subprocess.STDOUT,
+        )
+    except subprocess.CalledProcessError as exc:
+        output = exc.output.decode("utf-8", errors="replace") if exc.output else ""
+        raise RuntimeError(
+            f"Could not read {NOTEBOOK_PATH} at historical commit {COMMIT}. "
+            "Use a repository clone/export containing the full project history.\n"
+            f"git output: {output}"
+        ) from exc
+    return json.loads(raw.decode("utf-8"))
+
+
+def _safe_display(value: object) -> None:
+    """Notebook-compatible display that also works in a plain Python process."""
+    try:
+        from IPython.display import display as ipython_display
+
+        ipython_display(value)
+    except Exception:
+        if hasattr(value, "to_string"):
+            print(value.to_string(index=False))
+        else:
+            print(value)
+
+
+def validate_rebaseline_source_snapshot(ns: dict, manifest: dict) -> None:
+    """Require the known revised-ANS source observations before materializing the rebaseline."""
+    expected = manifest.get("rebaseline_source_snapshot_observations") or {}
+    if not expected:
+        raise AssertionError("Manifest is missing rebaseline_source_snapshot_observations")
+
+    beneficiary_exposure = ns["beneficiary_exposure"]
+    actual = {
+        "breast_cancer_claim_rows": int(len(ns["breast_cancer_claims"])),
+        "beneficiary_exposure_rows": int(len(beneficiary_exposure)),
+        "dental_only_rows_excluded": int(ns["dental_only_rows"]),
+        "dental_only_beneficiary_links": int(ns["dental_only_links"]),
+        "active_medical_beneficiary_links": int(
+            beneficiary_exposure["QT_BENEFICIARIO_ATIVO"].sum()
+        ),
+    }
+
+    mismatches = {
+        key: {"actual": actual[key], "expected": int(expected[key])}
+        for key in expected
+        if key in actual and actual[key] != int(expected[key])
+    }
+
+    print("\n=== REBASELINE SOURCE SNAPSHOT CHECK ===")
+    for key, value in actual.items():
+        marker = "PASS" if value == int(expected.get(key, value)) else "DRIFT"
+        print(f"[{marker}] {key}: {value:,} (rebaseline {int(expected.get(key, value)):,})")
+
+    if mismatches:
+        details = "\n".join(
+            f"  - {key}: current={values['actual']:,}, rebaseline={values['expected']:,}"
+            for key, values in mismatches.items()
+        )
+        raise RuntimeError(
+            "ANS 202507 inputs no longer match the reviewed rebaseline source observations. "
+            "Past competencies are mutable, so a new source revision must never silently "
+            "replace the accepted experimental basis.\n"
+            + details
+            + "\nRefusing to execute generator cell 52. If this is an intentional future rebaseline, "
+            "review the new source revision and update the manifest in a separate change."
+        )
+
+
+def execute_historical_cells(repo: Path, manifest: dict) -> None:
+    nb = historical_notebook(repo)
+    ns: dict = {
+        "__name__": "__canonical_v2_rebuild__",
+        "display": _safe_display,
+    }
+    notebook_dir = repo / "notebooks"
+    old_cwd = Path.cwd()
+    try:
+        os.chdir(notebook_dir)
+        # Cell 18 builds the claims dataframe in memory; cell 23 persists the exact
+        # analysis-ready claims CSV required by 7_model_comparison.ipynb. Cell 50 then
+        # materializes beneficiary exposure + the legacy beneficiary-links aggregate.
+        # Check the reviewed rebaseline source observations before cell 52 is allowed
+        # to overwrite the canonical modeling dataset.
+        for idx in CELLS[:-1]:
+            source = "".join(nb["cells"][idx].get("source", []))
+            if not source.strip():
+                raise RuntimeError(f"Historical generator cell {idx} is empty")
+            print(f"\n[execute] historical cell {idx}")
+            exec(compile(source, f"{NOTEBOOK_PATH}::cell_{idx}", "exec"), ns, ns)
+
+        validate_rebaseline_source_snapshot(ns, manifest)
+
+        idx = 52
+        source = "".join(nb["cells"][idx].get("source", []))
+        if not source.strip():
+            raise RuntimeError(f"Historical generator cell {idx} is empty")
+        print(f"\n[execute] historical cell {idx}")
+        exec(compile(source, f"{NOTEBOOK_PATH}::cell_{idx}", "exec"), ns, ns)
+    finally:
+        os.chdir(old_cwd)
+
+
+def _validation_snapshot(df) -> dict:
+    return {
+        "rows": int(len(df)),
+        "zero_event_rows": int(df["claim_count"].eq(0).sum()),
+        "municipalities": int(df["CD_MUNICIPIO_BENEFICIARIO"].nunique()),
+        "development_rows": int(df["split"].eq("development").sum()),
+        "sealed_holdout_rows": int(df["split"].eq("sealed_holdout").sum()),
+        "development_municipalities": int(
+            df.loc[df["split"].eq("development"), "CD_MUNICIPIO_BENEFICIARIO"].nunique()
+        ),
+        "sealed_holdout_municipalities": int(
+            df.loc[df["split"].eq("sealed_holdout"), "CD_MUNICIPIO_BENEFICIARIO"].nunique()
+        ),
+        "columns": list(df.columns),
+    }
+
+
+def validate(repo: Path, manifest: dict) -> Path:
+    import pandas as pd
+
+    expected = manifest["expected"]
+    accepted = manifest.get("accepted_validation") or {}
+    out = repo / "data" / "interim" / manifest["artifact"]
+    if not out.exists():
+        raise FileNotFoundError(f"Expected output was not created: {out}")
+    df = pd.read_csv(out)
+    actual = _validation_snapshot(df)
+
+    failures: list[str] = []
+    # Before the first lock, compare the invariants we know from the reviewed revised-ANS run.
+    # After acceptance, compare the complete recorded validation snapshot.
+    comparison = accepted if accepted else expected
+    for key, wanted in comparison.items():
+        if key == "columns":
+            if actual["columns"] != wanted:
+                failures.append(
+                    f"columns={actual['columns']} (expected canonical 10-column schema)"
+                )
+        elif actual.get(key) != int(wanted):
+            failures.append(f"{key}={actual.get(key)} (expected {wanted})")
+
+    if df.isna().any().any():
+        failures.append("canonical output contains missing values")
+    if set(df["split"].unique()) != {"development", "sealed_holdout"}:
+        failures.append(f"unexpected split values: {sorted(df['split'].astype(str).unique())}")
+    if actual["development_rows"] + actual["sealed_holdout_rows"] != actual["rows"]:
+        failures.append("development + sealed_holdout rows do not cover the canonical dataset")
+
+    print("\n=== REBASELINE DATASET VALIDATION ===")
+    print(f"file:                         {out}")
+    for key, value in actual.items():
+        if key != "columns":
+            print(f"{key:29s} {value:,}")
+    print(f"columns:                      {len(actual['columns'])}")
+
+    if failures:
+        raise AssertionError(
+            "Rebuilt artifact does not match the accepted rebaseline invariants:\n- "
+            + "\n- ".join(failures)
+        )
+    mode = "accepted locked snapshot" if accepted else "pending rebaseline structural checks"
+    print(f"STATUS: PASS — matches {mode}.")
+    return out
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def hash_sources(repo: Path) -> dict[str, str]:
+    return {
+        str(path.relative_to(repo)).replace("\\", "/"): sha256_file(path)
+        for path in source_paths(repo)
+    }
+
+
+def validate_locked_hashes(manifest: dict, artifact_hash: str, source_hashes: dict[str, str]) -> None:
+    locked = manifest.get("locked_hashes") or {}
+    locked_artifact = locked.get("artifact_sha256")
+    locked_sources = locked.get("source_sha256") or {}
+    if locked_artifact and locked_artifact != artifact_hash:
+        raise AssertionError(
+            "Canonical CSV passes structural checks but differs byte-for-byte from the locked "
+            f"snapshot: {artifact_hash} != {locked_artifact}"
+        )
+    if locked_sources:
+        missing = set(locked_sources) - set(source_hashes)
+        changed = {
+            path: (locked_sources[path], source_hashes.get(path))
+            for path in locked_sources
+            if source_hashes.get(path) != locked_sources[path]
+        }
+        if missing or changed:
+            raise AssertionError(
+                "ANS source hashes differ from the locked reconstruction inputs. "
+                f"missing={sorted(missing)}, changed={changed}"
+            )
+
+
+def write_provenance(
+    repo: Path,
+    output: Path,
+    manifest: dict,
+    artifact_hash: str,
+    source_hashes: dict[str, str],
+) -> Path:
+    import pandas as pd
+
+    df = pd.read_csv(output)
+    provenance = {
+        "artifact": output.name,
+        "reference_month": REFERENCE_MONTH,
+        "generator": manifest["generator"],
+        "validation": _validation_snapshot(df),
+        "snapshot_policy": manifest.get("snapshot_policy", {}),
+        "artifact_sha256": artifact_hash,
+        "source_sha256": source_hashes,
+        "security": {
+            "raw_data_committed": False,
+            "manifest_contains_row_level_data": False,
+        },
+    }
+    provenance_path = output.with_suffix(".provenance.json")
+    provenance_path.write_text(
+        json.dumps(provenance, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    print(f"provenance:                    {provenance_path}")
+    print(f"artifact sha256:               {artifact_hash}")
+    return provenance_path
+
+
+def write_lock(
+    repo: Path, manifest: dict, artifact_hash: str, source_hashes: dict[str, str], validation: dict
+) -> Path:
+    path = repo / MANIFEST_REL
+    current = manifest.get("locked_hashes") or {}
+    if current.get("artifact_sha256") or current.get("source_sha256"):
+        # Never overwrite an established lock silently. validate_locked_hashes() already proved
+        # this run matches it, so there is nothing to update.
+        print(f"[lock] existing hashes already frozen in {path}")
+        return path
+    manifest["locked_hashes"] = {
+        "artifact_sha256": artifact_hash,
+        "source_sha256": source_hashes,
+    }
+    manifest["accepted_validation"] = validation
+    manifest.setdefault("snapshot_policy", {})["status"] = "dataset_locked_pending_art7"
+    path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"[lock] wrote non-row-level dataset/source hashes to {path}")
+    print("       Status remains dataset_locked_pending_art7 until the full Artifact 7 run passes.")
+    print("       Review and commit only the manifest; CSV files remain Git-ignored.")
+    return path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--repo", type=Path, default=Path.cwd())
+    parser.add_argument("--no-download", action="store_true", help="require all ANS inputs to exist locally")
+    parser.add_argument(
+        "--write-lock",
+        action="store_true",
+        help="freeze artifact/source SHA-256 hashes into the tracked non-row-level manifest",
+    )
+    args = parser.parse_args()
+    repo = args.repo.resolve()
+    if not (repo / ".git").exists():
+        raise SystemExit(f"Not a Git repository/worktree: {repo}")
+
+    manifest = load_manifest(repo)
+    ensure_inputs(repo, download=not args.no_download)
+    execute_historical_cells(repo, manifest)
+    output = validate(repo, manifest)
+    artifact_hash = sha256_file(output)
+    source_hashes = hash_sources(repo)
+    validate_locked_hashes(manifest, artifact_hash, source_hashes)
+    write_provenance(repo, output, manifest, artifact_hash, source_hashes)
+    if args.write_lock:
+        write_lock(repo, manifest, artifact_hash, source_hashes, _validation_snapshot(__import__("pandas").read_csv(output)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
