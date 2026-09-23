@@ -1,0 +1,22 @@
+| model              | dropped_group      |   full_mae |   delta_mae_mean |   delta_mae_std |   pct_change_mae |   folds_worse |   delta_event_count_mae |   delta_poisson_deviance |
+|:-------------------|:-------------------|-----------:|-----------------:|----------------:|-----------------:|--------------:|------------------------:|-------------------------:|
+| decision_tree      | category           |     1.1302 |           2.9974 |          0.8787 |         265.2035 |             5 |                  1.6450 |                   9.1383 |
+| decision_tree      | SEXO               |     1.1302 |           1.5436 |          0.8695 |         136.5756 |             4 |                  0.7197 |                   3.2341 |
+| decision_tree      | age_bucket         |     1.1302 |           0.9449 |          0.5266 |          83.6014 |             5 |                  0.4950 |                   0.9341 |
+| decision_tree      | SG_UF_BENEFICIARIO |     1.1302 |           0.2461 |          0.2318 |          21.7776 |             5 |                  0.2052 |                  -0.0397 |
+| gradient_boosting  | category           |     1.4477 |           2.6260 |          0.8635 |         181.3972 |             5 |                  1.4548 |                  10.2137 |
+| gradient_boosting  | SEXO               |     1.4477 |           1.2083 |          0.6039 |          83.4654 |             5 |                  0.6045 |                   3.5042 |
+| gradient_boosting  | age_bucket         |     1.4477 |           0.6169 |          0.3414 |          42.6108 |             5 |                  0.3574 |                   2.2536 |
+| gradient_boosting  | SG_UF_BENEFICIARIO |     1.4477 |          -0.0308 |          0.3636 |          -2.1305 |             2 |                  0.1211 |                  -0.4743 |
+| hgb_poisson        | category           |     1.0101 |           3.0980 |          0.9747 |         306.7157 |             5 |                  1.8026 |                   9.5375 |
+| hgb_poisson        | SEXO               |     1.0101 |           1.7235 |          0.7952 |         170.6334 |             5 |                  1.0118 |                   3.8071 |
+| hgb_poisson        | age_bucket         |     1.0101 |           1.1159 |          0.5434 |         110.4801 |             5 |                  0.6964 |                   1.8273 |
+| hgb_poisson        | SG_UF_BENEFICIARIO |     1.0101 |           0.3892 |          0.5515 |          38.5300 |             4 |                  0.4392 |                   0.0269 |
+| poisson_regression | category           |     1.1954 |           2.8957 |          0.8652 |         242.2359 |             5 |                  1.6280 |                   9.4465 |
+| poisson_regression | SEXO               |     1.1954 |           1.4673 |          0.6690 |         122.7443 |             5 |                  0.7490 |                   3.4582 |
+| poisson_regression | age_bucket         |     1.1954 |           0.8961 |          0.4197 |          74.9592 |             5 |                  0.5316 |                   0.9674 |
+| poisson_regression | SG_UF_BENEFICIARIO |     1.1954 |           0.2299 |          0.3392 |          19.2336 |             4 |                  0.2610 |                  -0.0377 |
+| random_forest      | category           |     1.4144 |           2.7807 |          0.8748 |         196.6035 |             5 |                  1.5573 |                   9.1706 |
+| random_forest      | SEXO               |     1.4144 |           1.3631 |          0.6991 |          96.3750 |             5 |                  0.6883 |                   3.5501 |
+| random_forest      | age_bucket         |     1.4144 |           0.7890 |          0.3916 |          55.7808 |             5 |                  0.4952 |                   1.1702 |
+| random_forest      | SG_UF_BENEFICIARIO |     1.4144 |           0.0022 |          0.2425 |           0.1568 |             2 |                  0.0483 |                  -0.0282 |
