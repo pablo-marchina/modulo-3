@@ -1039,12 +1039,6 @@ Remove this block at the end
 37. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
 38. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
 39. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
-40. Kohavi R. A study of cross-validation and bootstrap for accuracy estimation and model selection. In: Proceedings of the 14th International Joint Conference on Artificial Intelligence, Vol 2. San Francisco: Morgan Kaufmann; 1995. p. 1137-1143.
-41. Draper NR, Smith H. Applied Regression Analysis. 3rd ed. New York: Wiley; 1998.
-42. Breiman L, Friedman JH, Olshen RA, Stone CJ. Classification and Regression Trees. Belmont (CA): Wadsworth International Group; 1984.
-43. Breiman L. Random forests. Mach Learn. 2001;45(1):5-32. doi:10.1023/A:1010933404324.
-44. Friedman JH. Greedy function approximation: a gradient boosting machine. Ann Stat. 2001;29(5):1189-1232.
-
 
 ## <a name="attachments"></a>Attachments
 
