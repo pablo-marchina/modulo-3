@@ -974,9 +974,38 @@ Remove this block at the end
 
 #### 4.4.4 Random Forest Candidate
 
+The Random Forest candidate is tuned end-to-end in the dedicated notebook section [`Random Forest candidate tuning (#150)`](../notebooks/7_model_comparison.ipynb), which drives the shared grouped-tuning framework defined earlier in the notebook (`Hyperparameter-tuning interface`, [`Running the framework against the real V2 modeling dataset`](../notebooks/7_model_comparison.ipynb)). By construction, the candidate reuses that framework's protocol rather than redefining it, so the protocol is identical for every candidate: municipality-GroupKFold, development folds only, the sealed holdout dropped before any fit and re-verified against the split manifest by `verify_holdout_boundary`, and all metrics computed by the shared `evaluation_benchmark.py` module in `rate_per_1000` exposure-weighted MAE.
+
+The candidate is a `RandomForestRegressor` (the same algorithm already carried into the V1 comparison in §4.3(c)–(d)) with its compact, frozen search space fixed by the framework: `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` (6 configurations), `n_estimators = 300`, `random_state = 42`. Every configuration is scored out-of-fold on the development municipalities; best pick is lowest `cv_test_mae`.
+
+| Configuration | CV train MAE | CV test MAE | CV std | Min val | Max val | Val range | Train–val gap |
+|---------------|-------------:|------------:|-------:|--------:|--------:|----------:|--------------:|
+| `max_depth=None, min_samples_leaf=20` | 0.7116 | **1.4144** | 0.4122 | 0.8090 | 1.8627 | 1.0537 | +0.7028 |
+| `max_depth=8, min_samples_leaf=20` | 0.7118 | 1.4145 | 0.4123 | 0.8090 | 1.8631 | 1.0541 | +0.7027 |
+| `max_depth=5, min_samples_leaf=20` | 0.7165 | 1.4166 | 0.4120 | 0.8148 | 1.8677 | 1.0530 | +0.7001 |
+| `max_depth=None, min_samples_leaf=50` | 0.9917 | 1.4516 | 0.2694 | 1.1223 | 1.8585 | 0.7361 | +0.4599 |
+| `max_depth=8, min_samples_leaf=50` | 0.9917 | 1.4516 | 0.2694 | 1.1223 | 1.8585 | 0.7361 | +0.4599 |
+| `max_depth=5, min_samples_leaf=50` | 0.9926 | 1.4517 | 0.2693 | 1.1230 | 1.8590 | 0.7360 | +0.4591 |
+
+*Random Forest fold dispersion and train-versus-validation MAE per configuration on the development folds (per `assets/model_comparison/results/rf_tuning_fold_dispersion.md`).*
+
+`max_depth=None, min_samples_leaf=20` is selected (CV test MAE 1.4144). The three `min_samples_leaf=20` configurations dominate the three at 50 (CV test MAE 1.4516–1.4517), while depth barely separates them (V1's own 9-combination grid, §4.3(d), likewise resolved on validation MAE with `n_estimators=300` and the same V1 candidates). The candidates' behavior is consistent with what §4.3(c) already recorded in V1: the forest fits its training folds noticeably closer than validation (train–val gap +0.70, the largest among configuration families), an overfit signature that stays on the development side and does not change the ranking. The sealed holdout is never used here — it remains reserved for the final comparison in §4.4.7.
+
 #### 4.4.5 Model Explainability
 
 #### 4.4.6 Hyperparameter Optimization Summary
+
+The hyperparameter searches for all three candidates follow the same contract, defined once in the notebook's [`Hyperparameter-tuning interface`](../notebooks/7_model_comparison.ipynb) and executed by the shared grouped runner (`tune_from_v2_frame`), so every candidate uses the same stratified municipality-GroupKFold protocol, `random_state = 42`, the same feature preparation, and the same metrics from `evaluation_benchmark.py`. The summary below reports each model's search scope and its chosen development-only configuration; the per-configuration fold dispersion and train-versus-validation exports are in `assets/model_comparison/results/`.
+
+| Model | Search space | Search type | Configurations | Best (development-only) | Best CV test MAE |
+|-------|--------------|-------------|----------------|--------------------------|-----------------:|
+| Poisson Regression | `alpha ∈ {0.01, 0.1, 1.0}` | grid | 3 | to be fixed in §4.4.2 | — |
+| Decision Tree | `max_depth ∈ {3, 5, 8}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | to be fixed in §4.4.3 | — |
+| Random Forest | `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=None, min_samples_leaf=20` | 1.4144 ± 0.4122 |
+
+*Hyperparameter optimization summary across the three candidate families (development folds only). Regression's `LinearRegression` has no tunable hyperparameters; its V1 baseline (no search) is reported in §4.3(c).*
+
+All searches run on development folds only, out-of-fold; the sealed holdout is excluded before the first fit and its boundary re-verified against the split manifest, so no configuration is ever selected or scored on it. The Random Forest's winning configuration is frozen in `assets/model_comparison/results/rf_frozen_config.{json,md}` and refit on the full development folds (#150), ready for the §4.4.7 comparison.
 
 #### 4.4.7 Comparison Discussion & Text–Code Integration
 
