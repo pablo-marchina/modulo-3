@@ -957,8 +957,32 @@ The second baseline (the first being Regression) is a single `DecisionTreeRegres
 `max_depth=4` is selected. Below it (depth 2) the tree underfits: validation MAE is the worst in the grid (7.168). From depth 6 upward the tree begins memorizing the training set (by `None`, train MAE and RMSE are exactly 0) while validation error stalls around 2.87–2.93, the classic overfit divergence. Depth 4 achieves validation MAE 2.905, within 0.03 of the best grid value, with the smallest overfit gap (+0.925), so it captures signal without validation error diverging from training error. The test split remains untouched, reserved for the final comparison against the Random Forest candidate model (#114).
 
 ### 4.4. Model Comparison
+
+#### a) Metric selection and justification
+
+Three metrics, Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and the coefficient of determination (R²), are used to evaluate and compare every candidate model in this section, as introduced in §4.3(c). This subsection sets out why these three, and not some other combination, are the right fit for a stratum-level `demand_rate` regression problem, rather than repeating their definitions.
+
+**Why a regression metric set, not a classification one.** `demand_rate` is a continuous, non-negative rate (§4.3(a)), not a discrete label, so the metric family has to score how close a numeric prediction lands to a numeric target rather than whether a class label matches. That rules out precision/recall/F1-style metrics outright: they presuppose a categorical outcome this problem does not have, even though the demand tiers the Roberto and Lucas personas eventually consume (§4.1.6) are a downstream *presentation* of the regression output, not the quantity the model itself is fit to minimize.
+
+**Why MAE anchors the comparison.** MAE reports the average miss in the same unit as `demand_rate` itself (claims per 1,000 active beneficiaries), so it is the number that translates most directly into a partner-facing statement of accuracy, exactly the plain-language framing Roberto's and Lucas's personas need (§4.1.6) rather than a unitless or squared quantity. Because MAE weights every error equally, it is not dominated by a handful of extreme strata the way a squared-error metric is [40,41], which matters here specifically: the 143-stratum training table (§4.3(a)) has categories as small as 12 strata after grouping, so a handful of unusual strata could otherwise swing the headline metric.
+
+**Why RMSE is reported alongside MAE, not instead of it.** RMSE squares each error before averaging, so it penalizes large individual misses more heavily than MAE does [40,41]. Reporting both, rather than either alone, is what lets §4.3(c)/(d) tell "typical error" apart from "a few bad misses": when RMSE sits close to MAE, errors are evenly spread; when it sits well above MAE, a small number of strata are driving most of the error. For a demand-prediction use case this distinction is not academic: a model that is usually close but occasionally very wrong in a high-volume stratum is a materially different, and more operationally risky, failure mode than one with uniformly moderate error, and MAE alone cannot tell the two apart.
+
+**Why a percentage-based metric (e.g. MAPE) was not used.** `demand_rate` is a rate that is legitimately at or near zero for some sparse strata (§4.3(a)); dividing the error by an actual value close to zero makes percentage-based metrics unstable or undefined for exactly the small-cell strata this project already had to group and monitor for sparsity (§4.3(b), the age-bucket resolution decision) [40]. MAE and RMSE, both scale-dependent rather than percentage-based, avoid that failure mode.
+
+**Why R² is included as a third, complementary metric.** R² states what MAE and RMSE cannot: how much of the variance in `demand_rate` the model explains relative to the naive baseline of always predicting the mean stratum rate (§4.3(c)) [42], which is the comparison a business audience most wants answered, whether this is better than just using the regional average. R² is reported alongside, never instead of, MAE/RMSE precisely because it is known to be unstable on small samples [42], a limitation this project's own Regression-baseline validation split demonstrates directly: removing a single high-value stratum from the 21-row validation set drops R² from 0.0225 to -1.2367 (§4.3(d)). Pairing R² with two scale-dependent metrics means that instability is visible rather than hidden behind a single number.
+
+#### b) Validation strategy: municipality-grouped splitting and the sealed holdout
+
+This project's validation protocol enforces two related guarantees: that no unit of data the model could learn something municipality-specific from is allowed to cross between training and evaluation, and that whatever data is reserved for a final, unbiased read of performance never influences which model or hyperparameters get chosen. The two paragraphs below justify each in turn.
+
+**Why the split is grouped by municipality, not drawn at random.** Demand in this project is estimated at the municipality level, and `CD_MUNICIPIO_BENEFICIARIO` is the group key both the shared V2 evaluation module and the model-comparison notebook's hyperparameter-tuning framework split on [46,47]. That makes a plain row-level random or stratified split the wrong unit of independence: two rows from the same municipality, say different care categories or age buckets, share whatever is locally true of that municipality (provider density, reporting behavior, local case mix) in a way a row-level split cannot separate out. If one of a municipality's rows lands in training and another lands in validation, the model can partially absorb that municipality's own idiosyncrasies during training and then be scored on more of that same municipality in validation, an information leak that produces an optimistically biased performance estimate, exactly the wrong answer to the question this validation exists to ask, how the model performs on a municipality it has never seen at all. Grouping the split so that every row belonging to a given municipality stays on one side of the boundary, never split across train and validation, is the standard remedy for leakage from correlated, hierarchically structured units such as this [45], and it is enforced mechanically here, not by convention: every fold produced by `GroupKFold` on `CD_MUNICIPIO_BENEFICIARIO` is checked for municipality ids appearing on both sides of a train/validation split before it is scored, raising rather than silently continuing if one does [46,47]. On the real V2 modeling table (municipality × category × age bucket × sex, 19,880 rows), 93 municipalities are designated `sealed_holdout` in the split manifest, 4,045 rows (20.3% of the table), and every one of them is excluded before the grouped search over the five candidate model families even begins [46,47].
+
+This grouping unit is finer than, and does not conflict with, `SG_UF`'s continued role as a feature (§4.3(b)). The two operate at different levels: `SG_UF` is one of the columns the model is actually fit on, alongside `category`, `age_bucket`, and `SEXO` [46], so the model remains free to learn that a state carries a systematically different baseline rate, a signal Hypothesis 2 already confirmed is real (§4.3(b)) [35]. `CD_MUNICIPIO_BENEFICIARIO`, by contrast, is never itself a model input; it exists only as the key the split is grouped on. That separation is deliberate: a state-level pattern learned from training municipalities should transfer to a new municipality in the same state, which is exactly the generalization this validation is meant to measure, whereas a municipality-specific idiosyncrasy should not be allowed to leak across the split at all. Grouping on the finer unit while modeling on the coarser one is what keeps both true at once.
+
+**Why the test split cannot participate in hyperparameter tuning.** §4.3(a) fixes the purpose of each partition: training fits parameters, validation selects hyperparameters (the Decision Tree's `max_depth` grid, the Random Forest's `n_estimators`/`max_depth` grid, §4.3(c)/(d)), and test is scored exactly once, after every tuning decision is already frozen. That ordering is not a formality. If the same rows used to report a model's generalization error had also, even indirectly, informed which hyperparameters were chosen, the reported metric would no longer estimate performance on unseen data; it would partly reflect how well the model had been shaped to fit that specific 22-row sample, an optimistic bias that grows precisely when the evaluation set is small and the search over candidate configurations is repeated, both true of this project's nine-configuration Random Forest grid over a 143-row table [43,44]. Sealing the test split off from tuning, and scoring it only once, in the single model-comparison table (§4.3(c)), is what keeps its numbers an honest estimate of how each candidate model would perform on strata it has never influenced in any way, structurally and not by assumption: the notebook enforces this by asserting the three splits' row indices are pairwise disjoint (§4.3(a)) before any grid search runs. This is also why §4.3(d)'s caution about R10 (model outputs interpreted with false precision) is not just a rhetorical hedge: even with test correctly sealed off, a 22-row sample is small enough that the 0.04 MAE gap separating Random Forest from the Decision Tree could plausibly shift under a different random split, a reminder that a sealed holdout protects against optimistic bias, not against sampling variance on a small test set.
+
 ```
-* Describe and justify the evaluation metric based on what is most important for assessing model quality
 * Describe at least three candidate models, their respective algorithms, hyperparameter tunings, and achieved metrics
 
 Remove this block at the end
@@ -974,9 +998,38 @@ Remove this block at the end
 
 #### 4.4.4 Random Forest Candidate
 
+The Random Forest candidate is tuned end-to-end in the dedicated notebook section [`Random Forest candidate tuning (#150)`](../notebooks/7_model_comparison.ipynb), which drives the shared grouped-tuning framework defined earlier in the notebook (`Hyperparameter-tuning interface`, [`Running the framework against the real V2 modeling dataset`](../notebooks/7_model_comparison.ipynb)). By construction, the candidate reuses that framework's protocol rather than redefining it, so the protocol is identical for every candidate: municipality-GroupKFold, development folds only, the sealed holdout dropped before any fit and re-verified against the split manifest by `verify_holdout_boundary`, and all metrics computed by the shared `evaluation_benchmark.py` module in `rate_per_1000` exposure-weighted MAE.
+
+The candidate is a `RandomForestRegressor` (the same algorithm already carried into the V1 comparison in §4.3(c)–(d)) with its compact, frozen search space fixed by the framework: `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` (6 configurations), `n_estimators = 300`, `random_state = 42`. Every configuration is scored out-of-fold on the development municipalities; best pick is lowest `cv_test_mae`.
+
+| Configuration | CV train MAE | CV test MAE | CV std | Min val | Max val | Val range | Train–val gap |
+|---------------|-------------:|------------:|-------:|--------:|--------:|----------:|--------------:|
+| `max_depth=None, min_samples_leaf=20` | 0.7116 | **1.4144** | 0.4122 | 0.8090 | 1.8627 | 1.0537 | +0.7028 |
+| `max_depth=8, min_samples_leaf=20` | 0.7118 | 1.4145 | 0.4123 | 0.8090 | 1.8631 | 1.0541 | +0.7027 |
+| `max_depth=5, min_samples_leaf=20` | 0.7165 | 1.4166 | 0.4120 | 0.8148 | 1.8677 | 1.0530 | +0.7001 |
+| `max_depth=None, min_samples_leaf=50` | 0.9917 | 1.4516 | 0.2694 | 1.1223 | 1.8585 | 0.7361 | +0.4599 |
+| `max_depth=8, min_samples_leaf=50` | 0.9917 | 1.4516 | 0.2694 | 1.1223 | 1.8585 | 0.7361 | +0.4599 |
+| `max_depth=5, min_samples_leaf=50` | 0.9926 | 1.4517 | 0.2693 | 1.1230 | 1.8590 | 0.7360 | +0.4591 |
+
+*Random Forest fold dispersion and train-versus-validation MAE per configuration on the development folds (per `assets/model_comparison/results/rf_tuning_fold_dispersion.md`).*
+
+`max_depth=None, min_samples_leaf=20` is selected (CV test MAE 1.4144). The three `min_samples_leaf=20` configurations dominate the three at 50 (CV test MAE 1.4516–1.4517), while depth barely separates them (V1's own 9-combination grid, §4.3(d), likewise resolved on validation MAE with `n_estimators=300` and the same V1 candidates). The candidates' behavior is consistent with what §4.3(c) already recorded in V1: the forest fits its training folds noticeably closer than validation (train–val gap +0.70, the largest among configuration families), an overfit signature that stays on the development side and does not change the ranking. The sealed holdout is never used here — it remains reserved for the final comparison in §4.4.7.
+
 #### 4.4.5 Model Explainability
 
 #### 4.4.6 Hyperparameter Optimization Summary
+
+The hyperparameter searches for all three candidates follow the same contract, defined once in the notebook's [`Hyperparameter-tuning interface`](../notebooks/7_model_comparison.ipynb) and executed by the shared grouped runner (`tune_from_v2_frame`), so every candidate uses the same stratified municipality-GroupKFold protocol, `random_state = 42`, the same feature preparation, and the same metrics from `evaluation_benchmark.py`. The summary below reports each model's search scope and its chosen development-only configuration; the per-configuration fold dispersion and train-versus-validation exports are in `assets/model_comparison/results/`.
+
+| Model | Search space | Search type | Configurations | Best (development-only) | Best CV test MAE |
+|-------|--------------|-------------|----------------|--------------------------|-----------------:|
+| Poisson Regression | `alpha ∈ {0.01, 0.1, 1.0}` | grid | 3 | to be fixed in §4.4.2 | — |
+| Decision Tree | `max_depth ∈ {3, 5, 8}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | to be fixed in §4.4.3 | — |
+| Random Forest | `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=None, min_samples_leaf=20` | 1.4144 ± 0.4122 |
+
+*Hyperparameter optimization summary across the three candidate families (development folds only). Regression's `LinearRegression` has no tunable hyperparameters; its V1 baseline (no search) is reported in §4.3(c).*
+
+All searches run on development folds only, out-of-fold; the sealed holdout is excluded before the first fit and its boundary re-verified against the split manifest, so no configuration is ever selected or scored on it. The Random Forest's winning configuration is frozen in `assets/model_comparison/results/rf_frozen_config.{json,md}` and refit on the full development folds (#150), ready for the §4.4.7 comparison.
 
 #### 4.4.7 Comparison Discussion & Text–Code Integration
 
@@ -1030,8 +1083,6 @@ Remove this block at the end
 28. Pearson K. On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling. Philos Mag Ser 5. 1900;50(302):157-175. doi:10.1080/14786440009463897.
 29. Cramér H. Mathematical Methods of Statistics. Princeton: Princeton University Press; 1946.
 30. Fisher RA. The Design of Experiments. Edinburgh: Oliver & Boyd; 1935.
-
-
 31. Instituto Nacional de Câncer (INCA). Estimativa 2023: incidência de câncer no Brasil. Rio de Janeiro: INCA; 2022.
 32. Albuquerque GM, Fleury MTL, Fleury AL. Integração vertical nas operadoras de assistência médica privada: um estudo exploratório na região de São Paulo. Produção. 2011;21(1):39-52. doi:10.1590/S0103-65132011005000015.
 33. T24 G03. Breast Cancer Journey — Data Pipeline (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/2_data_pipeline.ipynb.
@@ -1041,7 +1092,14 @@ Remove this block at the end
 37. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
 38. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
 39. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
-
+40. Hyndman RJ, Koehler AB. Another look at measures of forecast accuracy. Int J Forecast. 2006;22(4):679-688. doi:10.1016/j.ijforecast.2006.03.001.
+41. Willmott CJ, Matsuura K. Advantages of the mean absolute error (MAE) over the root mean square error (RMSE) in assessing average model performance. Clim Res. 2005;30(1):79-82. doi:10.3354/cr030079.
+42. Draper NR, Smith H. Applied Regression Analysis. 3rd ed. New York: Wiley; 1998.
+43. Kohavi R. A study of cross-validation and bootstrap for accuracy estimation and model selection. In: Proceedings of the 14th International Joint Conference on Artificial Intelligence, Vol 2. San Francisco: Morgan Kaufmann; 1995. p. 1137-1143.
+44. Cawley GC, Talbot NLC. On over-fitting in model selection and subsequent selection bias in performance evaluation. J Mach Learn Res. 2010;11:2079-2107.
+45. Roberts DR, Bahn V, Ciuti S, Hartig F, Hauenstein S, Lahoz-Monfort JJ, et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography. 2017;40(8):913-929. doi:10.1111/ecog.02881.
+46. T24 G03. Model Comparison — Portable Execution Scaffold [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/7_model_comparison.ipynb.
+47. T24 G03. Shared V2 Evaluation Module [Python module]. São Paulo: Inteli; 2026. Available from: notebooks/evaluation_benchmark.py.
 
 ## <a name="attachments"></a>Attachments
 

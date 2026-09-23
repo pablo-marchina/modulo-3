@@ -1,8 +1,8 @@
-"""Shared V2 evaluation module.
+"""Shared V2 evaluation module (#145).
 
 The single scoring path every ART-7 candidate and the stratified-rate benchmark import from,
 instead of each reimplementing metrics independently. Scale and floor match the grouped
-hyperparameter-tuning framework (`7_model_comparison.ipynb`'s "Hyperparameter-tuning
+hyperparameter-tuning framework (#140, `7_model_comparison.ipynb`'s "Hyperparameter-tuning
 interface" section) exactly, so a model scored here and a model scored there agree by
 construction: values are assumed to already be on the `rate_per_1000` scale
 (`claim_count / QT_BENEFICIARIO_ATIVO * 1000`) unless `rate_scale` says otherwise.
