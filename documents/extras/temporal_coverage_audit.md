@@ -34,11 +34,18 @@ the project has no basis for any statement about seasonal behaviour, in either
 direction: it cannot claim a seasonal pattern exists, and it cannot claim one
 is absent.
 
-One weaker statement is available. The claims table carries `DT_REALIZACAO`,
-the event date inside the reference month, so the distribution of events across
-the days of July 2025 can be described. That is intra-period variation, not
-seasonality, and it must be named as such. It says nothing about how the month
-compares with any other month.
+No weaker statement about time is available either, and this is a second,
+separate limitation. `DT_REALIZACAO` reads like an event date, but every value
+in `breast_cancer_north_202507.csv` is exactly `2025-07`: seven characters,
+month only, with no day component anywhere in the file. The pipeline's own
+data-profiling step already reports `DT_REALIZACAO` with `n_unique = 1` on the
+raw ANS source, so this is the granularity of the field itself rather than a
+processing loss. Nothing inside the month can be distributed, described or
+compared.
+
+The two limits are independent. Extending the extraction to more months would
+answer the seasonality question and would not change this one, because the
+field would still carry no day.
 
 ## Consequence for the model
 
@@ -59,12 +66,15 @@ These apply to Section 4.4, the Colab and any partner-facing material.
 - monthly trend, temporal trend, evolution over time, growth over the period
 - "stable across months", "no seasonal effect was found", or any phrasing that
   presents the absence of evidence as evidence of absence
+- the distribution of events across days, weeks or any unit finer than the
+  reference month
 - forecast, projection or prediction for a future month
 
 **Available, safe to write:**
 
 - "the analysis covers a single reference month, July 2025"
-- "the distribution of events across the days of the reference month"
+- "the event field records the reference month and carries no day component, so
+  variation inside the month cannot be examined"
 - "the model is validated across municipalities, not across time"
 - "assessing seasonality would require extending the extraction to at least
   twelve months, which is outside the scope of this sprint"
@@ -75,8 +85,9 @@ These apply to Section 4.4, the Colab and any partner-facing material.
 python3 src/audit/temporal_coverage.py
 ```
 
-The script counts distinct periods and event days in the analysis-ready tables
-and prints the verdict. When the interim tables have not been generated in the
+The script counts distinct periods in the analysis-ready tables, reads the
+granularity the event field actually resolves to from its stored values rather
+than from its name, and prints the verdict. When the interim tables have not been generated in the
 current checkout, it falls back to the period the pipeline is pinned to and
 says so. The verdict updates by itself if the extraction is ever extended: more
 than one period changes it to across-period variation, and twelve or more
@@ -87,3 +98,13 @@ periods changes it to seasonality available.
 This audit establishes coverage and the resulting wording constraints. It does
 not add a time dimension to the model, change the modeling grain or extend the
 extraction, each of which is a separate decision the group has not taken.
+
+## Correction history
+
+The first version of this audit listed "the distribution of events across the
+days of the reference month" as an available statement. That was wrong: it was
+inferred from the name of `DT_REALIZACAO` rather than checked against its
+values. Oscar caught it in review by running the check on the real file, where
+every value is month-only. The claim has been removed, the field's actual
+granularity is now documented as a second limitation, and the script reads the
+granularity from the data instead of assuming it.

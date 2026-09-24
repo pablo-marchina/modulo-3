@@ -40,13 +40,13 @@ CANDIDATE_TABLES = [
 
 # Verdicts, from weakest to strongest evidence.
 VERDICT_NONE = (
-    "No temporal claim is available. The data covers a single period, so it "
-    "cannot show variation across periods of any kind."
+    "No temporal claim is available. The data covers a single period at a "
+    "single granularity, so it can show no variation over time of any kind."
 )
 VERDICT_INTRA = (
-    "Only intra-period variation is available. Event dates vary inside one "
-    "period, which supports statements about distribution within that period "
-    "and never about seasonality."
+    "Only intra-period variation is available. The event field resolves finer "
+    "than the reference period, which supports statements about distribution "
+    "inside that period and never about seasonality."
 )
 VERDICT_ACROSS = (
     "Variation across periods is available. With this many periods the data "
@@ -114,8 +114,13 @@ def read_periods(table: Path) -> tuple[list[str], Counter, str | None]:
         return sorted(counts), counts, column
 
 
-def read_date_spread(table: Path) -> tuple[str, str, int] | None:
-    """Earliest date, latest date and distinct day count inside the table."""
+def read_date_granularity(table: Path):
+    """What the event-date field actually resolves to, read from the values.
+
+    The column name suggests a date, but the stored value decides. A value of
+    "2025-07" carries no day, so nothing inside the month can be distributed.
+    Returns (granularity, distinct values, earliest, latest) or None.
+    """
     with table.open(newline="", encoding="utf-8", errors="ignore") as handle:
         reader = csv.reader(handle)
         try:
@@ -126,21 +131,31 @@ def read_date_spread(table: Path) -> tuple[str, str, int] | None:
         if column is None:
             return None
         index = header.index(column)
-        days = set()
+        values, lengths = set(), Counter()
         for row in reader:
-            if index < len(row) and len(row[index]) >= 10:
-                days.add(row[index][:10])
-        if not days:
+            if index < len(row) and row[index]:
+                values.add(row[index])
+                lengths[len(row[index])] += 1
+        if not values:
             return None
-        return min(days), max(days), len(days)
+        width = lengths.most_common(1)[0][0]
+        if width >= 10:
+            granularity = "day"
+        elif width >= 7:
+            granularity = "month"
+        elif width >= 4:
+            granularity = "year"
+        else:
+            granularity = "unknown"
+        return granularity, len(values), min(values), max(values)
 
 
-def verdict_for(period_count: int, distinct_days: int) -> str:
+def verdict_for(period_count: int, sub_period_values: int) -> str:
     if period_count >= 12:
         return VERDICT_SEASONAL
     if period_count > 1:
         return VERDICT_ACROSS
-    if distinct_days > 1:
+    if sub_period_values > 1:
         return VERDICT_INTRA
     return VERDICT_NONE
 
@@ -157,7 +172,8 @@ def main() -> int:
 
     interim = find_interim(repo)
     periods: set[str] = set()
-    distinct_days = 0
+    sub_period_values = 0
+    granularity_note = None
     inspected = 0
 
     if interim is None:
@@ -187,11 +203,19 @@ def main() -> int:
                 for value in values:
                     print(f"      {value}: {counts[value]:,} rows")
                 periods.update(values)
-                spread = read_date_spread(table)
-                if spread:
-                    first, last, day_count = spread
-                    distinct_days = max(distinct_days, day_count)
-                    print(f"      event dates: {first} to {last} ({day_count} distinct days)")
+                detail = read_date_granularity(table)
+                if detail:
+                    granularity, distinct, first, last = detail
+                    if granularity != "day":
+                        sub = 1  # nothing finer than the period is available
+                    else:
+                        sub = distinct
+                    sub_period_values = max(sub_period_values, sub)
+                    granularity_note = granularity
+                    print(
+                        f"      event field resolves to: {granularity} "
+                        f"({distinct} distinct values, {first} to {last})"
+                    )
         if inspected == 0:
             print("  no analysis-ready table matched the expected names.")
             return 1
@@ -200,12 +224,12 @@ def main() -> int:
 
     print(f"Distinct periods found: {len(periods)}  ({', '.join(sorted(periods))})")
     print(f"Evidence source: {source_note}")
-    if distinct_days:
-        print(f"Distinct event days inside the covered period: {distinct_days}")
+    if granularity_note:
+        print(f"Event-date granularity found in the data: {granularity_note}")
     print()
     print("Verdict")
     print("-------")
-    for line in verdict_for(len(periods), distinct_days).split(". "):
+    for line in verdict_for(len(periods), sub_period_values).split(". "):
         if line:
             print(f"  {line.rstrip('.')}.")
     print()
