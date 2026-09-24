@@ -6,15 +6,15 @@
   },
   "n_estimators": 300,
   "random_state": 42,
-  "cv_test_mae_development_folds": 1.4143823947745158,
-  "cv_mae_std_development_folds": 0.41218216617939757,
+  "cv_test_mae_development_folds": 1.3502898520088933,
+  "cv_mae_std_development_folds": 0.38649330060437215,
   "refit_train_metrics_dev_folds": {
-    "mae": 4.718999408037572,
-    "rmse": 32.40924562548555,
-    "r2": 0.0783487779133284,
-    "exposure_weighted_mae": 0.7623124329558323,
-    "event_count_mae": 0.4285063781105086,
-    "poisson_deviance": 12.310787469959704
+    "mae": 4.706700086924475,
+    "rmse": 32.343269902270805,
+    "r2": 0.07782443856045618,
+    "exposure_weighted_mae": 0.765056812292021,
+    "event_count_mae": 0.42983679449208567,
+    "poisson_deviance": 12.263580525732925
   },
   "scored_on": "development only",
   "sealed_holdout_used": false,

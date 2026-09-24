@@ -1,8 +1,8 @@
 | model         | params                                      |   cv_train_mae |   cv_test_mae |   cv_mae_std |   min_val_mae |   max_val_mae |   val_range |   train_val_gap |   max_depth |   min_samples_leaf |
 |:--------------|:--------------------------------------------|---------------:|--------------:|-------------:|--------------:|--------------:|------------:|----------------:|------------:|-------------------:|
-| random_forest | {'max_depth': None, 'min_samples_leaf': 20} |         0.7116 |        1.4144 |       0.4122 |        0.809  |        1.8627 |      1.0537 |          0.7028 |         nan |                 20 |
-| random_forest | {'max_depth': 8, 'min_samples_leaf': 20}    |         0.7118 |        1.4145 |       0.4123 |        0.809  |        1.8631 |      1.0541 |          0.7027 |           8 |                 20 |
-| random_forest | {'max_depth': 5, 'min_samples_leaf': 20}    |         0.7165 |        1.4166 |       0.412  |        0.8148 |        1.8677 |      1.053  |          0.7001 |           5 |                 20 |
-| random_forest | {'max_depth': None, 'min_samples_leaf': 50} |         0.9917 |        1.4516 |       0.2694 |        1.1223 |        1.8585 |      0.7361 |          0.4599 |         nan |                 50 |
-| random_forest | {'max_depth': 8, 'min_samples_leaf': 50}    |         0.9917 |        1.4516 |       0.2694 |        1.1223 |        1.8585 |      0.7361 |          0.4599 |           8 |                 50 |
-| random_forest | {'max_depth': 5, 'min_samples_leaf': 50}    |         0.9926 |        1.4517 |       0.2693 |        1.123  |        1.859  |      0.736  |          0.4591 |           5 |                 50 |
+| random_forest | {'max_depth': None, 'min_samples_leaf': 20} |         0.7198 |        1.3503 |       0.3865 |        0.705  |        1.7715 |      1.0666 |          0.6305 |         nan |                 20 |
+| random_forest | {'max_depth': 8, 'min_samples_leaf': 20}    |         0.7199 |        1.3503 |       0.3866 |        0.7049 |        1.7717 |      1.0669 |          0.6304 |           8 |                 20 |
+| random_forest | {'max_depth': 5, 'min_samples_leaf': 20}    |         0.7244 |        1.3528 |       0.3848 |        0.713  |        1.7761 |      1.0631 |          0.6285 |           5 |                 20 |
+| random_forest | {'max_depth': 5, 'min_samples_leaf': 50}    |         0.9798 |        1.4231 |       0.2008 |        1.1914 |        1.7115 |      0.5201 |          0.4432 |           5 |                 50 |
+| random_forest | {'max_depth': 8, 'min_samples_leaf': 50}    |         0.9789 |        1.4231 |       0.201  |        1.1911 |        1.7113 |      0.5203 |          0.4441 |           8 |                 50 |
+| random_forest | {'max_depth': None, 'min_samples_leaf': 50} |         0.9789 |        1.4231 |       0.201  |        1.1911 |        1.7113 |      0.5203 |          0.4441 |         nan |                 50 |

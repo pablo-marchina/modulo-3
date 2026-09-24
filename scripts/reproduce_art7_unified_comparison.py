@@ -2,16 +2,20 @@
 """Rebuild the rebaselined V2 data and execute Artifact 7 end-to-end.
 
 This is the acceptance path for MR #158 after loss of the original 19,855-row snapshot.
-It rebuilds the reviewed 19,880-row ANS snapshot, reruns every development-only candidate
-package in notebook 7, and refuses stale outputs. Raw/canonical CSV rows remain Git-ignored;
+It refreshes the revised ANS sources, rebuilds the reviewed 19,880-row snapshot, reruns every
+development-only candidate package in notebook 7 inside the exact pixi environment, and refuses
+stale or machine-specific outputs. Raw/canonical CSV rows remain Git-ignored;
 only executed evidence and non-row-level provenance/hashes are intended for commit.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 EXPECTED_MODELS = {
@@ -25,7 +29,35 @@ EXPECTED_MODELS = {
 UNIFIED_MARKER = "# Unified development-only comparison:"
 
 
-def run_rebuild(repo: Path, no_download: bool) -> None:
+def assert_pixi_environment(repo: Path) -> None:
+    """Fail unless this process is the project pixi interpreter with the locked core stack."""
+    expected_env = (repo / ".pixi" / "envs" / "default").resolve()
+    executable = Path(sys.executable).resolve()
+    if expected_env != executable.parent and expected_env not in executable.parents:
+        raise RuntimeError(
+            "Artifact 7 must run inside the project pixi environment. "
+            f"Current interpreter is {executable.name!r} outside .pixi/envs/default. "
+            "Run `pixi run reproduce-art7` (or the PowerShell wrapper, which delegates to pixi)."
+        )
+
+    import numpy as np
+    import pandas as pd
+    import sklearn
+
+    expected = {"scikit-learn": "1.9.0", "pandas": "3.0.5", "numpy": "2.5.2"}
+    actual = {"scikit-learn": sklearn.__version__, "pandas": pd.__version__, "numpy": np.__version__}
+    if actual != expected:
+        raise RuntimeError(
+            "Installed core modeling versions do not match the reviewed pixi.lock snapshot: "
+            f"actual={actual}, expected={expected}. Run `pixi install` before reproducing Artifact 7."
+        )
+    print(
+        "[PASS] pixi execution environment: "
+        + ", ".join(f"{name}={version}" for name, version in actual.items())
+    )
+
+
+def run_rebuild(repo: Path, no_download: bool, refresh_ans_raw: bool) -> None:
     cmd = [
         sys.executable,
         str(repo / "scripts" / "rebuild_modeling_dataset_v2_202507.py"),
@@ -34,20 +66,47 @@ def run_rebuild(repo: Path, no_download: bool) -> None:
     ]
     if no_download:
         cmd.append("--no-download")
+    if refresh_ans_raw:
+        cmd.append("--refresh-ans-raw")
     print("=== 1/3 Rebuilding canonical V2 dataset ===", flush=True)
     subprocess.run(cmd, cwd=repo, check=True)
 
 
 def execute_notebook(repo: Path, timeout: int) -> object:
+    """Execute notebook 7 with a temporary kernelspec bound to this exact pixi Python."""
     import nbformat
     from nbconvert.preprocessors import ExecutePreprocessor
 
     notebook_path = repo / "notebooks" / "7_model_comparison.ipynb"
     print("\n=== 2/3 Executing notebooks/7_model_comparison.ipynb end-to-end ===", flush=True)
     nb = nbformat.read(notebook_path, as_version=4)
-    executor = ExecutePreprocessor(timeout=timeout, kernel_name="python3")
-    # Notebook paths in the project intentionally resolve from notebooks/.
-    executor.preprocess(nb, {"metadata": {"path": str(notebook_path.parent)}})
+
+    # `kernel_name="python3"` can resolve to a user/global kernelspec even when the parent
+    # process was launched by pixi. Build an ephemeral kernelspec whose argv points directly
+    # at sys.executable, so notebook code and the runner use the same locked environment.
+    with tempfile.TemporaryDirectory(prefix="mr158-kernel-") as tmp:
+        data_dir = Path(tmp)
+        kernel_dir = data_dir / "kernels" / "mr158-pixi"
+        kernel_dir.mkdir(parents=True)
+        (kernel_dir / "kernel.json").write_text(
+            json.dumps({
+                "argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+                "display_name": "MR158 pixi",
+                "language": "python",
+            }),
+            encoding="utf-8",
+        )
+        old_jupyter_path = os.environ.get("JUPYTER_PATH")
+        os.environ["JUPYTER_PATH"] = str(data_dir) + (os.pathsep + old_jupyter_path if old_jupyter_path else "")
+        try:
+            executor = ExecutePreprocessor(timeout=timeout, kernel_name="mr158-pixi")
+            # Notebook paths in the project intentionally resolve from notebooks/.
+            executor.preprocess(nb, {"metadata": {"path": str(notebook_path.parent)}})
+        finally:
+            if old_jupyter_path is None:
+                os.environ.pop("JUPYTER_PATH", None)
+            else:
+                os.environ["JUPYTER_PATH"] = old_jupyter_path
     return nb
 
 
@@ -74,6 +133,12 @@ def verify_execution(repo: Path, nb: object) -> None:
         results / "rf_frozen_config.md",
         results / "rf_tuning_complexity_evidence.md",
         results / "rf_tuning_fold_dispersion.md",
+        results / "decision_tree_fold_level_202507.md",
+        results / "decision_tree_search_summary_202507.md",
+        results / "decision_tree_frozen_config_202507.md",
+        results / "decision_tree_complexity_folds_202507.md",
+        results / "decision_tree_complexity_202507.md",
+        repo / "assets" / "model_comparison" / "figures" / "overfitting_decision_tree_complexity.png",
         repo / "assets" / "model_comparison" / "figures" / "rf_complexity_evidence.png",
         repo / "assets" / "model_comparison" / "figures" / "ranking_gradient_family_ranking.png",
         repo / "assets" / "model_comparison" / "figures" / "overfitting_gradient_family_overfitting.png",
@@ -149,65 +214,112 @@ def verify_execution(repo: Path, nb: object) -> None:
     if missing_md:
         raise AssertionError(f"Unified Markdown is missing reproducibility/interpretation text: {missing_md}")
 
+    dt_record = next(row for row in records if row.get("model") == "decision_tree")
+    if dt_record.get("source_package") != "#154 Decision Tree package":
+        raise AssertionError(
+            "Unified comparison did not consume the merged #154 Decision Tree package: "
+            f"{dt_record.get('source_package')!r}"
+        )
+
+    # The executed notebook is committed evidence. Refuse machine-specific home/profile paths
+    # in any output so warnings cannot leak C:\Users\... or POSIX home directories.
+    all_output = "\n".join(output_text(cell) for cell in nb.cells if cell.get("cell_type") == "code")
+    leaked = re.search(r"(?:[A-Za-z]:\\Users\\[^\\\s]+|/Users/[^/\s]+|/home/[^/\s]+)", all_output)
+    if leaked:
+        raise AssertionError(f"Machine-specific local path leaked into notebook output: {leaked.group(0)}")
+
+    for version in ("1.9.0", "3.0.5", "2.5.2"):
+        if version not in all_output:
+            raise AssertionError(
+                f"Executed notebook output does not attest the locked core version {version}; "
+                "the notebook may have escaped the pixi kernel."
+            )
+
     print("\n=== 3/3 Acceptance checks ===")
     print("[PASS] unified cell executed and has outputs")
     print("[PASS] Markdown and JSON were regenerated by that execution")
-    print("[PASS] upstream RF and gradient-family evidence was regenerated in the same run")
+    print("[PASS] upstream Decision Tree, RF and gradient-family evidence was regenerated in the same pixi run")
     print("[PASS] six expected rows are present")
     print("[PASS] every row is development_only")
     print("[PASS] sealed_holdout is explicitly unused")
     print("[PASS] HGB-vs-benchmark interpretation uses the predeclared fold-variability heuristic")
+    print("[PASS] notebook outputs contain locked pixi versions and no machine-specific home path")
 
 
 
 def freeze_validated_hashes(repo: Path) -> None:
-    """Freeze hashes from the just-validated local provenance after Artifact 7 also passes."""
+    """Freeze/migrate hashes only after the full pixi Artifact 7 execution passes."""
+    from rebuild_modeling_dataset_v2_202507 import legacy_crlf_sha256, sha256_file
+
     manifest_path = repo / "assets" / "modeling" / "manifests" / "modeling_dataset_v2_202507.expected.json"
     provenance_path = repo / "data" / "interim" / "modeling_dataset_v2_202507.provenance.json"
+    dataset_path = repo / "data" / "interim" / "modeling_dataset_v2_202507.csv"
     if not provenance_path.exists():
-        raise FileNotFoundError(
-            "Cannot freeze hashes because rebuild provenance is missing: " + str(provenance_path)
-        )
+        raise FileNotFoundError("Cannot freeze hashes because rebuild provenance is missing: " + str(provenance_path))
+
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
-    proposed = {
-        "artifact_sha256": provenance["artifact_sha256"],
-        "source_sha256": provenance["source_sha256"],
-    }
+    proposed = {"artifact_sha256": provenance["artifact_sha256"], "source_sha256": provenance["source_sha256"]}
     proposed_validation = provenance["validation"]
     current = manifest.get("locked_hashes") or {}
-    if current.get("artifact_sha256") or current.get("source_sha256"):
-        if current != proposed:
+
+    if current.get("source_sha256") and current.get("source_sha256") != proposed["source_sha256"]:
+        raise AssertionError("Tracked ANS source hash lock differs from the just-validated reconstruction.")
+
+    old_artifact = current.get("artifact_sha256")
+    if old_artifact and old_artifact != proposed["artifact_sha256"]:
+        legacy_equivalent = legacy_crlf_sha256(dataset_path)
+        if old_artifact != legacy_equivalent:
             raise AssertionError(
-                "Tracked dataset hash lock differs from the just-validated reconstruction; "
-                "refusing to overwrite it automatically."
+                "Tracked artifact hash differs by more than the reviewed CRLF/LF serialization migration: "
+                f"tracked={old_artifact}, canonical_lf={proposed['artifact_sha256']}"
             )
-        if manifest.get("accepted_validation") != proposed_validation:
-            raise AssertionError(
-                "Tracked accepted validation snapshot differs from this reconstruction."
-            )
-        if manifest.get("snapshot_policy", {}).get("status") != "accepted":
-            manifest.setdefault("snapshot_policy", {})["status"] = "accepted"
-            manifest_path.write_text(
-                json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-            )
-            print("[PASS] promoted matching dataset lock to accepted after full Artifact 7 validation")
-        else:
-            print("[PASS] existing dataset/source hash lock and validation snapshot match")
-        return
+        print("[PASS] migrating legacy Windows-CRLF artifact hash to canonical LF SHA-256")
+
     manifest["locked_hashes"] = proposed
     manifest["accepted_validation"] = proposed_validation
     manifest.setdefault("snapshot_policy", {})["status"] = "accepted"
-    manifest_path.write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
-    print(f"[PASS] froze non-row-level dataset/source hashes in {manifest_path}")
+    manifest["hash_contract"] = {
+        "algorithm": "sha256",
+        "artifact_bytes": "canonical CSV serialized with LF line endings",
+        "cross_platform": True,
+    }
+    manifest["known_upstream_revisions"] = {
+        "beneficiary_202507": {
+            "republished": "2026-09-04",
+            "action": "delete cached ANS raw files and re-download; downloader otherwise skips existing files",
+        },
+        "tiss_amb_cons_202507": {
+            "republished": "2026-08-20",
+            "action": "delete cached ANS raw files and re-download; all seven North *_AMB_CONS hashes are locked",
+        },
+    }
+    manifest["execution_environment"] = {
+        "manager": "pixi",
+        "scikit-learn": "1.9.0",
+        "pandas": "3.0.5",
+        "numpy": "2.5.2",
+        "requirement": "Artifact 7 acceptance must run through the project pixi environment",
+    }
+    manifest.setdefault("reproducibility", {}).update({
+        "rebuild_command": "pixi run rebuild-modeling-v2",
+        "full_art7_command": "pixi run reproduce-art7",
+        "acceptance_command": "pixi run reproduce-art7",
+        "raw_refresh_policy": "Canonical rebuild deletes data/raw/ans and re-downloads required ANS inputs before execution.",
+    })
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"[PASS] froze accepted cross-platform dataset/source hashes in {manifest_path}")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--skip-rebuild", action="store_true", help="use an already validated local V2 CSV")
     parser.add_argument("--no-download", action="store_true", help="do not download missing ANS inputs")
+    parser.add_argument(
+        "--refresh-ans-raw", action="store_true",
+        help="delete cached data/raw/ans before rebuilding so revised historical ANS files are actually downloaded",
+    )
     parser.add_argument("--write-lock", action="store_true", help="freeze accepted dataset/source SHA-256 hashes")
     parser.add_argument("--timeout", type=int, default=3600, help="per-cell notebook timeout in seconds")
     args = parser.parse_args()
@@ -215,9 +327,15 @@ def main() -> int:
     repo = args.repo.resolve()
     if not (repo / ".git").exists():
         raise SystemExit(f"Not a Git repository/worktree: {repo}")
+    if args.no_download and args.refresh_ans_raw:
+        raise SystemExit("--no-download and --refresh-ans-raw are mutually exclusive")
+    if args.skip_rebuild and args.refresh_ans_raw:
+        raise SystemExit("--skip-rebuild and --refresh-ans-raw are mutually exclusive")
+
+    assert_pixi_environment(repo)
 
     if not args.skip_rebuild:
-        run_rebuild(repo, no_download=args.no_download)
+        run_rebuild(repo, no_download=args.no_download, refresh_ans_raw=args.refresh_ans_raw)
     dataset = repo / "data" / "interim" / "modeling_dataset_v2_202507.csv"
     if not dataset.exists():
         raise FileNotFoundError(
@@ -244,6 +362,12 @@ def main() -> int:
         result_dir / "rf_frozen_config.md",
         result_dir / "rf_tuning_complexity_evidence.md",
         result_dir / "rf_tuning_fold_dispersion.md",
+        result_dir / "decision_tree_fold_level_202507.md",
+        result_dir / "decision_tree_search_summary_202507.md",
+        result_dir / "decision_tree_frozen_config_202507.md",
+        result_dir / "decision_tree_complexity_folds_202507.md",
+        result_dir / "decision_tree_complexity_202507.md",
+        figure_dir / "overfitting_decision_tree_complexity.png",
         figure_dir / "rf_complexity_evidence.png",
         figure_dir / "ranking_gradient_family_ranking.png",
         figure_dir / "overfitting_gradient_family_overfitting.png",

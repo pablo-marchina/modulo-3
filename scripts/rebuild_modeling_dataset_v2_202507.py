@@ -3,8 +3,9 @@
 
 The transformation recipe is intentionally taken from the approved historical pipeline
 commit instead of being copied into this script. The original 19,855-row source snapshot
-was not retained and ANS later revised the 202507 beneficiary files, so Artifact 7 is
-rebaselined on the currently reproducible snapshot (19,880 rows) and then locked by hash.
+was not retained and ANS later revised both the 202507 beneficiary files and the TISS
+`*_AMB_CONS` sources, so Artifact 7 is rebaselined on the currently reproducible snapshot
+(19,880 rows) and then locked by source + artifact hash.
 Raw and derived CSV files stay Git-ignored; only non-row-level provenance may be committed.
 
 Source of truth
@@ -15,6 +16,10 @@ cells:    2, 13, 14, 16, 18, 23, 50, 52
 
 Typical usage from the repository root:
     pixi run rebuild-modeling-v2
+
+The canonical task deletes `data/raw/ans` before downloading. This is intentional: the ANS
+downloader skips existing files, so a cached July file can silently preserve a pre-republication
+revision unless the raw tree is refreshed first.
 
 Windows wrapper:
     .\\scripts\\rebuild-modeling-dataset-v2-202507.ps1
@@ -131,6 +136,22 @@ def source_paths(repo: Path) -> list[Path]:
         for uf in NORTH_STATES
     ]
     return paths
+
+
+def refresh_ans_raw(repo: Path) -> None:
+    """Delete cached ANS raw inputs before a fresh accepted rebaseline download.
+
+    ANS republishes past competencies in place. Both the 202507 beneficiary files and the
+    TISS *_AMB_CONS files were revised after the original project run, so merely rerunning
+    the downloader is insufficient because it intentionally skips files that already exist.
+    """
+    ans_raw = (repo / "data" / "raw" / "ans").resolve()
+    expected_parent = (repo / "data" / "raw").resolve()
+    if ans_raw.parent != expected_parent or ans_raw.name != "ans":
+        raise RuntimeError(f"Refusing unsafe raw-data deletion target: {ans_raw}")
+    if ans_raw.exists():
+        print(f"[refresh] removing cached ANS raw tree: {ans_raw}")
+        shutil.rmtree(ans_raw)
 
 
 def ensure_inputs(repo: Path, download: bool) -> None:
@@ -361,6 +382,31 @@ def validate(repo: Path, manifest: dict) -> Path:
     return out
 
 
+def normalize_csv_line_endings(path: Path) -> None:
+    """Canonicalize CSV record line endings to LF before hashing.
+
+    pandas uses the host platform newline by default, which made an otherwise identical
+    19,880-row artifact hash differently on Windows and POSIX. The modeling CSV contains no
+    multiline fields, so byte-normalizing CRLF/CR to LF is safe and gives one cross-platform
+    serialization contract without changing any row or value.
+    """
+    raw = path.read_bytes()
+    normalized = raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    if normalized != raw:
+        path.write_bytes(normalized)
+        print(f"[normalize] canonicalized CSV line endings to LF: {path}")
+
+
+def sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def legacy_crlf_sha256(path: Path) -> str:
+    """Hash of the canonical LF file serialized with Windows CRLF, for lock migration only."""
+    data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return sha256_bytes(data.replace(b"\n", b"\r\n"))
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -376,15 +422,28 @@ def hash_sources(repo: Path) -> dict[str, str]:
     }
 
 
-def validate_locked_hashes(manifest: dict, artifact_hash: str, source_hashes: dict[str, str]) -> None:
+def validate_locked_hashes(manifest: dict, artifact_hash: str, source_hashes: dict[str, str], artifact_path: Path) -> None:
     locked = manifest.get("locked_hashes") or {}
     locked_artifact = locked.get("artifact_sha256")
     locked_sources = locked.get("source_sha256") or {}
     if locked_artifact and locked_artifact != artifact_hash:
-        raise AssertionError(
-            "Canonical CSV passes structural checks but differs byte-for-byte from the locked "
-            f"snapshot: {artifact_hash} != {locked_artifact}"
-        )
+        # One-time migration from the pre-review Windows-only lock. The old 499ab68c... hash
+        # represented exactly the same CSV content serialized with CRLF. Accept only when the
+        # current canonical LF bytes reserialize to that exact legacy hash; any content change
+        # still fails closed. The full Artifact 7 --write-lock path then replaces the legacy
+        # value with the platform-independent LF hash.
+        legacy_equivalent = legacy_crlf_sha256(artifact_path)
+        hash_mode = (manifest.get("hash_contract") or {}).get("line_endings")
+        if hash_mode is None and locked_artifact == legacy_equivalent:
+            print(
+                "[hash migration] accepted legacy CRLF artifact lock as content-equivalent; "
+                "the full pixi Artifact 7 run will re-lock canonical LF bytes."
+            )
+        else:
+            raise AssertionError(
+                "Canonical CSV passes structural checks but differs from the locked snapshot "
+                f"under the declared hash contract: {artifact_hash} != {locked_artifact}"
+            )
     if locked_sources:
         missing = set(locked_sources) - set(source_hashes)
         changed = {
@@ -416,6 +475,11 @@ def write_provenance(
         "validation": _validation_snapshot(df),
         "snapshot_policy": manifest.get("snapshot_policy", {}),
         "artifact_sha256": artifact_hash,
+        "artifact_hash_contract": {
+            "algorithm": "sha256",
+            "line_endings": "LF",
+            "scope": "canonical CSV bytes after newline normalization",
+        },
         "source_sha256": source_hashes,
         "security": {
             "raw_data_committed": False,
@@ -444,6 +508,11 @@ def write_lock(
         return path
     manifest["locked_hashes"] = {
         "artifact_sha256": artifact_hash,
+        "artifact_hash_contract": {
+            "algorithm": "sha256",
+            "line_endings": "LF",
+            "scope": "canonical CSV bytes after newline normalization",
+        },
         "source_sha256": source_hashes,
     }
     manifest["accepted_validation"] = validation
@@ -460,6 +529,10 @@ def main() -> int:
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--no-download", action="store_true", help="require all ANS inputs to exist locally")
     parser.add_argument(
+        "--refresh-ans-raw", action="store_true",
+        help="delete data/raw/ans before downloading, so retroactive ANS revisions are not hidden by cached files",
+    )
+    parser.add_argument(
         "--write-lock",
         action="store_true",
         help="freeze artifact/source SHA-256 hashes into the tracked non-row-level manifest",
@@ -469,13 +542,20 @@ def main() -> int:
     if not (repo / ".git").exists():
         raise SystemExit(f"Not a Git repository/worktree: {repo}")
 
+    if args.no_download and args.refresh_ans_raw:
+        raise SystemExit("--no-download and --refresh-ans-raw are mutually exclusive")
+
     manifest = load_manifest(repo)
+    if args.refresh_ans_raw:
+        refresh_ans_raw(repo)
     ensure_inputs(repo, download=not args.no_download)
     execute_historical_cells(repo, manifest)
+    output = repo / "data" / "interim" / manifest["artifact"]
+    normalize_csv_line_endings(output)
     output = validate(repo, manifest)
     artifact_hash = sha256_file(output)
     source_hashes = hash_sources(repo)
-    validate_locked_hashes(manifest, artifact_hash, source_hashes)
+    validate_locked_hashes(manifest, artifact_hash, source_hashes, output)
     write_provenance(repo, output, manifest, artifact_hash, source_hashes)
     if args.write_lock:
         write_lock(repo, manifest, artifact_hash, source_hashes, _validation_snapshot(__import__("pandas").read_csv(output)))

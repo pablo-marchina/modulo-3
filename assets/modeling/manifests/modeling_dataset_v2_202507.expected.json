@@ -105,7 +105,7 @@
     "reason": "Project data files must remain outside Git because the repository may become public and data access is restricted."
   },
   "locked_hashes": {
-    "artifact_sha256": "499ab68c375df98c73ccc442ffb544b12a67a9b7af59af9698d24c06daec9a3d",
+    "artifact_sha256": "59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f",
     "source_sha256": {
       "data/raw/ans/tuss/extracted/pda-049-tabela_22_procedimentos_e_eventos_em_saude.csv": "c0782d1e9a490e5824f694176cfa9485cfd7aaa7c8ee4a1531af08585ca3ba2f",
       "data/raw/ans/tuss/extracted/pda-049-tabela_20_medicamentos.csv": "f52a7487d54d0cb64fe7cecb78a188daab90dbfa6c5456c5a84f63c43f390640",
@@ -137,7 +137,30 @@
   "reproducibility": {
     "rebuild_command": "pixi run rebuild-modeling-v2",
     "full_art7_command": "pixi run reproduce-art7",
-    "acceptance_command": ".\\scripts\\reproduce-art7-unified-comparison.ps1 -Repo . -WriteLock",
-    "note": "Before the first accepted rebaseline, structural/source observations guard against an unexpected snapshot. After -WriteLock succeeds, accepted_validation plus SHA-256 hashes make future source or artifact drift fail closed. CSV/raw rows remain Git-ignored."
+    "acceptance_command": "pixi run reproduce-art7",
+    "note": "Before the first accepted rebaseline, structural/source observations guard against an unexpected snapshot. After -WriteLock succeeds, accepted_validation plus SHA-256 hashes make future source or artifact drift fail closed. CSV/raw rows remain Git-ignored.",
+    "raw_refresh_policy": "Canonical rebuild deletes data/raw/ans and re-downloads required ANS inputs before execution."
+  },
+  "hash_contract": {
+    "algorithm": "sha256",
+    "artifact_bytes": "canonical CSV serialized with LF line endings",
+    "cross_platform": true
+  },
+  "known_upstream_revisions": {
+    "beneficiary_202507": {
+      "republished": "2026-09-04",
+      "action": "delete cached ANS raw files and re-download; downloader otherwise skips existing files"
+    },
+    "tiss_amb_cons_202507": {
+      "republished": "2026-08-20",
+      "action": "delete cached ANS raw files and re-download; all seven North *_AMB_CONS hashes are locked"
+    }
+  },
+  "execution_environment": {
+    "manager": "pixi",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.5",
+    "numpy": "2.5.2",
+    "requirement": "Artifact 7 acceptance must run through the project pixi environment"
   }
 }
