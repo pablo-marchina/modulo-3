@@ -17,10 +17,12 @@ cells:    2, 13, 14, 16, 18, 23, 50, 52
 Typical usage from the repository root:
     pixi run rebuild-modeling-v2
 
-The canonical task refreshes `data/raw/ans` before downloading because the ANS downloader skips
-existing files. The previous raw tree is first moved to a local backup and is restored automatically
-if download, structural validation, or locked-hash verification fails; only a fully validated refresh
-replaces the prior snapshot.
+The canonical task refreshes the ANS inputs used by the V2 rebuild because the downloader skips
+existing files. The previous `data/raw/ans` tree is first moved to a local backup. Fresh V2 inputs are
+downloaded into a clean tree and validated; on success, non-refreshed raw files from the backup are
+carried forward without overwriting any freshly downloaded input. On failure, the prior tree is
+restored intact. This keeps REM, other-region TISS, `planos`, `dict`, and other unrelated ANS inputs
+available to the rest of the project while still detecting retroactive revisions of the locked inputs.
 
 Windows wrapper:
     .\\scripts\\rebuild-modeling-dataset-v2-202507.ps1
@@ -178,11 +180,52 @@ def restore_ans_raw_refresh(repo: Path, backup: Path | None) -> None:
     print(f"[refresh] restored previous ANS raw tree after failure: {ans_raw}")
 
 
-def commit_ans_raw_refresh(backup: Path | None) -> None:
-    """Discard the backup only after the new raw snapshot has passed every check."""
+def carry_forward_non_refreshed_ans_raw(repo: Path, backup: Path | None) -> int:
+    """Restore raw files that were outside the canonical V2 refresh set.
+
+    The refresh intentionally downloads only the ANS inputs required to rebuild the canonical V2
+    modeling dataset. Other project notebooks also depend on files under the same `data/raw/ans`
+    tree (for example REM, BA/GO/MG/RS TISS, `planos`, and `dict`). After the refreshed inputs pass
+    structural and hash validation, copy only files that are missing from the fresh tree. Existing
+    destinations always win, so a stale backup can never overwrite a newly downloaded locked input.
+    """
+    if backup is None or not backup.exists():
+        return 0
+
+    ans_raw = repo / "data" / "raw" / "ans"
+    ans_raw.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    skipped_transient = 0
+    for source in backup.rglob("*"):
+        if not source.is_file():
+            continue
+        # Never resurrect an interrupted downloader artifact from the old tree.
+        if source.name == "__download.zip" or source.name.endswith(".part"):
+            skipped_transient += 1
+            continue
+        relative = source.relative_to(backup)
+        destination = ans_raw / relative
+        if destination.exists():
+            continue
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+        copied += 1
+
+    print(
+        f"[refresh] carried forward {copied:,} non-refreshed ANS raw file(s) "
+        "without overwriting refreshed inputs"
+    )
+    if skipped_transient:
+        print(f"[refresh] ignored {skipped_transient:,} stale downloader temp file(s)")
+    return copied
+
+
+def commit_ans_raw_refresh(repo: Path, backup: Path | None) -> None:
+    """Preserve unrelated raws, then discard backup after the refreshed snapshot passes checks."""
     if backup is not None and backup.exists():
+        carry_forward_non_refreshed_ans_raw(repo, backup)
         shutil.rmtree(backup)
-        print("[refresh] new ANS raw snapshot validated; removed pre-refresh backup")
+        print("[refresh] refreshed ANS inputs validated; removed pre-refresh backup")
 
 
 def ensure_inputs(repo: Path, download: bool) -> None:
@@ -605,7 +648,7 @@ def main() -> int:
         raise
     else:
         if args.refresh_ans_raw:
-            commit_ans_raw_refresh(raw_backup)
+            commit_ans_raw_refresh(repo, raw_backup)
     return 0
 
 

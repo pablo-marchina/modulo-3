@@ -139,7 +139,7 @@
     "full_art7_command": "pixi run reproduce-art7",
     "acceptance_command": "pixi run reproduce-art7",
     "note": "Routine reproduction validates against the accepted structural/source/artifact locks and does not mutate them. Lock updates require the explicit reproduce-art7-lock task after a reviewed rebaseline. CSV/raw rows remain Git-ignored.",
-    "raw_refresh_policy": "Canonical rebuild transactionally refreshes data/raw/ans: existing raw inputs are moved aside, fresh ANS files are downloaded and validated against the lock, and the prior raw snapshot is restored automatically on failure.",
+    "raw_refresh_policy": "Canonical rebuild transactionally refreshes only the locked ANS inputs needed by the V2 rebuild: the existing data/raw/ans tree is moved aside, fresh required inputs are downloaded and validated against the lock, then non-refreshed files from the prior tree are carried forward without overwriting fresh inputs. The prior tree is restored intact on failure.",
     "lock_update_command": "pixi run reproduce-art7-lock"
   },
   "hash_contract": {
@@ -150,11 +150,11 @@
   "known_upstream_revisions": {
     "beneficiary_202507": {
       "republished": "2026-09-04",
-      "action": "transactionally refresh cached ANS raw files and re-download; downloader otherwise skips existing files"
+      "action": "transactionally refresh the locked beneficiary inputs; preserve unrelated ANS raw files from the pre-refresh backup"
     },
     "tiss_amb_cons_202507": {
       "republished": "2026-08-20",
-      "action": "transactionally refresh cached ANS raw files and re-download; downloader otherwise skips existing files"
+      "action": "transactionally refresh the locked North CONS inputs; preserve unrelated ANS raw files from the pre-refresh backup"
     }
   },
   "execution_environment": {
