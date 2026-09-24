@@ -1,0 +1,6 @@
+| attribute          |   impurity_rank |   permutation_rank |   ablation_rank_min |   ablation_rank_max |   models_separated | ablation_unanimous   | out_of_sample_agree   | all_views_agree   |
+|:-------------------|----------------:|-------------------:|--------------------:|--------------------:|-------------------:|:---------------------|:----------------------|:------------------|
+| category           |               3 |                  1 |                   1 |                   1 |                  5 | True                 | True                  | False             |
+| SEXO               |               2 |                  2 |                   2 |                   2 |                  5 | True                 | True                  | True              |
+| age_bucket         |               1 |                  3 |                   3 |                   3 |                  4 | True                 | True                  | False             |
+| SG_UF_BENEFICIARIO |               4 |                  4 |                   4 |                   4 |                  0 | True                 | True                  | True              |
