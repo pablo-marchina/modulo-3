@@ -2,19 +2,22 @@
 
 > **Evidence basis.** This document interprets four topics raised in partner feedback against the analyses frozen at the current state of `develop`: Medicina de Grupo, temporal/seasonality handling, the gradient-model comparison, and the project's remaining limitations. No analysis was run, re-run, or extended to produce it. Every figure quoted below is traceable to a committed notebook output or a committed export in `assets/`; the full list is in §5, Evidence Register.
 >
+> **Snapshot.** All model figures are read from the rebaselined 19,880-row `modeling_dataset_v2_202507.csv` produced by #158, which supersedes the earlier snapshot. Every candidate number therefore comes from the unified development-only comparison and the per-candidate packages that feed it, not from the pre-rebaseline exports. §3 and §4 were revised against that snapshot; §1's evidence is unaffected, since the hypothesis notebook and its figures are unchanged.
+>
 > **What this document does not do.** It does not select the final model (that is §4.5's job, per the frozen definition of *model selection* in [evidence_framework_4_4.md](evidence_framework_4_4.md)), it does not change any frozen result, and it does not edit the sections of `documentation.md` that the four topics touch. Where a frozen artifact contradicts another frozen artifact, the contradiction is reported in §4 rather than silently resolved.
 
 ---
 
 ## 0. How to Read This Document
 
-The acceptance criterion behind this write-up is that a reader can tell a supported finding apart from a proxy indicator or an open constraint. Every claim below therefore carries one of three labels, and each topic closes with an evidence-status table that applies them explicitly.
+The acceptance criterion behind this write-up is that a reader can tell a supported finding apart from a proxy indicator or an open constraint. Every claim below therefore carries one of four labels, and each of the four topics closes with an evidence-status table that applies them explicitly (§1.3, §2.3, §3.3, §4.6).
 
 | Label | Meaning |
 |---|---|
 | **Supported** | The frozen analyses directly establish the claim, at the grain and on the sample the analysis actually ran on. A supported claim can be quoted to a reviewer or a partner with its numbers attached. |
 | **Proxy** | The frozen analyses establish something about an observable stand-in, not about the quantity of real interest. The measurement is real; the inferential step from it to the business question is assumed, not demonstrated. |
 | **Unresolved** | The frozen analyses do not settle the question either way, because the data cannot answer it, because a team decision is still pending, or because two frozen artifacts disagree. An unresolved item is not a negative finding; it is an absence of evidence, and it is recorded so that no downstream section treats it as settled. |
+| **Not supported** | The frozen analyses positively establish that the claim does not hold, or that the artifact it rests on cannot carry it. This is distinct from **Unresolved**: evidence exists, and it points against the claim rather than being silent on it. |
 
 A recurring failure mode this labeling is meant to prevent: a statistically significant result on a proxy being reported as if it were a confirmed result on the underlying quantity. Several findings below are significant at very small p-values and still only qualify as **Proxy**, because significance speaks to sampling variability alone and says nothing about whether the measured stand-in tracks the quantity the partner cares about.
 
@@ -67,7 +70,7 @@ Third, the design is correlational and no confounder is controlled. Operator siz
 | The São Paulo modality-to-integration tendency applies to North Region operators | **Unresolved** | [32] is scoped to São Paulo; no frozen analysis tests transfer to the North |
 | Vertical integration causes the capture difference | **Unresolved** | Correlational design; operator size, footprint, plan mix, and coding practice uncontrolled [35] |
 | The 0.58% `Not integrated` share is a stable operator-level rate | **Unresolved** | 9 non-screening events in a 1,558-event group; small-cell caution applies [35] |
-| Modality belongs in the model's feature set | **Not supported, and deliberately so** | Grain mismatch, §4.3(b); `prepare_features` encodes only `SG_UF_BENEFICIARIO`, `category`, `age_bucket`, `SEXO` [46] |
+| Modality belongs in the model's feature set | **Not supported** | Excluded deliberately on a grain mismatch, not a statistical result, §4.3(b); `prepare_features` encodes only `SG_UF_BENEFICIARIO`, `category`, `age_bucket`, `SEXO` [46] |
 
 ---
 
@@ -75,7 +78,11 @@ Third, the design is correlational and no confounder is controlled. Operator siz
 
 ### 2.1 What the frozen analysis contains
 
-Every dataset in the frozen set is anchored to a single reference month, July 2025 (`202507`). The column inventory in §4.2.1 records `DT_REALIZACAO` as carrying **1 unique value across all 25,967 events**, with 0.00% missing. The `REFERENCE_MONTH` constant driving every path and export in `notebooks/7_model_comparison.ipynb` [46] is `202507`, and the committed gradient export is named `gradient_family_comparison_202507.md` accordingly.
+The primary evidence for this topic is the dedicated temporal-coverage and seasonality audit in [extras/temporal_coverage_audit.md](extras/temporal_coverage_audit.md) (#159), which establishes line by line, from the committed notebooks, which periods the project covers. This section interprets that audit rather than restating its evidence table, and adds the labeling and the downstream consequences for §4.4 and partner materials.
+
+Every dataset in the frozen set is anchored to a single reference month, July 2025 (`202507`). The column inventory in §4.2.1 records `DT_REALIZACAO` as carrying **1 unique value across all 25,967 events**, with 0.00% missing. The `REFERENCE_MONTH` constant driving every path and export in `notebooks/7_model_comparison.ipynb` [46] is `202507`, and the committed gradient export is named `gradient_family_comparison_202507.md` accordingly. The audit confirms the same anchor at every upstream stage: the ANS sources are pulled for `202507`, the pipeline rejects rows whose `ID_CMPT_MOVEL` differs from the reference month rather than silently mixing a second month, and every analysis-ready file carries the period in its own filename.
+
+The audit also establishes a **second, independent temporal limitation** that the column inventory alone does not make obvious. `DT_REALIZACAO` reads like an event date, but every value in `breast_cancer_north_202507.csv` is exactly `2025-07`: month only, seven characters, with no day component anywhere in the file. Its `n_unique = 1` is therefore the granularity of the field itself, not a loss introduced by processing. The two limits are independent, and this matters for planning: extending the extraction to more months would answer the seasonality question and would leave this one untouched, because the field would still carry no day.
 
 Three downstream consequences are already recorded in the frozen documentation and pipeline:
 
@@ -98,6 +105,8 @@ The V2 protocol generalizes the split without adding a time axis. `GroupKFold` p
 
 The last of these is the one most at risk of being asserted by omission. Silence about seasonality in a model write-up is easily read as "checked and found unimportant." The frozen position is different and should be stated as such: not measured, not measurable from this data, and therefore an open constraint carried forward.
 
+**The audit's wording constraints apply to this document too, and to anything downstream of it.** #159 fixes an explicit list of phrasings that the evidence does not license, covering §4.4, the Colab, and any partner-facing material: seasonality and its variants as an asserted pattern, monthly or temporal trend, evolution over the period, "stable across months," "no seasonal effect was found," and any distribution of events across days, weeks, or any unit finer than the reference month. The last of those follows from the month-only granularity in §2.1 rather than from the single-month coverage, which is why the audit lists the two limits separately. Naming seasonality in order to record that it cannot be assessed, as this section does, is not what the list rules out; asserting a pattern, or asserting its absence, is.
+
 **The partner-facing consequence is specific.** Any forecast the model produces describes the demand structure of a July. Because the target is a rate per 1,000 active beneficiaries computed from a single month's events, scaling it to a quarter or a year requires a multiplier the frozen analyses do not supply and cannot validate. Presenting an annualized figure would attribute to the model a temporal claim its evidence base does not contain.
 
 **One cross-source comparison inherits this constraint.** Hypothesis 2 sets the observed July claim rate alongside INCA's *Estimativa 2023* incidence figures [31], which are annual, age-adjusted, per-100,000-women estimates. §4.2.3 already reports that comparison as epidemiological context rather than proof, on the ground that claims-per-consultation and cases-per-100,000 are methodologically different quantities. The single-month anchor is an additional reason the two cannot be reconciled arithmetically: no frozen analysis converts one month of claims into an annual rate. The existing hedged framing is correct; what this document adds is that the temporal mismatch is a second, independent reason for it.
@@ -108,7 +117,9 @@ The last of these is the one most at risk of being asserted by omission. Silence
 
 | Claim | Status | Basis |
 |---|---|---|
-| The dataset covers exactly one reference month (July 2025) | **Supported** | `DT_REALIZACAO` has 1 unique value, 0.00% missing, §4.2.1; `REFERENCE_MONTH = 202507` [46] |
+| The dataset covers exactly one reference month (July 2025) | **Supported** | `DT_REALIZACAO` has 1 unique value, 0.00% missing, §4.2.1; `REFERENCE_MONTH = 202507` [46]; line-by-line audit in [extras/temporal_coverage_audit.md](extras/temporal_coverage_audit.md) |
+| `DT_REALIZACAO` carries no day component, only the month | **Supported** | Every value is exactly `2025-07`; the audit attributes `n_unique = 1` to the field's own granularity, not to processing |
+| Anything can be described at a grain finer than the month | **Not supported** | No day component exists in the source field, so no within-month distribution can be computed at all |
 | A chronological train/test split is impossible on this data | **Supported** | §4.3(a); no time axis exists to split on |
 | The pipeline handles the absent time axis explicitly rather than by omission | **Supported** | `DT_REALIZACAO` dropped from the feature matrix (§4.2.2); random-split rationale documented (§4.3(a)); exposure fixed as headcount, not beneficiary-months ([evidence_framework_4_4.md](evidence_framework_4_4.md)) |
 | The validation protocol controls for spatial and hierarchical structure | **Supported** | Municipality `GroupKFold` with per-fold overlap checks [45,46,47] |
@@ -123,12 +134,12 @@ The last of these is the one most at risk of being asserted by omission. Silence
 
 ### 3.1 What the frozen analysis contains
 
-The section "Gradient-family comparison (HGB-Poisson vs. classical GradientBoosting)" in `notebooks/7_model_comparison.ipynb` [46] tunes two gradient-boosting families through the same `tune_from_v2_frame` runner, the same `RANDOM_STATE`, the same 5-fold municipality `GroupKFold`, the same holdout guard, and the same `exposure_weighted_mae` from `evaluation_benchmark.py` [47]. Both runs report keeping 15,810 development rows and excluding 4,045 sealed-holdout rows. The committed export is `assets/model_comparison/results/gradient_family_comparison_202507.md`.
+The section "Gradient-family comparison (HGB-Poisson vs. classical GradientBoosting)" in `notebooks/7_model_comparison.ipynb` [46] tunes two gradient-boosting families through the same `tune_from_v2_frame` runner, the same `RANDOM_STATE`, the same 5-fold municipality `GroupKFold`, the same holdout guard, and the same `exposure_weighted_mae` from `evaluation_benchmark.py` [47]. On the rebaselined snapshot both runs report keeping 15,835 development rows and excluding 4,045 sealed-holdout rows, which sum to the table's full 19,880. The committed export is `assets/model_comparison/results/gradient_family_comparison_202507.md`.
 
 | Model | Best params | CV train MAE | CV test MAE | CV std | Train-val gap |
 |---|---|---:|---:|---:|---:|
-| `hgb_poisson` | `{'learning_rate': 0.1, 'max_leaf_nodes': 31}` | 0.4009 | **1.0101** | 0.5345 | +0.6092 |
-| `gradient_boosting` | `{'learning_rate': 0.05, 'max_depth': 3}` | 0.8618 | 1.4477 | 0.3438 | +0.5859 |
+| `hgb_poisson` | `{'learning_rate': 0.05, 'max_leaf_nodes': 31}` | 0.3620 | **1.1070** | 0.4373 | +0.7450 |
+| `gradient_boosting` | `{'learning_rate': 0.05, 'max_depth': 3}` | 0.8823 | 1.5407 | 0.3355 | +0.6584 |
 
 *Out-of-fold exposure-weighted MAE on the development folds, per `gradient_family_comparison_202507.md`. Lower is better.*
 
@@ -136,8 +147,8 @@ Per-fold validation MAE for the two winning configurations, from the same frozen
 
 | Model | Fold 0 | Fold 1 | Fold 2 | Fold 3 | Fold 4 |
 |---|---:|---:|---:|---:|---:|
-| `hgb_poisson` | 0.4806 | 0.5473 | 0.9567 | 1.0944 | 1.9712 |
-| `gradient_boosting` | 1.2277 | 1.1656 | 1.3306 | 1.3983 | 2.1162 |
+| `hgb_poisson` | 0.5739 | 1.2602 | 0.8919 | 1.8655 | 0.9436 |
+| `gradient_boosting` | 1.2485 | 1.5453 | 1.3706 | 2.1842 | 1.3551 |
 
 ![Gradient-family ranking by exposure-weighted CV test MAE](../assets/model_comparison/figures/ranking_gradient_family_ranking.png)
 
@@ -145,41 +156,46 @@ Per-fold validation MAE for the two winning configurations, from the same frozen
 
 ### 3.2 Interpretation
 
-**HGB-Poisson outperforms classical GradientBoosting, and the margin is unusually well-evidenced for this project.** Its CV test MAE of 1.0101 is 0.4376 below the classical family's 1.4477, roughly 30% lower. More importantly, the advantage does not rest on the averaged number alone. `hgb_poisson` wins on **every one of the five folds**, and the separation is complete across the search grid: the worst of the four `hgb_poisson` configurations (1.1014) still scores better than the best of the four `gradient_boosting` configurations (1.4477). A ranking that survives fold-by-fold and grid-wide is materially stronger than one resting on a mean, and this one is **Supported**.
+**HGB-Poisson outperforms classical GradientBoosting, and the margin is unusually well-evidenced for this project.** Its CV test MAE of 1.1070 is 0.4337 below the classical family's 1.5407, roughly 28% lower. More importantly, the advantage does not rest on the averaged number alone. `hgb_poisson` wins on **every one of the five folds**, and the separation is complete across the search grid: the worst of the four `hgb_poisson` configurations (1.1716) still scores better than the best of the four `gradient_boosting` configurations (1.5407). A ranking that survives fold-by-fold and grid-wide is materially stronger than one resting on a mean, and this one is **Supported**. It is also the one conclusion in this section that the #158 rebaseline left intact: both families' absolute scores moved, the winning HGB configuration changed from `learning_rate=0.1` to `0.05`, and the ordering did not budge.
 
 **The comparison is confounded by design, which bounds what the win explains.** The notebook states this plainly and it must be carried forward rather than dropped. The two families differ on at least four axes simultaneously: loss function (Poisson versus squared error), splitting strategy (histogram-based versus exact), early stopping (enabled versus disabled), and the search grid itself (`max_leaf_nodes` in {15, 31} versus `max_depth` in {2, 3}). Each difference is fixed by the shared `MODEL_FACTORIES` configuration rather than chosen by this comparison. The consequence is precise: the result supports "HGB-Poisson as this project configures it beats classical GradientBoosting as this project configures it," and it does **not** support "the Poisson loss is why." Attributing the win to the count-appropriate loss is an intuitive reading and a plausible one, but it is **Unresolved** in the frozen set, because no single-variable ablation was run. Given that the target is an event-based rate, the Poisson-loss explanation is the most natural hypothesis; it remains a hypothesis.
 
-**The headline win nearly vanishes against the project's own baseline.** This is the most consequential thing the frozen numbers say, and it is easy to miss when the two gradient families are read only against each other. The stratified-rate benchmark from `evaluation_benchmark.py` [47], a lookup table that averages observed rates by state, category, age bucket, and sex, scores **1.0110** out-of-fold under the same protocol. `hgb_poisson` scores 1.0101. The best gradient model beats a lookup table by **0.0009 MAE, under one tenth of one percent**. Placing every candidate scored under the shared protocol side by side makes the picture clear:
+**The headline win does not survive contact with the project's own baseline.** This is the most consequential thing the frozen numbers say, and it is easy to miss when the two gradient families are read only against each other. The stratified-rate benchmark from `evaluation_benchmark.py` [47], a lookup table that averages observed rates by state, category, age bucket, and sex, scores **1.1023** out-of-fold under the same protocol. `hgb_poisson` scores 1.1070, which is **0.0047 worse, not better**. The unified comparison in #158 ranks all five candidates against that benchmark on one table:
 
-| Candidate (development folds, same protocol) | CV test MAE |
-|---|---:|
-| `hgb_poisson` | 1.0101 |
-| Stratified-rate benchmark (#145) | 1.0110 |
-| Poisson Regression, widened alpha grid (#152) | 1.0920 |
-| Random Forest, frozen config (#150) | 1.4144 |
-| `gradient_boosting` | 1.4477 |
+| Candidate (development folds, same protocol) | CV test MAE | Delta vs benchmark |
+|---|---:|---:|
+| Stratified-rate benchmark (#145) | **1.1023** | 0.0000 |
+| `hgb_poisson` (#135) | 1.1070 | +0.0047 (+0.43%) |
+| Poisson Regression, `alpha=0.0001` (#152) | 1.1408 | +0.0385 (+3.49%) |
+| Decision Tree, `max_depth=8, min_samples_leaf=20` (#154) | 1.2541 | +0.1518 (+13.77%) |
+| Random Forest, `max_depth=None, min_samples_leaf=20` (#150) | 1.3503 | +0.2480 (+22.50%) |
+| `gradient_boosting` (#135) | 1.5407 | +0.4384 (+39.77%) |
 
-*All values are out-of-fold exposure-weighted MAE on the development folds, computed by the shared module [47]. Sources: `gradient_family_comparison_202507.md`, `rf_frozen_config.json`, and the #152 and #145 notebook outputs [46].*
+*Out-of-fold exposure-weighted MAE on the development folds, from `unified_development_model_comparison_202507.md` (#158). A positive delta is worse than the benchmark. No candidate posts a negative delta.*
 
-The notebook's own #152 commentary reaches the same conclusion from the Poisson Regression side, noting that none of the five families clears the benchmark by much. What the gradient comparison adds is that this holds even for the strongest candidate in the frozen set. That a 200-iteration boosted ensemble is practically indistinguishable from a stratified average is a finding about the signal available at this grain, not a defect in the tuning, and it is **Supported** by the numbers above.
+**No tuned candidate beats the lookup table.** The benchmark ranks first outright, and #158 applies a predeclared fold-variability heuristic to the closest contender rather than leaving the gap to interpretation: the threshold for a near-tie is 10% of the candidate's own fold standard deviation, here 0.0437, and the observed difference of 0.0047 falls an order of magnitude inside it. The frozen conclusion is therefore that the development evidence does not establish a meaningful improvement over the benchmark in either direction. That a 200-iteration boosted ensemble is practically indistinguishable from a stratified average is a finding about the signal available at this grain, not a defect in the tuning, and it is **Supported**.
 
-**Dispersion moves in the opposite direction from the mean.** `hgb_poisson` has the better average and the worse spread: CV std 0.5345 against 0.3438, and a fold range of 1.4906 against 0.9506. Its per-fold trajectory climbs steadily, from 0.4806 on fold 0 to 1.9712 on fold 4, a factor of roughly four across municipality groups. Both families peak on fold 4, which points to a property of that fold's municipalities rather than to instability in either algorithm, but the more flexible model is the one that swings more between the easy and the hard folds. On the evidence available, the better mean and the worse worst case belong to the same model, and a selection decision that weighted stability differently could reasonably prefer the steadier candidate. Resolving that trade-off is §4.5's decision, not this document's.
+The direction of that tiny delta deserves one note of caution in its own right. It reversed under the #158 rebaseline, having previously favored `hgb_poisson` by a similarly negligible margin. A quantity that changes sign when the underlying snapshot is rebuilt is not measuring a stable difference between the two approaches, which is precisely what the near-tie heuristic exists to formalize. Neither the earlier sign nor the current one should be quoted as a finding; the near-tie is the finding.
 
-**The two families overfit to a comparable degree, despite the gap in accuracy.** Train-to-validation gaps are +0.6092 for `hgb_poisson` and +0.5859 for `gradient_boosting`, a difference of 0.02 MAE. The accuracy advantage therefore does not come from better generalization behavior in the usual sense; both families fit their training folds substantially closer than their validation folds, and `hgb_poisson` is marginally the wider of the two. Its lower training error (0.4009 against 0.8618) simply moves both ends of the comparison down together.
+**Dispersion moves in the opposite direction from the mean.** `hgb_poisson` has the better average and the worse spread: CV std 0.4373 against 0.3355, and a fold range of 1.2916 against 0.9357. Its per-fold scores swing from 0.5739 on fold 0 to 1.8655 on fold 3, a factor of roughly three across municipality groups. Both families peak on fold 3, which points to a property of that fold's municipalities rather than to instability in either algorithm, but the more flexible model is the one that swings more between the easy and the hard folds. On the evidence available, the better mean and the worse worst case belong to the same model, and a selection decision that weighted stability differently could reasonably prefer the steadier candidate. Resolving that trade-off is §4.5's decision, not this document's.
 
-**The `fit_*` columns must not be read as performance.** The committed export carries six `fit_*` columns produced by refitting each winner on the full development set and scoring it on those same rows. They are in-sample by construction and optimistic, and the notebook labels them "for reference only, do not rank on them." Two of them are nonetheless informative about the problem rather than the models: even in-sample, `fit_r2` reaches only 0.0980 for `hgb_poisson` and 0.0916 for `gradient_boosting`, and `fit_rmse` sits above 32 for both. A model explaining under 10% of the variance of the unweighted target on its own training rows, while posting an exposure-weighted MAE near 1.0, is a reminder that the two numbers describe different things: the headline metric is exposure-weighted and the R-squared is not, so strata with few beneficiaries carry far more influence in the latter. Quoting the favorable metric without the unfavorable one would misrepresent the frozen result.
+**The two families overfit to a comparable degree, and the more accurate one slightly more.** Train-to-validation gaps are +0.7450 for `hgb_poisson` and +0.6584 for `gradient_boosting`. The accuracy advantage therefore does not come from better generalization behavior in the usual sense; both families fit their training folds substantially closer than their validation folds, and `hgb_poisson` is the wider of the two by 0.087 MAE. Its much lower training error (0.3620 against 0.8823) moves both ends of the comparison down together. For context, the benchmark's own gap is +0.7692, wider than either gradient family, so a large train-to-validation gap is a property of this problem at this grain rather than something the boosted models introduce.
 
-**The sealed holdout was not touched by this comparison.** Both families were tuned and ranked on development folds only, with the boundary re-verified before any fit. The ranking above is consequently a development-fold ranking and not a final, unbiased performance estimate. Section 4.4.7 remains the place where a holdout-scored comparison would belong. See §4.4 below for a frozen-set inconsistency on exactly this point.
+**The `fit_*` columns must not be read as performance.** The committed export carries six `fit_*` columns produced by refitting each winner on the full development set and scoring it on those same rows. They are in-sample by construction and optimistic, and the notebook labels them "for reference only, do not rank on them." Two of them are nonetheless informative about the problem rather than the models: even in-sample, `fit_r2` reaches only 0.0988 for `hgb_poisson` and 0.0918 for `gradient_boosting`, and `fit_rmse` sits near 32 for both. A model explaining under 10% of the variance of the unweighted target on its own training rows, while posting an exposure-weighted MAE near 1.0, is a reminder that the two numbers describe different things: the headline metric is exposure-weighted and the R-squared is not, so strata with few beneficiaries carry far more influence in the latter. Quoting the favorable metric without the unfavorable one would misrepresent the frozen result.
+
+**The sealed holdout was not touched by this comparison.** Both families were tuned and ranked on development folds only, with the boundary re-verified before any fit. The ranking above is consequently a development-fold ranking and not a final, unbiased performance estimate. Section 4.4.7 of `documentation.md` remains the place where a holdout-scored comparison would belong. See this document's §4.4 for a frozen-set inconsistency on exactly this point.
 
 ### 3.3 Evidence status
 
 | Claim | Status | Basis |
 |---|---|---|
-| `hgb_poisson` outperforms `gradient_boosting` under the shared protocol | **Supported** | CV test MAE 1.0101 vs 1.4477; `hgb_poisson` wins all 5 folds; worst `hgb_poisson` config (1.1014) beats best `gradient_boosting` config (1.4477) [46] |
+| `hgb_poisson` outperforms `gradient_boosting` under the shared protocol | **Supported** | CV test MAE 1.1070 vs 1.5407; `hgb_poisson` wins all 5 folds; worst `hgb_poisson` config (1.1716) beats best `gradient_boosting` config (1.5407) [46] |
 | Both families were scored under identical folds, seed, guard, and metric | **Supported** | Same `tune_from_v2_frame` call, `RANDOM_STATE`, 5-fold municipality `GroupKFold`, `exposure_weighted_mae` [46,47] |
-| The best gradient model is effectively tied with the stratified-rate benchmark | **Supported** | 1.0101 vs 1.0110, a 0.0009 MAE difference, both out-of-fold under the same protocol [46,47] |
-| `hgb_poisson` is the more fold-dispersed of the two | **Supported** | CV std 0.5345 vs 0.3438; fold range 1.4906 vs 0.9506 [46] |
-| The two families overfit comparably | **Supported** | Train-val gap +0.6092 vs +0.5859 [46] |
+| The best gradient model is effectively tied with the stratified-rate benchmark | **Supported** | 1.1070 vs 1.1023, a 0.0047 MAE difference against a 0.0437 near-tie threshold (#158) [46,47] |
+| Any tuned candidate beats the stratified-rate benchmark | **Not supported** | The benchmark ranks first; every candidate's delta is positive, from +0.0047 to +0.4384 (#158) |
+| The sign of the `hgb_poisson`-to-benchmark delta is a stable result | **Not supported** | It reversed under the #158 rebaseline; the near-tie, not the direction, is the finding |
+| `hgb_poisson` is the more fold-dispersed of the two | **Supported** | CV std 0.4373 vs 0.3355; fold range 1.2916 vs 0.9357 [46] |
+| The two families overfit comparably, with `hgb_poisson` marginally wider | **Supported** | Train-val gap +0.7450 vs +0.6584; the benchmark's own gap is wider still at +0.7692 [46] |
 | The Poisson loss is the cause of the advantage | **Unresolved** | Loss, splitter, early stopping, and search grid all differ at once; no single-variable ablation exists [46] |
 | The `fit_*` metrics indicate real predictive performance | **Not supported** | In-sample refit on the rows fitted, optimistic by construction; notebook marks them reference-only [46] |
 | `hgb_poisson` is the project's final model | **Unresolved** | Development-fold ranking only; sealed holdout untouched; final selection is §4.5's scope |
@@ -210,21 +226,29 @@ The limitations below are the ones that survive the frozen analyses and constrai
 
 ### 4.3 Structural limitations of the current comparison
 
-**Two modeling grains coexist and their metrics are not comparable.** §4.3 reports V1: 143 state-level strata, a 70/15/15 random split, and metrics on `demand_rate`, where Random Forest reaches test MAE 4.23. §4.4 reports V2: a municipality-level table, 5-fold municipality `GroupKFold`, and exposure-weighted MAE, where Random Forest reaches 1.4144. These numbers share a name and measure different things on different tables. Any summary placing 4.23 and 1.4144 in one table, or describing the second as an improvement on the first, would be wrong. **Supported** as a constraint; both sets of numbers are frozen and correct within their own grain.
+**Two modeling grains coexist and their metrics are not comparable.** §4.3 reports V1: 143 state-level strata, a 70/15/15 random split, and metrics on `demand_rate`, where Random Forest reaches test MAE 4.23. §4.4 reports V2: a municipality-level table, 5-fold municipality `GroupKFold`, and exposure-weighted MAE, where Random Forest reaches 1.3503. These numbers share a name and measure different things on different tables. Any summary placing 4.23 and 1.3503 in one table, or describing the second as an improvement on the first, would be wrong. **Supported** as a constraint; both sets of numbers are frozen and correct within their own grain.
 
-**Most of §4.4 is unwritten and no final selection exists.** Subsections 4.4.1, 4.4.2, 4.4.3, 4.4.5, and 4.4.7 are empty headings, and §4.5 still holds its template block. Only the Random Forest candidate (§4.4.4) and the hyperparameter optimization summary (§4.4.6) carry content, and that summary still lists "to be fixed in §4.4.2" and "to be fixed in §4.4.3" for the Poisson Regression and Decision Tree rows even though #152 produced a tuned Poisson result. No candidate has been selected as final. **Unresolved**.
+**Model figures are snapshot-dependent, and the current snapshot is the rebaselined one.** #158 rebuilt `modeling_dataset_v2_202507.csv` from the reviewed ANS source snapshot, and every candidate's score moved: Random Forest went from 1.4144 to 1.3503, `hgb_poisson` from 1.0101 to 1.1070, and the benchmark from 1.0110 to 1.1023. The selected configurations moved too, with `hgb_poisson` switching from `learning_rate=0.1` to `0.05`. Any figure quoted from a pre-rebaseline export is stale, and the rebuild is reproducible via `pixi run rebuild-modeling-v2` and `pixi run reproduce-art7` rather than being a one-off. **Supported** as a constraint on how these numbers are cited.
+
+**Several §4.4 subsections remain unwritten and no final selection exists.** Subsections 4.4.1, 4.4.5, and 4.4.7 are still empty headings, and §4.5 holds its template block. The picture has improved since this document was first drafted: §4.4.6's summary now carries tuned results for all three families rather than "to be fixed" placeholders, the Decision Tree is tuned (#154), and #158 produces a unified development-only comparison across all five candidates. What that comparison explicitly does not do is select: it is scored on development folds only, and it records `sealed_holdout_used: False` for every row. No candidate has been selected as final, and the sealed holdout remains unopened. **Unresolved**.
 
 ### 4.4 Discrepancies between frozen artifacts
 
-These four items are reported rather than resolved, per this task's scope. Each has a definite answer that the frozen artifacts do not currently agree on, and each is a concrete follow-up.
+One item remains open. Three others that an earlier draft of this document recorded were resolved by the #158 rebaseline before this section was finalized, and are listed at the end for traceability rather than as live issues.
 
-**The sealed holdout has been treated asymmetrically across candidates.** §4.4.4 and `rf_frozen_config.json` both record the Random Forest as never touching the holdout (`"sealed_holdout_used": false`), and §4.4.4 states that it "remains reserved for the final comparison in §4.4.7." The #152 Poisson Regression cell, however, scores its final model on the holdout and prints `sealed_holdout (read-only, final model): exposure_weighted_mae=0.7742`. One candidate therefore has a holdout number in the frozen record before the final comparison exists and the others do not. The single-use discipline described in §4.4(b) has not been broken in the sense that matters most, since the holdout did not inform any hyperparameter choice, but the candidates are no longer on equal footing for §4.4.7, and the team should decide whether that figure is retained, set aside, or regenerated for all candidates together.
+The open item carries two labels, because the observation and its resolution are different claims. The *discrepancy itself* is **Supported**: it is readable directly off two committed artifacts that disagree, and no judgment is needed to see it. *Which side is correct*, or what should be done about it, is **Unresolved**, because settling it requires executing code, which is outside this task's scope. Reporting the discrepancy is not a stance on its resolution.
 
-**The manifest-backed half of the holdout guard appears inert on the real V2 frame.** `verify_holdout_boundary` returns the size of the union of two sealed sets, the split manifest's and the caller's. The notebook prints the authoritative manifest set as **93 municipalities**, and `rf_frozen_config.json` records `"sealed_holdout_municipalities_verified": 186`. Since 186 is exactly 93 + 93, the two sets share no element, which implies the manifest's ids and the frame's `CD_MUNICIPIO_BENEFICIARIO` values are not comparable as written, most plausibly a dtype or zero-padding mismatch, given that the manifest is read with `dtype={GROUP_COLUMN: str}`. The guard still blocks leakage, because the caller-supplied set is derived from the same frame and does match. What does not currently hold is the defense-in-depth property the function's own docstring claims, that the manifest is "applied even when the caller passes an empty or wrong set." Confirming this requires executing code and is therefore outside this task's scope; the arithmetic above is what the frozen artifacts show.
+**The manifest-backed half of the holdout guard appears inert on the real V2 frame.** `verify_holdout_boundary` returns the size of the union of two sealed sets, the split manifest's and the caller's. The notebook prints the authoritative manifest set as **93 municipalities**, and `rf_frozen_config.json` records `"sealed_holdout_municipalities_verified": 186`. Since 186 is exactly 93 + 93, the two sets share no element, which implies the manifest's ids and the frame's `CD_MUNICIPIO_BENEFICIARIO` values are not comparable as written, most plausibly a dtype or zero-padding mismatch, given that the manifest is read with `dtype={GROUP_COLUMN: str}`. The guard still blocks leakage, because the caller-supplied set is derived from the same frame and does match. What does not currently hold is the defense-in-depth property the function's own docstring claims, that the manifest is "applied even when the caller passes an empty or wrong set." Confirming this requires executing code and is therefore outside this task's scope; the arithmetic above is what the frozen artifacts show. The 93-against-186 arithmetic is **Supported**. Whether the manifest check is in fact inert on the real frame is **Unresolved** until someone runs it.
 
-**Row counts do not reconcile.** §4.4(b) describes the V2 modeling table as 19,880 rows with 4,045 sealed-holdout rows at 20.3%. Every framework run in `7_model_comparison.ipynb` prints "kept 15,810 development rows, excluded 4,045 sealed_holdout rows," and 15,810 + 4,045 = 19,855, leaving **25 rows** in neither partition. `require_development_only` keeps only rows labeled `development` and counts only rows labeled `sealed_holdout`, so any row with a missing or differently-spelled split label would be dropped silently from both. The 19,880 figure appears in prose but not in any committed notebook output, so the frozen set does not establish which of the two totals is right.
+#### Resolved before this section was finalized
 
-**Two Poisson figures in prose do not match their own cell outputs.** The #152 result commentary states `cv_test_mae=1.0911` for `alpha=0.0003` and `1.0914` for `alpha=0.0001`. The executed outputs in the same notebook give 1.091963 and 1.092816, which round to 1.0920 and 1.0928. The executed values are authoritative. The discrepancy is small and does not change the ranking in §3.2, where the correct 1.0920 is used, but the prose should be corrected before §4.4.2 quotes it.
+These three are recorded because an earlier draft reported them as open, and a reader comparing drafts should be able to see what happened to them. All three are **Supported** as having been resolved; none needs further action.
+
+**Asymmetric sealed-holdout handling, resolved.** An earlier snapshot had the #152 Poisson cell printing a holdout score (`exposure_weighted_mae=0.7742`) while the Random Forest recorded `"sealed_holdout_used": false`, leaving the candidates on unequal footing. That score is no longer produced anywhere in `7_model_comparison.ipynb`, and #158's unified comparison records `sealed_holdout_used: False` for every row, stating that the holdout "remains unopened and unscored by this section." The candidates are now on equal footing.
+
+**Row counts, reconciled.** An earlier snapshot printed "kept 15,810 development rows, excluded 4,045," which summed to 19,855 against the 19,880 quoted in §4.4(b), leaving 25 rows in neither partition. On the rebaselined table the framework prints 15,835 development rows and 4,045 sealed-holdout rows, which sum exactly to 19,880. The gap is closed.
+
+**#152 prose figures, superseded.** An earlier draft noted that the #152 commentary quoted `1.0911` and `1.0914` where its own cells output `1.0920` and `1.0928`. The Poisson section has since been re-run on the rebaselined snapshot and now selects `alpha=0.0001` at `cv_test_mae=1.1408`, so both the prose and the figures it disagreed with have been replaced.
 
 ### 4.5 The partner-facing subset
 
@@ -237,6 +261,25 @@ These four items are reported rather than resolved, per this task's scope. Each 
 5. **The scope is the North Region.** Findings should not be extended to other regions without new data.
 
 The items in §4.3 and §4.4 above are internal: they concern how the project's own artifacts are reconciled and do not change what the partner should understand about the model's reach.
+
+### 4.6 Evidence status
+
+| Claim | Status | Basis |
+|---|---|---|
+| 207 of 350 possible strata (59.1%) are absent from `training_table` | **Supported** | Grid arithmetic in [evidence_framework_4_4.md](evidence_framework_4_4.md); all 70 demographic cells carry a denominator |
+| Those 207 strata represent genuine zero demand rather than missing data | **Unresolved** | Team decision recorded as pending, with neither owner nor date |
+| The criterion-to-evidence map is complete against the rubric | **Unresolved** | `[TBD: rubric name, version, and link]`; the rubric is not stored in this repository |
+| `demand_rate` measures true patient demand | **Proxy** | R04; no observed provider-level ground truth exists for the target |
+| `claim_count` counts patients | **Proxy** | Frozen definition counts distinct `ID_EVENTO_ATENCAO_SAUDE` events, not people; R02 |
+| Results hold outside July 2025 | **Unresolved** | Single reference month; see §2 of this document |
+| Results extend beyond the North Region | **Unresolved** | Seven North states only; H2's comparison sample (BA, GO, MG, RS) is a convenience sample [35] |
+| Percentages within the smallest groups should be read with caution | **Supported** | `other_procedural` 12 strata, H1's youngest bucket 65 events, H3's `Not integrated` 1,558 events; R10 |
+| V1 and V2 metrics are comparable to one another | **Not supported** | Different grain, split, and target scaling; test MAE 4.23 and exposure-weighted MAE 1.3503 measure different things on different tables |
+| Candidate figures are stable across dataset snapshots | **Not supported** | Every score and two selected configurations moved under the #158 rebaseline |
+| A final model has been selected | **Unresolved** | §4.4.1, §4.4.5 and §4.4.7 are empty, §4.5 holds its template block, and #158's comparison is development-only with `sealed_holdout_used: False` throughout |
+| The §4.4 holdout-guard discrepancy exists as described | **Supported** | 93-municipality manifest against a 186 union count, readable off two committed artifacts |
+| Whether the manifest check is genuinely inert | **Unresolved** | Confirming it requires executing code, outside this task's scope |
+| The three other discrepancies an earlier draft reported are still open | **Not supported** | All three were resolved by the #158 rebaseline; see §4.4 |
 
 ---
 
@@ -253,6 +296,8 @@ Every claim in this document traces to one of the artifacts below. All were comm
 | `documents/documentation.md` §4.3(a), §4.3(b) | Random-split rationale, V1 split and metrics, `NM_MODALIDADE` exclusion (§1, §2, §4) |
 | `documents/documentation.md` §4.4(b), §4.4.4, §4.4.6 | V2 protocol, sealed-holdout description, Random Forest write-up, row counts (§3, §4) |
 | `documents/evidence_framework_4_4.md` | Frozen terminology, `valid zeros` open decision and its 143/350 arithmetic, partner-facing definition, uncited rubric (§2, §4) |
+| `documents/extras/temporal_coverage_audit.md` (#159) | Primary evidence for temporal coverage: the line-by-line period audit, the month-only `DT_REALIZACAO` granularity, and the wording constraints (§2) |
+| `assets/model_comparison/results/unified_development_model_comparison_202507.md` (#158) | Cross-candidate ranking, benchmark deltas, the near-tie heuristic, and the development-only/`sealed_holdout_used` status (§3, §4) |
 | `notebooks/7_model_comparison.ipynb` [46] | Gradient-family comparison and fold table, #152 Poisson outputs, #145 benchmark value, holdout guard and `prepare_features` (§1, §3, §4) |
 | `notebooks/evaluation_benchmark.py` [47] | Shared metric definitions and the stratified-rate benchmark (§3) |
 | `assets/model_comparison/results/gradient_family_comparison_202507.md` | Gradient comparison table including the `fit_*` columns (§3) |
