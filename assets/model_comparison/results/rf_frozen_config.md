@@ -1,4 +1,4 @@
-# Random Forest frozen configuration (development-only, #150)
+# Random Forest frozen configuration (development-only)
 
 - **model**: `random_forest` (`n_estimators=300`, `random_state=42`)
 - **params**: `{"max_depth": null, "min_samples_leaf": 20}`
