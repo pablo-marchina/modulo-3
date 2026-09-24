@@ -5,11 +5,9 @@ repository today against every criterion, using the same verification the
 instructor applies: a run of the QA harness over the committed notebook,
 Section 4.4 and the tracked files.
 
-Run on `develop` at the time of writing: **13 passed, 13 failed, 2 skipped**.
+Audited state: `develop` at commit `6b9d763`, the commit this branch was cut from (Wednesday, September 23). Harness result at that commit: **13 passed, 13 failed, 2 skipped**. The full output is in the appendix.
 
-```bash
-python3 src/qa/artifact7_qa.py
-```
+Every verdict below refers to that commit. Later merges into `develop`, such as the Random Forest explainability of #155, change several findings; the newer state is audited in `art7_final_rubric_qa_report.md` (#161).
 
 This report finds gaps. It fixes none of them: each item names the artifact and
 the person who owns its closure.
@@ -68,7 +66,7 @@ any notebook output. The instructor traced every figure of Section 4.3 to a
 printed cell in the last correction and found 14 of 14; these three would be
 the first to fail that check.
 
-Owner: whoever wrote the passage; confirm with Anna and Maria Clara.
+Owner: Maria Clara. `git blame` at `6b9d763` places both Section 4.4 passages (lines 973 and 979) in her #153 commits, "write section 4.4 metrics and evaluation" and "fix inconsistencies and errors of the 4.4 metrics and validation section".
 
 ### 6. Writing and citation deduction, still open
 
@@ -93,7 +91,7 @@ rule is that any non-public identifier lives in a git-ignored `.env`, never in
 a tracked file. This was the most serious open point of the Artifact 6 review
 and remains open.
 
-Owner: unassigned. No card in this sprint covers it.
+Owner: Guilherme. `git blame` at `6b9d763` places line 318 in his commit "docs(#13): add stakeholder map and power/interest matrix". No Sprint 4 card covers it, so the fix is assigned to the author of the line.
 
 ## Not gaps
 
@@ -116,10 +114,130 @@ above.
 
 ## Reproducing this report
 
+The audited commit predates the harness, so the harness is taken from `develop` (after #147 merges) and run against a temporary checkout of `6b9d763`:
+
 ```bash
-python3 src/qa/artifact7_qa.py
+git fetch origin
+git worktree add /tmp/audit160 6b9d763
+git -C /tmp/audit160 checkout origin/develop -- src/qa/
+(cd /tmp/audit160 && python3 src/qa/artifact7_qa.py)
+git worktree remove --force /tmp/audit160
 ```
 
 The harness prints one line per check with PASS, FAIL or SKIP, and exits
 non-zero when anything fails. Every claim in this report comes from that output
 and can be re-derived by running it.
+
+## Appendix: harness output at `6b9d763`
+
+```text
+Artifact 7 QA harness
+notebook:   notebooks/7_model_comparison.ipynb (found)
+document:   documents/documentation.md (found)
+note:       section 4.4 is still the template placeholder
+
+Criterion 1 - metric selection and justification (3 pts)
+--------------------------------------------------------
+  FAIL metrics_declared              metrics used in the notebook but absent from section 4.4
+       Poisson deviance
+       R2
+  PASS primary_metric_agrees         'exposure-weighted MAE' named in both
+
+Criterion 2a - three models, metrics and explainability (3 pts)
+---------------------------------------------------------------
+  PASS three_models_fitted           Poisson Regression, Decision Tree, Random Forest, HGB-Poisson, Gradient Boosting
+  FAIL models_documented             fitted in the notebook but not named in section 4.4
+       HGB-Poisson
+       Gradient Boosting
+  FAIL explainability_present        impurity and permutation importance are both required
+  PASS fold_dispersion_reported      fold variability is reported
+
+Criterion 2b - hyperparameter optimization (2 pts)
+--------------------------------------------------
+  PASS search_method_named           notebook: ParameterGrid, section: grid search
+  FAIL search_space_visible          no parameter grid or best configuration found
+
+Criterion 2c - clarity and text-code integration (2 pts)
+--------------------------------------------------------
+  FAIL markdown_around_model_cells   the grader reads intent before the code and interpretation after it
+       cell 34: no markdown before
+
+Deduction - writing quality, AI use and Vancouver citations (up to 3.0 pts)
+---------------------------------------------------------------------------
+  PASS citations_resolve             5 markers all resolve
+  FAIL citation_order                references first appear out of sequence
+       [36]
+       [37]
+       [38]
+       [39]
+  FAIL no_issue_numbers              issue tracking belongs in commit messages, not in the document
+       line 907: (#114)
+       line 942: (#107)
+       line 942: (#92)
+       line 942: (#112)
+       line 957: (#114)
+       line 1001: (#150)
+       line 1032: (#150)
+  FAIL named_methods_cited           methods named in the prose that are never given a numbered reference
+       Cochran: Only 10% of expected cell counts fall below the conventional reliability thresho
+  FAIL no_repeated_bold_openers      7 paragraphs open with a bolded mini-heading, which reads mechanically
+  FAIL no_em_dashes                  em dashes are prohibited in this project
+       line 58
+       line 68
+       line 69
+  PASS no_ai_phrases                 no stock AI phrasing found
+
+Execution and portability (the instructor re-runs the notebooks)
+----------------------------------------------------------------
+  PASS no_error_outputs              no error cells
+  PASS outputs_present               25 executed cells
+  PASS execution_counts_sequential   counts run 1..N in order
+  PASS no_absolute_paths             paths are portable
+  PASS no_placeholders               no placeholders
+  SKIP clean_run                     pass --execute to re-run the notebook
+
+Traceability (every number in the section comes from a printed output)
+----------------------------------------------------------------------
+  FAIL numbers_traced_to_outputs     values in section 4.4 with no matching printed output
+       0.0225
+       1.2367
+       20.3
+
+Frozen V2 decisions (no Sprint 3 claim survives)
+------------------------------------------------
+  FAIL no_stale_v1_claims            V1 vocabulary still present
+       notebook: demand_rate
+       notebook: SG_UF
+       notebook: LinearRegression
+       section 4.4: demand_rate
+       section 4.4: SG_UF
+       section 4.4: LinearRegression
+
+Repository hygiene (the instructor inspects git)
+------------------------------------------------
+  FAIL no_private_urls               identifiers must live in a git-ignored .env, never in a tracked file
+       documents/documentation.md:318 docs.google.com
+  PASS no_tracked_data_archives      no tracked data archives
+  PASS no_ai_session_files           no AI session files
+
+Result schema (one declared shape for every table)
+--------------------------------------------------
+  SKIP result_tables_schema          /private/tmp/audit160/results does not exist yet
+
+13 passed, 13 failed, 2 skipped
+
+Blocking items:
+  - metrics_declared: metrics used in the notebook but absent from section 4.4
+  - models_documented: fitted in the notebook but not named in section 4.4
+  - explainability_present: impurity and permutation importance are both required
+  - search_space_visible: no parameter grid or best configuration found
+  - markdown_around_model_cells: the grader reads intent before the code and interpretation after it
+  - citation_order: references first appear out of sequence
+  - no_issue_numbers: issue tracking belongs in commit messages, not in the document
+  - named_methods_cited: methods named in the prose that are never given a numbered reference
+  - no_repeated_bold_openers: 7 paragraphs open with a bolded mini-heading, which reads mechanically
+  - no_em_dashes: em dashes are prohibited in this project
+  - numbers_traced_to_outputs: values in section 4.4 with no matching printed output
+  - no_stale_v1_claims: V1 vocabulary still present
+  - no_private_urls: identifiers must live in a git-ignored .env, never in a tracked file
+```
