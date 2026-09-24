@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Rebuild the rebaselined V2 data and execute Artifact 7 end-to-end.
 
-This is the acceptance path for MR #158 after loss of the original 19,855-row snapshot.
-It refreshes the revised ANS sources, rebuilds the reviewed 19,880-row snapshot, reruns every
-development-only candidate package in notebook 7 inside the exact pixi environment, and refuses
-stale or machine-specific outputs. Raw/canonical CSV rows remain Git-ignored;
-only executed evidence and non-row-level provenance/hashes are intended for commit.
+This is the reproducibility/acceptance path for MR #158 after loss of the original 19,855-row
+snapshot. It refreshes the revised ANS sources, rebuilds the reviewed 19,880-row snapshot, reruns
+every development-only candidate package in notebook 7 inside the exact pixi environment, and
+refuses stale, holdout-scored, or machine-specific outputs. Routine reproduction validates the
+existing lock without mutating it; lock updates require the explicit --write-lock / pixi lock task.
+Raw/canonical CSV rows remain Git-ignored.
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import re
@@ -114,7 +116,8 @@ def output_text(cell: object) -> str:
     chunks: list[str] = []
     for output in cell.get("outputs", []):
         if output.get("output_type") == "stream":
-            chunks.append(output.get("text", ""))
+            value = output.get("text", "")
+            chunks.append("".join(value) if isinstance(value, list) else str(value))
         data = output.get("data", {})
         if "text/plain" in data:
             value = data["text/plain"]
@@ -122,7 +125,137 @@ def output_text(cell: object) -> str:
     return "\n".join(chunks)
 
 
+def verify_no_holdout_scoring(nb: object) -> None:
+    """Fail if any notebook cell predicts/scores the sealed holdout or emits holdout metrics.
+
+    ART-7 is development-only. The split label and municipality ids may be inspected only to
+    prove exclusion; target/prediction metrics for sealed_holdout are forbidden everywhere in
+    the notebook, not just in the unified comparison cell.
+    """
+    source_violations: list[str] = []
+    for idx, cell in enumerate(nb.cells):
+        if cell.get("cell_type") != "code":
+            continue
+        raw_source = cell.get("source", "")
+        source = "".join(raw_source) if isinstance(raw_source, list) else str(raw_source)
+
+        # Direct remnants of the two regressions that previously scored the holdout.
+        if re.search(r"\bholdout_(?:preds?|metrics?)\b", source, flags=re.IGNORECASE):
+            source_violations.append(f"cell {idx}: holdout prediction/metric variable")
+            continue
+        if "sealed_holdout" not in source.lower() and "sealed holdout" not in source.lower():
+            continue
+
+        # General static guard: detect `.loc[...]` selections whose boolean expression compares
+        # against the literal `sealed_holdout`, then reject any prediction/scoring in that cell.
+        # Counting split labels or deriving the sealed municipality id set remains allowed.
+        try:
+            tree = ast.parse(source)
+        except SyntaxError as exc:
+            raise AssertionError(f"Could not parse code cell {idx} for holdout QA: {exc}") from exc
+        def _contains_sealed_loc(node: ast.AST) -> bool:
+            for sub in ast.walk(node):
+                if not isinstance(sub, ast.Subscript):
+                    continue
+                value = sub.value
+                if not (isinstance(value, ast.Attribute) and value.attr == "loc"):
+                    continue
+                for inner in ast.walk(sub.slice):
+                    if not isinstance(inner, ast.Compare):
+                        continue
+                    values = [inner.left, *inner.comparators]
+                    if any(
+                        isinstance(item, ast.Constant) and item.value == "sealed_holdout"
+                        for item in values
+                    ):
+                        return True
+            return False
+
+        def _target_names(target: ast.AST) -> set[str]:
+            if isinstance(target, ast.Name):
+                return {target.id}
+            if isinstance(target, (ast.Tuple, ast.List)):
+                return {name for elt in target.elts for name in _target_names(elt)}
+            return set()
+
+        def _referenced_names(node: ast.AST) -> set[str]:
+            return {item.id for item in ast.walk(node) if isinstance(item, ast.Name)}
+
+        # Lightweight taint propagation: variables built from a sealed-row `.loc[...]` selection
+        # remain sealed-derived through subsequent assignments/transforms. Merely deriving the set
+        # of holdout municipality ids is allowed unless those ids/rows flow into prediction/scoring.
+        tainted: set[str] = set()
+        assignments = [node for node in ast.walk(tree) if isinstance(node, (ast.Assign, ast.AnnAssign))]
+        changed = True
+        while changed:
+            changed = False
+            for assignment in assignments:
+                value = assignment.value
+                if value is None:
+                    continue
+                depends_on_sealed = _contains_sealed_loc(value) or bool(_referenced_names(value) & tainted)
+                if not depends_on_sealed:
+                    continue
+                targets = assignment.targets if isinstance(assignment, ast.Assign) else [assignment.target]
+                names = {name for target in targets for name in _target_names(target)}
+                if not names <= tainted:
+                    tainted.update(names)
+                    changed = True
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            is_metric = isinstance(node.func, ast.Name) and node.func.id == "compute_metrics"
+            is_predict = isinstance(node.func, ast.Attribute) and node.func.attr in {"predict", "predict_proba"}
+            if not (is_metric or is_predict):
+                continue
+            consumed_nodes = list(node.args) + [kw.value for kw in node.keywords]
+            if is_predict and isinstance(node.func, ast.Attribute):
+                consumed_nodes.append(node.func.value)
+            consumes_sealed = any(
+                _contains_sealed_loc(arg) or bool(_referenced_names(arg) & tainted)
+                for arg in consumed_nodes
+            )
+            if consumes_sealed:
+                source_violations.append(
+                    f"cell {idx}: sealed_holdout-derived data flows into prediction/scoring"
+                )
+                break
+
+    if source_violations:
+        raise AssertionError(
+            "Notebook-wide sealed_holdout scoring guard failed: " + "; ".join(source_violations)
+        )
+
+    forbidden_metric_tokens = (
+        "exposure_weighted_mae=", "event_count_mae=", "poisson_deviance=",
+        "mae=", "rmse=", "r2=", "scored (read-only", "scoring the final model on sealed_holdout",
+    )
+    output_violations: list[str] = []
+    for idx, cell in enumerate(nb.cells):
+        if cell.get("cell_type") != "code":
+            continue
+        for line in output_text(cell).splitlines():
+            lower = line.lower()
+            mentions_holdout = "sealed_holdout" in lower or "sealed holdout" in lower
+            if not mentions_holdout:
+                continue
+            allowed_negative = any(phrase in lower for phrase in (
+                "unopened and unscored", "not predicted or scored", "never seen",
+                "used: false", 'used": false', "excluded", "boundary",
+            ))
+            if not allowed_negative and any(token in lower for token in forbidden_metric_tokens):
+                output_violations.append(f"cell {idx}: {line.strip()}")
+
+    if output_violations:
+        raise AssertionError(
+            "Executed notebook emitted sealed_holdout scoring evidence: "
+            + "; ".join(output_violations[:10])
+        )
+
+
 def verify_execution(repo: Path, nb: object) -> None:
+    verify_no_holdout_scoring(nb)
     results = repo / "assets" / "model_comparison" / "results"
     md_path = results / "unified_development_model_comparison_202507.md"
     json_path = results / "unified_development_model_comparison_202507.json"
@@ -138,6 +271,10 @@ def verify_execution(repo: Path, nb: object) -> None:
         results / "decision_tree_frozen_config_202507.md",
         results / "decision_tree_complexity_folds_202507.md",
         results / "decision_tree_complexity_202507.md",
+        results / "feature_ablation_summary.md",
+        results / "feature_ablation_by_group.md",
+        results / "feature_ablation_fold_level.md",
+        repo / "assets" / "model_comparison" / "figures" / "partner_review_feature_ablation.png",
         repo / "assets" / "model_comparison" / "figures" / "overfitting_decision_tree_complexity.png",
         repo / "assets" / "model_comparison" / "figures" / "rf_complexity_evidence.png",
         repo / "assets" / "model_comparison" / "figures" / "ranking_gradient_family_ranking.png",
@@ -195,6 +332,20 @@ def verify_execution(repo: Path, nb: object) -> None:
     if float(rule.get("near_tie_std_fraction", -1)) != 0.10:
         raise AssertionError("Unexpected HGB near-tie threshold in unified JSON")
     records = payload.get("records", [])
+
+    manifest = json.loads((repo / "assets" / "modeling" / "manifests" / "modeling_dataset_v2_202507.expected.json").read_text(encoding="utf-8"))
+    tolerance_cfg = (manifest.get("cross_platform_metric_tolerance") or {}).get("poisson_regression", {})
+    if tolerance_cfg:
+        poisson_row = next(row for row in records if row.get("model") == "poisson_regression")
+        observed = float(poisson_row["cv_test_mae"])
+        reference = float(tolerance_cfg["reference_cv_test_mae"])
+        tolerance = float(tolerance_cfg["absolute_tolerance"])
+        if abs(observed - reference) > tolerance:
+            raise AssertionError(
+                "Poisson cv_test_mae moved outside the reviewed cross-platform tolerance: "
+                f"observed={observed:.6f}, reference={reference:.6f}, tolerance={tolerance:.6f}"
+            )
+
     models = {row.get("model") for row in records}
     if models != EXPECTED_MODELS:
         raise AssertionError(f"Unified model set mismatch: {sorted(models)}")
@@ -238,10 +389,10 @@ def verify_execution(repo: Path, nb: object) -> None:
     print("\n=== 3/3 Acceptance checks ===")
     print("[PASS] unified cell executed and has outputs")
     print("[PASS] Markdown and JSON were regenerated by that execution")
-    print("[PASS] upstream Decision Tree, RF and gradient-family evidence was regenerated in the same pixi run")
+    print("[PASS] upstream Decision Tree, RF, gradient-family and feature-ablation evidence was regenerated in the same pixi run")
     print("[PASS] six expected rows are present")
     print("[PASS] every row is development_only")
-    print("[PASS] sealed_holdout is explicitly unused")
+    print("[PASS] notebook-wide guard found no sealed_holdout prediction or scoring")
     print("[PASS] HGB-vs-benchmark interpretation uses the predeclared fold-variability heuristic")
     print("[PASS] notebook outputs contain locked pixi versions and no machine-specific home path")
 
@@ -287,11 +438,11 @@ def freeze_validated_hashes(repo: Path) -> None:
     manifest["known_upstream_revisions"] = {
         "beneficiary_202507": {
             "republished": "2026-09-04",
-            "action": "delete cached ANS raw files and re-download; downloader otherwise skips existing files",
+            "action": "transactionally refresh cached ANS raw files and re-download; downloader otherwise skips existing files",
         },
         "tiss_amb_cons_202507": {
             "republished": "2026-08-20",
-            "action": "delete cached ANS raw files and re-download; all seven North *_AMB_CONS hashes are locked",
+            "action": "transactionally refresh cached ANS raw files and re-download; all seven North *_AMB_CONS hashes are locked",
         },
     }
     manifest["execution_environment"] = {
@@ -305,7 +456,11 @@ def freeze_validated_hashes(repo: Path) -> None:
         "rebuild_command": "pixi run rebuild-modeling-v2",
         "full_art7_command": "pixi run reproduce-art7",
         "acceptance_command": "pixi run reproduce-art7",
-        "raw_refresh_policy": "Canonical rebuild deletes data/raw/ans and re-downloads required ANS inputs before execution.",
+        "lock_update_command": "pixi run reproduce-art7-lock",
+        "raw_refresh_policy": (
+            "Canonical rebuild transactionally refreshes data/raw/ans: the previous raw tree is "
+            "preserved until the new inputs pass structural and locked-hash validation."
+        ),
     })
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"[PASS] froze accepted cross-platform dataset/source hashes in {manifest_path}")
@@ -318,7 +473,7 @@ def main() -> int:
     parser.add_argument("--no-download", action="store_true", help="do not download missing ANS inputs")
     parser.add_argument(
         "--refresh-ans-raw", action="store_true",
-        help="delete cached data/raw/ans before rebuilding so revised historical ANS files are actually downloaded",
+        help="transactionally refresh data/raw/ans before rebuilding so revised historical ANS files are actually downloaded",
     )
     parser.add_argument("--write-lock", action="store_true", help="freeze accepted dataset/source SHA-256 hashes")
     parser.add_argument("--timeout", type=int, default=3600, help="per-cell notebook timeout in seconds")
@@ -367,6 +522,10 @@ def main() -> int:
         result_dir / "decision_tree_frozen_config_202507.md",
         result_dir / "decision_tree_complexity_folds_202507.md",
         result_dir / "decision_tree_complexity_202507.md",
+        result_dir / "feature_ablation_summary.md",
+        result_dir / "feature_ablation_by_group.md",
+        result_dir / "feature_ablation_fold_level.md",
+        figure_dir / "partner_review_feature_ablation.png",
         figure_dir / "overfitting_decision_tree_complexity.png",
         figure_dir / "rf_complexity_evidence.png",
         figure_dir / "ranking_gradient_family_ranking.png",

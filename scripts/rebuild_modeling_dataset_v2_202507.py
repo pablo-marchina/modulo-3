@@ -17,16 +17,18 @@ cells:    2, 13, 14, 16, 18, 23, 50, 52
 Typical usage from the repository root:
     pixi run rebuild-modeling-v2
 
-The canonical task deletes `data/raw/ans` before downloading. This is intentional: the ANS
-downloader skips existing files, so a cached July file can silently preserve a pre-republication
-revision unless the raw tree is refreshed first.
+The canonical task refreshes `data/raw/ans` before downloading because the ANS downloader skips
+existing files. The previous raw tree is first moved to a local backup and is restored automatically
+if download, structural validation, or locked-hash verification fails; only a fully validated refresh
+replaces the prior snapshot.
 
 Windows wrapper:
     .\\scripts\\rebuild-modeling-dataset-v2-202507.ps1
 
-Use the full `reproduce-art7` path with --write-lock to accept a rebaseline only after the
-model comparison also passes. The rebuild command can still validate the dataset by itself;
-future accepted runs fail if source files or the canonical CSV differ from the frozen hashes.
+Use `pixi run reproduce-art7` for routine end-to-end verification against the existing lock.
+Updating the tracked lock is intentionally separate (`pixi run reproduce-art7-lock`) and should
+only follow an explicitly reviewed rebaseline. The rebuild command can validate the dataset by
+itself; accepted runs fail if source files or the canonical CSV differ from the frozen hashes.
 """
 from __future__ import annotations
 
@@ -138,20 +140,49 @@ def source_paths(repo: Path) -> list[Path]:
     return paths
 
 
-def refresh_ans_raw(repo: Path) -> None:
-    """Delete cached ANS raw inputs before a fresh accepted rebaseline download.
+def begin_ans_raw_refresh(repo: Path) -> Path | None:
+    """Move the current ANS raw tree aside before downloading a fresh snapshot.
 
-    ANS republishes past competencies in place. Both the 202507 beneficiary files and the
-    TISS *_AMB_CONS files were revised after the original project run, so merely rerunning
-    the downloader is insufficient because it intentionally skips files that already exist.
+    ANS republishes historical competencies in place and the downloader intentionally skips files
+    that already exist. A destructive delete would make a failed refresh lose the last known-good
+    inputs, so refresh is transactional: move the old tree aside, download into a fresh `ans/`, and
+    delete the backup only after all structural/hash checks pass.
     """
     ans_raw = (repo / "data" / "raw" / "ans").resolve()
     expected_parent = (repo / "data" / "raw").resolve()
     if ans_raw.parent != expected_parent or ans_raw.name != "ans":
-        raise RuntimeError(f"Refusing unsafe raw-data deletion target: {ans_raw}")
+        raise RuntimeError(f"Refusing unsafe raw-data refresh target: {ans_raw}")
+
+    backup = expected_parent / "ans.__pre_refresh__"
+    if backup.exists():
+        raise RuntimeError(
+            f"Previous ANS refresh backup still exists: {backup}. "
+            "Inspect/recover it before starting another refresh."
+        )
+    if not ans_raw.exists():
+        return None
+
+    print(f"[refresh] preserving current ANS raw tree at: {backup}")
+    ans_raw.replace(backup)
+    return backup
+
+
+def restore_ans_raw_refresh(repo: Path, backup: Path | None) -> None:
+    """Restore the last known-good raw tree after a failed refresh."""
+    if backup is None or not backup.exists():
+        return
+    ans_raw = repo / "data" / "raw" / "ans"
     if ans_raw.exists():
-        print(f"[refresh] removing cached ANS raw tree: {ans_raw}")
         shutil.rmtree(ans_raw)
+    backup.replace(ans_raw)
+    print(f"[refresh] restored previous ANS raw tree after failure: {ans_raw}")
+
+
+def commit_ans_raw_refresh(backup: Path | None) -> None:
+    """Discard the backup only after the new raw snapshot has passed every check."""
+    if backup is not None and backup.exists():
+        shutil.rmtree(backup)
+        print("[refresh] new ANS raw snapshot validated; removed pre-refresh backup")
 
 
 def ensure_inputs(repo: Path, download: bool) -> None:
@@ -530,7 +561,10 @@ def main() -> int:
     parser.add_argument("--no-download", action="store_true", help="require all ANS inputs to exist locally")
     parser.add_argument(
         "--refresh-ans-raw", action="store_true",
-        help="delete data/raw/ans before downloading, so retroactive ANS revisions are not hidden by cached files",
+        help=(
+            "transactionally refresh data/raw/ans so retroactive ANS revisions are not hidden "
+            "by cached files; restore the prior raw tree automatically if validation fails"
+        ),
     )
     parser.add_argument(
         "--write-lock",
@@ -546,19 +580,32 @@ def main() -> int:
         raise SystemExit("--no-download and --refresh-ans-raw are mutually exclusive")
 
     manifest = load_manifest(repo)
+    raw_backup: Path | None = None
     if args.refresh_ans_raw:
-        refresh_ans_raw(repo)
-    ensure_inputs(repo, download=not args.no_download)
-    execute_historical_cells(repo, manifest)
-    output = repo / "data" / "interim" / manifest["artifact"]
-    normalize_csv_line_endings(output)
-    output = validate(repo, manifest)
-    artifact_hash = sha256_file(output)
-    source_hashes = hash_sources(repo)
-    validate_locked_hashes(manifest, artifact_hash, source_hashes, output)
-    write_provenance(repo, output, manifest, artifact_hash, source_hashes)
-    if args.write_lock:
-        write_lock(repo, manifest, artifact_hash, source_hashes, _validation_snapshot(__import__("pandas").read_csv(output)))
+        raw_backup = begin_ans_raw_refresh(repo)
+
+    try:
+        ensure_inputs(repo, download=not args.no_download)
+        execute_historical_cells(repo, manifest)
+        output = repo / "data" / "interim" / manifest["artifact"]
+        normalize_csv_line_endings(output)
+        output = validate(repo, manifest)
+        artifact_hash = sha256_file(output)
+        source_hashes = hash_sources(repo)
+        validate_locked_hashes(manifest, artifact_hash, source_hashes, output)
+        write_provenance(repo, output, manifest, artifact_hash, source_hashes)
+        if args.write_lock:
+            write_lock(
+                repo, manifest, artifact_hash, source_hashes,
+                _validation_snapshot(__import__("pandas").read_csv(output)),
+            )
+    except Exception:
+        if args.refresh_ans_raw:
+            restore_ans_raw_refresh(repo, raw_backup)
+        raise
+    else:
+        if args.refresh_ans_raw:
+            commit_ans_raw_refresh(raw_backup)
     return 0
 
 

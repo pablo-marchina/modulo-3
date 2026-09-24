@@ -17,7 +17,7 @@ if ($SkipRebuild) {
     $argsList += "--skip-rebuild"
 } elseif (-not $NoDownload -and -not $KeepExistingRaw) {
     # ANS republishes historical files in place and the downloader skips existing files.
-    # A canonical rebuild must therefore delete the cached ANS raw tree first.
+    # A canonical rebuild therefore requests a transactional ANS raw refresh first.
     $argsList += "--refresh-ans-raw"
 }
 if ($NoDownload) { $argsList += "--no-download" }

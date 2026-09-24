@@ -10,8 +10,11 @@ version = "0.1.0"
 # competencies in place, while the downloader skips files that already exist.
 rebuild-modeling-v2 = "python scripts/rebuild_modeling_dataset_v2_202507.py --refresh-ans-raw"
 rebuild-modeling-v2-cached = "python scripts/rebuild_modeling_dataset_v2_202507.py --no-download"
-reproduce-art7 = "python scripts/reproduce_art7_unified_comparison.py --refresh-ans-raw --write-lock"
-reproduce-art7-cached = "python scripts/reproduce_art7_unified_comparison.py --skip-rebuild --write-lock"
+reproduce-art7 = "python scripts/reproduce_art7_unified_comparison.py --refresh-ans-raw"
+reproduce-art7-cached = "python scripts/reproduce_art7_unified_comparison.py --skip-rebuild"
+# Lock mutation is explicit: routine reproduction validates against the existing lock but never rewrites it.
+reproduce-art7-lock = "python scripts/reproduce_art7_unified_comparison.py --refresh-ans-raw --write-lock"
+reproduce-art7-cached-lock = "python scripts/reproduce_art7_unified_comparison.py --skip-rebuild --write-lock"
 
 [dependencies]
 pandas = ">=3.0.5,<4"

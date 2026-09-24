@@ -1004,16 +1004,16 @@ The candidate is a `RandomForestRegressor` (the same algorithm already carried i
 
 | Configuration | CV train MAE | CV test MAE | CV std | Min val | Max val | Val range | Train–val gap |
 |---------------|-------------:|------------:|-------:|--------:|--------:|----------:|--------------:|
-| `max_depth=None, min_samples_leaf=20` | 0.7116 | **1.4144** | 0.4122 | 0.8090 | 1.8627 | 1.0537 | +0.7028 |
-| `max_depth=8, min_samples_leaf=20` | 0.7118 | 1.4145 | 0.4123 | 0.8090 | 1.8631 | 1.0541 | +0.7027 |
-| `max_depth=5, min_samples_leaf=20` | 0.7165 | 1.4166 | 0.4120 | 0.8148 | 1.8677 | 1.0530 | +0.7001 |
-| `max_depth=None, min_samples_leaf=50` | 0.9917 | 1.4516 | 0.2694 | 1.1223 | 1.8585 | 0.7361 | +0.4599 |
-| `max_depth=8, min_samples_leaf=50` | 0.9917 | 1.4516 | 0.2694 | 1.1223 | 1.8585 | 0.7361 | +0.4599 |
-| `max_depth=5, min_samples_leaf=50` | 0.9926 | 1.4517 | 0.2693 | 1.1230 | 1.8590 | 0.7360 | +0.4591 |
+| `max_depth=None, min_samples_leaf=20` | 0.7198 | **1.3503** | 0.3865 | 0.7050 | 1.7715 | 1.0666 | +0.6305 |
+| `max_depth=8, min_samples_leaf=20` | 0.7199 | 1.3503 | 0.3866 | 0.7049 | 1.7717 | 1.0669 | +0.6304 |
+| `max_depth=5, min_samples_leaf=20` | 0.7244 | 1.3528 | 0.3848 | 0.7130 | 1.7761 | 1.0631 | +0.6285 |
+| `max_depth=5, min_samples_leaf=50` | 0.9798 | 1.4231 | 0.2008 | 1.1914 | 1.7115 | 0.5201 | +0.4432 |
+| `max_depth=8, min_samples_leaf=50` | 0.9789 | 1.4231 | 0.2010 | 1.1911 | 1.7113 | 0.5203 | +0.4441 |
+| `max_depth=None, min_samples_leaf=50` | 0.9789 | 1.4231 | 0.2010 | 1.1911 | 1.7113 | 0.5203 | +0.4441 |
 
-*Random Forest fold dispersion and train-versus-validation MAE per configuration on the development folds (per `assets/model_comparison/results/rf_tuning_fold_dispersion.md`).*
+*Random Forest fold dispersion and train-versus-validation MAE per configuration on the rebaselined 19,880-row development folds (per `assets/model_comparison/results/rf_tuning_fold_dispersion.md`).*
 
-`max_depth=None, min_samples_leaf=20` is selected (CV test MAE 1.4144). The three `min_samples_leaf=20` configurations dominate the three at 50 (CV test MAE 1.4516–1.4517), while depth barely separates them (V1's own 9-combination grid, §4.3(d), likewise resolved on validation MAE with `n_estimators=300` and the same V1 candidates). The candidates' behavior is consistent with what §4.3(c) already recorded in V1: the forest fits its training folds noticeably closer than validation (train–val gap +0.70, the largest among configuration families), an overfit signature that stays on the development side and does not change the ranking. The sealed holdout is never used here — it remains reserved for the final comparison in §4.4.7.
+`max_depth=None, min_samples_leaf=20` is selected (CV test MAE 1.3503; the depth-8 setting rounds to the same mean at four decimals). The three `min_samples_leaf=20` configurations remain clearly ahead of the three at 50 (1.3503–1.3528 versus 1.4231), while depth has little effect inside each leaf-size band. The selected forest still fits its training folds substantially closer than validation (train–validation gap +0.6305), so the development evidence retains a generalisation-gap warning even though the rebaseline improves the mean score relative to the earlier snapshot. The sealed holdout is not used for tuning or for the ART-7 unified development comparison; it remains reserved for a later final evaluation outside this selection evidence.
 
 #### 4.4.5 Model Explainability
 
@@ -1023,9 +1023,9 @@ The hyperparameter searches for all three candidates follow the same contract, d
 
 | Model | Search space | Search type | Configurations | Best (development-only) | Best CV test MAE |
 |-------|--------------|-------------|----------------|--------------------------|-----------------:|
-| Poisson Regression | `alpha ∈ {0.01, 0.1, 1.0}` | grid | 3 | to be fixed in §4.4.2 | — |
-| Decision Tree | `max_depth ∈ {3, 5, 8}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | to be fixed in §4.4.3 | — |
-| Random Forest | `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=None, min_samples_leaf=20` | 1.4144 ± 0.4122 |
+| Poisson Regression | 13-value `alpha` grid (`0.0001` … `100`) | grid | 13 | `alpha=0.0001` | 1.1408 ± 0.3687 |
+| Decision Tree | `max_depth ∈ {3, 5, 8}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=8, min_samples_leaf=20` | 1.2541 ± 0.5570 |
+| Random Forest | `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=None, min_samples_leaf=20` | 1.3503 ± 0.3865 |
 
 *Hyperparameter optimization summary across the three candidate families (development folds only). Regression's `LinearRegression` has no tunable hyperparameters; its V1 baseline (no search) is reported in §4.3(c).*
 

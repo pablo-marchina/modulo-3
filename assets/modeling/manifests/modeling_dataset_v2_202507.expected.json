@@ -138,8 +138,9 @@
     "rebuild_command": "pixi run rebuild-modeling-v2",
     "full_art7_command": "pixi run reproduce-art7",
     "acceptance_command": "pixi run reproduce-art7",
-    "note": "Before the first accepted rebaseline, structural/source observations guard against an unexpected snapshot. After -WriteLock succeeds, accepted_validation plus SHA-256 hashes make future source or artifact drift fail closed. CSV/raw rows remain Git-ignored.",
-    "raw_refresh_policy": "Canonical rebuild deletes data/raw/ans and re-downloads required ANS inputs before execution."
+    "note": "Routine reproduction validates against the accepted structural/source/artifact locks and does not mutate them. Lock updates require the explicit reproduce-art7-lock task after a reviewed rebaseline. CSV/raw rows remain Git-ignored.",
+    "raw_refresh_policy": "Canonical rebuild transactionally refreshes data/raw/ans: existing raw inputs are moved aside, fresh ANS files are downloaded and validated against the lock, and the prior raw snapshot is restored automatically on failure.",
+    "lock_update_command": "pixi run reproduce-art7-lock"
   },
   "hash_contract": {
     "algorithm": "sha256",
@@ -149,11 +150,11 @@
   "known_upstream_revisions": {
     "beneficiary_202507": {
       "republished": "2026-09-04",
-      "action": "delete cached ANS raw files and re-download; downloader otherwise skips existing files"
+      "action": "transactionally refresh cached ANS raw files and re-download; downloader otherwise skips existing files"
     },
     "tiss_amb_cons_202507": {
       "republished": "2026-08-20",
-      "action": "delete cached ANS raw files and re-download; all seven North *_AMB_CONS hashes are locked"
+      "action": "transactionally refresh cached ANS raw files and re-download; downloader otherwise skips existing files"
     }
   },
   "execution_environment": {
@@ -162,5 +163,17 @@
     "pandas": "3.0.5",
     "numpy": "2.5.2",
     "requirement": "Artifact 7 acceptance must run through the project pixi environment"
+  },
+  "cross_platform_metric_tolerance": {
+    "poisson_regression": {
+      "metric": "cv_test_mae",
+      "reference_cv_test_mae": 1.1408,
+      "absolute_tolerance": 0.005,
+      "observed_review_range": [
+        1.1385,
+        1.1408
+      ],
+      "reason": "Independent locked-pixi runs on the same LF-hashed 19,880-row dataset differed by 0.0023 MAE across platforms. The tolerance is for reproducibility QA only and does not alter model selection or reported metrics."
+    }
   }
 }
