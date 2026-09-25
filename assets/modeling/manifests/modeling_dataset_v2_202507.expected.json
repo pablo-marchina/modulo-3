@@ -1,0 +1,179 @@
+{
+  "artifact": "modeling_dataset_v2_202507.csv",
+  "reference_month": "202507",
+  "generator": {
+    "commit": "cd9a4eaa83d0b5dd8df848cad1afe1cc2e165ee5",
+    "notebook": "notebooks/2_data_pipeline.ipynb",
+    "cells": [
+      2,
+      13,
+      14,
+      16,
+      18,
+      23,
+      50,
+      52
+    ]
+  },
+  "snapshot_policy": {
+    "status": "accepted",
+    "rebaseline_date": "2026-09-23",
+    "reason": "The original 19,855-row snapshot is unavailable and the live ANS beneficiary files for competence 202507 were retrospectively revised. The project therefore rebaselines all Artifact 7 development-only evidence on the currently reproducible ANS snapshot, then freezes source and artifact SHA-256 hashes after the full notebook passes.",
+    "historical_snapshot": {
+      "status": "unavailable",
+      "expected": {
+        "rows": 19855,
+        "zero_event_rows": 19041,
+        "municipalities": 450,
+        "development_rows": 15810,
+        "sealed_holdout_rows": 4045,
+        "development_municipalities": 357,
+        "sealed_holdout_municipalities": 93,
+        "columns": [
+          "CD_MUNICIPIO_BENEFICIARIO",
+          "SG_UF_BENEFICIARIO",
+          "category",
+          "age_bucket",
+          "SEXO",
+          "QT_BENEFICIARIO_ATIVO",
+          "claim_count",
+          "rate_per_link",
+          "rate_per_1000",
+          "split"
+        ]
+      },
+      "source_observations": {
+        "breast_cancer_claim_rows": 27162,
+        "beneficiary_exposure_rows": 199762,
+        "dental_only_rows_excluded": 216051,
+        "dental_only_beneficiary_links": 1539625,
+        "active_medical_beneficiary_links": 2014130
+      },
+      "note": "Retained only as provenance. It must not be recreated by trimming or editing the revised ANS data, because exposure values changed as well as row membership."
+    }
+  },
+  "expected": {
+    "rows": 19880,
+    "zero_event_rows": 19066,
+    "municipalities": 450,
+    "development_municipalities": 357,
+    "sealed_holdout_municipalities": 93,
+    "columns": [
+      "CD_MUNICIPIO_BENEFICIARIO",
+      "SG_UF_BENEFICIARIO",
+      "category",
+      "age_bucket",
+      "SEXO",
+      "QT_BENEFICIARIO_ATIVO",
+      "claim_count",
+      "rate_per_link",
+      "rate_per_1000",
+      "split"
+    ]
+  },
+  "rebaseline_source_snapshot_observations": {
+    "breast_cancer_claim_rows": 27162,
+    "beneficiary_exposure_rows": 200734,
+    "dental_only_rows_excluded": 216198,
+    "dental_only_beneficiary_links": 1551883,
+    "active_medical_beneficiary_links": 2016539
+  },
+  "accepted_validation": {
+    "rows": 19880,
+    "zero_event_rows": 19066,
+    "municipalities": 450,
+    "development_rows": 15835,
+    "sealed_holdout_rows": 4045,
+    "development_municipalities": 357,
+    "sealed_holdout_municipalities": 93,
+    "columns": [
+      "CD_MUNICIPIO_BENEFICIARIO",
+      "SG_UF_BENEFICIARIO",
+      "category",
+      "age_bucket",
+      "SEXO",
+      "QT_BENEFICIARIO_ATIVO",
+      "claim_count",
+      "rate_per_link",
+      "rate_per_1000",
+      "split"
+    ]
+  },
+  "storage_policy": {
+    "commit_raw_or_derived_csv": false,
+    "commit_only_non_row-level_manifest": true,
+    "reason": "Project data files must remain outside Git because the repository may become public and data access is restricted."
+  },
+  "locked_hashes": {
+    "artifact_sha256": "59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f",
+    "source_sha256": {
+      "data/raw/ans/tuss/extracted/pda-049-tabela_22_procedimentos_e_eventos_em_saude.csv": "c0782d1e9a490e5824f694176cfa9485cfd7aaa7c8ee4a1531af08585ca3ba2f",
+      "data/raw/ans/tuss/extracted/pda-049-tabela_20_medicamentos.csv": "f52a7487d54d0cb64fe7cecb78a188daab90dbfa6c5456c5a84f63c43f390640",
+      "data/raw/ans/tuss/extracted/pda-049-tabela_50_terminologia_de_tipo_de_atendimento.csv": "1c88d04f9df7b83e67342725c996d78d7ed565f303bc5f2a41991a10a3378a34",
+      "data/raw/ans/tuss/extracted/pda-049-tabela_52_terminologia_de_tipo_de_consulta.csv": "0225def6e693ab9de08cedf0bb7ac4825843e81c04a3903b014c627201157bb1",
+      "data/raw/ans/tiss/ambulatorial/extracted/AC/AC_202507_AMB_DET.csv": "464da44c84715c9741052da8880203704804cc135b634f7faa81d98e331cbc67",
+      "data/raw/ans/tiss/ambulatorial/extracted/AC_CONS/AC_202507_AMB_CONS.csv": "14a1df517791b1756cce24c4530f13a06cbce6b78d00f79fb11f22ed14ada6e7",
+      "data/raw/ans/tiss/ambulatorial/extracted/AM/AM_202507_AMB_DET.csv": "2200594be13c1e56d489d5c01130b21eff7445c51dfc080a29f78d4cae152c9c",
+      "data/raw/ans/tiss/ambulatorial/extracted/AM_CONS/AM_202507_AMB_CONS.csv": "fc0d6972ff0bfdc4fcdb8a87ada5a1325c7ef2ccb06e30d2255702b4062576f7",
+      "data/raw/ans/tiss/ambulatorial/extracted/AP/AP_202507_AMB_DET.csv": "11e0f99c55e4a1c0349b2d744807a63080eddd0fe78db460bb1d700080a332b5",
+      "data/raw/ans/tiss/ambulatorial/extracted/AP_CONS/AP_202507_AMB_CONS.csv": "f3583c4c73a3f6ac5df0ff8d5370281e063edd38084e1c163ff965706932e6b3",
+      "data/raw/ans/tiss/ambulatorial/extracted/PA/PA_202507_AMB_DET.csv": "db8005be48570bd349f5435c8bddb772a6a828b8e5c2e224301921d345a02a56",
+      "data/raw/ans/tiss/ambulatorial/extracted/PA_CONS/PA_202507_AMB_CONS.csv": "85914a1ffc04f7bdfbcf3df829415cfbbe71065f13d1479c1d658b0a37f56aa8",
+      "data/raw/ans/tiss/ambulatorial/extracted/RO/RO_202507_AMB_DET.csv": "0c5e2480d54f8bbe3ad21245b5c3e8c851b6c50e72b0cb8c837e02e1519e883f",
+      "data/raw/ans/tiss/ambulatorial/extracted/RO_CONS/RO_202507_AMB_CONS.csv": "968e868dbc428fbf31ed65ca3c8978bd1ddb6dc4326706880576970c6c366e78",
+      "data/raw/ans/tiss/ambulatorial/extracted/RR/RR_202507_AMB_DET.csv": "2e8d7390fd7b853f700ebb2ba84a08f113ace43b68134d02b3691756479871ab",
+      "data/raw/ans/tiss/ambulatorial/extracted/RR_CONS/RR_202507_AMB_CONS.csv": "8c865641840c166b772a307f977f63735a72831fef14566bfa280f578f5fefab",
+      "data/raw/ans/tiss/ambulatorial/extracted/TO/TO_202507_AMB_DET.csv": "93978ec32405161712cb6f07b5b0fb713d430b576945d47f181b99acd8c3d89e",
+      "data/raw/ans/tiss/ambulatorial/extracted/TO_CONS/TO_202507_AMB_CONS.csv": "946693fe80d058a5dc55a47e37acb63c591f8f045a4832f352b2cb80250873b4",
+      "data/raw/ans/beneficiarios/extracted/pda-024-icb-AC-2025_07.csv": "5017d6e1b158fd458b1f2bdfc711062f4299a71672453fdcaa5d89392f62d6ec",
+      "data/raw/ans/beneficiarios/extracted/pda-024-icb-AM-2025_07.csv": "e84446acde53dfa71c1950f05c7ae30ead801c7194521d6391cff280705aff34",
+      "data/raw/ans/beneficiarios/extracted/pda-024-icb-AP-2025_07.csv": "4082b4c72b0dd6b7ce80a48c5320b4a3b7f626a88db818d71c88768aee87e0a7",
+      "data/raw/ans/beneficiarios/extracted/pda-024-icb-PA-2025_07.csv": "9e258199176f0894bcb36695355de64857e7c9ade4d5c095c69a146a18de8b7a",
+      "data/raw/ans/beneficiarios/extracted/pda-024-icb-RO-2025_07.csv": "ae47a2763d065d7db8851d18e334f47ad66635879fb8ed81f551b87e0276e558",
+      "data/raw/ans/beneficiarios/extracted/pda-024-icb-RR-2025_07.csv": "aeaf0348d8e8f702ea623e745f62c79a3e1bccf99e7b79b2f645597e0cc0cf72",
+      "data/raw/ans/beneficiarios/extracted/pda-024-icb-TO-2025_07.csv": "bcca28d7d6cb2def765d1d5b843edefa82ed4abd742dded9be80067181a49d94"
+    }
+  },
+  "reproducibility": {
+    "rebuild_command": "pixi run rebuild-modeling-v2",
+    "full_art7_command": "pixi run reproduce-art7",
+    "acceptance_command": "pixi run reproduce-art7",
+    "note": "Routine reproduction validates against the accepted structural/source/artifact locks and does not mutate them. Lock updates require the explicit reproduce-art7-lock task after a reviewed rebaseline. CSV/raw rows remain Git-ignored.",
+    "raw_refresh_policy": "Canonical rebuild transactionally refreshes only the locked ANS inputs needed by the V2 rebuild: the existing data/raw/ans tree is moved aside, fresh required inputs are downloaded and validated against the lock, then non-refreshed files from the prior tree are carried forward without overwriting fresh inputs. The prior tree is restored intact on failure.",
+    "lock_update_command": "pixi run reproduce-art7-lock"
+  },
+  "hash_contract": {
+    "algorithm": "sha256",
+    "artifact_bytes": "canonical CSV serialized with LF line endings",
+    "cross_platform": true
+  },
+  "known_upstream_revisions": {
+    "beneficiary_202507": {
+      "republished": "2026-09-04",
+      "action": "transactionally refresh the locked beneficiary inputs; preserve unrelated ANS raw files from the pre-refresh backup"
+    },
+    "tiss_amb_cons_202507": {
+      "republished": "2026-08-20",
+      "action": "transactionally refresh the locked North CONS inputs; preserve unrelated ANS raw files from the pre-refresh backup"
+    }
+  },
+  "execution_environment": {
+    "manager": "pixi",
+    "scikit-learn": "1.9.0",
+    "pandas": "3.0.5",
+    "numpy": "2.5.2",
+    "requirement": "Artifact 7 acceptance must run through the project pixi environment"
+  },
+  "cross_platform_metric_tolerance": {
+    "poisson_regression": {
+      "metric": "cv_test_mae",
+      "reference_cv_test_mae": 1.1408,
+      "absolute_tolerance": 0.005,
+      "observed_review_range": [
+        1.1385,
+        1.1408
+      ],
+      "reason": "Independent locked-pixi runs on the same LF-hashed 19,880-row dataset differed by 0.0023 MAE across platforms. The tolerance is for reproducibility QA only and does not alter model selection or reported metrics."
+    }
+  }
+}
