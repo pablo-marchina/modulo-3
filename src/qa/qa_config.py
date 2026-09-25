@@ -43,15 +43,19 @@ METRIC_TOKENS = [
     "RMSE",
     "R2",
 ]
+# Other spellings that count as the same metric when it is named in the text.
+METRIC_ALIASES = {
+    "R2": ["R2", "R\u00b2"],
+}
 
 # Validation vocabulary that must appear so the protocol is visible.
 VALIDATION_TOKENS = ["GroupKFold", "holdout", "fold"]
 
 # Claims frozen out of Sprint 4. Any of these in the notebook or in the
-# graded section is a leftover from the V1 stratum model.
+# graded section is a leftover from the V1 stratum model. `SG_UF` is not
+# listed: beneficiary state is still a V2 modeling feature.
 STALE_CLAIMS = [
     "demand_rate",
-    "SG_UF",
     "143 strata",
     "stratum-grain",
     "70/15/15",
@@ -101,7 +105,18 @@ ABSOLUTE_PATH_PATTERNS = [
 
 
 # Repository hygiene.
-FORBIDDEN_URL_TOKENS = ["drive.google.com", "docs.google.com"]
+# A private identifier is a Google Drive or Docs URL with a path after the
+# domain. A bare mention of the domain in the prose is not an identifier. The
+# patterns escape the dots, so this file never contains a literal domain and
+# the scan does not flag the harness itself.
+PRIVATE_URL_PATTERNS = [
+    r"(?:drive|docs)\.google\.com/[^\s)\]\"'>`]+",
+]
+
+# Raw data and archives must never be tracked. The one exception is the
+# committed result tables: they live in RESULTS_DIR and are the only tabular
+# files allowed under version control, so the result-schema check below and
+# this rule describe the same folder instead of contradicting each other.
 FORBIDDEN_TRACKED_SUFFIXES = [".zip", ".7z", ".rar", ".csv", ".parquet", ".xlsx"]
 TRACKED_SUFFIX_ALLOWLIST = ["requirements.csv"]  # exact file names kept on purpose
 AI_ARTIFACT_NAMES = [
@@ -114,7 +129,12 @@ AI_ARTIFACT_NAMES = [
     "chatgpt",
 ]
 
-# Schema every committed result table must follow.
+# Folder that holds the committed result tables. Tabular files here are
+# allowed by the hygiene rule above and must follow RESULT_SCHEMA.
+RESULTS_DIR = "assets/model_comparison/results"
+TRACKED_DIR_ALLOWLIST = [RESULTS_DIR + "/"]
+
+# Schema every committed CSV result table must follow.
 RESULT_SCHEMA = [
     "model",
     "split",
@@ -127,4 +147,7 @@ RESULT_GLOBS = ["*.csv"]
 # Default paths, all relative to the repository root.
 DEFAULT_NOTEBOOK = "notebooks/7_model_comparison.ipynb"
 DEFAULT_DOC = "documents/documentation.md"
-DEFAULT_RESULTS = "results"
+DEFAULT_RESULTS = RESULTS_DIR
+
+# Where --execute writes the re-executed notebook. Git-ignored.
+EXECUTION_DIR = ".qa_run"

@@ -21,6 +21,10 @@ With the notebook re-executed first, the way the grader does it:
 pixi run python src/qa/artifact7_qa.py --execute
 ```
 
+`--execute` writes a fresh copy of the notebook to `.qa_run/` (git-ignored)
+and every notebook check then reads that copy, not the committed file.
+`clean_run` fails when any cell raises during the fresh run.
+
 In Colab, after cloning the repository:
 
 ```bash
@@ -46,15 +50,15 @@ merge request or a pipeline.
 | Rubric item | Checks |
 | --- | --- |
 | Metric selection and justification (3 pts) | every metric used in the notebook is named in Section 4.4; the primary metric is declared identically in both |
-| Three models, metrics, explainability (3 pts) | at least three candidates fitted and documented; impurity and permutation importance present; fold dispersion reported |
+| Three models, metrics, explainability (3 pts) | at least three candidates used in code beyond their import line (whole-word match, so Gradient Boosting is not counted inside HistGradientBoosting) and documented; impurity and permutation importance present; fold dispersion reported |
 | Hyperparameter optimization (2 pts) | the search algorithm is named in the notebook and in the text; the parameter grid and the best configuration are visible |
 | Clarity and text-code integration (2 pts) | each model cell is framed by markdown before and after |
-| Writing and citation deduction (up to 3.0 pts) | citation markers resolve to the reference list; first appearances are sequential; no `(#nnn)` issue markers in the prose; named methods carry a reference; no repetitive bolded openers; no em dashes; no stock AI phrasing |
-| Execution and portability | no stored error outputs; outputs present; execution counts sequential; no machine-specific paths; no placeholders |
-| Traceability | every number in Section 4.4 appears in a printed notebook output |
+| Writing and citation deduction (up to 3.0 pts) | citation markers, including `[2,3]` and `[2-4]`, resolve to the entries under the References heading; first appearances are sequential; every reference entry is cited; no issue markers (`(#123)`, `#123`, `issue 123`) anywhere in the document, bullets and bold openers included; named methods carry a reference; no repetitive bolded openers; no em dashes; no stock AI phrasing |
+| Execution and portability | no stored error outputs; outputs present; execution counts sequential; no machine-specific paths; no placeholders; with `--execute`, no cell raises in a fresh run |
+| Traceability | every decimal in Section 4.4, prose and tables, rounds from a printed notebook output (0.85 is traced by 0.8479; 0.8 is not traced by 0.8999); section numbers such as 4.4.1 are ignored |
 | Frozen V2 decisions | no surviving Sprint 3 vocabulary |
-| Repository hygiene | no Drive or Docs identifiers in tracked files; no tracked data archives; no AI session files |
-| Result schema | committed result tables carry the declared columns |
+| Repository hygiene | no Drive or Docs URLs in tracked files (a bare mention of the domain is not an identifier); no tracked data or archives outside `assets/model_comparison/results/`; no AI session files |
+| Result schema | CSV result tables committed in `assets/model_comparison/results/` carry the declared columns |
 
 ## Changing what it checks
 
@@ -64,6 +68,10 @@ the AI-phrase list and the result schema. The checks themselves read that file
 and need no edit when the plan changes.
 
 ## Known limits
+
+Without `--execute`, "used beyond an import" is a static check: it proves the
+estimator is constructed or referenced in the code, not that training
+succeeded. The fresh run is what proves the notebook actually trains.
 
 The harness verifies mechanics. It cannot judge whether a source actually
 supports the claim it is attached to, or whether a paragraph reads well, so the

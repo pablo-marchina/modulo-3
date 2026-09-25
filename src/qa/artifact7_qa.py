@@ -27,6 +27,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -145,27 +146,105 @@ def paragraphs(text: str) -> list[str]:
     return [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
 
 
-def prose_only(text: str) -> str:
-    """Analytical prose: no headings, tables, code fences or reference entries.
+REFERENCES_HEADING = re.compile(
+    r"^(#+)\s*(?:[\d.]+\s*)?References\s*$", flags=re.MULTILINE | re.IGNORECASE
+)
 
-    The reference list itself names methods on purpose and must not be read as
-    an uncited mention, so everything from the References heading on is dropped.
-    """
-    cut = re.search(r"^#+.*References\s*$", text, flags=re.MULTILINE | re.IGNORECASE)
-    if cut:
-        text = text[: cut.start()]
+# One Vancouver marker: [3], [2,3], [2-4], [2\u20134] or [1, 4-6].
+CITATION_RE = re.compile(r"\[(\d+(?:\s*[,\u2013-]\s*\d+)*)\]")
+
+
+def split_references(doc_text: str):
+    """Return (body, references_block). The block runs from the References
+    heading to the next heading of the same or a higher level."""
+    m = REFERENCES_HEADING.search(doc_text)
+    if not m:
+        return doc_text, None
+    level = len(m.group(1))
+    rest = doc_text[m.end():]
+    end = re.search(rf"^#{{1,{level}}}\s", rest, flags=re.MULTILINE)
+    block = rest[: end.start()] if end else rest
+    return doc_text[: m.start()], block
+
+
+def reference_numbers(block: str) -> set[int]:
+    """Entry numbers of the reference list: lines like '12. Author' or '[12] Author'."""
+    numbers = set()
+    for line in block.splitlines():
+        m = re.match(r"^\s*(?:\[(\d+)\]|(\d+)\.)\s+\S", line)
+        if m:
+            numbers.add(int(m.group(1) or m.group(2)))
+    return numbers
+
+
+def expand_marker(inner: str) -> list[int]:
+    """'2,3' -> [2, 3]; '2-4' -> [2, 3, 4]."""
+    numbers = []
+    for part in re.split(r"\s*,\s*", inner):
+        bounds = re.split(r"\s*[\u2013-]\s*", part)
+        if len(bounds) == 2:
+            lo, hi = int(bounds[0]), int(bounds[1])
+            numbers.extend(range(lo, hi + 1) if lo <= hi else [lo, hi])
+        else:
+            numbers.append(int(bounds[0]))
+    return numbers
+
+
+def citation_numbers(text: str) -> list[int]:
+    """Every cited number in order of appearance, multi-citations expanded."""
+    return [n for m in CITATION_RE.finditer(text) for n in expand_marker(m.group(1))]
+
+
+def strip_code(text: str) -> str:
+    """Drop fenced blocks and inline code spans, keeping line numbering."""
     kept, fenced = [], False
     for line in text.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("```"):
+        if line.strip().startswith("```"):
             fenced = not fenced
+            kept.append("")
             continue
-        if fenced or stripped.startswith(("#", "|", ">")) or line.startswith("    "):
-            continue
-        if re.match(r"^\s*\d+\.\s+[A-Z]", line):  # numbered reference entry
+        kept.append("" if fenced else re.sub(r"`[^`]*`", " ", line))
+    return "\n".join(kept)
+
+
+def prose_only(text: str) -> str:
+    """Analytical prose: no headings, tables, code or reference entries.
+
+    The reference list itself names methods on purpose and must not be read as
+    an uncited mention, so the References block is dropped. Numbered lists in
+    the prose are kept: they are analysis, not reference entries.
+    """
+    body, _ = split_references(text)
+    kept = []
+    for line in strip_code(body).splitlines():
+        stripped = line.strip()
+        if stripped.startswith(("#", "|")) or line.startswith("    "):
             continue
         kept.append(line)
     return "\n".join(kept)
+
+
+def model_token_re(token: str):
+    return re.compile(rf"\b{re.escape(token)}\b")
+
+
+def code_without_imports(source: str) -> str:
+    return "\n".join(
+        line for line in source.splitlines()
+        if not re.match(r"^\s*(?:from\s+\S+\s+)?import\s", line)
+    )
+
+
+def models_in_code(source: str) -> list[str]:
+    """Candidate models used in code beyond their import line.
+
+    Word boundaries keep GradientBoostingRegressor from matching inside
+    HistGradientBoostingRegressor, and import lines are ignored, so importing
+    a class is not counted as using it.
+    """
+    code = code_without_imports(source)
+    return [name for name, toks in cfg.CANDIDATE_MODELS.items()
+            if any(model_token_re(t).search(code) for t in toks)]
 
 
 # --------------------------------------------------------------------------
@@ -180,8 +259,13 @@ def check_metrics(report, nb, section) -> None:
         return
 
     nb_all = notebook_text(nb) + notebook_outputs_text(nb)
-    used = [m for m in cfg.METRIC_TOKENS if m.lower() in nb_all.lower()]
-    missing = [m for m in used if m.lower() not in section.lower()]
+    aliases = getattr(cfg, "METRIC_ALIASES", {})
+
+    def named(metric, text):
+        return any(a.lower() in text.lower() for a in aliases.get(metric, [metric]))
+
+    used = [m for m in cfg.METRIC_TOKENS if named(m, nb_all)]
+    missing = [m for m in used if not named(m, section)]
     if missing:
         report.add(
             "metrics_declared", crit, FAIL,
@@ -215,14 +299,15 @@ def check_models(report, nb, section, results_dir) -> None:
         return
 
     nb_all = notebook_text(nb) + notebook_outputs_text(nb)
-    found = [name for name, toks in cfg.CANDIDATE_MODELS.items()
-             if any(t in nb_all for t in toks)]
+    code = "\n".join(cell_source(c) for c in code_cells(nb))
+    found = models_in_code(code)
     if len(found) >= cfg.MIN_TUNED_MODELS:
         report.add("three_models_fitted", crit, PASS, ", ".join(found))
     else:
         report.add(
             "three_models_fitted", crit, FAIL,
-            f"{len(found)} of the required {cfg.MIN_TUNED_MODELS} candidates found", found,
+            f"{len(found)} of the required {cfg.MIN_TUNED_MODELS} candidates used beyond an import",
+            found,
         )
 
     if section is not None:
@@ -312,7 +397,7 @@ def check_integration(report, nb) -> None:
         if cell.get("cell_type") != "code":
             continue
         source = cell_source(cell)
-        if not any(t in source for toks in cfg.CANDIDATE_MODELS.values() for t in toks):
+        if not models_in_code(source):
             continue
         before = any(c.get("cell_type") == "markdown" for c in cells[max(0, i - 2):i])
         after = any(c.get("cell_type") == "markdown" for c in cells[i + 1:i + 3])
@@ -342,16 +427,15 @@ def check_writing(report, doc_text, section) -> None:
             report.add(name, crit, SKIP, "documentation not available")
         return
 
-    # in-text markers against the numbered reference list
-    refs = set()
-    for line in doc_text.splitlines():
-        m = re.match(r"^\s*(\d+)\.\s+\S", line)
-        if m:
-            refs.add(int(m.group(1)))
-    markers = [int(n) for n in re.findall(r"\[(\d+)\]", target)]
+    # in-text markers against the entries under the References heading only
+    body, ref_block = split_references(doc_text)
+    refs = reference_numbers(ref_block) if ref_block is not None else set()
+    markers = citation_numbers(split_references(target)[0])
     unresolved = sorted({n for n in markers if n not in refs})
     if not markers:
         report.add("citations_resolve", crit, SKIP, "no numeric citations in the graded text yet")
+    elif ref_block is None:
+        report.add("citations_resolve", crit, FAIL, "no References heading found")
     elif unresolved:
         report.add(
             "citations_resolve", crit, FAIL,
@@ -361,8 +445,8 @@ def check_writing(report, doc_text, section) -> None:
     else:
         report.add("citations_resolve", crit, PASS, f"{len(set(markers))} markers all resolve")
 
-    # first-appearance order across the whole document
-    doc_markers = [int(n) for n in re.findall(r"\[(\d+)\]", doc_text)]
+    # first-appearance order across the whole document body
+    doc_markers = citation_numbers(body)
     first_seen, out_of_order = [], []
     for n in doc_markers:
         if n not in first_seen:
@@ -380,12 +464,28 @@ def check_writing(report, doc_text, section) -> None:
     else:
         report.add("citation_order", crit, PASS, "first appearances are sequential")
 
-    # GitLab issue numbers inside the prose
+    # reference entries that are never cited in the text
+    if ref_block is not None and refs:
+        cited = set(doc_markers)
+        never = sorted(refs - cited)
+        if never:
+            report.add(
+                "references_cited", crit, FAIL,
+                "reference entries never cited in the text", [f"[{n}]" for n in never],
+            )
+        else:
+            report.add("references_cited", crit, PASS, f"all {len(refs)} entries are cited")
+    else:
+        report.add("references_cited", crit, SKIP, "no reference list found")
+
+    # GitLab issue numbers anywhere in the document body, bullets, bold
+    # openers, tables and quotes included. Only code is skipped.
+    issue_re = re.compile(
+        r"\(#\d+\)|\bissue\s+#?\d+\b|(?<![\w&/#])#\d+(?![\w-])", flags=re.IGNORECASE
+    )
     hits = []
-    for i, line in enumerate(doc_text.splitlines(), start=1):
-        if line.lstrip().startswith(("|", "-", "*", ">")) or line.startswith("    "):
-            continue
-        for m in re.finditer(r"\(#\d+\)", line):
+    for i, line in enumerate(strip_code(body).splitlines(), start=1):
+        for m in issue_re.finditer(line):
             hits.append(f"line {i}: {m.group(0)}")
     if hits:
         report.add(
@@ -403,7 +503,7 @@ def check_writing(report, doc_text, section) -> None:
         mentions = [s for s in sentences if method.lower() in s.lower()]
         if not mentions:
             continue
-        if any(re.search(r"\[\d+\]", s) for s in mentions):
+        if any(CITATION_RE.search(s) for s in mentions):
             continue
         snippet = " ".join(mentions[0].split())[:80]
         uncited.append(f"{method}: {snippet}")
@@ -443,7 +543,7 @@ def check_writing(report, doc_text, section) -> None:
 # execution and portability, the way the instructor verifies it
 # --------------------------------------------------------------------------
 
-def check_execution(report, nb, nb_path, repo, execute) -> None:
+def check_execution(report, nb) -> None:
     crit = "Execution and portability (the instructor re-runs the notebooks)"
     if nb is None:
         for name in ("no_error_outputs", "execution_counts_sequential",
@@ -493,20 +593,84 @@ def check_execution(report, nb, nb_path, repo, execute) -> None:
     else:
         report.add("no_placeholders", crit, PASS, "no placeholders")
 
-    if execute:
+
+
+def execute_notebook(nb_path: Path, repo: Path):
+    """Re-run the notebook the way the instructor does and return the result.
+
+    Returns (returncode, executed_notebook_or_None, message). The executed copy
+    is written to EXECUTION_DIR and read back, so every later check inspects the
+    fresh run, not the committed file.
+    """
+    out_dir = repo / cfg.EXECUTION_DIR
+    try:
         out = subprocess.run(
             ["jupyter", "nbconvert", "--to", "notebook", "--execute",
              "--allow-errors", "--ExecutePreprocessor.timeout=7200",
-             "--output-dir", str(repo / ".qa_run"), str(nb_path)],
+             "--output-dir", str(out_dir), str(nb_path)],
             cwd=repo, capture_output=True, text=True,
         )
-        if out.returncode == 0:
-            report.add("clean_run", crit, PASS, "notebook re-executed without a process error")
-        else:
-            report.add("clean_run", crit, FAIL, out.stderr.strip().splitlines()[-1:] and
-                       out.stderr.strip().splitlines()[-1] or "nbconvert failed")
-    else:
-        report.add("clean_run", crit, SKIP, "pass --execute to re-run the notebook")
+    except OSError as exc:
+        return 1, None, f"could not start jupyter: {exc}"
+    message = (out.stderr.strip().splitlines() or ["nbconvert failed"])[-1]
+    executed = load_notebook(out_dir / nb_path.name)
+    return out.returncode, executed, message
+
+
+def evaluate_clean_run(returncode: int, executed, message: str):
+    """A clean run means the process succeeded AND no cell raised.
+
+    nbconvert runs with --allow-errors so the executed notebook is always
+    written; the error cells are then read from that copy, which is what makes
+    a crashing notebook fail this check.
+    """
+    if executed is None:
+        return FAIL, f"no executed notebook produced: {message}", []
+    errors = []
+    for i, cell in enumerate(code_cells(executed)):
+        for out in cell.get("outputs", []):
+            if out.get("output_type") == "error":
+                errors.append(f"cell {i}: {out.get('ename', 'error')}")
+    if errors:
+        return FAIL, "cells raised during the fresh run", errors
+    if returncode != 0:
+        return FAIL, message, []
+    return PASS, "notebook re-executed top to bottom with no error cell", []
+
+
+# A decimal number that is not part of a dotted section number like 4.4.1.
+NUMBER_RE = re.compile(r"(?<![\w.\u00a7])-?\d+\.\d+(?!\d|\.\d)")
+
+
+def section_numbers(section: str) -> set[str]:
+    """Decimal values in the section's prose AND tables.
+
+    Headings, code, citation markers, the reference list and section
+    cross-references (Section 4.4, \u00a74.3) are removed first.
+    """
+    body, _ = split_references(section)
+    kept = [line for line in strip_code(body).splitlines()
+            if not line.strip().startswith("#")]
+    text = "\n".join(kept).replace("\u2212", "-")
+    text = CITATION_RE.sub(" ", text)
+    text = re.sub(r"\b[Ss]ections?\s+\d+(?:\.\d+)+", " ", text)
+    return set(NUMBER_RE.findall(text))
+
+
+def is_traced(value: str, printed: list) -> bool:
+    """True when some printed number rounds to the quoted value.
+
+    0.85 is traced by a printed 0.8479; 0.8 is not traced by 0.8999; 0.1 is
+    not traced by 10.12. Both half-up and half-even rounding are accepted.
+    """
+    quoted = Decimal(value)
+    places = Decimal(1).scaleb(-max(0, -quoted.as_tuple().exponent))
+    for p in printed:
+        if p.quantize(places, rounding=ROUND_HALF_UP) == quoted:
+            return True
+        if p.quantize(places, rounding=ROUND_HALF_EVEN) == quoted:
+            return True
+    return False
 
 
 def check_traceability(report, nb, section) -> None:
@@ -515,18 +679,19 @@ def check_traceability(report, nb, section) -> None:
         report.add("numbers_traced_to_outputs", crit, SKIP, "notebook or section 4.4 not available")
         return
 
-    outputs = notebook_outputs_text(nb)
-    prose = re.sub(r"\[\d+\]", " ", prose_only(section))
-    prose = re.sub(r"`[^`]*`", " ", prose)
-    numbers = set(re.findall(r"\d+\.\d+", prose))
+    outputs = notebook_outputs_text(nb).replace("\u2212", "-")
+    printed = []
+    for token in NUMBER_RE.findall(outputs):
+        try:
+            printed.append(Decimal(token))
+        except InvalidOperation:
+            continue
+
+    numbers = section_numbers(section)
     untraced = []
     for value in sorted(numbers):
-        if value in outputs:
-            continue
-        # tolerate a rounded quotation of a longer printed value
-        if any(printed.startswith(value) for printed in re.findall(r"\d+\.\d+", outputs)):
-            continue
-        untraced.append(value)
+        if not is_traced(value, printed):
+            untraced.append(value)
     if untraced:
         report.add(
             "numbers_traced_to_outputs", crit, FAIL,
@@ -556,6 +721,24 @@ def check_stale_claims(report, nb, section) -> None:
         report.add("no_stale_v1_claims", crit, PASS, "no stale claims")
 
 
+def find_private_urls(text: str) -> list[str]:
+    """'line N' for every Drive or Docs URL that carries a path."""
+    hits = []
+    for pattern in cfg.PRIVATE_URL_PATTERNS:
+        for m in re.finditer(pattern, text):
+            hits.append(f"{text[: m.start()].count(chr(10)) + 1}")
+    return sorted(set(hits), key=int)
+
+
+def is_forbidden_tracked(rel: str) -> bool:
+    """Data or archive files under version control, outside the results folder."""
+    if Path(rel).suffix.lower() not in cfg.FORBIDDEN_TRACKED_SUFFIXES:
+        return False
+    if Path(rel).name in cfg.TRACKED_SUFFIX_ALLOWLIST:
+        return False
+    return not any(rel.startswith(d) for d in cfg.TRACKED_DIR_ALLOWLIST)
+
+
 def check_repository(report, repo) -> None:
     crit = "Repository hygiene (the instructor inspects git)"
     tracked = git(repo, "ls-files")
@@ -573,10 +756,7 @@ def check_repository(report, repo) -> None:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        for token in cfg.FORBIDDEN_URL_TOKENS:
-            if token in text:
-                line = text[: text.index(token)].count("\n") + 1
-                url_hits.append(f"{rel}:{line} {token}")
+        url_hits.extend(f"{rel}:{hit}" for hit in find_private_urls(text))
     if url_hits:
         report.add(
             "no_private_urls", crit, FAIL,
@@ -585,9 +765,7 @@ def check_repository(report, repo) -> None:
     else:
         report.add("no_private_urls", crit, PASS, "no Drive or Docs identifiers tracked")
 
-    archives = [f for f in tracked
-                if Path(f).suffix.lower() in cfg.FORBIDDEN_TRACKED_SUFFIXES
-                and Path(f).name not in cfg.TRACKED_SUFFIX_ALLOWLIST]
+    archives = [f for f in tracked if is_forbidden_tracked(f)]
     if archives:
         report.add("no_tracked_data_archives", crit, FAIL, "data or archives under version control", archives)
     else:
@@ -631,31 +809,51 @@ def check_results_schema(report, results_dir) -> None:
 def selftest() -> int:
     """Run the harness against a deliberately broken sample.
 
-    Proves the checks fail when they should, so a clean report means the
-    artifact is clean rather than the harness being blind.
+    Proves the checks fail when they should, and that correct content is not
+    flagged, so a clean report means the artifact is clean rather than the
+    harness being blind or noisy.
     """
     import tempfile
 
     broken_nb = {
         "cells": [
             {"cell_type": "code", "execution_count": 3,
-             "source": ["df = pd.read_csv('C:/Users/me/data.csv')  # TODO\n",
-                        "model = RandomForestRegressor().fit(X, y)\n"],
-             "outputs": [{"output_type": "error", "ename": "ValueError"}]},
+             "source": ["from sklearn.tree import DecisionTreeRegressor\n",
+                        "df = pd.read_csv('C:/Users/me/data.csv')  # TODO\n",
+                        "m1 = PoissonRegressor(alpha=1.0).fit(X, y)\n",
+                        "m2 = HistGradientBoostingRegressor().fit(X, y)\n"],
+             "outputs": [{"output_type": "error", "ename": "ValueError"},
+                         {"output_type": "stream", "name": "stdout",
+                          "text": ["mae 0.8479\n", "gap 0.7999\n", "score 10.12\n"]}]},
         ],
         "metadata": {}, "nbformat": 4, "nbformat_minor": 5,
     }
     broken_doc = (
         "### 4.4. Model Comparison\n\n"
         "The comparison uses MAE (#114) and follows Cochran's rule of thumb.\n"
-        "Results are reported in [99].\n\n"
+        "Results are reported in [99], and the split follows [1,7].\n\n"
+        "- **Validation.** The folds come from #152, see issue 160.\n\n"
+        "1. Load the data before fitting, as Section 4.3 explains.\n\n"
+        "| model | MAE |\n| --- | --- |\n| Poisson | 0.85 |\n| HGB | 0.7 |\n"
+        "| Tree | 0.1 |\n\n"
         "## References\n\n1. Some A. A real source. J Test. 2020;1(1):1-2.\n"
+        "2. Other B. Never cited. J Test. 2021;2(1):3-4.\n"
     )
     expected = {
         "no_error_outputs", "no_absolute_paths", "no_placeholders",
         "no_issue_numbers", "named_methods_cited", "citations_resolve",
-        "search_method_named", "three_models_fitted",
+        "search_method_named", "three_models_fitted", "numbers_traced_to_outputs",
+        "references_cited",
     }
+    # evidence each check must list, proving the specific review points
+    must_list = {
+        "three_models_fitted": ([], ["Gradient Boosting", "Decision Tree"]),
+        "no_issue_numbers": (["(#114)", "#152", "issue 160"], []),
+        "citations_resolve": (["[7]", "[99]"], []),
+        "numbers_traced_to_outputs": (["0.7", "0.1"], ["0.85", "4.3"]),
+        "references_cited": (["[2]"], []),
+    }
+    failures = []
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "notebooks").mkdir()
@@ -674,20 +872,62 @@ def selftest() -> int:
         check_optimization(report, nb, section)
         check_integration(report, nb)
         check_writing(report, doc_text, section)
-        check_execution(report, nb, nb_path, root, False)
+        check_execution(report, nb)
         check_traceability(report, nb, section)
         check_stale_claims(report, nb, section)
 
-        failed = {r.name for r in report.failed}
-        missed = sorted(expected - failed)
-        print("selftest on a deliberately broken sample")
-        for name in sorted(expected):
-            print(f"  {'OK  ' if name in failed else 'MISS'} {name}")
-        if missed:
-            print(f"\nthe harness did not catch: {', '.join(missed)}")
-            return 1
-        print("\nevery seeded defect was caught")
-        return 0
+    by_name = {r.name: r for r in report.results}
+    failed = {r.name for r in report.failed}
+    print("selftest on a deliberately broken sample")
+    for name in sorted(expected):
+        ok = name in failed
+        print(f"  {'OK  ' if ok else 'MISS'} {name}")
+        if not ok:
+            failures.append(name)
+    for name, (present, absent) in must_list.items():
+        shown = " ".join(str(e) for e in by_name[name].evidence) if name in by_name else ""
+        tokens = shown.replace(",", " ").split()
+        for item in present:
+            ok = item in shown
+            print(f"  {'OK  ' if ok else 'MISS'} {name} lists {item}")
+            if not ok:
+                failures.append(f"{name} lists {item}")
+        for item in absent:
+            ok = item not in tokens and item not in shown.split(", ")
+            print(f"  {'OK  ' if ok else 'MISS'} {name} does not list {item}")
+            if not ok:
+                failures.append(f"{name} does not list {item}")
+
+    # a crashing notebook must not pass the clean run
+    crashed = {"cells": [{"cell_type": "code", "execution_count": 1, "source": ["1/0"],
+                          "outputs": [{"output_type": "error", "ename": "ZeroDivisionError"}]}]}
+    status = evaluate_clean_run(0, crashed, "")[0]
+    print(f"  {'OK  ' if status == FAIL else 'MISS'} clean_run fails on a notebook that raised")
+    if status != FAIL:
+        failures.append("clean_run on a crashing notebook")
+
+    # private identifiers: a real URL is caught, a mention of the domain is not
+    url = "https://docs." + "google.com/document/d/abc123/edit"
+    mention = "the `docs." + "google.com` link at line 318"
+    checks = [
+        ("a Docs URL is flagged", bool(find_private_urls(f"notes: {url}"))),
+        ("a bare domain mention is not flagged", not find_private_urls(mention)),
+        ("the harness config does not flag itself",
+         not find_private_urls((Path(__file__).parent / "qa_config.py").read_text(encoding="utf-8"))),
+        ("result tables in the results folder are allowed",
+         not is_forbidden_tracked(cfg.RESULTS_DIR + "/comparison.csv")),
+        ("a CSV elsewhere is still flagged", is_forbidden_tracked("data/raw/claims.csv")),
+    ]
+    for label, ok in checks:
+        print(f"  {'OK  ' if ok else 'MISS'} {label}")
+        if not ok:
+            failures.append(label)
+
+    if failures:
+        print(f"\nthe harness did not behave as expected: {', '.join(failures)}")
+        return 1
+    print("\nevery seeded defect was caught and no correct value was flagged")
+    return 0
 
 
 def main() -> int:
@@ -711,6 +951,14 @@ def main() -> int:
     results_dir = repo / args.results
 
     nb = load_notebook(nb_path)
+    run_note = ""
+    clean_run = (SKIP, "pass --execute to re-run the notebook", [])
+    if args.execute and nb is not None:
+        returncode, executed, message = execute_notebook(nb_path, repo)
+        clean_run = evaluate_clean_run(returncode, executed, message)
+        if executed is not None:
+            nb = executed  # every later check reads the fresh run
+            run_note = f", re-executed into {cfg.EXECUTION_DIR}/"
     doc_text = doc_path.read_text(encoding="utf-8") if doc_path.exists() else None
     section = read_section(doc_text, cfg.SECTION_HEADING) if doc_text else None
     if section is not None and any(t in section for t in cfg.PLACEHOLDER_TOKENS):
@@ -724,7 +972,9 @@ def main() -> int:
     check_optimization(report, nb, section)
     check_integration(report, nb)
     check_writing(report, doc_text, section)
-    check_execution(report, nb, nb_path, repo, args.execute)
+    check_execution(report, nb)
+    report.add("clean_run", "Execution and portability (the instructor re-runs the notebooks)",
+               clean_run[0], clean_run[1], clean_run[2])
     check_traceability(report, nb, section)
     check_stale_claims(report, nb, section)
     check_repository(report, repo)
@@ -732,7 +982,7 @@ def main() -> int:
 
     print("Artifact 7 QA harness")
     print(f"repository: {repo}")
-    print(f"notebook:   {args.notebook} ({'found' if nb else 'not found'})")
+    print(f"notebook:   {args.notebook} ({'found' if nb else 'not found'}{run_note})")
     print(f"document:   {args.doc} ({'found' if doc_text else 'not found'})")
     if section_note:
         print(f"note:       {section_note}")
