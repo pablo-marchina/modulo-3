@@ -87,7 +87,7 @@
       "cv_train_mae": 0.3640971773913329,
       "cv_test_mae": 1.2540888882883425,
       "cv_mae_std": 0.5569573833179426,
-      "source_package": "Decision Tree package",
+      "source_package": "#154 Decision Tree package",
       "selected": true,
       "role": "candidate",
       "train_validation_gap": 0.8899917108970097,

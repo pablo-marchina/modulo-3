@@ -10,6 +10,6 @@
 | figure                                                        | purpose                                 | source_table                                          | recomputed   | sealed_holdout_used   |
 |:--------------------------------------------------------------|:----------------------------------------|:------------------------------------------------------|:-------------|:----------------------|
 | ranking_submission_202507_model_variability.png               | model_variability                       | unified_development_model_comparison_202507.{md,json} | False        | False                 |
-| ranking_submission_202507_gradient_family_comparison.png      | gradient_family_comparison              | gradient_family_comparison_202507.{md,csv}            | False        | False                 |
+| ranking_submission_202507_gradient_family_comparison.png      | gradient_family_comparison              | gradient_family_comparison_202507.md                  | False        | False                 |
 | overfitting_submission_202507_overfitting_behavior.png        | overfitting_behavior                    | unified_development_model_comparison_202507.{md,json} | False        | False                 |
-| overfitting_submission_202507_gradient_family_overfitting.png | gradient_family_overfitting (companion) | gradient_family_comparison_202507.{md,csv}            | False        | False                 |
+| overfitting_submission_202507_gradient_family_overfitting.png | gradient_family_overfitting (companion) | gradient_family_comparison_202507.md                  | False        | False                 |
