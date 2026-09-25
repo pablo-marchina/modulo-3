@@ -31,7 +31,7 @@ The harness finds neither `feature_importances_` nor `permutation_importance`
 in the notebook. This is the single largest exposure in the submission: without
 it the criterion cannot be awarded at all.
 
-Owner: Oscar, card #155 (Random Forest explainability), currently BLOCKED.
+Owner: Victoria, card #155 (Random Forest explainability). The card was blocked when this audit ran at `6b9d763`; it has since closed and its explainability output is on `develop`, audited in `art7_final_rubric_qa_report.md` (#161).
 
 ### 2. Two fitted models are absent from Section 4.4 (3 pts)
 
