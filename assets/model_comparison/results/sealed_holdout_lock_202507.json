@@ -1,0 +1,63 @@
+{
+  "artifact": "sealed_holdout_lock",
+  "reference_month": "202507",
+  "purpose": "one-time evaluation: every sealed metric is pinned; reproduction must match exactly",
+  "rule_artifact": "decision_rule_preholdout_202507.json",
+  "n_rows": 4045,
+  "n_municipalities": 93,
+  "sealed_metrics": {
+    "poisson_regression": {
+      "sealed_exposure_weighted_mae": 0.7724804206688468,
+      "sealed_event_count_mae": 0.22643606852636713,
+      "sealed_poisson_deviance": 10.192575876419857,
+      "sealed_mae": 4.584071652594684,
+      "sealed_rmse": 26.79338112025827,
+      "sealed_r2": 0.10462585874198516
+    },
+    "stratified_rate_benchmark": {
+      "sealed_exposure_weighted_mae": 0.8088055162370585,
+      "sealed_event_count_mae": 0.2370839912558372,
+      "sealed_poisson_deviance": 10.059156568658231,
+      "sealed_mae": 4.472451146567064,
+      "sealed_rmse": 26.76462513483876,
+      "sealed_r2": 0.10654674725998126
+    },
+    "random_forest": {
+      "sealed_exposure_weighted_mae": 0.8305980469946647,
+      "sealed_event_count_mae": 0.24347200427980442,
+      "sealed_poisson_deviance": 10.145064191870489,
+      "sealed_mae": 4.410768186698274,
+      "sealed_rmse": 26.87651309182211,
+      "sealed_r2": 0.09906107458544089
+    },
+    "hgb_poisson": {
+      "sealed_exposure_weighted_mae": 0.8318969690951451,
+      "sealed_event_count_mae": 0.2438527554365782,
+      "sealed_poisson_deviance": 9.884505873257236,
+      "sealed_mae": 4.464656566293826,
+      "sealed_rmse": 26.763679730106606,
+      "sealed_r2": 0.1066098649020667
+    },
+    "decision_tree": {
+      "sealed_exposure_weighted_mae": 0.9540102987778709,
+      "sealed_event_count_mae": 0.2796476591625254,
+      "sealed_poisson_deviance": 10.2035753422697,
+      "sealed_mae": 4.691799065198253,
+      "sealed_rmse": 26.956238374708253,
+      "sealed_r2": 0.0937081373537908
+    },
+    "gradient_boosting": {
+      "sealed_exposure_weighted_mae": 0.990068801540238,
+      "sealed_event_count_mae": 0.29021743592837285,
+      "sealed_poisson_deviance": 10.739509412355474,
+      "sealed_mae": 4.9494225105842045,
+      "sealed_rmse": 26.79022141291369,
+      "sealed_r2": 0.10483702682266993
+    }
+  },
+  "holdout_decision": {
+    "selected_candidate": null,
+    "recommended_estimator": "stratified_rate_benchmark",
+    "status": "final"
+  }
+}
