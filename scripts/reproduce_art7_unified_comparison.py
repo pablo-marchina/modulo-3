@@ -29,6 +29,9 @@ EXPECTED_MODELS = {
     "gradient_boosting",
 }
 UNIFIED_MARKER = "# Unified development-only comparison:"
+SEALED_MARKER = "# Sealed municipality holdout evaluation (#163): present the frozen one-shot result."
+SEALED_HOLDOUT_ROWS = 4045
+SEALED_HOLDOUT_MUNICIPALITIES = 93
 
 
 def assert_pixi_environment(repo: Path) -> None:
@@ -131,6 +134,10 @@ def verify_no_holdout_scoring(nb: object) -> None:
     ART-7 is development-only. The split label and municipality ids may be inspected only to
     prove exclusion; target/prediction metrics for sealed_holdout are forbidden everywhere in
     the notebook, not just in the unified comparison cell.
+
+    The sealed holdout is scored only by ``scripts/evaluate_sealed_holdout_once.py``; the notebook
+    presents the frozen result and never predicts on or scores the sealed rows, so this guard
+    applies to every cell without exception.
     """
     source_violations: list[str] = []
     for idx, cell in enumerate(nb.cells):
@@ -138,7 +145,6 @@ def verify_no_holdout_scoring(nb: object) -> None:
             continue
         raw_source = cell.get("source", "")
         source = "".join(raw_source) if isinstance(raw_source, list) else str(raw_source)
-
         # Direct remnants of the two regressions that previously scored the holdout.
         if re.search(r"\bholdout_(?:preds?|metrics?)\b", source, flags=re.IGNORECASE):
             source_violations.append(f"cell {idx}: holdout prediction/metric variable")
@@ -235,6 +241,8 @@ def verify_no_holdout_scoring(nb: object) -> None:
     for idx, cell in enumerate(nb.cells):
         if cell.get("cell_type") != "code":
             continue
+        raw_source = cell.get("source", "")
+        source = "".join(raw_source) if isinstance(raw_source, list) else str(raw_source)
         for line in output_text(cell).splitlines():
             lower = line.lower()
             mentions_holdout = "sealed_holdout" in lower or "sealed holdout" in lower
@@ -252,6 +260,85 @@ def verify_no_holdout_scoring(nb: object) -> None:
             "Executed notebook emitted sealed_holdout scoring evidence: "
             + "; ".join(output_violations[:10])
         )
+
+
+def verify_sealed_evaluation(nb: object, repo: Path) -> None:
+    """Validate the frozen sealed-holdout presentation and the pre-holdout contract (#163).
+
+    The sealed holdout is scored only by ``scripts/evaluate_sealed_holdout_once.py``, outside
+    routine reproduction. The notebook presents the frozen comparison. This checks that the
+    notebook loaded the frozen result (no rescoring), that every sealed metric matches the
+    committed lock, that the decision follows the predeclared rule, and that the pre-holdout rule
+    artifact is a committed, immutable contract the notebook never rewrites.
+    """
+    results = repo / "assets" / "model_comparison" / "results"
+    rule_path = results / "decision_rule_preholdout_202507.json"
+    comparison_path = results / "sealed_holdout_comparison_202507.json"
+    lock_path = results / "sealed_holdout_lock_202507.json"
+    figure_path = (repo / "assets" / "model_comparison" / "figures"
+                   / "model_comparison_sealed_holdout_primary_metric.png")
+    for path in (rule_path, comparison_path, lock_path, figure_path):
+        if not path.exists():
+            raise AssertionError(f"Sealed evidence missing: {path}")
+
+    rule = json.loads(rule_path.read_text(encoding="utf-8"))
+    if rule.get("declared_before_holdout") is not True or rule.get("sealed_holdout_used") is not False:
+        raise AssertionError("Pre-holdout rule artifact is not a pre-holdout contract")
+    if abs(float(rule.get("near_tie_std_fraction", -1)) - 0.10) > 1e-12:
+        raise AssertionError("Pre-holdout rule artifact carries the wrong near-tie fraction")
+    if set(rule.get("frozen_configs", {})) != EXPECTED_MODELS - {"stratified_rate_benchmark"}:
+        raise AssertionError("Pre-holdout rule artifact does not cover the five candidate families")
+
+    payload = json.loads(comparison_path.read_text(encoding="utf-8"))
+    if payload.get("sealed_holdout_used") is not True or payload.get("data_scope") != "sealed_holdout":
+        raise AssertionError("Sealed comparison artifact is not sealed-scoped")
+    if payload.get("decision_rule_artifact") != rule_path.name or payload.get("rule_predeclared") is not True:
+        raise AssertionError("Sealed comparison does not reference the pre-holdout rule artifact")
+    if (int(payload.get("n_rows", -1)) != SEALED_HOLDOUT_ROWS
+            or int(payload.get("n_municipalities", -1)) != SEALED_HOLDOUT_MUNICIPALITIES):
+        raise AssertionError("Sealed comparison rows/municipalities mismatch")
+    records = {row["model"]: row for row in payload.get("records", [])}
+    if set(records) != EXPECTED_MODELS:
+        raise AssertionError(f"Sealed model set mismatch: {sorted(records)}")
+
+    lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    lock_metrics = lock.get("sealed_metrics") or {}
+    metric_keys = ("sealed_exposure_weighted_mae", "sealed_event_count_mae", "sealed_poisson_deviance",
+                   "sealed_mae", "sealed_rmse", "sealed_r2")
+    if set(lock_metrics) != EXPECTED_MODELS:
+        raise AssertionError("Sealed lock does not pin every model")
+    for model, values in lock_metrics.items():
+        for key in metric_keys:
+            if abs(float(records[model][key]) - float(values[key])) > 1e-9:
+                raise AssertionError(f"Sealed metric {key} for {model} does not match the lock")
+
+    decision = payload.get("holdout_decision") or {}
+    if decision.get("status") != "final" or decision.get("rule_predeclared") is not True:
+        raise AssertionError("Sealed decision is not final / does not reference the pre-holdout rule")
+    locked_decision = lock.get("holdout_decision") or {}
+    for key in ("selected_candidate", "recommended_estimator", "status"):
+        if locked_decision.get(key) != decision.get(key):
+            raise AssertionError(f"Sealed decision changed since the lock: {key}")
+
+    # The notebook must PRESENT the frozen result, never rescore or rewrite the rule.
+    for cell in nb.cells:
+        src = "".join(cell.get("source", "")) if isinstance(cell.get("source"), list) else str(cell.get("source", ""))
+        if re.search(r"decision_rule_preholdout[^\n]*write", src):
+            raise AssertionError("A notebook cell writes the immutable pre-holdout rule artifact")
+
+    presentation = [cell for cell in nb.cells
+                    if cell.get("cell_type") == "code" and SEALED_MARKER in cell.get("source", "")]
+    if len(presentation) != 1:
+        raise AssertionError(f"Expected exactly one sealed presentation cell; found {len(presentation)}")
+    cell = presentation[0]
+    if cell.get("execution_count") is None or not cell.get("outputs"):
+        raise AssertionError("Sealed presentation cell was not executed with output evidence")
+    text = output_text(cell)
+    if "holdout not rescored in this run" not in text:
+        raise AssertionError("Sealed presentation cell did not attest that the holdout was not rescored")
+    for needed in ("Frozen sealed comparison loaded", "Frozen decision"):
+        if needed not in text:
+            raise AssertionError(f"Sealed presentation output is missing: {needed!r}")
 
 
 def verify_execution(repo: Path, nb: object) -> None:
@@ -384,15 +471,20 @@ def verify_execution(repo: Path, nb: object) -> None:
                 "the notebook may have escaped the pixi kernel."
             )
 
+    verify_sealed_evaluation(nb, repo)
+
     print("\n=== 3/3 Acceptance checks ===")
     print("[PASS] unified cell executed and has outputs")
     print("[PASS] Markdown and JSON were regenerated by that execution")
     print("[PASS] upstream Decision Tree, RF, gradient-family and feature-ablation evidence was regenerated in the same pixi run")
     print("[PASS] six expected rows are present")
     print("[PASS] every row is development_only")
-    print("[PASS] notebook-wide guard found no sealed_holdout prediction or scoring")
+    print("[PASS] notebook-wide guard found no sealed_holdout prediction or scoring anywhere")
     print("[PASS] HGB-vs-benchmark interpretation uses the predeclared fold-variability heuristic")
     print("[PASS] notebook outputs contain locked pixi versions and no machine-specific home path")
+    print("[PASS] notebook presents the frozen sealed result without rescoring the holdout")
+    print("[PASS] every sealed metric matches the committed lock; decision follows the predeclared rule")
+    print("[PASS] pre-holdout rule artifact is committed and never rewritten by the notebook")
 
 
 
