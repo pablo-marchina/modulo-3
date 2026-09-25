@@ -1,47 +1,32 @@
 # Section 4.4 Evidence Framework & Terminology (Source of Truth)
 
-> Purpose: single reference for what counts as "done" in §4.4. Definitions are frozen here and referenced (not redefined) everywhere else, including `documentation.md` §4.4. Notebook evidence is located by section heading in `notebooks/6_modeling.ipynb` (never by cell number, which shifts as cells are added); paragraph references stay as placeholders until the §4.4 prose exists.
+> Purpose: single reference for what counts as "done" in §4.4. Definitions are frozen here and referenced (not redefined) everywhere else, including `documentation.md` §4.4. Notebook evidence is located by section heading in `notebooks/7_model_comparison.ipynb` (never by cell number, which shifts as cells are added).
 
 ---
 
 ## 1. Frozen Terminology
 
-These five definitions are canonical. Any other section that uses these terms must link back here rather than restate or reword them. `Utilization proxy` and `exposure` are confirmed against the canonical V2 modeling table in `notebooks/2_data_pipeline.ipynb`, and `model selection` against `notebooks/7_model_comparison.ipynb`; `valid zeros` is not frozen yet (see the open decision below).
+These five definitions are canonical. Any other section that uses these terms must link back here rather than restate or reword them. `Utilization proxy`, `exposure`, and `valid zeros` are confirmed against the canonical V2 modeling table in `notebooks/2_data_pipeline.ipynb`, and `model selection` against `notebooks/7_model_comparison.ipynb`.
 
 | Term | Canonical Definition |
 |---|---|
 | **Utilization proxy** | `claim_count`: the number of distinct `ID_EVENTO_ATENCAO_SAUDE` values (health-care events, not line items of the ANS detail table) observed in a cell of the canonical V2 modeling grain (`CD_MUNICIPIO_BENEFICIARIO × category × age_bucket × SEXO`, with the beneficiary state `SG_UF_BENEFICIARIO` carried alongside each municipality). The grain is built from beneficiary exposure first, so a cell with active beneficiaries and no observed event stays in the table with `claim_count = 0`. It is an event-based claims measure, not a count of unique patients, and it is an observable proxy with no externally verified ground truth. Source: `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset". |
-| **Exposure** | `QT_BENEFICIARIO_ATIVO`: active beneficiary links, summed across operators and plans to the demographic cell `CD_MUNICIPIO_BENEFICIARIO × age_bucket × SEXO`; only cells with a positive sum enter the modeling domain. It is a beneficiary count, not beneficiary-months, because the data covers a single reference month (July 2025). It normalizes the proxy into the V2 regression target: `rate_per_1000 = claim_count / QT_BENEFICIARIO_ATIVO × 1000`, i.e. claim events per 1,000 active beneficiaries. The same exposure value is reused across the five modeled service categories of a demographic cell, and it is the `sample_weight` of every fit and every metric in `7_model_comparison.ipynb`. Source: `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset". |
-| **Valid zeros** | **Not frozen, team decision pending.** Working definition: a stratum where beneficiaries exist and the utilization proxy is genuinely zero (no demand occurred), as opposed to a zero caused by missing, unreported, or suppressed ANS data. The pipeline does not currently retain these rows; see "Open decision: valid zeros" below. |
-| **Model selection** | The comparison, within §4.4 only, of five candidate models under the evaluation metrics fixed in §4.4.1, using the same V2 target, split, and encoding for every candidate: one transparent production benchmark (Poisson Regression) and four tuned ML challengers (Decision Tree, Random Forest, HGB-Poisson, Gradient Boosting), each an algorithm plus a tuned hyperparameter configuration selected by municipality-grouped validation. Choosing and justifying the final recommended model is §4.5's job, not §4.4's. Updated from the earlier three-model (Regression, Decision Tree, Random Forest) V1 roster once the V2 grouped hyperparameter-tuning framework (#140) confirmed the actual candidate set; see `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface". |
+| **Exposure** | `QT_BENEFICIARIO_ATIVO`: active beneficiary links, summed across operators and plans to the demographic cell `CD_MUNICIPIO_BENEFICIARIO × age_bucket × SEXO`; only cells with a positive sum enter the modeling domain. It is a beneficiary count, not beneficiary-months, because the data covers a single reference month (July 2025). It normalizes the proxy into the V2 regression target: `rate_per_1000 = claim_count / QT_BENEFICIARIO_ATIVO × 1000`, i.e. claim events per 1,000 active beneficiary links. The same exposure value is reused across the five modeled service categories of a demographic cell, and it is the `sample_weight` of every fit and every metric in `7_model_comparison.ipynb`. Source: `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset". |
+| **Valid zeros** | A cell of the V2 grain with positive exposure and no observed event, kept in the modeling table with `claim_count = 0` and `rate_per_1000 = 0`. The V2 domain is built from exposure first and events are attached afterward, so every such cell is present, not only cells where an event occurred. A valid zero means zero observed events in the ANS sources for that month; it is not evidence that the beneficiaries had no clinical need, since claims data cannot separate "no demand" from "demand that was never billed". On the accepted snapshot, 19,066 of the 19,880 rows are valid zeros. Source: `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset"; counts printed by `7_model_comparison.ipynb`, section "Dataset fingerprint (accepted V2 lock)". |
+| **Model selection** | The comparison, within §4.4 only, of the transparent stratified-rate benchmark and five tuned candidate models (Poisson Regression, Decision Tree, Random Forest, HGB-Poisson, Gradient Boosting) under the metrics fixed in §4.4.1 and the validation protocol fixed in §4.4.2, with the same V2 target, development folds, and encoding for every candidate. Each candidate is an algorithm plus the hyperparameter configuration selected by municipality-grouped validation on development data only. Choosing and justifying the final recommended model is §4.5's job, not §4.4's. Source: `notebooks/7_model_comparison.ipynb`, sections "Hyperparameter-tuning interface" and "Final model comparison". |
 | **Partner-facing limitations** | Limitations of the model/approach that are meaningful and communicable to Daiichi Sankyo (a non-technical business audience), e.g., regional data granularity, proxy accuracy, generalizability, as distinct from purely technical/internal limitations discussed elsewhere. |
 
-**Action item before this is truly frozen:** record the `valid zeros` decision below, and re-check `partner-facing limitations` against the team's draft notes.
+### Valid zeros decision (V2)
 
-### Open decision: valid zeros
-
-The draft definition says zeros must not be dropped, but the pipeline drops them. `training_table` is built by a left join that starts from the observed claim strata (`claim_counts`), and the notebook asserts `claim_count > 0` for every row, so a stratum with beneficiaries and zero claim events never gets a row.
-
-| Quantity | Value |
-|---|---|
-| Possible strata (7 states × 5 categories × 5 age buckets × 2 sexes) | 350 |
-| Strata in `training_table` (observed claim strata) | 143 |
-| Strata missing from `training_table` | 207 (59.1% of the grid) |
-
-All 70 demographic cells (7 × 5 × 2) have a denominator row, so the 207 missing strata are cells with an exposure figure and no observed claim event.
-
-The team has to decide which reading holds and record it here:
-
-- **Real zero demand.** The 207 strata are valid zeros. The training table would have to be rebuilt from the full 350-stratum grid with `demand_rate = 0` for the missing rows, which changes the split, every metric, and every number already quoted in §4.3 and §4.4.
-- **Unreported or unobservable.** The 207 strata are missing data, not zeros. They stay out of training, `valid zeros` is redefined as "zeros are never observed in this table", and the limitation is documented: the model is trained only on strata with at least one claim event and does not estimate demand for the rest.
+The V1 training table started from observed claim strata, so a stratum with beneficiaries and no claim event never had a row (143 of 350 possible strata). The V2 modeling table resolves that open decision by construction.
 
 | Field | Entry |
 |---|---|
-| Decision | **Pending** (not decided yet) |
-| Decided by / date | TBD |
-| Rationale | TBD |
-
-Until this is filled in, §4.4 must describe the training table as "observed claim strata only (143 of 350)" and must not state that zeros were retained.
+| Decision | Zeros are retained as valid zeros: every exposed cell of the V2 grain has a row, with `claim_count = 0` when no event is observed. |
+| Where it is implemented | `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset", which builds the domain from beneficiary exposure and attaches events afterward. |
+| Rationale | A model trained only on cells where demand occurred has no basis for predicting "none" and tends to over-predict where nothing happens, and its evaluation is never tested on cells whose true answer is zero. |
+| Consequence for §4.4 | Most rows are zero, which is why the primary metric is an exposure-weighted MAE and why percentage errors are excluded (§4.4.1). |
+| Remaining limitation | A valid zero is zero observed events, not proof of zero need (see the definition above). |
 
 ---
 
@@ -49,8 +34,8 @@ Until this is filled in, §4.4 must describe the training table as "observed cla
 
 The seven subsections do not map 1:1 to the four rubric criteria: several subsections serve more than one criterion, and criterion 2c spans almost all of them. The forward map is the table in §3; the reverse map below lets coverage be checked from either side.
 
-- 4.4.1 Evaluation Metric Selection & Justification
-- 4.4.2 Transparent Production Benchmark ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
+- 4.4.1 Evaluation Metrics and Selection Criterion
+- 4.4.2 Validation Protocol
 - 4.4.3 Tuned ML Challengers: Tree-Based Models ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
 - 4.4.4 Tuned ML Challengers: Gradient-Boosting Models ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
 - 4.4.5 Model Explainability
@@ -65,8 +50,8 @@ The seven subsections do not map 1:1 to the four rubric criteria: several subsec
 
 | Subsection | Criteria it serves | Status |
 |---|---|---|
-| 4.4.1 Evaluation Metric Selection & Justification | 1 | ☐ Open |
-| 4.4.2 Transparent Production Benchmark | 2a, 2c | ☐ Open |
+| 4.4.1 Evaluation Metrics and Selection Criterion | 1 | ☑ Done |
+| 4.4.2 Validation Protocol | 1, 2b | ☑ Done |
 | 4.4.3 Tuned ML Challengers: Tree-Based Models | 2a, 2c | ☐ Open |
 | 4.4.4 Tuned ML Challengers: Gradient-Boosting Models | 2a, 2c | ☐ Open |
 | 4.4.5 Model Explainability | 2a, 2c | ☐ Open |
@@ -79,11 +64,11 @@ Coverage check: every subsection serves at least one criterion (no orphaned subs
 
 ## 3. Criterion → Evidence Map
 
-Notebook references are section headings in `notebooks/7_model_comparison.ipynb` (V2 candidates, tuning, and explainability interfaces) and `notebooks/6_modeling.ipynb` (the V1 shared metrics module, still the source for criterion 1 pending §4.4.1).
+Notebook references are section headings in `notebooks/7_model_comparison.ipynb`; metric formulas live in the shared module `notebooks/evaluation_benchmark.py`.
 
 | # | Grading Criterion | Points | Evidence Required | Notebook Section Ref | Doc Paragraph Ref | Status |
 |---|---|---|---|---|---|---|
-| 1 | Metric selection is justified based on what matters for the problem | 3 | Written justification explicitly tying metric choice(s) to the demand-prediction problem (e.g., why MAE/RMSE/R² over alternatives) | "Shared metrics module" (`6_modeling.ipynb`) | §4.4.1, ¶TBD | ☐ Open |
+| 1 | Metric selection is justified based on what matters for the problem | 3 | Written justification tying the primary metric (out-of-fold exposure-weighted MAE on `rate_per_1000`), the secondary metrics (event-count MAE, Poisson deviance), and the diagnostics to the zero-heavy, exposure-varying demand problem, with formulas, units, and the reason MAPE is excluded; the grouped validation protocol that produces every score | "5. Metric hierarchy" and "4. Grouped validation" (methodology), "Evaluation interface" and "Validation against the real V2 dataset" (`7_model_comparison.ipynb`); `METRIC_DEFINITIONS` in `evaluation_benchmark.py` | §4.4.1 (metrics, all paragraphs), §4.4.2 (validation protocol) | ☑ Done |
 | 2a | ≥3 candidate models presented with metrics; ≥1 supervised model has explainability | 3 | Table/output of all 5 models' metrics side by side + explainability artifact (feature-importance table and chart) for the tree-based challengers | Models named: "Hyperparameter-tuning interface" (`7_model_comparison.ipynb`). Metrics table: "Final model comparison" (`7_model_comparison.ipynb`, TBD once populated). Explainability: "Explainability interface" (`7_model_comparison.ipynb`) | §4.4.2–4.4.5, table + figure (naming/method done in #142; metrics and figure values TBD) | ☐ Open |
 | 2b | Models optimized via a hyperparameter search algorithm (Grid/Random Search, etc.) | 2 | Code cell showing the search setup (param grid, CV, best params) for each of the 5 models | "Hyperparameter-tuning interface" and "The grouped tuning runner" (`7_model_comparison.ipynb`): all five families, including the benchmark's regularization grid, are searched by the same municipality-grouped procedure | §4.4.6, summary table (procedure done in #142; best-params-per-family TBD) | ☐ Open |
 | 2c | Clarity of text + integration between text and Colab code | 2 | Each model's write-up in the doc directly references its corresponding notebook section/output (no orphaned prose, no unreferenced code) | n/a, cross-check only | §4.4.2–4.4.7, inline notebook-section references | ☐ Open |
