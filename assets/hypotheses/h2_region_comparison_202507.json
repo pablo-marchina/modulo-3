@@ -1,0 +1,254 @@
+{
+  "reference_month": "202507",
+  "scope": {
+    "north": [
+      "AC",
+      "AM",
+      "AP",
+      "PA",
+      "RO",
+      "RR",
+      "TO"
+    ],
+    "comparison": [
+      "BA",
+      "GO",
+      "MG",
+      "RS"
+    ]
+  },
+  "source_policy": "CONS freshness-checked against ANS remote validators; DET numerator unchanged unless missing and re-downloaded",
+  "cons_sources": {
+    "AC": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/AC/AC_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:29:59.048023+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:18:30 GMT",
+        "etag": "\"7ca1a-6597db57069b0\"",
+        "content_length": "510490"
+      },
+      "expected_files": [
+        "AC_202507_AMB_CONS.csv"
+      ]
+    },
+    "AM": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/AM/AM_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:30:00.408540+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:19:06 GMT",
+        "etag": "\"7ba127-6597db797e398\"",
+        "content_length": "8102183"
+      },
+      "expected_files": [
+        "AM_202507_AMB_CONS.csv"
+      ]
+    },
+    "AP": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/AP/AP_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:30:00.652816+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:19:18 GMT",
+        "etag": "\"cfaac-6597db84f3214\"",
+        "content_length": "850604"
+      },
+      "expected_files": [
+        "AP_202507_AMB_CONS.csv"
+      ]
+    },
+    "PA": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/PA/PA_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:30:02.382973+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:33:47 GMT",
+        "etag": "\"c87a47-6597dec228016\"",
+        "content_length": "13138503"
+      },
+      "expected_files": [
+        "PA_202507_AMB_CONS.csv"
+      ]
+    },
+    "RO": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/RO/RO_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:30:02.849939+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:45:53 GMT",
+        "etag": "\"2a76d5-6597e1761cda9\"",
+        "content_length": "2782933"
+      },
+      "expected_files": [
+        "RO_202507_AMB_CONS.csv"
+      ]
+    },
+    "RR": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/RR/RR_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:30:03.074339+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:45:58 GMT",
+        "etag": "\"6e169-6597e17b6fe95\"",
+        "content_length": "450921"
+      },
+      "expected_files": [
+        "RR_202507_AMB_CONS.csv"
+      ]
+    },
+    "TO": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/TO/TO_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:30:03.499123+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 18:10:23 GMT",
+        "etag": "\"195982-6597e6efda16e\"",
+        "content_length": "1661314"
+      },
+      "expected_files": [
+        "TO_202507_AMB_CONS.csv"
+      ]
+    },
+    "BA": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/BA/BA_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:30:13.071135+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:20:18 GMT",
+        "etag": "\"21058a5-6597dbbe168c2\"",
+        "content_length": "34625701"
+      },
+      "expected_files": [
+        "BA_202507_AMB_CONS.csv"
+      ]
+    },
+    "GO": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/GO/GO_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:30:21.095610+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:25:40 GMT",
+        "etag": "\"1c3a255-6597dcf1aafd5\"",
+        "content_length": "29598293"
+      },
+      "expected_files": [
+        "GO_202507_AMB_CONS.csv"
+      ]
+    },
+    "MG": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/MG/MG_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:30:56.879689+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:29:55 GMT",
+        "etag": "\"698afca-6597dde517d86\"",
+        "content_length": "110669770"
+      },
+      "expected_files": [
+        "MG_202507_AMB_CONS.csv"
+      ]
+    },
+    "RS": {
+      "url": "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/AMBULATORIAL/2025/RS/RS_202507_AMB_CONS.zip",
+      "downloaded_at_utc": "2026-09-24T18:31:15.466966+00:00",
+      "remote_validators": {
+        "last_modified": "Thu, 20 Aug 2026 17:47:26 GMT",
+        "etag": "\"2dd743b-6597e1cea447d\"",
+        "content_length": "48067643"
+      },
+      "expected_files": [
+        "RS_202507_AMB_CONS.csv"
+      ]
+    }
+  },
+  "state_rates": [
+    {
+      "uf": "AC",
+      "matched": 659,
+      "total_cons": 49080,
+      "region": "North",
+      "rate_pct": 1.3427057864710676
+    },
+    {
+      "uf": "AM",
+      "matched": 6137,
+      "total_cons": 776010,
+      "region": "North",
+      "rate_pct": 0.790840324222626
+    },
+    {
+      "uf": "AP",
+      "matched": 1319,
+      "total_cons": 77736,
+      "region": "North",
+      "rate_pct": 1.6967685499639806
+    },
+    {
+      "uf": "PA",
+      "matched": 13123,
+      "total_cons": 1052488,
+      "region": "North",
+      "rate_pct": 1.2468550710316888
+    },
+    {
+      "uf": "RO",
+      "matched": 2294,
+      "total_cons": 236498,
+      "region": "North",
+      "rate_pct": 0.9699870612013632
+    },
+    {
+      "uf": "RR",
+      "matched": 659,
+      "total_cons": 45423,
+      "region": "North",
+      "rate_pct": 1.4508068599608128
+    },
+    {
+      "uf": "TO",
+      "matched": 1776,
+      "total_cons": 134022,
+      "region": "North",
+      "rate_pct": 1.3251555714733405
+    },
+    {
+      "uf": "BA",
+      "matched": 33713,
+      "total_cons": 2455126,
+      "region": "Other (sample)",
+      "rate_pct": 1.3731678129757905
+    },
+    {
+      "uf": "GO",
+      "matched": 34676,
+      "total_cons": 2178353,
+      "region": "Other (sample)",
+      "rate_pct": 1.5918448479195062
+    },
+    {
+      "uf": "MG",
+      "matched": 90726,
+      "total_cons": 7006806,
+      "region": "Other (sample)",
+      "rate_pct": 1.2948267727121316
+    },
+    {
+      "uf": "RS",
+      "matched": 47981,
+      "total_cons": 3325426,
+      "region": "Other (sample)",
+      "rate_pct": 1.4428527352585805
+    }
+  ],
+  "pooled": {
+    "north": {
+      "matched": 25967,
+      "total_cons": 2371257,
+      "rate_pct": 1.095073203790226
+    },
+    "comparison": {
+      "matched": 207096,
+      "total_cons": 14965711,
+      "rate_pct": 1.3838032820492123
+    }
+  },
+  "h2": {
+    "claims_gap": 1.2636628101752876,
+    "chi2": 1286.4446062543302,
+    "n": 17336968,
+    "p_value": 9.977246262099671e-282,
+    "cramers_v": 0.008614081400879704,
+    "incidence_gap_context": 1.6526325279480707
+  }
+}
