@@ -32,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qa_config as cfg  # noqa: E402
+import provenance_checks  # noqa: E402
 
 PASS, FAIL, SKIP = "PASS", "FAIL", "SKIP"
 
@@ -930,6 +931,12 @@ def selftest() -> int:
         if not ok:
             failures.append(label)
 
+    for label in provenance_checks.selftest():
+        print(f"  MISS {label}")
+        failures.append(label)
+    if not provenance_checks.selftest():
+        print("  OK   seed check catches unseeded estimators and RNGs, and passes seeded ones")
+
     if failures:
         print(f"\nthe harness did not behave as expected: {', '.join(failures)}")
         return 1
@@ -986,6 +993,7 @@ def main() -> int:
     check_stale_claims(report, nb, section)
     check_repository(report, repo)
     check_results_schema(report, results_dir)
+    provenance_checks.check_provenance(report, repo, nb, git(repo, "ls-files"), PASS, FAIL, SKIP)
 
     print("Artifact 7 QA harness")
     print(f"repository: {repo}")
