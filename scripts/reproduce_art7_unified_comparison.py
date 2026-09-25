@@ -364,9 +364,9 @@ def verify_execution(repo: Path, nb: object) -> None:
         raise AssertionError(f"Unified Markdown is missing reproducibility/interpretation text: {missing_md}")
 
     dt_record = next(row for row in records if row.get("model") == "decision_tree")
-    if dt_record.get("source_package") != "#154 Decision Tree package":
+    if dt_record.get("source_package") != "Decision Tree package":
         raise AssertionError(
-            "Unified comparison did not consume the merged #154 Decision Tree package: "
+            "Unified comparison did not consume the merged Decision Tree package: "
             f"{dt_record.get('source_package')!r}"
         )
 
