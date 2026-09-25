@@ -1013,7 +1013,11 @@ The candidate is a `RandomForestRegressor` (the same algorithm already carried i
 | `max_depth=8, min_samples_leaf=50` | 0.9789 | 1.4231 | 0.2010 | 1.1911 | 1.7113 | 0.5203 | +0.4441 |
 | `max_depth=None, min_samples_leaf=50` | 0.9789 | 1.4231 | 0.2010 | 1.1911 | 1.7113 | 0.5203 | +0.4441 |
 
-*Random Forest fold dispersion and train-versus-validation MAE per configuration on the rebaselined 19,880-row development folds (per `assets/model_comparison/results/rf_tuning_fold_dispersion.md`).*
+![Random Forest fold variability and overfitting behavior](../assets/model_comparison/figures/ranking_submission_202507_model_variability.png)
+*Figure 4.4.3a - Random Forest fold variability (mean CV test MAE ± 1 fold std).*
+
+![Random Forest train vs. validation MAE](../assets/model_comparison/figures/overfitting_submission_202507_overfitting_behavior.png)
+*Figure 4.4.3b - Random Forest train vs. validation MAE (development folds only).*
 
 `max_depth=None, min_samples_leaf=20` is selected (CV test MAE 1.3503; the depth-8 setting rounds to the same mean at four decimals). The three `min_samples_leaf=20` configurations remain clearly ahead of the three at 50 (1.3503–1.3528 versus 1.4231), while depth has little effect inside each leaf-size band. The selected forest still fits its training folds substantially closer than validation (train–validation gap +0.6305), so the development evidence retains a generalisation-gap warning even though the rebaseline improves the mean score relative to the earlier snapshot. The sealed holdout is not used for tuning or for the ART-7 unified development comparison; it remains reserved for a later final evaluation outside this selection evidence.
 
@@ -1021,9 +1025,18 @@ The candidate is a `RandomForestRegressor` (the same algorithm already carried i
 
 The remaining two tuned ML challengers are a pair of gradient-boosting regressors that share the same additive-tree mechanism but differ in loss function: a Histogram-based Gradient Boosting Regressor fit with Poisson loss (`sklearn.ensemble.HistGradientBoostingRegressor(loss="poisson")` [34]) and a classical Gradient Boosting Regressor fit with the library's default squared-error loss (`sklearn.ensemble.GradientBoostingRegressor` [34], which does not expose a Poisson option). Comparing this pair isolates one specific modeling choice, whether optimizing directly for a Poisson, count-shaped loss measurably outperforms a general-purpose squared-error boosting model on this rate target, while holding the boosting mechanism itself constant. Both are optimized over their own small hyperparameter grid (§4.4.6) under the same municipality-grouped validation protocol as the rest of the roster, and both are defined and registered in `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface" [46].
 
+![Gradient family comparison](../assets/model_comparison/figures/ranking_submission_202507_gradient_family_comparison.png)
+*Figure 4.4.4a - Gradient family comparison: HGB-Poisson vs classical GradientBoosting.*
+
+![Gradient family overfitting behavior](../assets/model_comparison/figures/overfitting_submission_202507_gradient_family_overfitting.png)
+*Figure 4.4.4b - Gradient family overfitting behavior (train vs. CV test MAE).*
+
 #### 4.4.5 Model Explainability
 
 Supervised explainability is reported for the tree-based tuned ML challengers (§4.4.3), using each fitted model's built-in, impurity-based feature importance (`feature_importances_` [34]): the reduction in prediction error each split contributes, summed across a model's trees and attributed to the one-hot encoded dummy column it split on. Because the modeling grain one-hot encodes four categorical features (beneficiary state, service category, age bucket, and sex) into many dummy columns, the raw per-column importances are aggregated back to their original feature before being reported, following the same aggregation pattern already established for the Random Forest candidate in `6_modeling.ipynb`. This method was chosen because it is a direct byproduct of training a tree-based model and needs no additional library, approximation, or extra model fit, unlike model-agnostic alternatives. It complements rather than duplicates the transparent benchmark (§4.4.2), whose explainability is already immediate from its coefficients, and it applies unchanged to both tree-based challengers in §4.4.3. It is not extended to the boosting challengers in §4.4.4: `HistGradientBoostingRegressor` does not expose `feature_importances_`, so explaining HGB-Poisson would need a model-agnostic method such as permutation importance instead. The output format, one markdown table of aggregated importance per original feature plus one bar chart, is pre-registered in `notebooks/7_model_comparison.ipynb`, section "Explainability interface" [46], so that the eventual result only fills in values that already have a fixed place to go.
+
+![Feature importance for the tree-based challengers](../assets/model_comparison/figures/explainability_feature_importance.png)
+*Figure 4.4.5 - Feature importance (permutation importance) for the tree-based challengers.*
 
 #### 4.4.6 Hyperparameter Optimization Summary
 
@@ -1062,6 +1075,12 @@ The final comparison refits each frozen candidate configuration on **all develop
 | Gradient Boosting | `learning_rate=0.05, max_depth=3` | 0.9901 | 0.2902 | 10.7395 | +0.1813 | 0.0336 | no |
 
 Event-count MAE follows the primary ordering, but Poisson deviance does not: HGB-Poisson has the lowest deviance while ranking behind the benchmark on the primary metric, so the secondary metrics do not overturn the primary ranking. The calibration and municipality-ranking diagnostics sit in `assets/model_comparison/results/sealed_holdout_comparison_202507.md` and the notebook output.
+
+![Sealed holdout evaluation: primary metric](../assets/model_comparison/figures/model_comparison_sealed_holdout_primary_metric.png)
+*Figure 4.4.7a - Sealed municipality holdout evaluation: primary metric (exposure-weighted MAE).*
+
+![Feature ablation: MAE increase when a group is dropped](../assets/model_comparison/figures/partner_review_feature_ablation.png)
+*Figure 4.4.7b - Feature ablation: increase in exposure-weighted MAE when a feature group is dropped.*
 
 **Frozen holdout decision.** No frozen candidate clears the predeclared threshold, so **no tuned candidate is selected** and the **recommended MVP estimator remains the stratified-rate benchmark** (sealed exposure-weighted MAE 0.8088). Poisson Regression comes closest (0.7725), but its 0.0363 advantage sits just inside its own 0.0369 threshold: a practical near-tie, not a demonstrated improvement. The 0.0369 threshold is read from the pre-holdout artifact rather than recomputed here. The benchmark is a lookup table of observed rates by state, service category, age bucket, and sex, which is also the transparent production baseline the partner can inspect without a model artifact. Had any candidate cleared the threshold, it would have become the recommended estimator, per the same predeclared rule.
 
