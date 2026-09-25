@@ -277,8 +277,6 @@ def verify_execution(repo: Path, nb: object) -> None:
         repo / "assets" / "model_comparison" / "figures" / "partner_review_feature_ablation.png",
         repo / "assets" / "model_comparison" / "figures" / "overfitting_decision_tree_complexity.png",
         repo / "assets" / "model_comparison" / "figures" / "rf_complexity_evidence.png",
-        repo / "assets" / "model_comparison" / "figures" / "ranking_gradient_family_ranking.png",
-        repo / "assets" / "model_comparison" / "figures" / "overfitting_gradient_family_overfitting.png",
     ]
 
     unified_cells = [
@@ -366,9 +364,9 @@ def verify_execution(repo: Path, nb: object) -> None:
         raise AssertionError(f"Unified Markdown is missing reproducibility/interpretation text: {missing_md}")
 
     dt_record = next(row for row in records if row.get("model") == "decision_tree")
-    if dt_record.get("source_package") != "#154 Decision Tree package":
+    if dt_record.get("source_package") != "Decision Tree package":
         raise AssertionError(
-            "Unified comparison did not consume the merged #154 Decision Tree package: "
+            "Unified comparison did not consume the merged Decision Tree package: "
             f"{dt_record.get('source_package')!r}"
         )
 
@@ -528,8 +526,6 @@ def main() -> int:
         figure_dir / "partner_review_feature_ablation.png",
         figure_dir / "overfitting_decision_tree_complexity.png",
         figure_dir / "rf_complexity_evidence.png",
-        figure_dir / "ranking_gradient_family_ranking.png",
-        figure_dir / "overfitting_gradient_family_overfitting.png",
     ]
     old_bytes = {path: path.read_bytes() for path in dependent_outputs if path.exists()}
     for path in dependent_outputs:
