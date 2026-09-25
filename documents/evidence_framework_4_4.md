@@ -6,42 +6,23 @@
 
 ## 1. Frozen Terminology
 
-These five definitions are canonical. Any other section that uses these terms must link back here rather than restate or reword them. `Utilization proxy` and `exposure` are confirmed against the canonical V2 modeling table in `notebooks/2_data_pipeline.ipynb`, and `model selection` against `notebooks/7_model_comparison.ipynb`; `valid zeros` is not frozen yet (see the open decision below).
+These five definitions are canonical. Any other section that uses these terms must link back here rather than restate or reword them. `Utilization proxy`, `exposure`, and `valid zeros` are confirmed against the canonical V2 modeling table in `notebooks/2_data_pipeline.ipynb`, and `model selection` against `notebooks/7_model_comparison.ipynb`.
 
 | Term | Canonical Definition |
 |---|---|
 | **Utilization proxy** | `claim_count`: the number of distinct `ID_EVENTO_ATENCAO_SAUDE` values (health-care events, not line items of the ANS detail table) observed in a cell of the canonical V2 modeling grain (`CD_MUNICIPIO_BENEFICIARIO × category × age_bucket × SEXO`, with the beneficiary state `SG_UF_BENEFICIARIO` carried alongside each municipality). The grain is built from beneficiary exposure first, so a cell with active beneficiaries and no observed event stays in the table with `claim_count = 0`. It is an event-based claims measure, not a count of unique patients, and it is an observable proxy with no externally verified ground truth. Source: `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset". |
 | **Exposure** | `QT_BENEFICIARIO_ATIVO`: active beneficiary links, summed across operators and plans to the demographic cell `CD_MUNICIPIO_BENEFICIARIO × age_bucket × SEXO`; only cells with a positive sum enter the modeling domain. It is a beneficiary count, not beneficiary-months, because the data covers a single reference month (July 2025). It normalizes the proxy into the V2 regression target: `rate_per_1000 = claim_count / QT_BENEFICIARIO_ATIVO × 1000`, i.e. claim events per 1,000 active beneficiaries. The same exposure value is reused across the five modeled service categories of a demographic cell, and it is the `sample_weight` of every fit and every metric in `7_model_comparison.ipynb`. Source: `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset". |
-| **Valid zeros** | **Not frozen, team decision pending.** Working definition: a stratum where beneficiaries exist and the utilization proxy is genuinely zero (no demand occurred), as opposed to a zero caused by missing, unreported, or suppressed ANS data. The pipeline does not currently retain these rows; see "Open decision: valid zeros" below. |
+| **Valid zeros** | A cell of the canonical V2 modeling grain with positive exposure (`QT_BENEFICIARIO_ATIVO > 0`) and no observed health-care event, kept in the modeling domain with `claim_count = 0` and `rate_per_1000 = 0`. The V2 pipeline starts from beneficiary exposure, crosses every valid municipality × age bucket × sex profile with the modeled service categories, and left-joins the distinct event counts, so these cells are never dropped; the notebook asserts that zero-event rows are present so that positive-only modeling cannot return unnoticed. A valid zero means zero *observed* claim events for that cell in the reference month: claims data cannot separate genuinely absent demand from demand that was never billed, and that reading is stated as a partner-facing limitation. In the rebaselined snapshot, 19,066 of the 19,880 modeling rows (95.9%) are valid zeros (`assets/modeling/manifests/modeling_dataset_v2_202507.expected.json`). Source: `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset". |
 | **Model selection** | The comparison, within §4.4 only, of one transparent production benchmark and five tuned ML challengers under the evaluation metrics fixed in §4.4.1, using the same V2 target, domain, and municipality-grouped folds for every row. The benchmark is the stratified-rate benchmark (`notebooks/evaluation_benchmark.py`): an exposure-weighted mean rate per state × category × age bucket × sex, with no fitting and no hyperparameters. The challengers are Poisson Regression, Decision Tree, Random Forest, HGB-Poisson, and Gradient Boosting, each an algorithm plus a hyperparameter configuration selected by municipality-grouped validation. §4.4 names, on development evidence, the *selected tuned candidate* (the best challenger) and the *recommended MVP estimator* (the model proposed for deployment), which need not be the same model; §4.5 confirms the recommendation on the sealed holdout and ties it to the business case. Corrected from an earlier draft that named Poisson Regression as the benchmark, to match the unified comparison (#158), which scores Poisson as a candidate and the stratified-rate model as the benchmark. Updated from the earlier three-model (Regression, Decision Tree, Random Forest) V1 roster once the V2 grouped hyperparameter-tuning framework (#140) confirmed the actual candidate set; see `notebooks/7_model_comparison.ipynb`, sections "Hyperparameter-tuning interface" and "Unified development model comparison". |
 | **Partner-facing limitations** | Limitations of the model/approach that are meaningful and communicable to Daiichi Sankyo (a non-technical business audience), e.g., regional data granularity, proxy accuracy, generalizability, as distinct from purely technical/internal limitations discussed elsewhere. |
 
-**Action item before this is truly frozen:** record the `valid zeros` decision below, and re-check `partner-facing limitations` against the team's draft notes.
+**Action item before this is truly frozen:** re-check `partner-facing limitations` against the team's draft notes.
 
-### Open decision: valid zeros
+### Resolved: valid zeros (V1 → V2)
 
-The draft definition says zeros must not be dropped, but the pipeline drops them. `training_table` is built by a left join that starts from the observed claim strata (`claim_counts`), and the notebook asserts `claim_count > 0` for every row, so a stratum with beneficiaries and zero claim events never gets a row.
+An earlier version of this file recorded `valid zeros` as a pending decision. That decision described the V1 `training_table` used in §4.3, which was built from the observed claim strata (`claim_counts`) and asserted `claim_count > 0`, so 207 of its 350 possible state × category × age bucket × sex strata (59.1%), all with exposure, had no row and only 143 observed claim strata were modeled.
 
-| Quantity | Value |
-|---|---|
-| Possible strata (7 states × 5 categories × 5 age buckets × 2 sexes) | 350 |
-| Strata in `training_table` (observed claim strata) | 143 |
-| Strata missing from `training_table` | 207 (59.1% of the grid) |
-
-All 70 demographic cells (7 × 5 × 2) have a denominator row, so the 207 missing strata are cells with an exposure figure and no observed claim event.
-
-The team has to decide which reading holds and record it here:
-
-- **Real zero demand.** The 207 strata are valid zeros. The training table would have to be rebuilt from the full 350-stratum grid with `demand_rate = 0` for the missing rows, which changes the split, every metric, and every number already quoted in §4.3 and §4.4.
-- **Unreported or unobservable.** The 207 strata are missing data, not zeros. They stay out of training, `valid zeros` is redefined as "zeros are never observed in this table", and the limitation is documented: the model is trained only on strata with at least one claim event and does not estimate demand for the rest.
-
-| Field | Entry |
-|---|---|
-| Decision | **Pending** (not decided yet) |
-| Decided by / date | TBD |
-| Rationale | TBD |
-
-Until this is filled in, §4.4 must describe the training table as "observed claim strata only (143 of 350)" and must not state that zeros were retained.
+The canonical V2 modeling table replaced that design and settles the question in favor of keeping the zeros: it is built from beneficiary exposure first, so every cell with positive exposure and no observed event stays in the domain with `claim_count = 0` (see the definition above). Every §4.4 result is computed on this zero-inclusive V2 domain. The V1 description ("observed claim strata only, 143 of 350") applies to §4.3 only and must not be used in §4.4.
 
 ---
 
