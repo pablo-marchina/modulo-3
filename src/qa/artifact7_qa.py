@@ -146,8 +146,11 @@ def paragraphs(text: str) -> list[str]:
     return [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
 
 
+# Tolerates an HTML anchor and a section number before the title, as in
+# '## <a name="c6"></a>6. References'.
 REFERENCES_HEADING = re.compile(
-    r"^(#+)\s*(?:[\d.]+\s*)?References\s*$", flags=re.MULTILINE | re.IGNORECASE
+    r"^(#+)\s*(?:<[^>]*>\s*)*(?:[\d.]+\s*)?References\s*$",
+    flags=re.MULTILINE | re.IGNORECASE,
 )
 
 # One Vancouver marker: [3], [2,3], [2-4], [2\u20134] or [1, 4-6].
@@ -164,14 +167,18 @@ def split_references(doc_text: str):
     rest = doc_text[m.end():]
     end = re.search(rf"^#{{1,{level}}}\s", rest, flags=re.MULTILINE)
     block = rest[: end.start()] if end else rest
-    return doc_text[: m.start()], block
+    after = rest[end.start():] if end else ""
+    # the body keeps the appendices that follow the reference list, and the
+    # removed lines are replaced by blank ones so line numbers stay correct
+    removed = doc_text[m.start(): m.end()] + block
+    return doc_text[: m.start()] + "\n" * removed.count("\n") + after, block
 
 
 def reference_numbers(block: str) -> set[int]:
     """Entry numbers of the reference list: lines like '12. Author' or '[12] Author'."""
     numbers = set()
     for line in block.splitlines():
-        m = re.match(r"^\s*(?:\[(\d+)\]|(\d+)\.)\s+\S", line)
+        m = re.match(r"^\s*(?:<[^>]*>\s*)*(?:\*\*)?(?:\[(\d+)\]|(\d+)\.)(?:\*\*)?\s+\S", line)
         if m:
             numbers.add(int(m.group(1) or m.group(2)))
     return numbers
