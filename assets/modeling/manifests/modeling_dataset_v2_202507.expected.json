@@ -170,10 +170,10 @@
       "reference_cv_test_mae": 1.1408,
       "absolute_tolerance": 0.005,
       "observed_review_range": [
-        1.1385,
+        1.1368,
         1.1408
       ],
-      "reason": "Independent locked-pixi runs on the same LF-hashed 19,880-row dataset differed by 0.0023 MAE across platforms. The tolerance is for reproducibility QA only and does not alter model selection or reported metrics."
+      "reason": "Independent locked-pixi runs on the same LF-hashed 19,880-row dataset differed by up to 0.0040 MAE across three platforms. The tolerance is for reproducibility QA only and does not alter model selection or reported metrics."
     }
   }
 }
