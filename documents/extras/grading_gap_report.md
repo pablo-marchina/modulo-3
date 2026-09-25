@@ -114,12 +114,12 @@ above.
 
 ## Reproducing this report
 
-The audited commit predates the harness, so the harness is taken from `develop` (after #147 merges) and run against a temporary checkout of `6b9d763`:
+The audited commit predates the harness, so the harness is taken from commit `4b21647`, the version this audit ran, and run against a temporary checkout of `6b9d763`. The harness changed after the !120 review, so the current version gives different counts; this pinned command reproduces the appendix exactly:
 
 ```bash
 git fetch origin
 git worktree add /tmp/audit160 6b9d763
-git -C /tmp/audit160 checkout origin/develop -- src/qa/
+git -C /tmp/audit160 checkout 4b21647 -- src/qa/
 (cd /tmp/audit160 && python3 src/qa/artifact7_qa.py)
 git worktree remove --force /tmp/audit160
 ```
