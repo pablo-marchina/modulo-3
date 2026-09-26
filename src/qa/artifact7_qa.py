@@ -21,6 +21,7 @@ code 1 if any check fails.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -198,9 +199,21 @@ def expand_marker(inner: str) -> list[int]:
     return numbers
 
 
-def citation_numbers(text: str) -> list[int]:
-    """Every cited number in order of appearance, multi-citations expanded."""
-    return [n for m in CITATION_RE.finditer(text) for n in expand_marker(m.group(1))]
+def citation_numbers(text: str, refs: set[int] | None = None) -> list[int]:
+    """Cited numbers in appearance order, excluding ordinary numeric arrays.
+
+    When a bibliography is available, a multi-value bracket is treated as a
+    citation only when at least one value resolves. This keeps unresolved
+    citation members visible while excluding parameter arrays such as
+    ``[100, 200, 300]``. Single-value brackets remain citation candidates.
+    """
+    numbers: list[int] = []
+    for marker in CITATION_RE.finditer(text):
+        expanded = expand_marker(marker.group(1))
+        if refs is not None and len(expanded) > 1 and not any(n in refs for n in expanded):
+            continue
+        numbers.extend(expanded)
+    return numbers
 
 
 def strip_code(text: str) -> str:
@@ -231,6 +244,16 @@ def prose_only(text: str) -> str:
         kept.append(line)
     return "\n".join(kept)
 
+
+
+def parse_markdown_table_header(path: Path) -> set[str]:
+    """Return the first Markdown-table header as normalized column names."""
+    if not path.exists():
+        return set()
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if line.strip().startswith("|") and "---" not in line:
+            return {c.strip() for c in line.strip().strip("|").split("|")}
+    return set()
 
 def model_token_re(token: str):
     return re.compile(rf"\b{re.escape(token)}\b")
@@ -438,7 +461,7 @@ def check_writing(report, doc_text, section) -> None:
     # in-text markers against the entries under the References heading only
     body, ref_block = split_references(doc_text)
     refs = reference_numbers(ref_block) if ref_block is not None else set()
-    markers = citation_numbers(split_references(target)[0])
+    markers = citation_numbers(split_references(target)[0], refs)
     unresolved = sorted({n for n in markers if n not in refs})
     if not markers:
         report.add("citations_resolve", crit, SKIP, "no numeric citations in the graded text yet")
@@ -454,7 +477,7 @@ def check_writing(report, doc_text, section) -> None:
         report.add("citations_resolve", crit, PASS, f"{len(set(markers))} markers all resolve")
 
     # first-appearance order across the whole document body
-    doc_markers = citation_numbers(body)
+    doc_markers = citation_numbers(body, refs)
     first_seen, out_of_order = [], []
     for n in doc_markers:
         if n not in first_seen:
@@ -721,8 +744,12 @@ def check_stale_claims(report, nb, section) -> None:
     if not targets:
         report.add("no_stale_v1_claims", crit, SKIP, "nothing to inspect")
         return
-    hits = [f"{where}: {claim}" for where, text in targets
-            for claim in cfg.STALE_CLAIMS if claim.lower() in text.lower()]
+    hits = [
+        f"{where}: {label}"
+        for where, text in targets
+        for label, pattern in cfg.STALE_CLAIM_PATTERNS.items()
+        if re.search(pattern, text, flags=re.IGNORECASE)
+    ]
     if hits:
         report.add("no_stale_v1_claims", crit, FAIL, "V1 vocabulary still present", hits)
     else:
@@ -786,31 +813,200 @@ def check_repository(report, repo) -> None:
     else:
         report.add("no_ai_session_files", crit, PASS, "no AI session files")
 
+    editorial_hits = []
+    first_person = re.compile(r"\b(?:we|We|our|Our)\b")
+    issue_pattern = re.compile(
+        r"(?:\(#\d+\)|(?<![A-Za-z0-9_])#\d{2,4}\b|\bissue\s+#?\d+\b)",
+        re.IGNORECASE,
+    )
+    for rel in cfg.DELIVERABLE_TEXT_PATHS:
+        path = repo / rel
+        if not path.exists():
+            editorial_hits.append(f"{rel}: missing deliverable")
+            continue
+        if path.suffix == ".ipynb":
+            try:
+                text = notebook_text(json.loads(path.read_text(encoding="utf-8")))
+            except (json.JSONDecodeError, OSError):
+                text = path.read_text(encoding="utf-8", errors="ignore")
+        else:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        for token in cfg.PLACEHOLDER_TOKENS:
+            if token.lower() in text.lower():
+                editorial_hits.append(f"{rel}: placeholder {token}")
+        if "—" in text:
+            editorial_hits.append(f"{rel}: em dash")
+        if first_person.search(text):
+            editorial_hits.append(f"{rel}: first-person prose")
+        if issue_pattern.search(text):
+            editorial_hits.append(f"{rel}: issue-tracking residue")
+    if editorial_hits:
+        report.add(
+            "deliverable_editorial_hygiene", crit, FAIL,
+            "submission-facing files still contain editorial residue", editorial_hits,
+        )
+    else:
+        report.add(
+            "deliverable_editorial_hygiene", crit, PASS,
+            "submission-facing files are free of placeholders, first-person prose, issue markers and em dashes",
+        )
+
 
 def check_results_schema(report, results_dir) -> None:
-    crit = "Result schema (one declared shape for every table)"
+    crit = "Result schema (canonical committed evidence contracts)"
     if not results_dir.exists():
-        report.add("result_tables_schema", crit, SKIP, f"{results_dir} does not exist yet")
+        report.add("result_tables_schema", crit, FAIL, f"{results_dir} does not exist")
         return
-    tables = [p for pattern in cfg.RESULT_GLOBS for p in results_dir.rglob(pattern)]
-    if not tables:
-        report.add("result_tables_schema", crit, SKIP, "no result tables produced yet")
-        return
-    offenders = []
-    for table in tables:
-        header = table.read_text(encoding="utf-8", errors="ignore").splitlines()[:1]
-        if not header:
-            offenders.append(f"{table.name}: empty file")
-            continue
-        columns = [c.strip().strip('"').lower() for c in header[0].split(",")]
-        missing = [c for c in cfg.RESULT_SCHEMA if c not in columns]
-        if missing:
-            offenders.append(f"{table.name}: missing {', '.join(missing)}")
-    if offenders:
-        report.add("result_tables_schema", crit, FAIL, "tables do not follow the declared schema", offenders)
-    else:
-        report.add("result_tables_schema", crit, PASS, f"{len(tables)} tables follow the schema")
 
+    offenders = []
+    checked = 0
+    for filename, contract in cfg.RESULT_CONTRACTS.items():
+        path = results_dir / filename
+        if not path.exists():
+            offenders.append(f"{filename}: missing")
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            offenders.append(f"{filename}: invalid JSON ({exc})")
+            continue
+        checked += 1
+        missing_top = [k for k in contract["top_level"] if k not in payload]
+        if missing_top:
+            offenders.append(f"{filename}: missing top-level {', '.join(missing_top)}")
+        record_keys = contract.get("record", [])
+        if record_keys:
+            records = payload.get("records")
+            if not isinstance(records, list) or not records:
+                offenders.append(f"{filename}: records is empty or not a list")
+            else:
+                for i, record in enumerate(records):
+                    missing = [k for k in record_keys if k not in record]
+                    if missing:
+                        offenders.append(f"{filename}: record {i} missing {', '.join(missing)}")
+                        break
+
+    if offenders:
+        report.add("result_tables_schema", crit, FAIL, "canonical result contracts are incomplete", offenders)
+    else:
+        report.add("result_tables_schema", crit, PASS, f"{checked} canonical JSON contracts validated")
+
+
+
+def check_explainability_artifacts(report, results_dir) -> None:
+    crit = "Explainability evidence consistency"
+    missing = [name for name in cfg.EXPLAINABILITY_FILES if not (results_dir / name).exists()]
+    if missing:
+        report.add("explainability_artifacts", crit, FAIL, "required explainability artifacts missing", missing)
+        return
+
+    review = results_dir / "explainability_feature_review.md"
+    header = parse_markdown_table_header(review)
+    required = {"attribute", "impurity_rank", "permutation_rank", "ablation_rank_min", "ablation_rank_max"}
+    if not required <= header:
+        report.add("explainability_artifacts", crit, FAIL, "review table schema drifted", sorted(required - header))
+        return
+
+    text = review.read_text(encoding="utf-8")
+    expected = ["category", "SEXO", "age_bucket", "SG_UF_BENEFICIARIO"]
+    absent = [name for name in expected if name not in text]
+    if absent:
+        report.add("explainability_artifacts", crit, FAIL, "feature groups missing from review", absent)
+    else:
+        report.add("explainability_artifacts", crit, PASS, "impurity/permutation/ablation review is present for all four feature groups")
+
+
+def check_visual_package(report, repo, doc_text) -> None:
+    crit = "Visual evidence package (frozen, cited, and source-traceable)"
+    manifest_path = repo / "assets" / "model_comparison" / "visual_manifest_202507.json"
+    if not manifest_path.exists():
+        report.add("visual_package_frozen", crit, FAIL, "visual manifest is missing")
+        return
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        report.add("visual_package_frozen", crit, FAIL, f"invalid visual manifest: {exc}")
+        return
+
+    failures = []
+    records = payload.get("records", [])
+    if not records:
+        failures.append("manifest has no figure records")
+    for record in records:
+        figure = repo / record.get("figure", "")
+        if not figure.exists():
+            failures.append(f"missing figure: {record.get('figure')}")
+            continue
+        actual = hashlib.sha256(figure.read_bytes()).hexdigest()
+        if actual != record.get("sha256"):
+            failures.append(f"figure hash drift: {record.get('figure')}")
+        if doc_text is not None and figure.name not in doc_text:
+            failures.append(f"figure is not cited in documentation: {figure.name}")
+        for source in record.get("sources", []):
+            source_path = repo / source.get("path", "")
+            if not source_path.exists():
+                failures.append(f"missing source: {source.get('path')}")
+                continue
+            source_hash = hashlib.sha256(source_path.read_bytes()).hexdigest()
+            if source_hash != source.get("sha256"):
+                failures.append(f"source hash drift: {source.get('path')}")
+
+    if failures:
+        report.add("visual_package_frozen", crit, FAIL, "visual package drift detected", failures)
+    else:
+        report.add("visual_package_frozen", crit, PASS, f"{len(records)} figures are cited and hash-locked to their source evidence")
+
+
+def check_holdout_freeze(report, results_dir) -> None:
+    crit = "Sealed holdout protocol (one-shot, predeclared, no retuning)"
+    names = {
+        "rule": "decision_rule_preholdout_202507.json",
+        "sealed": "sealed_holdout_comparison_202507.json",
+        "lock": "sealed_holdout_lock_202507.json",
+    }
+    paths = {k: results_dir / v for k, v in names.items()}
+    missing = [v.name for v in paths.values() if not v.exists()]
+    if missing:
+        report.add("sealed_holdout_frozen", crit, FAIL, "holdout evidence package incomplete", missing)
+        return
+    try:
+        rule = json.loads(paths["rule"].read_text(encoding="utf-8"))
+        sealed = json.loads(paths["sealed"].read_text(encoding="utf-8"))
+        lock = json.loads(paths["lock"].read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        report.add("sealed_holdout_frozen", crit, FAIL, f"invalid holdout JSON: {exc}")
+        return
+
+    failures = []
+    if rule.get("declared_before_holdout") is not True or rule.get("sealed_holdout_used") is not False:
+        failures.append("pre-holdout rule is not explicitly development-only and predeclared")
+    if sealed.get("sealed_holdout_used") is not True or sealed.get("data_scope") != "sealed_holdout":
+        failures.append("sealed comparison is not explicitly sealed-only")
+    decision = sealed.get("holdout_decision", {})
+    if decision.get("status") != "final" or decision.get("frozen") is not True:
+        failures.append("sealed decision is not final/frozen")
+    if decision.get("rule_predeclared") is not True:
+        failures.append("sealed decision does not assert a predeclared rule")
+    lock_decision = lock.get("holdout_decision", {})
+    for key in ("selected_candidate", "recommended_estimator", "status"):
+        if lock_decision.get(key) != decision.get(key):
+            failures.append(f"sealed lock decision differs on {key}")
+    if decision.get("recommended_estimator") != "stratified_rate_benchmark":
+        failures.append("committed final recommendation drifted from the locked outcome")
+
+    frozen = rule.get("frozen_configs", {})
+    sealed_records = {r.get("model"): r for r in sealed.get("records", []) if r.get("role") == "candidate"}
+    for model, params in frozen.items():
+        record = sealed_records.get(model)
+        if record is None:
+            failures.append(f"{model}: missing from sealed candidate records")
+        elif record.get("params") != params:
+            failures.append(f"{model}: sealed params differ from pre-holdout frozen params")
+
+    if failures:
+        report.add("sealed_holdout_frozen", crit, FAIL, "holdout contract drift detected", failures)
+    else:
+        report.add("sealed_holdout_frozen", crit, PASS, "pre-holdout rule, frozen configs, final sealed decision and lock agree")
 
 # --------------------------------------------------------------------------
 
@@ -931,6 +1127,24 @@ def selftest() -> int:
         if not ok:
             failures.append(label)
 
+    stale_samples = {
+        "demand_rate": "legacy demand_rate target",
+        "70/15/15": "legacy 70/15/15 split",
+        "LinearRegression": "legacy LinearRegression model",
+        "SG_UF": "legacy SG_UF feature",
+    }
+    for label, sample in stale_samples.items():
+        matched = bool(re.search(cfg.STALE_CLAIM_PATTERNS[label], sample, flags=re.IGNORECASE))
+        print(f"  {'OK  ' if matched else 'MISS'} stale regex catches {label}")
+        if not matched:
+            failures.append(f"stale regex {label}")
+    beneficiary_ok = not re.search(
+        cfg.STALE_CLAIM_PATTERNS["SG_UF"], "SG_UF_BENEFICIARIO", flags=re.IGNORECASE
+    )
+    print(f"  {'OK  ' if beneficiary_ok else 'MISS'} SG_UF regex does not flag SG_UF_BENEFICIARIO")
+    if not beneficiary_ok:
+        failures.append("SG_UF regex false-positive")
+
     for label in provenance_checks.selftest():
         print(f"  MISS {label}")
         failures.append(label)
@@ -993,6 +1207,9 @@ def main() -> int:
     check_stale_claims(report, nb, section)
     check_repository(report, repo)
     check_results_schema(report, results_dir)
+    check_explainability_artifacts(report, results_dir)
+    check_visual_package(report, repo, doc_text)
+    check_holdout_freeze(report, results_dir)
     provenance_checks.check_provenance(report, repo, nb, git(repo, "ls-files"), PASS, FAIL, SKIP)
 
     print("Artifact 7 QA harness")

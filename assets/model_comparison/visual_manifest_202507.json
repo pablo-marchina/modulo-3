@@ -1,0 +1,77 @@
+{
+  "artifact": "art7_visual_evidence_manifest",
+  "reference_month": "202507",
+  "scope": "submission-cited final visual package",
+  "records": [
+    {
+      "figure": "assets/model_comparison/figures/explainability_feature_importance.png",
+      "sha256": "fd829eb24311d8cb89f584473f3e530b6b404a187f93565b21a608a13c058bbb",
+      "sources": [
+        {
+          "path": "assets/model_comparison/results/feature_importance.md",
+          "sha256": "99728b312b83178647623d609358bc8dacbd790c5197bc70994d52462886aef5"
+        },
+        {
+          "path": "assets/model_comparison/results/explainability_feature_review.md",
+          "sha256": "ea6e488d6aa9bf253b69cdb5f83b992a6905a87d1f407ee0a32b83c97babaf39"
+        }
+      ]
+    },
+    {
+      "figure": "assets/model_comparison/figures/model_comparison_sealed_holdout_primary_metric.png",
+      "sha256": "a4ceeb476e2bd39fe8d74dadcef8dccc370d3c622c7ac8b787101fd3be505fe6",
+      "sources": [
+        {
+          "path": "assets/model_comparison/results/sealed_holdout_comparison_202507.json",
+          "sha256": "b5e3e3d91c4b089771745bec68b027d94e49037f97cf0081787550a5cf6f3abe"
+        },
+        {
+          "path": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+          "sha256": "b276e341a573e06fd16c9d4ab725b53ed9a442689ed7f8bf8a98812fcc8b31b2"
+        }
+      ]
+    },
+    {
+      "figure": "assets/model_comparison/figures/overfitting_submission_202507_overfitting_behavior.png",
+      "sha256": "8b9246b05678a099984a58dfbea4d0c6a0398d0a05e5460c053e55b0c9bb8661",
+      "sources": [
+        {
+          "path": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+          "sha256": "491603d0f86048c3c12862fa6c0e6cf0fda0fd13c5f7f45a965842c85a5ee9d4"
+        },
+        {
+          "path": "assets/model_comparison/results/unified_development_model_comparison_202507.md",
+          "sha256": "4907ab68ae34a4397f615cd4ac0fae08dcda79a5270a8134d1be0a321794dcb7"
+        }
+      ]
+    },
+    {
+      "figure": "assets/model_comparison/figures/partner_review_feature_ablation.png",
+      "sha256": "775414b391c2bfe39c8325a7cc97efe363eb0f8e1e580b120ff3c51122a79c5e",
+      "sources": [
+        {
+          "path": "assets/model_comparison/results/feature_ablation_summary.md",
+          "sha256": "b10dd128607895d23f6b6d2622f20b355bba96faefe0c310ea365c3e0965157a"
+        },
+        {
+          "path": "assets/model_comparison/results/feature_ablation_by_group.md",
+          "sha256": "0ef49a7f47c0fd0c9032ab8bef0e525a1eeeae37dfb984d231f6c14a0704c7ac"
+        }
+      ]
+    },
+    {
+      "figure": "assets/model_comparison/figures/ranking_submission_202507_model_variability.png",
+      "sha256": "b01bad4e6321cb8819dcbb3df2e26c8d22d63a2f39bcafdf4e2be1d3ed27420a",
+      "sources": [
+        {
+          "path": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+          "sha256": "491603d0f86048c3c12862fa6c0e6cf0fda0fd13c5f7f45a965842c85a5ee9d4"
+        },
+        {
+          "path": "assets/model_comparison/results/unified_development_model_comparison_202507.md",
+          "sha256": "4907ab68ae34a4397f615cd4ac0fae08dcda79a5270a8134d1be0a321794dcb7"
+        }
+      ]
+    }
+  ]
+}
