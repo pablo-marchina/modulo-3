@@ -29,7 +29,7 @@ EXPECTED_MODELS = {
     "gradient_boosting",
 }
 UNIFIED_MARKER = "# Unified development-only comparison:"
-SEALED_MARKER = "# Sealed municipality holdout evaluation (#163): present the frozen one-shot result."
+SEALED_MARKER = "# Sealed municipality holdout evaluation: present the frozen one-shot result."
 SEALED_HOLDOUT_ROWS = 4045
 SEALED_HOLDOUT_MUNICIPALITIES = 93
 
@@ -362,8 +362,8 @@ def verify_execution(repo: Path, nb: object) -> None:
         results / "feature_ablation_by_group.md",
         results / "feature_ablation_fold_level.md",
         repo / "assets" / "model_comparison" / "figures" / "partner_review_feature_ablation.png",
-        repo / "assets" / "model_comparison" / "figures" / "overfitting_decision_tree_complexity.png",
-        repo / "assets" / "model_comparison" / "figures" / "rf_complexity_evidence.png",
+        repo / "assets" / "model_comparison" / "figures" / "_archive" / "overfitting_decision_tree_complexity.png",
+        repo / "assets" / "model_comparison" / "figures" / "_archive" / "rf_complexity_evidence.png",
     ]
 
     unified_cells = [
@@ -616,8 +616,8 @@ def main() -> int:
         result_dir / "feature_ablation_by_group.md",
         result_dir / "feature_ablation_fold_level.md",
         figure_dir / "partner_review_feature_ablation.png",
-        figure_dir / "overfitting_decision_tree_complexity.png",
-        figure_dir / "rf_complexity_evidence.png",
+        figure_dir / "_archive" / "overfitting_decision_tree_complexity.png",
+        figure_dir / "_archive" / "rf_complexity_evidence.png",
     ]
     old_bytes = {path: path.read_bytes() for path in dependent_outputs if path.exists()}
     for path in dependent_outputs:
