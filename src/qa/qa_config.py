@@ -162,6 +162,14 @@ CANONICAL_JSON_SCHEMA = {
 }
 CANONICAL_RECORD_KEYS = ["model", "cv_test_mae"]
 
+# Canonical tracked Markdown tables and the columns each must carry.
+CANONICAL_MARKDOWN = {
+    f"same_metrics_model_comparison_{REFERENCE_MONTH}.md": [
+        "model", "role", "cv_test_mae", "cv_event_count_mae", "cv_poisson_deviance",
+        "cv_mae_std", "train_validation_gap",
+    ],
+}
+
 # Default paths, all relative to the repository root.
 DEFAULT_NOTEBOOK = "notebooks/7_model_comparison.ipynb"
 DEFAULT_DOC = "documents/documentation.md"
