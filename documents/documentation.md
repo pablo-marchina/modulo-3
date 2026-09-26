@@ -1037,7 +1037,7 @@ Explainability is reported for the tuned Random Forest candidate (§4.4.3), thro
 
 #### 4.4.6 Hyperparameter Optimization Summary
 
-Every tuned ML challenger (§4.4.3, §4.4.4), and the benchmark's own regularization strength (§4.4.3), is optimized through the same procedure, defined once in `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface", and carried out by its section "The grouped tuning runner" [43]:
+Every tuned ML challenger (§4.4.3, §4.4.4) is optimized through the same procedure, defined once in `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface", and carried out by its section "The grouped tuning runner" [43]:
 
 1. **Search space.** Each candidate family has its own small, fixed grid of hyperparameters, for example tree depth and minimum leaf size for the tree-based challengers, the number of leaf nodes and learning rate for HGB-Poisson, or tree depth and learning rate for Gradient Boosting, enumerated exhaustively rather than sampled, since the framework's shared grids are kept intentionally compact given the session's computation budget. The stratified-rate benchmark has no hyperparameters and is not searched.
 2. **Validation strategy.** Every configuration in every grid is scored with municipality-grouped k-fold cross-validation (`sklearn.model_selection.GroupKFold` [34], grouping on the beneficiary municipality), restricted to the `development` portion of the deterministic outer split fixed by the data pipeline (`2_data_pipeline.ipynb` [33]). Grouping on municipality is what keeps a place's rows out of both sides of a fold at once, so a configuration cannot score well by recognizing a municipality it was trained on rather than by generalizing to one it was not. The `sealed_holdout` municipalities never enter this procedure: the runner verifies their absence against the pipeline's own split manifest once per candidate family, before that family's grid search starts, and raises an error rather than proceeding if that boundary cannot be confirmed. A separate check runs inside every fold: it confirms that no municipality appears on both the training and the validation side of that fold, which protects the grouped validation itself rather than the sealed holdout.
@@ -1052,7 +1052,7 @@ Every tuned ML challenger (§4.4.3, §4.4.4), and the benchmark's own regulariza
 | HGB-Poisson | `max_leaf_nodes ∈ {15, 31}` × `learning_rate ∈ {0.05, 0.1}` | grid | 4 | `learning_rate=0.05, max_leaf_nodes=31` | 1.1070 ± 0.4373 |
 | Gradient Boosting | `max_depth ∈ {2, 3}` × `learning_rate ∈ {0.05, 0.1}` | grid | 4 | `learning_rate=0.05, max_depth=3` | 1.5407 ± 0.3355 |
 
-*Hyperparameter optimization summary across the five candidate families (development folds only): the transparent production benchmark (§4.4.3) and the four tuned ML challengers (§4.4.3, §4.4.4).*
+*Hyperparameter optimization summary across the five candidate families (development folds only): the transparent production benchmark (introduced in §4.4) and the four tuned ML challengers (§4.4.3, §4.4.4).*
 
 All searches run on development folds only, out-of-fold; the sealed holdout is excluded before the first fit and its boundary re-verified against the split manifest, so no configuration is ever selected or scored on it. The Random Forest's winning configuration is frozen in `assets/model_comparison/results/rf_frozen_config.{json,md}` and refit on the full development folds (#150), ready for the §4.4.7 comparison. The Poisson Regression entry reflects the current locked pixi run (`1.1388 ± 0.3693`); independent locked runs on the same LF-hashed 19,880-row snapshot differ by at most 0.0023 MAE around the reviewed reference `1.1408`, inside the cross-platform tolerance and observed range `[1.1385, 1.1408]` recorded in `assets/modeling/manifests/modeling_dataset_v2_202507.expected.json`. That tolerance is for reproducibility QA only and never changes model selection or the reported ranking.
 
@@ -1121,7 +1121,7 @@ Event-count MAE follows the primary ordering, but Poisson deviance does not: HGB
 The comparison answers two different questions, and they have different answers.
 
 - **Best tuned ML candidate on the development folds: HGB-Poisson** (`sklearn.ensemble.HistGradientBoostingRegressor(loss="poisson")` [34], `learning_rate=0.05`, `max_leaf_nodes=31`). It is the best of the five tuned challengers on the primary metric (1.1070) and scores better than its gradient-boosting sibling on all five folds (§4.4.4).
-- **Recommended MVP estimator: the stratified-rate benchmark** (§4.4.3). This is the model proposed for deployment.
+- **Recommended MVP estimator: the stratified-rate benchmark** (introduced in §4.4). This is the model proposed for deployment.
 
 **The best tuned candidate and the recommended MVP estimator are different models. No tuned candidate is recommended for deployment, because none beats the benchmark by the predeclared margin, on the development folds or on the sealed holdout.**
 
