@@ -1018,7 +1018,7 @@ Every tuned ML challenger (§4.4.3) is optimized through the same procedure, def
 
 | Model | Search space | Search type | Configurations | Best (development-only) | Best CV test MAE |
 |-------|--------------|-------------|----------------|--------------------------|-----------------:|
-| Poisson Regression | 13-value `alpha` grid (`0.0001` … `100`) | grid | 13 | `alpha=0.0001` | 1.1388 ± 0.3693 |
+| Poisson Regression | 13-value `alpha` grid (`0.0001` … `100`) | grid | 13 | `alpha=0.0001` | 1.1385 ± 0.3694 |
 | Decision Tree | `max_depth ∈ {3, 5, 8}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=8, min_samples_leaf=20` | 1.2541 ± 0.5570 |
 | Random Forest | `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=None, min_samples_leaf=20` | 1.3503 ± 0.3865 |
 | HGB-Poisson | `max_leaf_nodes ∈ {15, 31}` × `learning_rate ∈ {0.05, 0.1}` | grid | 4 | `learning_rate=0.05, max_leaf_nodes=31` | 1.1070 ± 0.4373 |
@@ -1026,7 +1026,7 @@ Every tuned ML challenger (§4.4.3) is optimized through the same procedure, def
 
 *Hyperparameter optimization summary across the five candidate families (development folds only): the transparent production benchmark and the four tuned ML challengers (§4.4.3).*
 
-All searches run on development folds only, out-of-fold; the sealed holdout is excluded before the first fit and its boundary re-verified against the split manifest, so no configuration is ever selected or scored on it. The Random Forest's winning configuration is frozen in `assets/model_comparison/results/rf_frozen_config.{json,md}` and refit on the full development folds, ready for the §4.4.5 comparison. The Poisson Regression entry reflects the current locked pixi run (`1.1388 ± 0.3693`); independent locked runs on the same LF-hashed 19,880-row snapshot stay within the cross-platform tolerance recorded in the lock (`assets/modeling/manifests/modeling_dataset_v2_202507.expected.json`). That tolerance is for reproducibility QA only and never changes model selection or the reported ranking.
+All searches run on development folds only, out-of-fold; the sealed holdout is excluded before the first fit and its boundary re-verified against the split manifest, so no configuration is ever selected or scored on it. The Random Forest's winning configuration is frozen in `assets/model_comparison/results/rf_frozen_config.{json,md}` and refit on the full development folds, ready for the §4.4.5 comparison. The Poisson Regression entry reflects the final locked pixi run (`1.1385 ± 0.3694`); independent locked runs on the same LF-hashed 19,880-row snapshot stay within the cross-platform tolerance recorded in the lock (`assets/modeling/manifests/modeling_dataset_v2_202507.expected.json`). That tolerance is for reproducibility QA only and never changes model selection or the reported ranking.
 
 | Configuration | CV train MAE | CV test MAE | CV std | Min val | Max val | Val range | Train–val gap |
 |---------------|-------------:|------------:|-------:|--------:|--------:|----------:|--------------:|
@@ -1059,7 +1059,7 @@ The table below is the frozen unified development-only comparison produced in `n
 |---:|---|---|---|---:|---:|---:|---:|
 | 1 | Stratified-rate benchmark | Benchmark | none (lookup table) | **1.1023** | 0.4071 | +0.7692 | n/a |
 | 2 | HGB-Poisson | Challenger | `learning_rate=0.05, max_leaf_nodes=31` | 1.1070 | 0.4373 | +0.7450 | +0.0047 (+0.43%) |
-| 3 | Poisson Regression | Challenger | `alpha=0.0001` | 1.1388 | 0.3693 | +0.6383 | +0.0365 (+3.31%) |
+| 3 | Poisson Regression | Challenger | `alpha=0.0001` | 1.1385 | 0.3694 | +0.6380 | +0.0362 (+3.28%) |
 | 4 | Decision Tree | Challenger | `max_depth=8, min_samples_leaf=20` | 1.2541 | 0.5570 | +0.8900 | +0.1518 (+13.77%) |
 | 5 | Random Forest | Challenger | `max_depth=None, min_samples_leaf=20` | 1.3503 | 0.3865 | +0.6305 | +0.2480 (+22.50%) |
 | 6 | Gradient Boosting | Challenger | `learning_rate=0.05, max_depth=3` | 1.5407 | 0.3355 | +0.6584 | +0.4384 (+39.77%) |
@@ -1070,9 +1070,9 @@ Primary metric: the benchmark ranks first, and no tuned challenger beats it. Eve
 
 The closest challenger is tied with the benchmark, not ahead of it or clearly behind it. HGB-Poisson is 0.0047 worse. The unified comparison applies its predeclared fold-variability rule (`NEAR_TIE_STD_FRACTION = 0.10`): a difference smaller than 10% of the challenger's own fold standard deviation, here 0.0437, counts as a practical tie, and 0.0047 falls about ten times inside that threshold. The direction of the difference is not stable either: it favored HGB-Poisson on the snapshot before the rebaseline and favors the benchmark now ([partner_feedback_interpretation.md](partner_feedback_interpretation.md), §3.2). The finding is the tie, not either sign.
 
-The other challengers trail the benchmark by 3.31% to 39.77%. For every challenger except Gradient Boosting, the mean gap is smaller than that challenger's fold-to-fold spread, so the order among them is descriptive. None of them has an advantage over the benchmark that the fold spread could be hiding.
+The other challengers trail the benchmark by 3.28% to 39.77%. For every challenger except Gradient Boosting, the mean gap is smaller than that challenger's fold-to-fold spread, so the order among them is descriptive. None of them has an advantage over the benchmark that the fold spread could be hiding.
 
-The secondary metrics do not change this reading, although they do not all agree with it. The unified comparison ranks on the primary metric only, and the uniform per-model table below reports event-count MAE and Poisson deviance for every entry on the same out-of-fold protocol. Event-count MAE orders the six entries exactly as the primary metric does, as expected from its definition (§4.4.1). Poisson deviance does not: the benchmark has the highest deviance of the six, and every tuned candidate scores lower on it. About a fifth of the benchmark's deviance comes from 71 held-out cells where the lookup table predicts a zero rate, because the stratum had no event in the training folds, while events do occur; the deviance penalizes such predictions heavily, and the absolute-error metrics do not. It is reported to explain the ranking, not to decide it (§4.4.1).
+The secondary metrics do not change this reading, although they do not all agree with it. The unified comparison ranks on the primary metric only, and the uniform per-model table below reports event-count MAE and Poisson deviance for every entry on the same out-of-fold protocol. Event-count MAE orders the six entries exactly as the primary metric does, as expected from its definition (§4.4.1). Poisson deviance does not: the benchmark has the highest deviance of the six, and every tuned candidate scores lower on it. Much of the benchmark's deviance comes from held-out cells where the lookup table predicts a zero rate, because the stratum had no event in the training folds, while events do occur; the deviance penalizes such predictions heavily, and the absolute-error metrics do not. It is reported to explain the ranking, not to decide it (§4.4.1).
 
 The diagnostics qualify the challengers but leave the benchmark's lead intact. Every row, the benchmark included, fits its training folds much more closely than its validation folds: the benchmark's gap of +0.7692 is the second widest, after the Decision Tree's +0.8900. A large gap is therefore a property of this problem at this grain, with its many small and noisy cells, rather than something the complex models introduce. HGB-Poisson spreads more across folds than the benchmark (0.4373 against 0.4071), with per-fold scores from 0.5739 to 1.8655, and the Decision Tree has both the widest spread and the widest gap.
 
@@ -1086,7 +1086,7 @@ The primary metric ranks the candidates, and the two secondary metrics complete 
 |---|---:|---:|---:|---:|---:|
 | Stratified-rate benchmark | **1.1023** | 0.4071 | 0.5109 | 14.1675 | +0.7692 |
 | HGB-Poisson | 1.1070 | 0.4373 | 0.5442 | 12.0077 | +0.7450 |
-| Poisson Regression | 1.1388 | 0.3693 | 0.5492 | 12.1779 | +0.6383 |
+| Poisson Regression | 1.1385 | 0.3694 | 0.5493 | 12.1766 | +0.6380 |
 | Decision Tree | 1.2541 | 0.5570 | 0.7071 | 12.2610 | +0.8900 |
 | Random Forest | 1.3503 | 0.3865 | 0.7314 | 12.3407 | +0.6305 |
 | Gradient Boosting | 1.5407 | 0.3355 | 0.7980 | 12.5306 | +0.6584 |
