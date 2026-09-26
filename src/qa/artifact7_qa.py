@@ -790,27 +790,75 @@ def check_repository(report, repo) -> None:
 def check_results_schema(report, results_dir) -> None:
     crit = "Result schema (one declared shape for every table)"
     if not results_dir.exists():
-        report.add("result_tables_schema", crit, SKIP, f"{results_dir} does not exist yet")
-        return
-    tables = [p for pattern in cfg.RESULT_GLOBS for p in results_dir.rglob(pattern)]
-    if not tables:
-        report.add("result_tables_schema", crit, SKIP, "no result tables produced yet")
+        report.add("result_tables_schema", crit, FAIL, f"{results_dir} does not exist")
         return
     offenders = []
-    for table in tables:
-        header = table.read_text(encoding="utf-8", errors="ignore").splitlines()[:1]
-        if not header:
-            offenders.append(f"{table.name}: empty file")
-            continue
-        columns = [c.strip().strip('"').lower() for c in header[0].split(",")]
-        missing = [c for c in cfg.RESULT_SCHEMA if c not in columns]
-        if missing:
-            offenders.append(f"{table.name}: missing {', '.join(missing)}")
-    if offenders:
-        report.add("result_tables_schema", crit, FAIL, "tables do not follow the declared schema", offenders)
-    else:
-        report.add("result_tables_schema", crit, PASS, f"{len(tables)} tables follow the schema")
+    checked = 0
 
+    # Canonical tracked JSON artifacts: present in a clean checkout, so this never skips.
+    for name, keys in cfg.CANONICAL_JSON_SCHEMA.items():
+        path = results_dir / name
+        checked += 1
+        if not path.exists():
+            offenders.append(f"{name}: canonical artifact missing")
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            offenders.append(f"{name}: not valid JSON ({exc})")
+            continue
+        missing = [k for k in keys if k not in payload]
+        if missing:
+            offenders.append(f"{name}: missing {', '.join(missing)}")
+        month = payload.get("reference_month")
+        if month is not None and month != cfg.REFERENCE_MONTH:
+            offenders.append(f"{name}: reference_month {month} != {cfg.REFERENCE_MONTH}")
+        records = payload.get("records")
+        if isinstance(records, list) and "unified_development_model_comparison" in name:
+            for record in records:
+                miss = [k for k in cfg.CANONICAL_RECORD_KEYS if k not in record]
+                if miss:
+                    offenders.append(f"{name}: record missing {', '.join(miss)}")
+                    break
+
+    # Canonical tracked Markdown tables: parse the pipe header and check the columns.
+    for name, expected_columns in cfg.CANONICAL_MARKDOWN.items():
+        path = results_dir / name
+        checked += 1
+        if not path.exists():
+            offenders.append(f"{name}: canonical table missing")
+            continue
+        header = next(
+            (line for line in path.read_text(encoding="utf-8").splitlines()
+             if line.strip().startswith("|")), ""
+        )
+        columns = [c.strip() for c in header.strip().strip("|").split("|")]
+        missing = [c for c in expected_columns if c not in columns]
+        if missing:
+            offenders.append(f"{name}: missing {', '.join(missing)}")
+
+    # Generated CSV exports (git-ignored): a well-formed header, and the declared columns when
+    # the file is a canonical comparison table.
+    for pattern in cfg.RESULT_GLOBS:
+        for table in results_dir.rglob(pattern):
+            checked += 1
+            header = table.read_text(encoding="utf-8", errors="ignore").splitlines()[:1]
+            if not header:
+                offenders.append(f"{table.name}: empty file")
+                continue
+            columns = [c.strip().strip('"').lower() for c in header[0].split(",")]
+            if not columns or any(not c for c in columns):
+                offenders.append(f"{table.name}: empty or malformed header")
+                continue
+            if any(token in table.name for token in cfg.RESULT_SCHEMA_TABLES):
+                missing = [c for c in cfg.RESULT_SCHEMA if c not in columns]
+                if missing:
+                    offenders.append(f"{table.name}: comparison table missing {', '.join(missing)}")
+
+    if offenders:
+        report.add("result_tables_schema", crit, FAIL, "artifacts do not follow the declared schema", offenders)
+    else:
+        report.add("result_tables_schema", crit, PASS, f"{checked} artifacts follow the declared schema")
 
 # --------------------------------------------------------------------------
 

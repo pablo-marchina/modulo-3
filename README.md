@@ -20,9 +20,9 @@
 
 ## :teacher: Faculty:
 ### Supervisor 
-- TODO: name not yet confirmed by Inteli, see `context/team.md`
+- TODO: name not yet confirmed by Inteli.
 ### Instructors
-- TODO: names not yet confirmed by Inteli, see `context/team.md`
+- TODO: names not yet confirmed by Inteli.
 
 ## 📝 Description
 

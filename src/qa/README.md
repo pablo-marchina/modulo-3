@@ -59,7 +59,7 @@ merge request or a pipeline.
 | Frozen V2 decisions | no surviving Sprint 3 vocabulary |
 | Repository hygiene | no Drive or Docs URLs in tracked files (a bare mention of the domain is not an identifier); no tracked data or archives outside `assets/model_comparison/results/`; no AI session files |
 | Release provenance | the V2 dataset matches its accepted lock (SHA-256, skipped where the git-ignored data is absent); every random estimator and RNG in the notebook, the sealed evaluation script and the evaluation module has a fixed seed; `pixi.lock` is tracked; the primary metric is declared identically in the module, the development comparison, the pre-holdout rule and the sealed result; every development row is `development_only`; the committed release manifest still matches every artifact hash and traced number |
-| Result schema | CSV result tables committed in `assets/model_comparison/results/` carry the declared columns |
+| Result schema | the canonical tracked JSON artifacts carry the declared keys, and the CSV comparison tables the declared columns; other result tables only need a well-formed header |
 
 ## Changing what it checks
 
