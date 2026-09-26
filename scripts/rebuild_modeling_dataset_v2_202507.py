@@ -41,6 +41,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 import zipfile
@@ -598,6 +599,57 @@ def write_lock(
     return path
 
 
+def recipe_outputs(manifest: dict) -> set[str]:
+    """Interim files the frozen V2 recipe owns: the artifact, its split manifest, its provenance."""
+    artifact = manifest["artifact"]
+    return {
+        artifact,
+        artifact.replace("modeling_dataset_", "municipality_split_manifest_"),
+        Path(artifact).with_suffix(".provenance.json").name,
+    }
+
+
+def execute_recipe_preserving_interim(repo: Path, manifest: dict) -> None:
+    """Run the historical generator cells without letting their side outputs replace the
+    analysis tables the current pipeline wrote.
+
+    The recipe re-executes a subset of `2_data_pipeline.ipynb` as of the generator commit. Besides
+    the V2 artifact, those cells also write the claims and beneficiary tables, but in the older
+    schema of that commit and without the cells the recipe skips (for example the operator-modality
+    columns added later and required by `7_model_comparison.ipynb`). Every other interim table that
+    exists before the run is therefore restored byte for byte afterwards; only the recipe's own
+    outputs are replaced. A table that did not exist before is kept, with a warning, because on a
+    fresh machine the full pipeline notebook has to be run to produce the complete versions."""
+    interim = repo / "data" / "interim"
+    owned = recipe_outputs(manifest)
+    with tempfile.TemporaryDirectory(prefix="v2-rebuild-interim-") as tmp:
+        saved = {}
+        if interim.exists():
+            for path in interim.iterdir():
+                if path.is_file() and path.name not in owned:
+                    shutil.copy2(path, Path(tmp) / path.name)
+                    saved[path.name] = Path(tmp) / path.name
+        before = set(saved)
+        try:
+            execute_historical_cells(repo, manifest)
+        finally:
+            for name, copy in saved.items():
+                shutil.copy2(copy, interim / name)
+        if saved:
+            print(f"[PASS] restored {len(saved)} interim table(s) the recipe does not own")
+        created = sorted(
+            p.name for p in interim.iterdir()
+            if p.is_file() and p.name not in owned and p.name not in before
+        )
+        if created:
+            print(
+                "[WARN] the recipe created interim tables that did not exist before, in the "
+                f"generator commit's older schema: {', '.join(created)}. Run "
+                "notebooks/2_data_pipeline.ipynb to produce the complete versions before "
+                "running notebooks/7_model_comparison.ipynb."
+            )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", type=Path, default=Path.cwd())
@@ -629,7 +681,7 @@ def main() -> int:
 
     try:
         ensure_inputs(repo, download=not args.no_download)
-        execute_historical_cells(repo, manifest)
+        execute_recipe_preserving_interim(repo, manifest)
         output = repo / "data" / "interim" / manifest["artifact"]
         normalize_csv_line_endings(output)
         output = validate(repo, manifest)
