@@ -51,19 +51,23 @@ METRIC_ALIASES = {
 # Validation vocabulary that must appear so the protocol is visible.
 VALIDATION_TOKENS = ["GroupKFold", "holdout", "fold"]
 
-# Claims frozen out of Sprint 4. Any of these in the notebook or in the
-# graded section is a leftover from the V1 stratum model. `SG_UF` is not
-# listed: beneficiary state is still a V2 modeling feature.
-STALE_CLAIMS = [
-    "demand_rate",
-    "143 strata",
-    "stratum-grain",
-    "70/15/15",
-    "LinearRegression",
-    "unique patients",
-    "patient demand",
-    "hidden demand",
-]
+# Claims frozen out of Sprint 4. Regex boundaries prevent valid V2 fields such
+# as `SG_UF_BENEFICIARIO` from being mistaken for the removed V1 `SG_UF` field.
+STALE_CLAIM_PATTERNS = {
+    "demand_rate": r"\bdemand_rate\b",
+    "SG_UF": r"(?<![A-Za-z0-9_])SG_UF(?![A-Za-z0-9_])",
+    "143 strata": r"\b143 strata\b",
+    "stratum-grain": r"\bstratum-grain\b",
+    "70/15/15": r"\b70/15/15\b",
+    "LinearRegression": r"\bLinearRegression\b",
+    "unique patients": r"\bunique patients\b",
+    "patient demand": r"\bpatient demand\b",
+    "hidden demand": r"\bhidden demand\b",
+}
+# `SG_UF` is still the real state column of the raw beneficiary files the Medicina de Grupo
+# analysis reads, so in the notebook it is data, not V1 residue. It is only stale in the
+# Section 4.4 prose, where the V2 feature must be named `SG_UF_BENEFICIARIO`.
+SECTION_ONLY_STALE_CLAIMS = {"SG_UF"}
 
 # Methods that must carry a numbered citation when named in the prose.
 # Left side is what appears in the text, and the harness only checks that a
@@ -113,6 +117,15 @@ PRIVATE_URL_PATTERNS = [
     r"(?:drive|docs)\.google\.com/[^\s)\]\"'>`]+",
 ]
 
+# Submission-facing files receive broader editorial hygiene checks.
+DELIVERABLE_TEXT_PATHS = [
+    "README.md",
+    "documents/documentation.md",
+    "documents/evidence_framework_4_4.md",
+    "notebooks/1_data_download.ipynb",
+    "notebooks/7_model_comparison.ipynb",
+]
+
 # Raw data and archives must never be tracked. The one exception is the
 # committed result tables: they live in RESULTS_DIR and are the only tabular
 # files allowed under version control, so the result-schema check below and
@@ -129,20 +142,34 @@ AI_ARTIFACT_NAMES = [
     "chatgpt",
 ]
 
-# Folder that holds the committed result tables. Tabular files here are
-# allowed by the hygiene rule above and must follow RESULT_SCHEMA.
+# Canonical committed evidence contracts. ART-7 freezes JSON/Markdown evidence,
+# not ad hoc CSV tables.
 RESULTS_DIR = "assets/model_comparison/results"
 TRACKED_DIR_ALLOWLIST = [RESULTS_DIR + "/"]
-
-# Schema every committed CSV result table must follow.
-RESULT_SCHEMA = [
-    "model",
-    "split",
-    "exposure_weighted_mae",
-    "event_count_mae",
-    "poisson_deviance",
+RESULT_CONTRACTS = {
+    "unified_development_model_comparison_202507.json": {
+        "top_level": ["artifact", "reference_month", "records", "sealed_holdout_used"],
+        "record": ["model", "role", "cv_test_mae", "cv_mae_std", "data_scope", "sealed_holdout_used"],
+    },
+    "decision_rule_preholdout_202507.json": {
+        "top_level": ["artifact", "declared_before_holdout", "sealed_holdout_used", "frozen_configs", "near_tie_std_fraction"],
+        "record": [],
+    },
+    "sealed_holdout_comparison_202507.json": {
+        "top_level": ["artifact", "reference_month", "records", "holdout_decision", "sealed_holdout_used"],
+        "record": ["model", "role", "sealed_exposure_weighted_mae", "sealed_event_count_mae", "sealed_poisson_deviance", "data_scope", "sealed_holdout_used"],
+    },
+    "sealed_holdout_lock_202507.json": {
+        "top_level": ["artifact", "reference_month", "rule_artifact", "sealed_metrics", "holdout_decision"],
+        "record": [],
+    },
+}
+EXPLAINABILITY_FILES = [
+    "feature_importance.md",
+    "feature_ablation_summary.md",
+    "explainability_feature_review.md",
 ]
-RESULT_GLOBS = ["*.csv"]
+
 
 # Default paths, all relative to the repository root.
 DEFAULT_NOTEBOOK = "notebooks/7_model_comparison.ipynb"

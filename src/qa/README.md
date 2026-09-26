@@ -59,13 +59,17 @@ merge request or a pipeline.
 | Frozen V2 decisions | no surviving Sprint 3 vocabulary |
 | Repository hygiene | no Drive or Docs URLs in tracked files (a bare mention of the domain is not an identifier); no tracked data or archives outside `assets/model_comparison/results/`; no AI session files |
 | Release provenance | the V2 dataset matches its accepted lock (SHA-256, skipped where the git-ignored data is absent); every random estimator and RNG in the notebook, the sealed evaluation script and the evaluation module has a fixed seed; `pixi.lock` is tracked; the primary metric is declared identically in the module, the development comparison, the pre-holdout rule and the sealed result; every development row is `development_only`; the committed release manifest still matches every artifact hash and traced number |
-| Result schema | CSV result tables committed in `assets/model_comparison/results/` carry the declared columns |
+| Result schema | canonical JSON evidence contracts under `assets/model_comparison/results/` expose the frozen fields expected by the release |
+| Explainability package | impurity, grouped permutation and cross-family ablation artifacts exist and agree with the frozen four-feature review |
+| Sealed holdout | the pre-holdout rule is development-only; sealed configs match frozen configs; the final decision and lock agree |
+| Visual evidence | submission-cited figures are hash-locked to the frozen result artifacts that generated them |
+| Submission hygiene | README, Section 4.4, evidence framework, data-download setup and model-comparison notebook contain no placeholders, issue residue, first-person prose or em dashes |
 
 ## Changing what it checks
 
 Everything editable lives in `src/qa/qa_config.py`: the candidate models, the
 metric vocabulary, the stale-claim list, the methods that require a citation,
-the AI-phrase list and the result schema. The checks themselves read that file
+the AI-phrase list, exact stale-claim regexes and canonical result contracts. The checks themselves read that file
 and need no edit when the plan changes.
 
 ## Known limits
