@@ -52,11 +52,11 @@ The seven subsections do not map 1:1 to the four rubric criteria: several subsec
 |---|---|---|
 | 4.4.1 Evaluation Metrics and Selection Criterion | 1 | ☑ Done |
 | 4.4.2 Validation Protocol | 1, 2b | ☑ Done |
-| 4.4.3 Tuned ML Challengers: Tree-Based Models | 2a, 2c | ☐ Open |
-| 4.4.4 Tuned ML Challengers: Gradient-Boosting Models | 2a, 2c | ☐ Open |
-| 4.4.5 Model Explainability | 2a, 2c | ☐ Open |
-| 4.4.6 Hyperparameter Optimization Summary | 2b, 2c | ☐ Open |
-| 4.4.7 Comparison Discussion & Text–Code Integration | 2c | ☐ Open |
+| 4.4.3 Tuned ML Challengers: Tree-Based Models | 2a, 2c | ☑ Done |
+| 4.4.4 Tuned ML Challengers: Gradient-Boosting Models | 2a, 2c | ☑ Done |
+| 4.4.5 Model Explainability | 2a, 2c | ☑ Done |
+| 4.4.6 Hyperparameter Optimization Summary | 2b, 2c | ☑ Done |
+| 4.4.7 Comparison Discussion & Text–Code Integration | 2c | ☑ Done |
 
 Coverage check: every subsection serves at least one criterion (no orphaned subsection), and every criterion (1, 2a, 2b, 2c) appears in at least one row above (no criterion without a home).
 
@@ -69,13 +69,13 @@ Notebook references are section headings in `notebooks/7_model_comparison.ipynb`
 | # | Grading Criterion | Points | Evidence Required | Notebook Section Ref | Doc Paragraph Ref | Status |
 |---|---|---|---|---|---|---|
 | 1 | Metric selection is justified based on what matters for the problem | 3 | Written justification tying the primary metric (out-of-fold exposure-weighted MAE on `rate_per_1000`), the secondary metrics (event-count MAE, Poisson deviance), and the diagnostics to the zero-heavy, exposure-varying demand problem, with formulas, units, and the reason MAPE is excluded; the grouped validation protocol that produces every score | "5. Metric hierarchy" and "4. Grouped validation" (methodology), "Evaluation interface" and "Validation against the real V2 dataset" (`7_model_comparison.ipynb`); `METRIC_DEFINITIONS` in `evaluation_benchmark.py` | §4.4.1 (metrics, all paragraphs), §4.4.2 (validation protocol) | ☑ Done |
-| 2a | ≥3 candidate models presented with metrics; ≥1 supervised model has explainability | 3 | Table/output of all 5 models' metrics side by side + explainability artifact (feature-importance table and chart) for the tree-based challengers | Models named: "Hyperparameter-tuning interface" (`7_model_comparison.ipynb`). Metrics table: "Final model comparison" (`7_model_comparison.ipynb`, TBD once populated). Explainability: "Explainability interface" (`7_model_comparison.ipynb`) | §4.4.2–4.4.5, table + figure (naming/method done in #142; metrics and figure values TBD) | ☐ Open |
-| 2b | Models optimized via a hyperparameter search algorithm (Grid/Random Search, etc.) | 2 | Code cell showing the search setup (param grid, CV, best params) for each of the 5 models | "Hyperparameter-tuning interface" and "The grouped tuning runner" (`7_model_comparison.ipynb`): all five families, including the benchmark's regularization grid, are searched by the same municipality-grouped procedure | §4.4.6, summary table (procedure done in #142; best-params-per-family TBD) | ☐ Open |
-| 2c | Clarity of text + integration between text and Colab code | 2 | Each model's write-up in the doc directly references its corresponding notebook section/output (no orphaned prose, no unreferenced code) | n/a, cross-check only | §4.4.2–4.4.7, inline notebook-section references | ☐ Open |
+| 2a | ≥3 candidate models presented with metrics; ≥1 supervised model has explainability | 3 | Table/output of the benchmark and all 5 challengers' metrics side by side + an explainability artifact for at least one supervised model | Models named: "Hyperparameter-tuning interface" (`7_model_comparison.ipynb`). Metrics table: "Unified development model comparison" (`7_model_comparison.ipynb`; `unified_development_model_comparison_202507.md`). Explainability: "Feature-ablation study" and "Result and interpretation (#152)" (`7_model_comparison.ipynb`) | §4.4.3–4.4.4 (models), §4.4.5 (ablation table + figure, Poisson coefficients), §4.4.7 (comparison table) | ☑ Done |
+| 2b | Models optimized via a hyperparameter search algorithm (Grid/Random Search, etc.) | 2 | Code cell showing the search setup (param grid, CV, best params) for each of the 5 models | "Hyperparameter-tuning interface" and "The grouped tuning runner" (`7_model_comparison.ipynb`), plus "Poisson Regression candidate (#152)" for the widened Poisson grid: all five challenger families are searched by the same municipality-grouped procedure | §4.4.6, procedure and summary table with best params per family | ☑ Done |
+| 2c | Clarity of text + integration between text and Colab code | 2 | Each model's write-up in the doc directly references its corresponding notebook section/output (no orphaned prose, no unreferenced code) | n/a, cross-check only | §4.4.1–4.4.7, inline notebook-section references | ☑ Done |
 
 **Source:** [TBD: rubric name, version, and link]. The rubric is not stored in this repository, so this table cannot yet be checked for completeness. Once the source is cited, confirm that every rubric line maps to a row here and that the point values (3 + 3 + 2 + 2 = 10) match the rubric's total.
 
-**2b's earlier open point is resolved.** The criterion read "for each of the 3 models" against a V1 roster where the Regression baseline (plain `LinearRegression`) had no tunable hyperparameters. The V2 benchmark is a Poisson Regression tuned over its regularization strength instead, so all five current candidates, benchmark included, go through the same grouped search procedure; no model is exempt from 2b any longer.
+**2b's earlier open point is resolved.** The criterion read "for each of the 3 models" against a V1 roster where the Regression baseline (plain `LinearRegression`) had no tunable hyperparameters. In V2, all five candidates are tuned challengers and all go through the same grouped search procedure, so no candidate is exempt from 2b. The stratified-rate benchmark is the reference the candidates are measured against, not a candidate, and has no hyperparameters to search.
 
 **Fill-in rule:** replace every `TBD` with the actual notebook section heading or document paragraph once that evidence exists. No criterion ships without a concrete pointer, "somewhere in the notebook" doesn't satisfy Acceptance Criteria. If a notebook heading is renamed, update it here. Set Status to `☑ Done` only when both the notebook evidence and the §4.4 prose exist.
 
