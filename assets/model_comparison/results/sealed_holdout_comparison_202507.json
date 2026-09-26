@@ -1,0 +1,162 @@
+{
+  "artifact": "sealed_holdout_comparison",
+  "reference_month": "202507",
+  "provenance": "produced exactly once by scripts/evaluate_sealed_holdout_once.py",
+  "benchmark": "stratified_rate_benchmark",
+  "primary_metric": "exposure_weighted_mae",
+  "near_tie_std_fraction": 0.1,
+  "threshold_source": "development_fold_std",
+  "decision_rule_artifact": "decision_rule_preholdout_202507.json",
+  "rule_predeclared": true,
+  "data_scope": "sealed_holdout",
+  "sealed_holdout_used": true,
+  "n_rows": 4045,
+  "n_municipalities": 93,
+  "frozen_configs": {
+    "poisson_regression": {
+      "alpha": 0.0001
+    },
+    "decision_tree": {
+      "max_depth": 8,
+      "min_samples_leaf": 20
+    },
+    "random_forest": {
+      "max_depth": null,
+      "min_samples_leaf": 20
+    },
+    "hgb_poisson": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 31
+    },
+    "gradient_boosting": {
+      "learning_rate": 0.05,
+      "max_depth": 3
+    }
+  },
+  "holdout_decision": {
+    "selected_candidate": null,
+    "recommended_estimator": "stratified_rate_benchmark",
+    "benchmark_sealed_exposure_weighted_mae": 0.8088055162370585,
+    "rule": "candidate must beat the benchmark by more than 10% of its development fold std",
+    "threshold_source": "development_fold_std",
+    "reason": "no frozen candidate beats the stratified-rate benchmark by more than the predeclared near-tie threshold (10% of its development fold std)",
+    "data_scope": "sealed_holdout",
+    "sealed_holdout_used": true,
+    "status": "final",
+    "frozen": true,
+    "rule_artifact": "decision_rule_preholdout_202507.json",
+    "rule_predeclared": true
+  },
+  "records": [
+    {
+      "model": "poisson_regression",
+      "role": "candidate",
+      "params": {
+        "alpha": 0.0001
+      },
+      "sealed_exposure_weighted_mae": 0.7724804206688468,
+      "sealed_event_count_mae": 0.22643606852636713,
+      "sealed_poisson_deviance": 10.192575876419857,
+      "sealed_mae": 4.584071652594684,
+      "sealed_rmse": 26.79338112025827,
+      "sealed_r2": 0.10462585874198516,
+      "sealed_delta_vs_benchmark": -0.03632509556821173,
+      "near_tie_threshold_dev": 0.03692933346428159,
+      "beats_benchmark": false,
+      "data_scope": "sealed_holdout",
+      "sealed_holdout_used": true
+    },
+    {
+      "model": "stratified_rate_benchmark",
+      "role": "benchmark",
+      "params": {},
+      "sealed_exposure_weighted_mae": 0.8088055162370585,
+      "sealed_event_count_mae": 0.2370839912558372,
+      "sealed_poisson_deviance": 10.059156568658231,
+      "sealed_mae": 4.472451146567064,
+      "sealed_rmse": 26.76462513483876,
+      "sealed_r2": 0.10654674725998126,
+      "sealed_delta_vs_benchmark": 0.0,
+      "near_tie_threshold_dev": 0.0,
+      "beats_benchmark": false,
+      "data_scope": "sealed_holdout",
+      "sealed_holdout_used": true
+    },
+    {
+      "model": "random_forest",
+      "role": "candidate",
+      "params": {
+        "max_depth": null,
+        "min_samples_leaf": 20
+      },
+      "sealed_exposure_weighted_mae": 0.8305980469946647,
+      "sealed_event_count_mae": 0.24347200427980442,
+      "sealed_poisson_deviance": 10.145064191870489,
+      "sealed_mae": 4.410768186698274,
+      "sealed_rmse": 26.87651309182211,
+      "sealed_r2": 0.09906107458544089,
+      "sealed_delta_vs_benchmark": 0.02179253075760612,
+      "near_tie_threshold_dev": 0.03864933006043722,
+      "beats_benchmark": false,
+      "data_scope": "sealed_holdout",
+      "sealed_holdout_used": true
+    },
+    {
+      "model": "hgb_poisson",
+      "role": "candidate",
+      "params": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31
+      },
+      "sealed_exposure_weighted_mae": 0.8318969690951451,
+      "sealed_event_count_mae": 0.2438527554365782,
+      "sealed_poisson_deviance": 9.884505873257236,
+      "sealed_mae": 4.464656566293826,
+      "sealed_rmse": 26.763679730106606,
+      "sealed_r2": 0.1066098649020667,
+      "sealed_delta_vs_benchmark": 0.02309145285808656,
+      "near_tie_threshold_dev": 0.043725431037316416,
+      "beats_benchmark": false,
+      "data_scope": "sealed_holdout",
+      "sealed_holdout_used": true
+    },
+    {
+      "model": "decision_tree",
+      "role": "candidate",
+      "params": {
+        "max_depth": 8,
+        "min_samples_leaf": 20
+      },
+      "sealed_exposure_weighted_mae": 0.9540102987778709,
+      "sealed_event_count_mae": 0.2796476591625254,
+      "sealed_poisson_deviance": 10.2035753422697,
+      "sealed_mae": 4.691799065198253,
+      "sealed_rmse": 26.956238374708253,
+      "sealed_r2": 0.0937081373537908,
+      "sealed_delta_vs_benchmark": 0.14520478254081237,
+      "near_tie_threshold_dev": 0.05569573833179427,
+      "beats_benchmark": false,
+      "data_scope": "sealed_holdout",
+      "sealed_holdout_used": true
+    },
+    {
+      "model": "gradient_boosting",
+      "role": "candidate",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3
+      },
+      "sealed_exposure_weighted_mae": 0.990068801540238,
+      "sealed_event_count_mae": 0.29021743592837285,
+      "sealed_poisson_deviance": 10.739509412355474,
+      "sealed_mae": 4.9494225105842045,
+      "sealed_rmse": 26.79022141291369,
+      "sealed_r2": 0.10483702682266993,
+      "sealed_delta_vs_benchmark": 0.18126328530317948,
+      "near_tie_threshold_dev": 0.03355206312924582,
+      "beats_benchmark": false,
+      "data_scope": "sealed_holdout",
+      "sealed_holdout_used": true
+    }
+  ]
+}

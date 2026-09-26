@@ -1,0 +1,54 @@
+{
+  "artifact": "decision_rule_preholdout",
+  "reference_month": "202507",
+  "declared_before_holdout": true,
+  "sealed_holdout_used": false,
+  "data_scope": "development_only",
+  "benchmark": "stratified_rate_benchmark",
+  "primary_metric": "exposure_weighted_mae",
+  "secondary_metrics": [
+    "event_count_mae",
+    "poisson_deviance"
+  ],
+  "near_tie_std_fraction": 0.1,
+  "rule": "on the sealed municipality holdout, a candidate is recommended over the stratified-rate benchmark only if it beats the benchmark by more than near_tie_std_fraction times its own development fold standard deviation; otherwise the benchmark is recommended; the rule is applied exactly once",
+  "frozen_configs": {
+    "poisson_regression": {
+      "alpha": 0.0001
+    },
+    "decision_tree": {
+      "max_depth": 8,
+      "min_samples_leaf": 20
+    },
+    "random_forest": {
+      "max_depth": null,
+      "min_samples_leaf": 20
+    },
+    "hgb_poisson": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 31
+    },
+    "gradient_boosting": {
+      "learning_rate": 0.05,
+      "max_depth": 3
+    }
+  },
+  "development_cv_test_mae": {
+    "poisson_regression": 1.1388029130667623,
+    "decision_tree": 1.2540888882883425,
+    "random_forest": 1.3502898520088933,
+    "hgb_poisson": 1.1070213469746348,
+    "gradient_boosting": 1.540741128544427
+  },
+  "development_cv_mae_std": {
+    "poisson_regression": 0.36929333464281583,
+    "decision_tree": 0.5569573833179426,
+    "random_forest": 0.38649330060437215,
+    "hgb_poisson": 0.43725431037316415,
+    "gradient_boosting": 0.3355206312924582
+  },
+  "benchmark_development_cv_test_mae": 1.1023167089651962,
+  "benchmark_development_cv_mae_std": 0.4071405695372523,
+  "source": "unified development comparison (#158)",
+  "generated_by": "derived once from unified_development_model_comparison_202507.json"
+}

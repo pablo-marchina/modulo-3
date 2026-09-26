@@ -1,0 +1,142 @@
+{
+  "artifact": "unified_development_model_comparison",
+  "reference_month": "202507",
+  "provenance": "generated directly by the unified comparison cell from development-only frozen candidate summaries",
+  "selection_rule": "lowest mean exposure-weighted validation MAE (cv_test_mae) within each candidate family",
+  "validation_protocol": "municipality GroupKFold(n_splits=5) on development only",
+  "benchmark": "stratified_rate_benchmark",
+  "sealed_holdout_used": false,
+  "dataset_provenance": {
+    "artifact": "modeling_dataset_v2_202507.csv",
+    "expected_rows": 19880,
+    "snapshot_status": "rebaselined_after_historical_source_loss",
+    "manifest": "assets/modeling/manifests/modeling_dataset_v2_202507.expected.json",
+    "generator_commit": "cd9a4eaa83d0b5dd8df848cad1afe1cc2e165ee5",
+    "rebuild_command": "pixi run rebuild-modeling-v2",
+    "full_reproduction_command": "pixi run reproduce-art7"
+  },
+  "interpretation_rule": {
+    "name": "hgb_vs_benchmark_fold_variability",
+    "near_tie_std_fraction": 0.1,
+    "hgb_is_near_tie": true
+  },
+  "interpretation": "Interpretation (fold-variability heuristic): HGB-Poisson differs from the stratified-rate benchmark by +0.0047 MAE (+0.43%), while its fold standard deviation is 0.4373. The near-tie threshold is 0.0437 (= 10% of that fold standard deviation). This is a practical near-tie under the predeclared fold-variability heuristic; the development evidence does not establish a meaningful improvement over the benchmark.",
+  "records": [
+    {
+      "model": "stratified_rate_benchmark",
+      "params": {},
+      "cv_train_mae": 0.33310334121116675,
+      "cv_test_mae": 1.1023167089651962,
+      "cv_mae_std": 0.40714056953725225,
+      "source_package": "stratified-rate benchmark",
+      "selected": true,
+      "role": "benchmark",
+      "train_validation_gap": 0.7692133677540294,
+      "delta_vs_benchmark": 0.0,
+      "delta_vs_benchmark_pct": 0.0,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "hgb_poisson",
+      "params": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31
+      },
+      "cv_train_mae": 0.3619904300300359,
+      "cv_test_mae": 1.1070213469746348,
+      "cv_mae_std": 0.437254310373164,
+      "source_package": "gradient-family package",
+      "selected": true,
+      "role": "candidate",
+      "train_validation_gap": 0.745030916944599,
+      "delta_vs_benchmark": 0.004704638009438655,
+      "delta_vs_benchmark_pct": 0.426795490912512,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "poisson_regression",
+      "params": {
+        "alpha": 0.0001
+      },
+      "cv_train_mae": 0.5005300573282081,
+      "cv_test_mae": 1.1384889278659311,
+      "cv_mae_std": 0.3694232596576664,
+      "source_package": "widened Poisson package",
+      "selected": true,
+      "role": "candidate",
+      "train_validation_gap": 0.637958870537723,
+      "delta_vs_benchmark": 0.036172218900734965,
+      "delta_vs_benchmark_pct": 3.2814724304317013,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "decision_tree",
+      "params": {
+        "max_depth": 8,
+        "min_samples_leaf": 20
+      },
+      "cv_train_mae": 0.3640971773913329,
+      "cv_test_mae": 1.2540888882883425,
+      "cv_mae_std": 0.5569573833179426,
+      "source_package": "Decision Tree package",
+      "selected": true,
+      "role": "candidate",
+      "train_validation_gap": 0.8899917108970097,
+      "delta_vs_benchmark": 0.15177217932314635,
+      "delta_vs_benchmark_pct": 13.768473079358747,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "random_forest",
+      "params": {
+        "max_depth": null,
+        "min_samples_leaf": 20
+      },
+      "cv_train_mae": 0.7197766173629633,
+      "cv_test_mae": 1.3502898742700393,
+      "cv_mae_std": 0.3864933199704764,
+      "source_package": "Random Forest package",
+      "selected": true,
+      "role": "candidate",
+      "train_validation_gap": 0.630513256907076,
+      "delta_vs_benchmark": 0.24797316530484315,
+      "delta_vs_benchmark_pct": 22.495636987815313,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    },
+    {
+      "model": "gradient_boosting",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3
+      },
+      "cv_train_mae": 0.8823147749129845,
+      "cv_test_mae": 1.5407411285444272,
+      "cv_mae_std": 0.33552063129245824,
+      "source_package": "gradient-family package",
+      "selected": true,
+      "role": "candidate",
+      "train_validation_gap": 0.6584263536314428,
+      "delta_vs_benchmark": 0.43842441957923106,
+      "delta_vs_benchmark_pct": 39.77299953937953,
+      "n_folds": 5,
+      "selection_metric": "exposure_weighted_mae",
+      "data_scope": "development_only",
+      "sealed_holdout_used": false
+    }
+  ]
+}
