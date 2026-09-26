@@ -41,10 +41,9 @@ The seven subsections do not map 1:1 to the four rubric criteria: several subsec
 - 4.4.5 Comparative Results
 - 4.4.6 Model Explainability
 - 4.4.7 Interpretation, Limitations and Reproducibility
-
 **Renamed from the V1 skeleton (#142).** 4.4.2–4.4.4 previously named the three V1 baselines one per subsection (Regression Baseline [#93](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/93), Decision Tree Baseline [#111](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/111), Random Forest Candidate [#114](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/114)). The V2 grouped hyperparameter-tuning framework ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140)) replaced that three-model roster with five candidates built and tuned together in one notebook section, so the subsections were regrouped by role (the one benchmark, then the four challengers split by model family) instead of one candidate per subsection. The old issue links are kept in this paragraph for traceability; #140 is the current source for all five candidates.
 
-**Explainability decision.** Explainability lives in §4.4.6. Rubric criterion 2a requires it alongside the candidate models, which makes it §4.4 evidence, and the artifact (aggregated feature importance for the tree-based challengers, §4.4.3) is already produced by the notebook. §4.5 keeps only a short cross-reference to §4.4.5 (and any business-facing reading tied to the §4.1 personas); it does not repeat or redo the analysis.
+**Explainability decision.** Explainability lives in §4.4.6. Rubric criterion 2a requires it alongside the candidate models, which makes it §4.4 evidence, and the artifact (aggregated feature importance for the tree-based challengers, §4.4.3) is already produced by the notebook. §4.5 keeps only a short cross-reference to §4.4.6 (and any business-facing reading tied to the §4.1 personas); it does not repeat or redo the analysis.
 
 ### Reverse map: subsection → criteria
 
@@ -57,7 +56,6 @@ The seven subsections do not map 1:1 to the four rubric criteria: several subsec
 | 4.4.5 Comparative Results | 2a, 2c | ☑ Done |
 | 4.4.6 Model Explainability | 2a, 2c | ☑ Done |
 | 4.4.7 Interpretation, Limitations and Reproducibility | 2c | ☑ Done |
-
 Coverage check: every subsection serves at least one criterion (no orphaned subsection), and every criterion (1, 2a, 2b, 2c) appears in at least one row above (no criterion without a home).
 
 ---
