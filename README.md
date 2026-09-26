@@ -63,6 +63,7 @@ Raw and partner data are intentionally excluded from this repository by `.gitign
 1. `pixi install`.
 2. Generate the canonical dataset (see *Data prerequisite* below).
 3. `pixi run reproduce-art7` runs the full reproduction (dataset fingerprint, comparison, artifacts) and rejects stale, holdout-scored, or machine-specific evidence. To open the notebook interactively, run `pixi run jupyter lab notebooks/7_model_comparison.ipynb`.
+4. `pixi run python src/qa/artifact7_qa.py --execute` re-runs the notebook from scratch and checks it against every graded criterion (metrics, models, tuning, text-code integration, writing and citations, reproducibility, release provenance); `pixi run check-art7-release` confirms the committed evidence still matches the frozen release manifest.
 
 **Open in Colab.** Copy the repository to `MyDrive/inteli-g03/` in your Google Drive (so `MyDrive/inteli-g03/notebooks/`, `assets/` and `src/` exist) and put the interim CSVs listed below in `MyDrive/inteli-g03/interim/`. Then open `MyDrive/inteli-g03/notebooks/7_model_comparison.ipynb` in Colab and run all cells. The notebook detects Colab, mounts Drive, installs the two packages Colab lacks (`gdown`, `tabulate`), reads the shared evaluation module, the dataset lock and the committed frozen results from the repository copy, and writes its exports to `MyDrive/inteli-g03/assets/model_comparison/`, exactly as a local run does. Both Drive paths can be changed in the "Runtime and path configuration" cell. No format conversion is needed.
 
