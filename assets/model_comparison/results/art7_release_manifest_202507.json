@@ -1,0 +1,2487 @@
+{
+  "artifact": "art7_release_manifest",
+  "reference_month": "202507",
+  "purpose": "every Artifact 7 number, tied to one dataset snapshot, one notebook run and one commit",
+  "run": {
+    "frozen_at_utc": "2026-09-26T03:18:05Z"
+  },
+  "git": {
+    "commit": "4cbc721415f5c84eb38cd3dc1bedaa6b637e79cb",
+    "branch": "chore(#164)/final-release-run",
+    "dirty_files": []
+  },
+  "environment": {
+    "python": "3.14.6",
+    "packages": {
+      "pandas": "3.0.5",
+      "numpy": "2.5.2",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0",
+      "matplotlib": "3.11.1",
+      "seaborn": "0.13.2"
+    },
+    "pixi_lock_sha256": "2bf740c1ddea67e82ed42b797c38770ecf61855c1d8299e1abd2140e953a88f6",
+    "pixi_environment": true
+  },
+  "dataset": {
+    "artifact": "modeling_dataset_v2_202507.csv",
+    "reference_month": "202507",
+    "snapshot_status": "accepted",
+    "lock": "assets/modeling/manifests/modeling_dataset_v2_202507.expected.json",
+    "rows": 19880,
+    "zero_event_rows": 19066,
+    "municipalities": 450,
+    "development_rows": 15835,
+    "sealed_holdout_rows": 4045,
+    "development_municipalities": 357,
+    "sealed_holdout_municipalities": 93,
+    "columns": [
+      "CD_MUNICIPIO_BENEFICIARIO",
+      "SG_UF_BENEFICIARIO",
+      "category",
+      "age_bucket",
+      "SEXO",
+      "QT_BENEFICIARIO_ATIVO",
+      "claim_count",
+      "rate_per_link",
+      "rate_per_1000",
+      "split"
+    ],
+    "artifact_sha256": "59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f",
+    "artifact_sha256_matches_lock": true,
+    "locked_source_files": 25,
+    "locked_source_files_verified": 25,
+    "locked_source_files_absent_here": 0
+  },
+  "notebook": {
+    "path": "notebooks/7_model_comparison.ipynb",
+    "code_cells": 42,
+    "execution_counts": "1..42",
+    "error_outputs": 0
+  },
+  "models": {
+    "configs": {
+      "hgb_poisson": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31
+      },
+      "poisson_regression": {
+        "alpha": 0.0001
+      },
+      "decision_tree": {
+        "max_depth": 8,
+        "min_samples_leaf": 20
+      },
+      "random_forest": {
+        "max_depth": null,
+        "min_samples_leaf": 20
+      },
+      "gradient_boosting": {
+        "learning_rate": 0.05,
+        "max_depth": 3
+      }
+    },
+    "selection_metric": "exposure_weighted_mae",
+    "validation_protocol": "municipality GroupKFold(n_splits=5) on development only",
+    "development_sealed_holdout_used": false,
+    "recommended_estimator": "stratified_rate_benchmark",
+    "selected_candidate": null,
+    "decision_rule_artifact": "assets/model_comparison/results/decision_rule_preholdout_202507.json"
+  },
+  "numbers": [
+    {
+      "quantity": "cv_test_mae",
+      "model": "stratified_rate_benchmark",
+      "value": 1.1023167089651962,
+      "reported": "1.1023",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "cv_mae_std",
+      "model": "stratified_rate_benchmark",
+      "value": 0.40714056953725225,
+      "reported": "0.4071",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "cv_train_mae",
+      "model": "stratified_rate_benchmark",
+      "value": 0.33310334121116675,
+      "reported": "0.3331",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "train_validation_gap",
+      "model": "stratified_rate_benchmark",
+      "value": 0.7692133677540294,
+      "reported": "0.7692",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "cv_test_mae",
+      "model": "hgb_poisson",
+      "value": 1.1070213469746348,
+      "reported": "1.1070",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "cv_mae_std",
+      "model": "hgb_poisson",
+      "value": 0.437254310373164,
+      "reported": "0.4373",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "cv_train_mae",
+      "model": "hgb_poisson",
+      "value": 0.3619904300300359,
+      "reported": "0.3620",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "train_validation_gap",
+      "model": "hgb_poisson",
+      "value": 0.745030916944599,
+      "reported": "0.7450",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "delta_vs_benchmark",
+      "model": "hgb_poisson",
+      "value": 0.004704638009438655,
+      "reported": "0.0047",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "cv_test_mae",
+      "model": "poisson_regression",
+      "value": 1.1384889278659311,
+      "reported": "1.1385",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 41,
+        "cell_id": "86776c64",
+        "section": "Poisson Regression candidate"
+      }
+    },
+    {
+      "quantity": "cv_mae_std",
+      "model": "poisson_regression",
+      "value": 0.3694232596576664,
+      "reported": "0.3694",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 41,
+        "cell_id": "86776c64",
+        "section": "Poisson Regression candidate"
+      }
+    },
+    {
+      "quantity": "cv_train_mae",
+      "model": "poisson_regression",
+      "value": 0.5005300573282081,
+      "reported": "0.5005",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "train_validation_gap",
+      "model": "poisson_regression",
+      "value": 0.637958870537723,
+      "reported": "0.6380",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "delta_vs_benchmark",
+      "model": "poisson_regression",
+      "value": 0.036172218900734965,
+      "reported": "0.0362",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "cv_test_mae",
+      "model": "decision_tree",
+      "value": 1.2540888882883425,
+      "reported": "1.2541",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "cv_mae_std",
+      "model": "decision_tree",
+      "value": 0.5569573833179426,
+      "reported": "0.5570",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "cv_train_mae",
+      "model": "decision_tree",
+      "value": 0.3640971773913329,
+      "reported": "0.3641",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "train_validation_gap",
+      "model": "decision_tree",
+      "value": 0.8899917108970097,
+      "reported": "0.8900",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "delta_vs_benchmark",
+      "model": "decision_tree",
+      "value": 0.15177217932314635,
+      "reported": "0.1518",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "cv_test_mae",
+      "model": "random_forest",
+      "value": 1.3502898742700393,
+      "reported": "1.3503",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "cv_mae_std",
+      "model": "random_forest",
+      "value": 0.3864933199704764,
+      "reported": "0.3865",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "cv_train_mae",
+      "model": "random_forest",
+      "value": 0.7197766173629633,
+      "reported": "0.7198",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "train_validation_gap",
+      "model": "random_forest",
+      "value": 0.630513256907076,
+      "reported": "0.6305",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 47,
+        "cell_id": "2607faae",
+        "section": "Random Forest candidate tuning"
+      }
+    },
+    {
+      "quantity": "delta_vs_benchmark",
+      "model": "random_forest",
+      "value": 0.24797316530484315,
+      "reported": "0.2480",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "cv_test_mae",
+      "model": "gradient_boosting",
+      "value": 1.5407411285444272,
+      "reported": "1.5407",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "cv_mae_std",
+      "model": "gradient_boosting",
+      "value": 0.33552063129245824,
+      "reported": "0.3355",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "cv_train_mae",
+      "model": "gradient_boosting",
+      "value": 0.8823147749129845,
+      "reported": "0.8823",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 36,
+        "cell_id": "1e81c88c",
+        "section": "Running the framework against the real V2 modeling dataset"
+      }
+    },
+    {
+      "quantity": "train_validation_gap",
+      "model": "gradient_boosting",
+      "value": 0.6584263536314428,
+      "reported": "0.6584",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "delta_vs_benchmark",
+      "model": "gradient_boosting",
+      "value": 0.43842441957923106,
+      "reported": "0.4384",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "printed_by": {
+        "cell_index": 71,
+        "cell_id": "b9cd3e2d",
+        "section": "Final model comparison"
+      }
+    },
+    {
+      "quantity": "sealed_exposure_weighted_mae",
+      "model": "poisson_regression",
+      "value": 0.7724804206688468,
+      "reported": "0.7725",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_event_count_mae",
+      "model": "poisson_regression",
+      "value": 0.22643606852636713,
+      "reported": "0.2264",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_poisson_deviance",
+      "model": "poisson_regression",
+      "value": 10.192575876419857,
+      "reported": "10.1926",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_exposure_weighted_mae",
+      "model": "stratified_rate_benchmark",
+      "value": 0.8088055162370585,
+      "reported": "0.8088",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_event_count_mae",
+      "model": "stratified_rate_benchmark",
+      "value": 0.2370839912558372,
+      "reported": "0.2371",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_poisson_deviance",
+      "model": "stratified_rate_benchmark",
+      "value": 10.059156568658231,
+      "reported": "10.0592",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_exposure_weighted_mae",
+      "model": "random_forest",
+      "value": 0.8305980469946647,
+      "reported": "0.8306",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_event_count_mae",
+      "model": "random_forest",
+      "value": 0.24347200427980442,
+      "reported": "0.2435",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_poisson_deviance",
+      "model": "random_forest",
+      "value": 10.145064191870489,
+      "reported": "10.1451",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_exposure_weighted_mae",
+      "model": "hgb_poisson",
+      "value": 0.8318969690951451,
+      "reported": "0.8319",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_event_count_mae",
+      "model": "hgb_poisson",
+      "value": 0.2438527554365782,
+      "reported": "0.2439",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_poisson_deviance",
+      "model": "hgb_poisson",
+      "value": 9.884505873257236,
+      "reported": "9.8845",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_exposure_weighted_mae",
+      "model": "decision_tree",
+      "value": 0.9540102987778709,
+      "reported": "0.9540",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_event_count_mae",
+      "model": "decision_tree",
+      "value": 0.2796476591625254,
+      "reported": "0.2796",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_poisson_deviance",
+      "model": "decision_tree",
+      "value": 10.2035753422697,
+      "reported": "10.2036",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_exposure_weighted_mae",
+      "model": "gradient_boosting",
+      "value": 0.990068801540238,
+      "reported": "0.9901",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_event_count_mae",
+      "model": "gradient_boosting",
+      "value": 0.29021743592837285,
+      "reported": "0.2902",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "sealed_poisson_deviance",
+      "model": "gradient_boosting",
+      "value": 10.739509412355474,
+      "reported": "10.7395",
+      "scope": "sealed_holdout",
+      "artifact": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "decision_threshold",
+      "model": "poisson_regression",
+      "value": 0.03692933346428159,
+      "reported": "0.0369",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/decision_rule_preholdout_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "decision_threshold",
+      "model": "decision_tree",
+      "value": 0.05569573833179427,
+      "reported": "0.0557",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/decision_rule_preholdout_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "decision_threshold",
+      "model": "random_forest",
+      "value": 0.03864933006043722,
+      "reported": "0.0386",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/decision_rule_preholdout_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "decision_threshold",
+      "model": "hgb_poisson",
+      "value": 0.043725431037316416,
+      "reported": "0.0437",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/decision_rule_preholdout_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "decision_threshold",
+      "model": "gradient_boosting",
+      "value": 0.03355206312924582,
+      "reported": "0.0336",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/decision_rule_preholdout_202507.json",
+      "printed_by": {
+        "cell_index": 75,
+        "cell_id": "237df586",
+        "section": "Sealed municipality holdout evaluation"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "decision_tree",
+      "value": 1.2541,
+      "reported": "1.2541",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "decision_tree",
+      "value": 2.7782,
+      "reported": "2.7782",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "decision_tree",
+      "value": 1.2004,
+      "reported": "1.2004",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "decision_tree",
+      "value": 221.5287,
+      "reported": "221.5287",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "decision_tree",
+      "value": 1.5746,
+      "reported": "1.5746",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "decision_tree",
+      "value": 9.2671,
+      "reported": "9.2671",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "decision_tree",
+      "value": 1.2541,
+      "reported": "1.2541",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "decision_tree",
+      "value": 1.3279,
+      "reported": "1.3279",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "decision_tree",
+      "value": 1.0797,
+      "reported": "1.0797",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "decision_tree",
+      "value": 105.8848,
+      "reported": "105.8848",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "decision_tree",
+      "value": 0.6176,
+      "reported": "0.6176",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "decision_tree",
+      "value": 3.5975,
+      "reported": "3.5975",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "decision_tree",
+      "value": 1.2541,
+      "reported": "1.2541",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "decision_tree",
+      "value": 0.7947,
+      "reported": "0.7947",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "decision_tree",
+      "value": 0.8066,
+      "reported": "0.8066",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "decision_tree",
+      "value": 63.369,
+      "reported": "63.3690",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "decision_tree",
+      "value": 0.3366,
+      "reported": "0.3366",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "decision_tree",
+      "value": 2.2541,
+      "reported": "2.2541",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "decision_tree",
+      "value": 1.2541,
+      "reported": "1.2541",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "decision_tree",
+      "value": 0.0967,
+      "reported": "0.0967",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "decision_tree",
+      "value": 0.3477,
+      "reported": "0.3477",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "decision_tree",
+      "value": 7.7132,
+      "reported": "7.7132",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "decision_tree",
+      "value": 0.0742,
+      "reported": "0.0742",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "decision_tree",
+      "value": -0.1408,
+      "reported": "-0.1408",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "gradient_boosting",
+      "value": 1.5407,
+      "reported": "1.5407",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "gradient_boosting",
+      "value": 2.4665,
+      "reported": "2.4665",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "gradient_boosting",
+      "value": 1.0497,
+      "reported": "1.0497",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "gradient_boosting",
+      "value": 160.0836,
+      "reported": "160.0836",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "gradient_boosting",
+      "value": 1.4199,
+      "reported": "1.4199",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "gradient_boosting",
+      "value": 10.1643,
+      "reported": "10.1643",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "gradient_boosting",
+      "value": 1.5407,
+      "reported": "1.5407",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "gradient_boosting",
+      "value": 1.0355,
+      "reported": "1.0355",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "gradient_boosting",
+      "value": 0.7766,
+      "reported": "0.7766",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "gradient_boosting",
+      "value": 67.206,
+      "reported": "67.2060",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "gradient_boosting",
+      "value": 0.5119,
+      "reported": "0.5119",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "gradient_boosting",
+      "value": 3.4818,
+      "reported": "3.4818",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "gradient_boosting",
+      "value": 1.5407,
+      "reported": "1.5407",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "gradient_boosting",
+      "value": 0.5357,
+      "reported": "0.5357",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "gradient_boosting",
+      "value": 0.4495,
+      "reported": "0.4495",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "gradient_boosting",
+      "value": 34.772,
+      "reported": "34.7720",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "gradient_boosting",
+      "value": 0.263,
+      "reported": "0.2630",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "gradient_boosting",
+      "value": 2.4735,
+      "reported": "2.4735",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "gradient_boosting",
+      "value": 1.5407,
+      "reported": "1.5407",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "gradient_boosting",
+      "value": -0.157,
+      "reported": "-0.1570",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "gradient_boosting",
+      "value": 0.246,
+      "reported": "0.2460",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "gradient_boosting",
+      "value": -10.1922,
+      "reported": "-10.1922",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "gradient_boosting",
+      "value": 0.0036,
+      "reported": "0.0036",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "gradient_boosting",
+      "value": -0.4709,
+      "reported": "-0.4709",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "hgb_poisson",
+      "value": 1.107,
+      "reported": "1.1070",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "hgb_poisson",
+      "value": 2.9616,
+      "reported": "2.9616",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "hgb_poisson",
+      "value": 1.1901,
+      "reported": "1.1901",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "hgb_poisson",
+      "value": 267.5324,
+      "reported": "267.5324",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "hgb_poisson",
+      "value": 1.7659,
+      "reported": "1.7659",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "hgb_poisson",
+      "value": 9.7945,
+      "reported": "9.7945",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "hgb_poisson",
+      "value": 1.107,
+      "reported": "1.1070",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "hgb_poisson",
+      "value": 1.4749,
+      "reported": "1.4749",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "hgb_poisson",
+      "value": 0.8658,
+      "reported": "0.8658",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "hgb_poisson",
+      "value": 133.2284,
+      "reported": "133.2284",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "hgb_poisson",
+      "value": 0.7667,
+      "reported": "0.7667",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "hgb_poisson",
+      "value": 3.7122,
+      "reported": "3.7122",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "hgb_poisson",
+      "value": 1.107,
+      "reported": "1.1070",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "hgb_poisson",
+      "value": 0.992,
+      "reported": "0.9920",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "hgb_poisson",
+      "value": 0.644,
+      "reported": "0.6440",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "hgb_poisson",
+      "value": 89.6114,
+      "reported": "89.6114",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "hgb_poisson",
+      "value": 0.5308,
+      "reported": "0.5308",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "hgb_poisson",
+      "value": 1.4679,
+      "reported": "1.4679",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "hgb_poisson",
+      "value": 1.107,
+      "reported": "1.1070",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "hgb_poisson",
+      "value": 0.2496,
+      "reported": "0.2496",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "hgb_poisson",
+      "value": 0.3297,
+      "reported": "0.3297",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "hgb_poisson",
+      "value": 22.5482,
+      "reported": "22.5482",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "hgb_poisson",
+      "value": 0.245,
+      "reported": "0.2450",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "hgb_poisson",
+      "value": 0.0546,
+      "reported": "0.0546",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "poisson_regression",
+      "value": 1.1385,
+      "reported": "1.1385",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "poisson_regression",
+      "value": 2.8373,
+      "reported": "2.8373",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "poisson_regression",
+      "value": 1.0696,
+      "reported": "1.0696",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "poisson_regression",
+      "value": 249.2158,
+      "reported": "249.2158",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "poisson_regression",
+      "value": 1.6341,
+      "reported": "1.6341",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "poisson_regression",
+      "value": 9.4316,
+      "reported": "9.4316",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "poisson_regression",
+      "value": 1.1385,
+      "reported": "1.1385",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "poisson_regression",
+      "value": 1.424,
+      "reported": "1.4240",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "poisson_regression",
+      "value": 0.7567,
+      "reported": "0.7567",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "poisson_regression",
+      "value": 125.0804,
+      "reported": "125.0804",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "poisson_regression",
+      "value": 0.7548,
+      "reported": "0.7548",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "poisson_regression",
+      "value": 3.4228,
+      "reported": "3.4228",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "poisson_regression",
+      "value": 1.1385,
+      "reported": "1.1385",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "poisson_regression",
+      "value": 0.9555,
+      "reported": "0.9555",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "poisson_regression",
+      "value": 0.4358,
+      "reported": "0.4358",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "poisson_regression",
+      "value": 83.9282,
+      "reported": "83.9282",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "poisson_regression",
+      "value": 0.5329,
+      "reported": "0.5329",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "poisson_regression",
+      "value": 1.0079,
+      "reported": "1.0079",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "poisson_regression",
+      "value": 1.1385,
+      "reported": "1.1385",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "poisson_regression",
+      "value": 0.2183,
+      "reported": "0.2183",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "poisson_regression",
+      "value": 0.302,
+      "reported": "0.3020",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "poisson_regression",
+      "value": 19.1709,
+      "reported": "19.1709",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "poisson_regression",
+      "value": 0.2334,
+      "reported": "0.2334",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "poisson_regression",
+      "value": -0.0763,
+      "reported": "-0.0763",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "random_forest",
+      "value": 1.3503,
+      "reported": "1.3503",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "random_forest",
+      "value": 2.742,
+      "reported": "2.7420",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "random_forest",
+      "value": 0.9608,
+      "reported": "0.9608",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "random_forest",
+      "value": 203.0698,
+      "reported": "203.0698",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "random_forest",
+      "value": 1.6117,
+      "reported": "1.6117",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "random_forest",
+      "value": 9.1282,
+      "reported": "9.1282",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "random_forest",
+      "value": 1.3503,
+      "reported": "1.3503",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "random_forest",
+      "value": 1.3469,
+      "reported": "1.3469",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "random_forest",
+      "value": 0.7197,
+      "reported": "0.7197",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "random_forest",
+      "value": 99.7499,
+      "reported": "99.7499",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "random_forest",
+      "value": 0.7296,
+      "reported": "0.7296",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "random_forest",
+      "value": 3.364,
+      "reported": "3.3640",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "random_forest",
+      "value": 1.3503,
+      "reported": "1.3503",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "random_forest",
+      "value": 0.8682,
+      "reported": "0.8682",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "random_forest",
+      "value": 0.3808,
+      "reported": "0.3808",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "random_forest",
+      "value": 64.296,
+      "reported": "64.2960",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "random_forest",
+      "value": 0.5305,
+      "reported": "0.5305",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "random_forest",
+      "value": 0.9249,
+      "reported": "0.9249",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_full_mae",
+      "model": "random_forest",
+      "value": 1.3503,
+      "reported": "1.3503",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_mean",
+      "model": "random_forest",
+      "value": 0.034,
+      "reported": "0.0340",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_mae_std",
+      "model": "random_forest",
+      "value": 0.2466,
+      "reported": "0.2466",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_pct_change_mae",
+      "model": "random_forest",
+      "value": 2.5203,
+      "reported": "2.5203",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_event_count_mae",
+      "model": "random_forest",
+      "value": 0.0537,
+      "reported": "0.0537",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    },
+    {
+      "quantity": "ablation_delta_poisson_deviance",
+      "model": "random_forest",
+      "value": -0.0563,
+      "reported": "-0.0563",
+      "scope": "development_only",
+      "artifact": "assets/model_comparison/results/feature_ablation_summary.md",
+      "printed_by": {
+        "cell_index": 62,
+        "cell_id": "970d1ca8",
+        "section": "Feature-ablation study"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "assets/model_comparison/figures/explainability_feature_importance.png",
+      "sha256": "fd829eb24311d8cb89f584473f3e530b6b404a187f93565b21a608a13c058bbb"
+    },
+    {
+      "path": "assets/model_comparison/figures/model_comparison_sealed_holdout_primary_metric.png",
+      "sha256": "a4ceeb476e2bd39fe8d74dadcef8dccc370d3c622c7ac8b787101fd3be505fe6"
+    },
+    {
+      "path": "assets/model_comparison/figures/overfitting_submission_202507_gradient_family_overfitting.png",
+      "sha256": "c2287a2e25d2c4e7734fe1735bbb0fd34fbaa3cf588ff9b0508e9f3895f82036"
+    },
+    {
+      "path": "assets/model_comparison/figures/overfitting_submission_202507_overfitting_behavior.png",
+      "sha256": "8b9246b05678a099984a58dfbea4d0c6a0398d0a05e5460c053e55b0c9bb8661"
+    },
+    {
+      "path": "assets/model_comparison/figures/partner_review_feature_ablation.png",
+      "sha256": "118e57dfa2982fe4eef236a342ca8a604b78b6201c580e21ea89dfabdf74fcf2"
+    },
+    {
+      "path": "assets/model_comparison/figures/ranking_submission_202507_gradient_family_comparison.png",
+      "sha256": "d5ccc809fe53f0899b70b667353fceb0c8ea7f53027135cf0d419bb5e8a73a7a"
+    },
+    {
+      "path": "assets/model_comparison/figures/ranking_submission_202507_model_variability.png",
+      "sha256": "b01bad4e6321cb8819dcbb3df2e26c8d22d63a2f39bcafdf4e2be1d3ed27420a"
+    },
+    {
+      "path": "assets/model_comparison/results/decision_rule_preholdout_202507.json",
+      "sha256": "9489255e04d40721fa302fb32b94e0ef9415d13908f4600df63880132a2a0c65"
+    },
+    {
+      "path": "assets/model_comparison/results/decision_tree_complexity_202507.md",
+      "sha256": "e3a309affdc8f629a8f34dd5760bd8c3fe822b7bbc1dc9056270897cb392812a"
+    },
+    {
+      "path": "assets/model_comparison/results/decision_tree_complexity_folds_202507.md",
+      "sha256": "f5352e70c7bfb1205f3f053e386234ae377ecc9f8e028ba5016577113bdda62e"
+    },
+    {
+      "path": "assets/model_comparison/results/decision_tree_fold_level_202507.md",
+      "sha256": "22f98daa02ac090010b0c34e725885b730cb35f513b446e1da2cff3f58cfc0da"
+    },
+    {
+      "path": "assets/model_comparison/results/decision_tree_frozen_config_202507.md",
+      "sha256": "342efa4a3e10df92fd8a5881421ccd36a7338e56794f7c3646ec97fb02419e94"
+    },
+    {
+      "path": "assets/model_comparison/results/decision_tree_search_summary_202507.md",
+      "sha256": "fb196b361b465a8236dbf789ca522408f38d617c5a46dff6f7a4ec5a019a2501"
+    },
+    {
+      "path": "assets/model_comparison/results/explainability_feature_review.md",
+      "sha256": "2894f6488b3cc707b41c10a9f9f3a6910443c86ef895579e62431b3c103d284a"
+    },
+    {
+      "path": "assets/model_comparison/results/feature_ablation_by_group.md",
+      "sha256": "68af35ee8da4a19d388617ccb6fc44e5c4dae57ad6fc9dca49403b2273eff734"
+    },
+    {
+      "path": "assets/model_comparison/results/feature_ablation_fold_level.md",
+      "sha256": "74c9be0d7bf9e0d0cd44af04c1ef7862b70141ad1ad42aa077417dff05b52872"
+    },
+    {
+      "path": "assets/model_comparison/results/feature_ablation_summary.md",
+      "sha256": "91c47e05e4818a8509a26c0b96e208107d34a4c5ddcfddde154160e1e1648870"
+    },
+    {
+      "path": "assets/model_comparison/results/feature_importance.md",
+      "sha256": "835e54b4359efb6a0495ed27a0f6fa5ff61edfa031697160a48fb35e9746735d"
+    },
+    {
+      "path": "assets/model_comparison/results/gradient_family_comparison_202507.md",
+      "sha256": "63adf1cae0f83d43a33af7fad83dec40d446b72a298d1d74e87da12f25c1dc25"
+    },
+    {
+      "path": "assets/model_comparison/results/medicina_grupo_modality_by_service_202507.md",
+      "sha256": "265ff0028dedf37ae85d2b6aa90c08e4bdcd867eedfb09c958dcbc81997082d5"
+    },
+    {
+      "path": "assets/model_comparison/results/medicina_grupo_modality_by_state_202507.md",
+      "sha256": "5cd7685579baff82dd2ea9e8b013385887831db0478876b8670ca52e55cfd7bf"
+    },
+    {
+      "path": "assets/model_comparison/results/medicina_grupo_modality_summary_202507.md",
+      "sha256": "72ca8feb3bb8b4546c770314d277abda180dc14ab142dcafb14a2514cfc88127"
+    },
+    {
+      "path": "assets/model_comparison/results/medicina_grupo_proxy_by_service_202507.md",
+      "sha256": "9018f6a83ce43ca7ce0abc77b604d25c6fe91371f9dbab4a41aa28759bd36fd4"
+    },
+    {
+      "path": "assets/model_comparison/results/medicina_grupo_proxy_by_state_202507.md",
+      "sha256": "58650763f90db67250805999eae45a3f839fb143fae8598c10f0bb2f6c3a2d90"
+    },
+    {
+      "path": "assets/model_comparison/results/medicina_grupo_proxy_findings_202507.md",
+      "sha256": "8c26ca2f6644832a58957c1618a60ee8f97e492c1c4d45c271bac6aaca50aa04"
+    },
+    {
+      "path": "assets/model_comparison/results/medicina_grupo_proxy_overall_202507.md",
+      "sha256": "7f5d1e7a9b2a5051a3f43770c2445f84cf3a2e7ab5a323b908b5929fb4e96d96"
+    },
+    {
+      "path": "assets/model_comparison/results/medicina_grupo_proxy_service_contrast_202507.md",
+      "sha256": "2e0ea77e5ccd65cbcb43c41cac46be77f5a3ecd7daa3cefc11d0db1da735cc74"
+    },
+    {
+      "path": "assets/model_comparison/results/medicina_grupo_proxy_state_contrast_202507.md",
+      "sha256": "11fc4950d4aeabe8edf75e37eb374b5e19f5a28645ee06046c774186bf536be4"
+    },
+    {
+      "path": "assets/model_comparison/results/rf_frozen_config.json",
+      "sha256": "d08f427aa6d60348fea4474fcdfd4aacddcdad4a9a9b24bf441b53826d1b87e4"
+    },
+    {
+      "path": "assets/model_comparison/results/rf_frozen_config.md",
+      "sha256": "88b3d411ace7be6bf308b1933596546faffe5d3b855b7a3eac3c70665c21fd32"
+    },
+    {
+      "path": "assets/model_comparison/results/rf_tuning_complexity_evidence.md",
+      "sha256": "14ccae57c9711f818f5f2ccb7717b6be8adbb90c6f72bf920f1b15477308d255"
+    },
+    {
+      "path": "assets/model_comparison/results/rf_tuning_fold_dispersion.md",
+      "sha256": "89322912f711a1bafa86fb5a3d55ef0cb241e902661796949c447ef37a108eb6"
+    },
+    {
+      "path": "assets/model_comparison/results/same_metrics_model_comparison_202507.md",
+      "sha256": "7e8775f7fd7b2c75dab6e46a8628b50b230e8a7708fd6610a3833f7e4f6f96c4"
+    },
+    {
+      "path": "assets/model_comparison/results/sealed_holdout_comparison_202507.json",
+      "sha256": "106e3f5f9023cd89b81c052ab064ed3b20202460befb3484cb65149d80415353"
+    },
+    {
+      "path": "assets/model_comparison/results/sealed_holdout_comparison_202507.md",
+      "sha256": "33793651295ea356c7634d4e86ba1b013dd4a7e575e4286ee1af20136ea0db36"
+    },
+    {
+      "path": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "sha256": "b338f5af61af7c5614b828cbfe3a024048fb9e87cdc117616ef3be472c0c44fc"
+    },
+    {
+      "path": "assets/model_comparison/results/submission_figures_trace_202507.md",
+      "sha256": "4514ae7410654582d970f2867fb66082cb522c4e5572aa0d37c178ad39ebd4fc"
+    },
+    {
+      "path": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
+      "sha256": "2a128cdcf1b90dab0af693f14c9e59fc985a4e912ba85502f6feeebcffd12d3c"
+    },
+    {
+      "path": "assets/model_comparison/results/unified_development_model_comparison_202507.md",
+      "sha256": "1c8f604b350338dfe5f6fd3d598418d849ff1ea831000c70ec3bc328066d1e0d"
+    }
+  ]
+}
