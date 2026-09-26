@@ -642,6 +642,8 @@ def main() -> int:
     print("\nReproduction complete. Review `git diff` and commit the executed notebook,")
     print("the regenerated Markdown/JSON, and (only if --write-lock was used) the hash manifest.")
     print("Do not add anything under data/: project data remains Git-ignored.")
+    print("To verify the committed release instead, restore it first with")
+    print("`git checkout -- assets/ notebooks/7_model_comparison.ipynb`, then run `pixi run check-art7-release`.")
     return 0
 
 

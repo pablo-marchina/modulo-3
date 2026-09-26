@@ -293,7 +293,7 @@ def environment(repo: Path) -> dict:
     return {
         "python": platform.python_version(),
         "packages": packages,
-        "pixi_lock_sha256": sha256_file(lock) if lock.exists() else None,
+        "pixi_lock_sha256": canonical_sha256(lock) if lock.exists() else None,
         "pixi_environment": ".pixi" in sys.prefix,
     }
 
