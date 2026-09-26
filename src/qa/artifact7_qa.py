@@ -894,10 +894,26 @@ def check_results_schema(report, results_dir) -> None:
                         offenders.append(f"{filename}: record {i} missing {', '.join(missing)}")
                         break
 
+    # Canonical tracked Markdown tables: parse the pipe header and check the columns.
+    for name, expected_columns in cfg.CANONICAL_MARKDOWN.items():
+        path = results_dir / name
+        checked += 1
+        if not path.exists():
+            offenders.append(f"{name}: canonical table missing")
+            continue
+        header = next(
+            (line for line in path.read_text(encoding="utf-8").splitlines()
+             if line.strip().startswith("|")), ""
+        )
+        columns = [c.strip() for c in header.strip().strip("|").split("|")]
+        missing = [c for c in expected_columns if c not in columns]
+        if missing:
+            offenders.append(f"{name}: missing {', '.join(missing)}")
+
     if offenders:
         report.add("result_tables_schema", crit, FAIL, "canonical result contracts are incomplete", offenders)
     else:
-        report.add("result_tables_schema", crit, PASS, f"{checked} canonical JSON contracts validated")
+        report.add("result_tables_schema", crit, PASS, f"{checked} canonical JSON contracts and Markdown tables validated")
 
 
 
