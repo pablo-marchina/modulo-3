@@ -10,14 +10,17 @@ one manifest that ties every reported number to that snapshot, that run and that
    does every locked ANS source file present on this machine.
 2. The committed notebook was executed top to bottom in one session (execution counts 1..N) with
    no stored error.
-3. Every headline number (development comparison, sealed-holdout result, decision thresholds) is
-   read from its result artifact and traced to the notebook cell that prints it.
-4. Every file in the evidence package (results and figures) is fingerprinted, together with the
-   environment and the git commit.
+3. Every headline number (development comparison, feature ablation, sealed-holdout result,
+   decision thresholds) is read from its result artifact and traced to the notebook line that
+   prints it under its own model context.
+4. Every tracked file in the evidence package (results and figures) is fingerprinted, together
+   with the environment and the git commit. Git-ignored companions (the `.csv` copies) are left
+   out so the manifest names only what a clean checkout has.
 
-Outputs `assets/model_comparison/results/art7_release_manifest_202507.{json,md}`. With `--check`
-nothing is written: the committed manifest is compared with the current state instead, and the
-command fails if any number, fingerprint or artifact hash differs.
+The manifest is generated at the release gate, on the submitted commit, not on the feature
+branch. Outputs `assets/model_comparison/results/art7_release_manifest_202507.{json,md}`. With
+`--check` nothing is written: the committed manifest is compared with the current state instead,
+and the command fails if any number, fingerprint or artifact hash differs.
 
 Usage
     pixi run freeze-art7-release
@@ -30,6 +33,7 @@ import argparse
 import hashlib
 import json
 import platform
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -47,6 +51,7 @@ UNIFIED = f"unified_development_model_comparison_{REFERENCE_MONTH}.json"
 SEALED = f"sealed_holdout_comparison_{REFERENCE_MONTH}.json"
 SEALED_LOCK = f"sealed_holdout_lock_{REFERENCE_MONTH}.json"
 RULE = f"decision_rule_preholdout_{REFERENCE_MONTH}.json"
+ABLATION_SUMMARY = "feature_ablation_summary.md"
 PACKAGES = ("pandas", "numpy", "scikit-learn", "scipy", "matplotlib", "seaborn")
 STRUCTURE_KEYS = (
     "rows", "zero_event_rows", "municipalities", "development_rows", "sealed_holdout_rows",
@@ -166,38 +171,74 @@ def notebook_outputs(nb: dict) -> list[dict]:
     return rows
 
 
-def trace(value: float, outputs: list[dict]) -> dict | None:
-    """First notebook output that prints `value` at four decimals (or at the precision it has)."""
-    candidates = {f"{value:.4f}", f"{value:.6f}", f"{value:.3f}"}
+def _value_tokens(value: float) -> set[str]:
+    return {f"{value:.4f}", f"{value:.6f}", f"{value:.3f}"}
+
+
+def trace(value: float, outputs: list[dict], context: list[str]) -> dict | None:
+    """First printed notebook line that carries `value` together with its context.
+
+    The value is matched as a whole number (`(?<![\\d.])...(?![\\d])`), so `1.1388` is not found
+    inside `11.1388`, and the line must also contain every token in `context` (the model, plus the
+    dropped feature group for an ablation row). That ties the number to the row it belongs to
+    instead of to any cell that happens to print the same decimal string.
+    """
+    contexts = [c for c in context if c]
     for row in outputs:
-        if any(token in row["text"] for token in candidates):
-            return {"cell_index": row["cell_index"], "cell_id": row["cell_id"], "section": row["section"]}
+        for line in row["text"].splitlines():
+            if not any(re.search(rf"(?<![\d.]){re.escape(t)}(?![\d])", line) for t in _value_tokens(value)):
+                continue
+            if all(c in line for c in contexts):
+                return {"cell_index": row["cell_index"], "cell_id": row["cell_id"], "section": row["section"]}
     return None
+
+
+def read_markdown_table(path: Path) -> list[dict]:
+    """Parse a GitHub-style markdown table (header, separator, data rows) into a list of dicts."""
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip().startswith("|")]
+    if len(lines) < 2:
+        raise ReleaseError(f"{path.name} is not a markdown table")
+    header = [h.strip() for h in lines[0].strip().strip("|").split("|")]
+    rows = []
+    for line in lines[2:]:
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == len(header):
+            rows.append(dict(zip(header, cells)))
+    if not rows:
+        raise ReleaseError(f"{path.name} has no data rows")
+    return rows
 
 
 def collect_numbers(results: Path, outputs: list[dict]) -> list[dict]:
     unified = json.loads((results / UNIFIED).read_text(encoding="utf-8"))
     sealed_lock = json.loads((results / SEALED_LOCK).read_text(encoding="utf-8"))
     rule = json.loads((results / RULE).read_text(encoding="utf-8"))
+    ablation = read_markdown_table(results / ABLATION_SUMMARY)
     numbers = []
 
-    def add(quantity, model, value, artifact, scope):
+    def add(quantity, model, value, artifact, scope, context):
         numbers.append({
             "quantity": quantity, "model": model, "value": value, "reported": f"{value:.4f}",
-            "scope": scope, "artifact": (RESULTS / artifact).as_posix(), "printed_by": trace(value, outputs),
+            "scope": scope, "artifact": (RESULTS / artifact).as_posix(),
+            "printed_by": trace(value, outputs, context),
         })
 
     for rec in unified["records"]:
         for key in ("cv_test_mae", "cv_mae_std", "cv_train_mae", "train_validation_gap", "delta_vs_benchmark"):
             if rec["role"] == "benchmark" and key == "delta_vs_benchmark":
                 continue
-            add(key, rec["model"], float(rec[key]), UNIFIED, "development_only")
+            add(key, rec["model"], float(rec[key]), UNIFIED, "development_only", [rec["model"]])
     for model, metrics in sealed_lock["sealed_metrics"].items():
         for key in ("sealed_exposure_weighted_mae", "sealed_event_count_mae", "sealed_poisson_deviance"):
-            add(key, model, float(metrics[key]), SEALED_LOCK, "sealed_holdout")
+            add(key, model, float(metrics[key]), SEALED_LOCK, "sealed_holdout", [model])
     fraction = float(rule["near_tie_std_fraction"])
     for model, std in rule["development_cv_mae_std"].items():
-        add("decision_threshold", model, fraction * float(std), RULE, "development_only")
+        add("decision_threshold", model, fraction * float(std), RULE, "development_only", [model])
+    for row in ablation:
+        for key in ("full_mae", "delta_mae_mean", "delta_mae_std", "pct_change_mae",
+                    "delta_event_count_mae", "delta_poisson_deviance"):
+            add(f"ablation_{key}", row["model"], float(row[key]), ABLATION_SUMMARY, "development_only",
+                [row["model"], row["dropped_group"]])
     return numbers
 
 
@@ -222,12 +263,22 @@ def frozen_configs(results: Path) -> dict:
 
 
 def inventory(repo: Path) -> list[dict]:
+    """Fingerprint the tracked evidence files under results and figures.
+
+    Only tracked files enter the manifest: the `.csv` companions are git-ignored, so listing them
+    would name files a clean checkout does not have and break the release check.
+    """
+    tracked = subprocess.run(
+        ["git", "ls-files", "-z", "--", RESULTS.as_posix(), FIGURES.as_posix()],
+        cwd=repo, capture_output=True, text=True, check=True,
+    ).stdout.split("\0")
     files = []
-    for folder in (RESULTS, FIGURES):
-        for path in sorted((repo / folder).rglob("*")):
-            rel = path.relative_to(repo).as_posix()
-            if path.is_file() and MANIFEST_NAME not in path.name and "/_smoke/" not in f"/{rel}":
-                files.append({"path": rel, "sha256": canonical_sha256(path) if path.suffix in {".md", ".json", ".csv"} else sha256_file(path)})
+    for rel in sorted(tracked):
+        if not rel or MANIFEST_NAME in Path(rel).name or "/_smoke/" in f"/{rel}":
+            continue
+        path = repo / rel
+        if path.is_file():
+            files.append({"path": rel, "sha256": canonical_sha256(path) if path.suffix in {".md", ".json", ".csv"} else sha256_file(path)})
     return files
 
 

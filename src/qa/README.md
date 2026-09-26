@@ -87,7 +87,12 @@ pixi run freeze-art7-release
 ```
 
 It checks the dataset against the lock and the notebook for a clean top-to-bottom run, traces
-every headline number to the cell that prints it, fingerprints every file under
-`assets/model_comparison/`, and writes `assets/model_comparison/results/art7_release_manifest_202507.{json,md}`.
+every headline number to the printed line that carries it, fingerprints every tracked file under
+`assets/model_comparison/` (git-ignored companions such as the `.csv` copies are left out, so the
+manifest only names what a clean checkout has), and writes
+`assets/model_comparison/results/art7_release_manifest_202507.{json,md}`.
 `pixi run check-art7-release` compares the committed manifest with the current state without
 writing anything; the `release_manifest_current` check above does the same inside the harness.
+
+The manifest is generated at this release gate, on the submitted commit, not on the feature
+branch, which is where the DoD's "package generated" is satisfied.
