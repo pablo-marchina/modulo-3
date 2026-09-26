@@ -116,7 +116,7 @@ def main() -> None:
 
     print("\n=== Synchronizing H2 narrative ===")
     subprocess.run(
-        [sys.executable, str(repo / "scripts/sync_h2_region_comparison_202507.py")],
+        [sys.executable, str(repo / "scripts/sync_h2_region_comparison_202507.py"), "--write"],
         cwd=repo,
         check=True,
     )

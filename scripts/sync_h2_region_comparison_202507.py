@@ -4,12 +4,17 @@
 Run after re-executing `2_data_pipeline.ipynb` (which now refuses stale/untracked CONS) and
 `5_hypotheses.ipynb`. This updates only static narrative that embeds H2 numbers; code-cell outputs
 and the H2 figure come from the executed notebooks themselves.
+
+By default it writes nothing: it recomputes the numbers and fails when the committed narrative,
+notebook markdown or artifact no longer agree with them, so it can run as a check. Pass `--write`
+to apply the synchronization.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -118,7 +123,14 @@ should inform hypothesis formulation and the accompanying documentation.
 """
 
 
-def update_notebook_markdown(repo: Path, m: dict) -> None:
+def _notebook_bytes(nb: dict) -> str:
+    return json.dumps(nb, ensure_ascii=False, indent=1) + "\n"
+
+
+def plan_notebook_markdown(repo: Path, m: dict) -> list[tuple[Path, str]]:
+    """Return the notebook files the H2 narrative touches, with their re-rendered content."""
+    targets = []
+
     p = repo / "notebooks/2_data_pipeline.ipynb"
     nb = json.loads(p.read_text(encoding="utf-8"))
 
@@ -145,7 +157,7 @@ def update_notebook_markdown(repo: Path, m: dict) -> None:
     nb["cells"][0]["source"] = cell0.splitlines(keepends=True)
     nb["cells"][28]["source"] = cell28_text(m).splitlines(keepends=True)
     nb["cells"][31]["source"] = cell31_text(m).splitlines(keepends=True)
-    p.write_text(json.dumps(nb, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    targets.append((p, _notebook_bytes(nb)))
 
     p = repo / "notebooks/5_hypotheses.ipynb"
     nb = json.loads(p.read_text(encoding="utf-8"))
@@ -167,10 +179,12 @@ def update_notebook_markdown(repo: Path, m: dict) -> None:
         f"(Cramer's V = {m['cramers_v']:.4f}, a negligible effect size) — see the interpretation below "
         "for why these two readings do not contradict each other.\n"
     ).splitlines(keepends=True)
-    p.write_text(json.dumps(nb, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    targets.append((p, _notebook_bytes(nb)))
+    return targets
 
 
-def update_documentation(repo: Path, m: dict) -> None:
+def plan_documentation(repo: Path, m: dict) -> list[tuple[Path, str]]:
+    """Return documents/documentation.md with its H2 paragraphs re-rendered."""
     p = repo / "documents/documentation.md"
     text = p.read_text(encoding="utf-8")
 
@@ -262,10 +276,11 @@ def update_documentation(repo: Path, m: dict) -> None:
         f"negligible Cramér's V ({m['cramers_v']:.4f}) [35]",
         text,
     )
-    p.write_text(text, encoding="utf-8")
+    return [(p, text)]
 
 
-def write_artifact(repo: Path, m: dict) -> None:
+def plan_artifact(repo: Path, m: dict) -> list[tuple[Path, str]]:
+    """Return assets/hypotheses/h2_region_comparison_202507.json re-rendered from the sidecars."""
     sidecars = {}
     base = repo / "data/raw/ans/tiss/ambulatorial/extracted"
     for uf in NORTH_STATES + OTHER_STATES:
@@ -290,25 +305,54 @@ def write_artifact(repo: Path, m: dict) -> None:
         },
     }
     out = repo / "assets/hypotheses/h2_region_comparison_202507.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(artifact, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return [(out, json.dumps(artifact, ensure_ascii=False, indent=2) + "\n")]
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument(
+        "--write",
+        action="store_true",
+        help="apply the synchronization; without it only a check runs and any drift fails",
+    )
     args = parser.parse_args()
     repo = args.repo.resolve()
     m = metrics(repo)
-    update_notebook_markdown(repo, m)
-    update_documentation(repo, m)
-    write_artifact(repo, m)
-    print("H2 narrative synchronized from data/interim/region_comparison_202507.csv")
+    targets = plan_notebook_markdown(repo, m) + plan_documentation(repo, m) + plan_artifact(repo, m)
+
+    drifted = []
+    for path, new_text in targets:
+        current = path.read_text(encoding="utf-8") if path.exists() else None
+        if current == new_text:
+            continue
+        drifted.append(path)
+        if args.write:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(new_text, encoding="utf-8")
+
+    if drifted and not args.write:
+        print(
+            "[FAIL] H2 narrative is out of sync with data/interim/region_comparison_202507.csv:",
+            file=sys.stderr,
+        )
+        for path in drifted:
+            print(f"  - {path.relative_to(repo).as_posix()}", file=sys.stderr)
+        print("run `pixi run sync-h2-docs -- --write` (or `pixi run reproduce-h2`) to update it", file=sys.stderr)
+        return 1
+
+    if args.write:
+        updated = ", ".join(p.relative_to(repo).as_posix() for p in drifted) or "no files needed updating"
+        print(f"H2 narrative synchronized from data/interim/region_comparison_202507.csv (updated: {updated})")
+    else:
+        checked = ", ".join(p.relative_to(repo).as_posix() for p, _ in targets)
+        print(f"H2 narrative in sync with data/interim/region_comparison_202507.csv (checked: {checked})")
     print(f"North:      {m['north_rate']:.3f}% ({m['north_matched']:,}/{m['north_total']:,})")
     print(f"Comparison: {m['other_rate']:.3f}% ({m['other_matched']:,}/{m['other_total']:,})")
     print(f"Gap:        {m['claims_gap']:.4f}x")
     print(f"chi2:       {m['chi2']:.2f}; p={p_text(m['p'])}; Cramer's V={m['cramers_v']:.4f}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
