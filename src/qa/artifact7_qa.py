@@ -599,7 +599,14 @@ def check_execution(report, nb) -> None:
         report.add("execution_counts_sequential", crit, SKIP, "nothing executed")
     else:
         report.add("outputs_present", crit, PASS, f"{len(executed)} executed cells")
-        if executed == sorted(executed) and executed == list(range(1, len(executed) + 1)):
+        never_run = [i for i, c in enumerate(counts) if c is None]
+        if never_run:
+            report.add(
+                "execution_counts_sequential", crit, FAIL,
+                f"{len(never_run)} code cells were never executed, so the notebook was not run top to bottom",
+                [f"code cell {i}" for i in never_run],
+            )
+        elif executed == list(range(1, len(executed) + 1)):
             report.add("execution_counts_sequential", crit, PASS, "counts run 1..N in order")
         else:
             report.add(
@@ -916,6 +923,19 @@ def check_explainability_artifacts(report, results_dir) -> None:
         report.add("explainability_artifacts", crit, PASS, "impurity/permutation/ablation review is present for all four feature groups")
 
 
+TEXT_HASH_SUFFIXES = {".md", ".json", ".csv", ".txt"}
+
+
+def content_sha256(path: Path) -> str:
+    """SHA-256 used by the visual lock: text files are hashed with line endings normalized to LF,
+    the same contract as the dataset lock, so a Windows (CRLF) checkout and a Mac, Linux or Colab
+    checkout agree; binary files (figures) are hashed as they are."""
+    data = path.read_bytes()
+    if path.suffix.lower() in TEXT_HASH_SUFFIXES:
+        data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
 def check_visual_package(report, repo, doc_text) -> None:
     crit = "Visual evidence package (frozen, cited, and source-traceable)"
     manifest_path = repo / "assets" / "model_comparison" / "visual_manifest_202507.json"
@@ -937,7 +957,7 @@ def check_visual_package(report, repo, doc_text) -> None:
         if not figure.exists():
             failures.append(f"missing figure: {record.get('figure')}")
             continue
-        actual = hashlib.sha256(figure.read_bytes()).hexdigest()
+        actual = content_sha256(figure)
         if actual != record.get("sha256"):
             failures.append(f"figure hash drift: {record.get('figure')}")
         if doc_text is not None and figure.name not in doc_text:
@@ -947,7 +967,7 @@ def check_visual_package(report, repo, doc_text) -> None:
             if not source_path.exists():
                 failures.append(f"missing source: {source.get('path')}")
                 continue
-            source_hash = hashlib.sha256(source_path.read_bytes()).hexdigest()
+            source_hash = content_sha256(source_path)
             if source_hash != source.get("sha256"):
                 failures.append(f"source hash drift: {source.get('path')}")
 
@@ -1101,6 +1121,19 @@ def selftest() -> int:
             print(f"  {'OK  ' if ok else 'MISS'} {name} does not list {item}")
             if not ok:
                 failures.append(f"{name} does not list {item}")
+
+    # a notebook with a never-run code cell must not pass as run top to bottom
+    partial = {"cells": [
+        {"cell_type": "code", "execution_count": 1, "source": ["a = 1"], "outputs": []},
+        {"cell_type": "code", "execution_count": None, "source": ["b = 2"], "outputs": []},
+        {"cell_type": "code", "execution_count": 2, "source": ["c = 3"], "outputs": []},
+    ]}
+    partial_report = Report()
+    check_execution(partial_report, partial)
+    seq = {r.name: r.status for r in partial_report.results}.get("execution_counts_sequential")
+    print(f"  {'OK  ' if seq == FAIL else 'MISS'} a never-run code cell fails execution_counts_sequential")
+    if seq != FAIL:
+        failures.append("never-run cell passes execution_counts_sequential")
 
     # a crashing notebook must not pass the clean run
     crashed = {"cells": [{"cell_type": "code", "execution_count": 1, "source": ["1/0"],

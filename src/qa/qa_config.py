@@ -166,6 +166,7 @@ EXPLAINABILITY_FILES = [
     "explainability_feature_review.md",
 ]
 
+
 # Default paths, all relative to the repository root.
 DEFAULT_NOTEBOOK = "notebooks/7_model_comparison.ipynb"
 DEFAULT_DOC = "documents/documentation.md"

@@ -9,11 +9,11 @@
       "sources": [
         {
           "path": "assets/model_comparison/results/feature_importance.md",
-          "sha256": "99728b312b83178647623d609358bc8dacbd790c5197bc70994d52462886aef5"
+          "sha256": "835e54b4359efb6a0495ed27a0f6fa5ff61edfa031697160a48fb35e9746735d"
         },
         {
           "path": "assets/model_comparison/results/explainability_feature_review.md",
-          "sha256": "ea6e488d6aa9bf253b69cdb5f83b992a6905a87d1f407ee0a32b83c97babaf39"
+          "sha256": "2894f6488b3cc707b41c10a9f9f3a6910443c86ef895579e62431b3c103d284a"
         }
       ]
     },
@@ -23,11 +23,11 @@
       "sources": [
         {
           "path": "assets/model_comparison/results/sealed_holdout_comparison_202507.json",
-          "sha256": "b5e3e3d91c4b089771745bec68b027d94e49037f97cf0081787550a5cf6f3abe"
+          "sha256": "106e3f5f9023cd89b81c052ab064ed3b20202460befb3484cb65149d80415353"
         },
         {
           "path": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
-          "sha256": "b276e341a573e06fd16c9d4ab725b53ed9a442689ed7f8bf8a98812fcc8b31b2"
+          "sha256": "b338f5af61af7c5614b828cbfe3a024048fb9e87cdc117616ef3be472c0c44fc"
         }
       ]
     },
@@ -37,25 +37,25 @@
       "sources": [
         {
           "path": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
-          "sha256": "491603d0f86048c3c12862fa6c0e6cf0fda0fd13c5f7f45a965842c85a5ee9d4"
+          "sha256": "1c5f786aa336ffe13ffb8295f7b14dcbbeba61fd44ec6c184261bd10e4ec1d68"
         },
         {
           "path": "assets/model_comparison/results/unified_development_model_comparison_202507.md",
-          "sha256": "4907ab68ae34a4397f615cd4ac0fae08dcda79a5270a8134d1be0a321794dcb7"
+          "sha256": "1e4490e69bcdb4f651dd62a7fb7b56528af05383d11adf48c926ceb9d6f65395"
         }
       ]
     },
     {
       "figure": "assets/model_comparison/figures/partner_review_feature_ablation.png",
-      "sha256": "775414b391c2bfe39c8325a7cc97efe363eb0f8e1e580b120ff3c51122a79c5e",
+      "sha256": "47957633628c4da90def66c9962eaf829929d5bc083932dafb6f43872cfdfb6c",
       "sources": [
         {
           "path": "assets/model_comparison/results/feature_ablation_summary.md",
-          "sha256": "b10dd128607895d23f6b6d2622f20b355bba96faefe0c310ea365c3e0965157a"
+          "sha256": "cfcd5f4e9b10b3d254b7cc3f0e871fa722db75f2cafadc4fcc3eee6e7d7c98eb"
         },
         {
           "path": "assets/model_comparison/results/feature_ablation_by_group.md",
-          "sha256": "0ef49a7f47c0fd0c9032ab8bef0e525a1eeeae37dfb984d231f6c14a0704c7ac"
+          "sha256": "7729e9032b40ad872ab06168e0a049294efde54d84933b79771eab1024905831"
         }
       ]
     },
@@ -65,13 +65,14 @@
       "sources": [
         {
           "path": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
-          "sha256": "491603d0f86048c3c12862fa6c0e6cf0fda0fd13c5f7f45a965842c85a5ee9d4"
+          "sha256": "1c5f786aa336ffe13ffb8295f7b14dcbbeba61fd44ec6c184261bd10e4ec1d68"
         },
         {
           "path": "assets/model_comparison/results/unified_development_model_comparison_202507.md",
-          "sha256": "4907ab68ae34a4397f615cd4ac0fae08dcda79a5270a8134d1be0a321794dcb7"
+          "sha256": "1e4490e69bcdb4f651dd62a7fb7b56528af05383d11adf48c926ceb9d6f65395"
         }
       ]
     }
-  ]
+  ],
+  "hash_contract": "sha256; text sources normalized to LF line endings, figures as raw bytes"
 }

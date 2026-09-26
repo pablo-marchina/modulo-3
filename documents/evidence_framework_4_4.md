@@ -36,15 +36,14 @@ The seven subsections do not map 1:1 to the four rubric criteria: several subsec
 
 - 4.4.1 Evaluation Metrics and Selection Criterion
 - 4.4.2 Validation Protocol
-- 4.4.3 Tuned ML Challengers: Tree-Based Models ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
-- 4.4.4 Tuned ML Challengers: Gradient-Boosting Models ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
-- 4.4.5 Model Explainability
-- 4.4.6 Hyperparameter Optimization Summary
-- 4.4.7 Comparison Discussion & Text–Code Integration
-
+- 4.4.3 Candidate Models ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
+- 4.4.4 Hyperparameter Optimization ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
+- 4.4.5 Comparative Results
+- 4.4.6 Model Explainability
+- 4.4.7 Interpretation, Limitations and Reproducibility
 **Renamed from the V1 skeleton (#142).** 4.4.2–4.4.4 previously named the three V1 baselines one per subsection (Regression Baseline [#93](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/93), Decision Tree Baseline [#111](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/111), Random Forest Candidate [#114](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/114)). The V2 grouped hyperparameter-tuning framework ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140)) replaced that three-model roster with five candidates built and tuned together in one notebook section, so the subsections were regrouped by role (the one benchmark, then the four challengers split by model family) instead of one candidate per subsection. The old issue links are kept in this paragraph for traceability; #140 is the current source for all five candidates.
 
-**Explainability decision.** Explainability lives in §4.4.5. Rubric criterion 2a requires it alongside the candidate models, which makes it §4.4 evidence, and the artifact (aggregated feature importance for the tree-based challengers, §4.4.3) is already produced by the notebook. §4.5 keeps only a short cross-reference to §4.4.5 (and any business-facing reading tied to the §4.1 personas); it does not repeat or redo the analysis.
+**Explainability decision.** Explainability lives in §4.4.6. Rubric criterion 2a requires it alongside the candidate models, which makes it §4.4 evidence, and the artifact (aggregated feature importance for the tree-based challengers, §4.4.3) is already produced by the notebook. §4.5 keeps only a short cross-reference to §4.4.6 (and any business-facing reading tied to the §4.1 personas); it does not repeat or redo the analysis.
 
 ### Reverse map: subsection → criteria
 
@@ -52,12 +51,11 @@ The seven subsections do not map 1:1 to the four rubric criteria: several subsec
 |---|---|---|
 | 4.4.1 Evaluation Metrics and Selection Criterion | 1 | ☑ Done |
 | 4.4.2 Validation Protocol | 1, 2b | ☑ Done |
-| 4.4.3 Tuned ML Challengers: Tree-Based Models | 2a, 2c | ☑ Done |
-| 4.4.4 Tuned ML Challengers: Gradient-Boosting Models | 2a, 2c | ☑ Done |
-| 4.4.5 Model Explainability | 2a, 2c | ☑ Done |
-| 4.4.6 Hyperparameter Optimization Summary | 2b, 2c | ☑ Done |
-| 4.4.7 Comparison Discussion & Text–Code Integration | 2c | ☑ Done |
-
+| 4.4.3 Candidate Models | 2a, 2c | ☑ Done |
+| 4.4.4 Hyperparameter Optimization | 2b, 2c | ☑ Done |
+| 4.4.5 Comparative Results | 2a, 2c | ☑ Done |
+| 4.4.6 Model Explainability | 2a, 2c | ☑ Done |
+| 4.4.7 Interpretation, Limitations and Reproducibility | 2c | ☑ Done |
 Coverage check: every subsection serves at least one criterion (no orphaned subsection), and every criterion (1, 2a, 2b, 2c) appears in at least one row above (no criterion without a home).
 
 ---
@@ -69,15 +67,15 @@ Notebook references are section headings in `notebooks/7_model_comparison.ipynb`
 | # | Grading Criterion | Points | Evidence Required | Notebook Section Ref | Doc Paragraph Ref | Status |
 |---|---|---|---|---|---|---|
 | 1 | Metric selection is justified based on what matters for the problem | 3 | Written justification tying the primary metric (out-of-fold exposure-weighted MAE on `rate_per_1000`), the secondary metrics (event-count MAE, Poisson deviance), and the diagnostics to the zero-heavy, exposure-varying demand problem, with formulas, units, and the reason MAPE is excluded; the grouped validation protocol that produces every score | "5. Metric hierarchy" and "4. Grouped validation" (methodology), "Evaluation interface" and "Validation against the real V2 dataset" (`7_model_comparison.ipynb`); `METRIC_DEFINITIONS` in `evaluation_benchmark.py` | §4.4.1 (metrics, all paragraphs), §4.4.2 (validation protocol) | ☑ Done |
-| 2a | ≥3 candidate models presented with metrics; ≥1 supervised model has explainability | 3 | Table/output of the benchmark and all 5 challengers' metrics side by side + an explainability artifact for at least one supervised model | Models named: "Hyperparameter-tuning interface" (`7_model_comparison.ipynb`). Metrics table: "Unified development model comparison" (`7_model_comparison.ipynb`; `unified_development_model_comparison_202507.md`). Explainability: "Feature-ablation study" and "Result and interpretation (#152)" (`7_model_comparison.ipynb`) | §4.4.3–4.4.4 (models), §4.4.5 (ablation table + figure, Poisson coefficients), §4.4.7 (comparison table) | ☑ Done |
-| 2b | Models optimized via a hyperparameter search algorithm (Grid/Random Search, etc.) | 2 | Code cell showing the search setup (param grid, CV, best params) for each of the 5 models | "Hyperparameter-tuning interface" and "The grouped tuning runner" (`7_model_comparison.ipynb`), plus "Poisson Regression candidate (#152)" for the widened Poisson grid: all five challenger families are searched by the same municipality-grouped procedure | §4.4.6, procedure and summary table with best params per family | ☑ Done |
+| 2a | ≥3 candidate models presented with metrics; ≥1 supervised model has explainability | 3 | Table/output of the benchmark and all 5 challengers' metrics side by side + an explainability artifact for at least one supervised model | Models named: "Hyperparameter-tuning interface" (`7_model_comparison.ipynb`). Metrics table: "Unified development model comparison" (`7_model_comparison.ipynb`; `unified_development_model_comparison_202507.md`). Explainability: "Feature-ablation study" and "Result and interpretation" (`7_model_comparison.ipynb`) | §4.4.3 (models), §4.4.6 (ablation table + figure, Poisson coefficients), §4.4.5 (comparison table) | ☑ Done |
+| 2b | Models optimized via a hyperparameter search algorithm (Grid/Random Search, etc.) | 2 | Code cell showing the search setup (param grid, CV, best params) for each of the 5 models | "Hyperparameter-tuning interface" and "The grouped tuning runner" (`7_model_comparison.ipynb`), plus "Poisson Regression candidate" for the widened Poisson grid: all five challenger families are searched by the same municipality-grouped procedure | §4.4.4, procedure and summary table with best params per family | ☑ Done |
 | 2c | Clarity of text + integration between text and Colab code | 2 | Each model's write-up in the doc directly references its corresponding notebook section/output (no orphaned prose, no unreferenced code) | n/a, cross-check only | §4.4.1–4.4.7, inline notebook-section references | ☑ Done |
 
-**Source:** [TBD: rubric name, version, and link]. The rubric is not stored in this repository, so this table cannot yet be checked for completeness. Once the source is cited, confirm that every rubric line maps to a row here and that the point values (3 + 3 + 2 + 2 = 10) match the rubric's total.
+**Source:** the Artifact 7 rubric in the Project Assignment Term (TAPI) [18], whose four criteria total 3 + 3 + 2 + 2 = 10 points, matching the rows above. The rubric is held with the course materials rather than in this repository.
 
 **2b's earlier open point is resolved.** The criterion read "for each of the 3 models" against a V1 roster where the Regression baseline (plain `LinearRegression`) had no tunable hyperparameters. In V2, all five candidates are tuned challengers and all go through the same grouped search procedure, so no candidate is exempt from 2b. The stratified-rate benchmark is the reference the candidates are measured against, not a candidate, and has no hyperparameters to search.
 
-**Fill-in rule:** replace every `TBD` with the actual notebook section heading or document paragraph once that evidence exists. No criterion ships without a concrete pointer, "somewhere in the notebook" doesn't satisfy Acceptance Criteria. If a notebook heading is renamed, update it here. Set Status to `☑ Done` only when both the notebook evidence and the §4.4 prose exist.
+**Pointer rule:** every criterion row points at a concrete notebook section and document paragraph. "Somewhere in the notebook" does not satisfy the Acceptance Criteria. If a notebook heading is renamed, update it here, and set Status to `☑ Done` only when both the notebook evidence and the §4.4 prose exist.
 
 ---
 
