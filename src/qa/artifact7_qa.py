@@ -803,13 +803,17 @@ def check_results_schema(report, results_dir) -> None:
             offenders.append(f"{table.name}: empty file")
             continue
         columns = [c.strip().strip('"').lower() for c in header[0].split(",")]
-        missing = [c for c in cfg.RESULT_SCHEMA if c not in columns]
-        if missing:
-            offenders.append(f"{table.name}: missing {', '.join(missing)}")
+        if not columns or any(not c for c in columns):
+            offenders.append(f"{table.name}: empty or malformed header")
+            continue
+        if any(token in table.name for token in cfg.RESULT_SCHEMA_TABLES):
+            missing = [c for c in cfg.RESULT_SCHEMA if c not in columns]
+            if missing:
+                offenders.append(f"{table.name}: comparison table missing {', '.join(missing)}")
     if offenders:
         report.add("result_tables_schema", crit, FAIL, "tables do not follow the declared schema", offenders)
     else:
-        report.add("result_tables_schema", crit, PASS, f"{len(tables)} tables follow the schema")
+        report.add("result_tables_schema", crit, PASS, f"{len(tables)} tables have a valid header")
 
 
 # --------------------------------------------------------------------------

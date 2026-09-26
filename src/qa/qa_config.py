@@ -134,7 +134,8 @@ AI_ARTIFACT_NAMES = [
 RESULTS_DIR = "assets/model_comparison/results"
 TRACKED_DIR_ALLOWLIST = [RESULTS_DIR + "/"]
 
-# Schema every committed CSV result table must follow.
+# Schema the canonical model-comparison CSV tables must follow. Other result tables are
+# per-analysis exports with their own columns, so they are only checked for a well-formed header.
 RESULT_SCHEMA = [
     "model",
     "split",
@@ -142,6 +143,7 @@ RESULT_SCHEMA = [
     "event_count_mae",
     "poisson_deviance",
 ]
+RESULT_SCHEMA_TABLES = ["unified_development_model_comparison", "same_metrics_model_comparison"]
 RESULT_GLOBS = ["*.csv"]
 
 # Default paths, all relative to the repository root.
