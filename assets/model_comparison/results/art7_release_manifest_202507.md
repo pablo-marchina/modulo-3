@@ -14,8 +14,8 @@
 | Dataset SHA-256 (LF) | `59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f` (matches lock) |
 | Locked ANS sources verified here | 25 of 25 |
 | Notebook | `notebooks/7_model_comparison.ipynb`, 42 code cells, counts 1..42, no stored errors |
-| Generated from commit | `4cbc721415f5c84eb38cd3dc1bedaa6b637e79cb` (chore(#164)/final-release-run) |
-| Frozen at (UTC) | 2026-09-26T03:18:05Z |
+| Generated from commit | `3a7549410d35b338acc4f5d7250e49741d917c2e` (chore(#164)/final-release-run) |
+| Frozen at (UTC) | 2026-09-26T03:34:15Z |
 | Python / pixi.lock SHA-256 | 3.14.6 / `2bf740c1ddea67e82ed42b797c38770ecf61855c1d8299e1abd2140e953a88f6` |
 | Packages | pandas 3.0.5, numpy 2.5.2, scikit-learn 1.9.0, scipy 1.18.0, matplotlib 3.11.1, seaborn 0.13.2 |
 
@@ -216,7 +216,7 @@ Selection metric `exposure_weighted_mae`, municipality GroupKFold(n_splits=5) on
 | `assets/model_comparison/figures/model_comparison_sealed_holdout_primary_metric.png` | `a4ceeb476e2bd39f…` |
 | `assets/model_comparison/figures/overfitting_submission_202507_gradient_family_overfitting.png` | `c2287a2e25d2c4e7…` |
 | `assets/model_comparison/figures/overfitting_submission_202507_overfitting_behavior.png` | `8b9246b05678a099…` |
-| `assets/model_comparison/figures/partner_review_feature_ablation.png` | `118e57dfa2982fe4…` |
+| `assets/model_comparison/figures/partner_review_feature_ablation.png` | `2895b675d7eb5bbd…` |
 | `assets/model_comparison/figures/ranking_submission_202507_gradient_family_comparison.png` | `d5ccc809fe53f089…` |
 | `assets/model_comparison/figures/ranking_submission_202507_model_variability.png` | `b01bad4e6321cb88…` |
 | `assets/model_comparison/results/decision_rule_preholdout_202507.json` | `9489255e04d40721…` |

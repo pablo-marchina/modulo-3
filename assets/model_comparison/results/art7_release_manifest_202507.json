@@ -3,10 +3,10 @@
   "reference_month": "202507",
   "purpose": "every Artifact 7 number, tied to one dataset snapshot, one notebook run and one commit",
   "run": {
-    "frozen_at_utc": "2026-09-26T03:18:05Z"
+    "frozen_at_utc": "2026-09-26T03:34:15Z"
   },
   "git": {
-    "commit": "4cbc721415f5c84eb38cd3dc1bedaa6b637e79cb",
+    "commit": "3a7549410d35b338acc4f5d7250e49741d917c2e",
     "branch": "chore(#164)/final-release-run",
     "dirty_files": []
   },
@@ -2345,7 +2345,7 @@
     },
     {
       "path": "assets/model_comparison/figures/partner_review_feature_ablation.png",
-      "sha256": "118e57dfa2982fe4eef236a342ca8a604b78b6201c580e21ea89dfabdf74fcf2"
+      "sha256": "2895b675d7eb5bbd369740e8624c6873aefdb7dedcc63275b048a0671afc43c4"
     },
     {
       "path": "assets/model_comparison/figures/ranking_submission_202507_gradient_family_comparison.png",
