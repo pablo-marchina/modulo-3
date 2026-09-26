@@ -576,7 +576,14 @@ def check_execution(report, nb) -> None:
         report.add("execution_counts_sequential", crit, SKIP, "nothing executed")
     else:
         report.add("outputs_present", crit, PASS, f"{len(executed)} executed cells")
-        if executed == sorted(executed) and executed == list(range(1, len(executed) + 1)):
+        never_run = [i for i, c in enumerate(counts) if c is None]
+        if never_run:
+            report.add(
+                "execution_counts_sequential", crit, FAIL,
+                f"{len(never_run)} code cells were never executed, so the notebook was not run top to bottom",
+                [f"code cell {i}" for i in never_run],
+            )
+        elif executed == list(range(1, len(executed) + 1)):
             report.add("execution_counts_sequential", crit, PASS, "counts run 1..N in order")
         else:
             report.add(
@@ -937,6 +944,19 @@ def selftest() -> int:
             print(f"  {'OK  ' if ok else 'MISS'} {name} does not list {item}")
             if not ok:
                 failures.append(f"{name} does not list {item}")
+
+    # a notebook with a never-run code cell must not pass as run top to bottom
+    partial = {"cells": [
+        {"cell_type": "code", "execution_count": 1, "source": ["a = 1"], "outputs": []},
+        {"cell_type": "code", "execution_count": None, "source": ["b = 2"], "outputs": []},
+        {"cell_type": "code", "execution_count": 2, "source": ["c = 3"], "outputs": []},
+    ]}
+    partial_report = Report()
+    check_execution(partial_report, partial)
+    seq = {r.name: r.status for r in partial_report.results}.get("execution_counts_sequential")
+    print(f"  {'OK  ' if seq == FAIL else 'MISS'} a never-run code cell fails execution_counts_sequential")
+    if seq != FAIL:
+        failures.append("never-run cell passes execution_counts_sequential")
 
     # a crashing notebook must not pass the clean run
     crashed = {"cells": [{"cell_type": "code", "execution_count": 1, "source": ["1/0"],
