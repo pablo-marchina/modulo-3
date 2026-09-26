@@ -47,7 +47,7 @@
     },
     {
       "figure": "assets/model_comparison/figures/partner_review_feature_ablation.png",
-      "sha256": "118e57dfa2982fe4eef236a342ca8a604b78b6201c580e21ea89dfabdf74fcf2",
+      "sha256": "2895b675d7eb5bbd369740e8624c6873aefdb7dedcc63275b048a0671afc43c4",
       "sources": [
         {
           "path": "assets/model_comparison/results/feature_ablation_summary.md",

@@ -22,6 +22,7 @@ RELEASE_MANIFEST = RESULTS / "art7_release_manifest_202507.json"
 SEALED_SCRIPT = Path("scripts/evaluate_sealed_holdout_once.py")
 MODULE = Path("notebooks/evaluation_benchmark.py")
 # Estimators whose fit draws random numbers; every construction must pass random_state.
+BOOTSTRAP_PLOTS = {"barplot", "pointplot", "lineplot"}
 SEEDED = {"DecisionTreeRegressor", "RandomForestRegressor", "HistGradientBoostingRegressor",
           "GradientBoostingRegressor", "permutation_importance", "KFold", "ShuffleSplit"}
 
@@ -49,6 +50,11 @@ def unseeded_calls(source: str, label: str) -> list[str]:
         keywords = {kw.arg for kw in node.keywords}
         if name in SEEDED and "random_state" not in keywords and None not in keywords:
             found.append(f"{label}:{node.lineno} {name} without random_state")
+        # seaborn draws bootstrap error bars by default; without `seed` the figure changes
+        # on every run (errorbar=None switches the bootstrap off).
+        if name in BOOTSTRAP_PLOTS and "seed" not in keywords and "errorbar" not in keywords \
+                and None not in keywords:
+            found.append(f"{label}:{node.lineno} {name} without seed")
         if name == "default_rng" and not node.args and not node.keywords:
             found.append(f"{label}:{node.lineno} default_rng() without a seed")
         if name == "GroupKFold" and "shuffle" in keywords and "random_state" not in keywords:
@@ -198,16 +204,18 @@ def selftest() -> list[str]:
         "m = RandomForestRegressor(n_estimators=10)\n"
         "rng = np.random.default_rng()\n"
         "g = GradientBoostingRegressor(max_depth=3)\n"
+        "sns.barplot(data=d, x='a', y='b')\n"
     )
     good = (
         "m = RandomForestRegressor(n_estimators=10, random_state=42)\n"
         "rng = np.random.default_rng(42)\n"
         "p = PoissonRegressor(alpha=1.0)\n"
         "f = GroupKFold(n_splits=5)\n"
+        "sns.barplot(data=d, x='a', y='b', seed=42)\n"
     )
     failures = []
     found = unseeded_calls(bad, "bad")
-    for needle in ("RandomForestRegressor", "default_rng", "GradientBoostingRegressor"):
+    for needle in ("RandomForestRegressor", "default_rng", "GradientBoostingRegressor", "barplot"):
         if not any(needle in f for f in found):
             failures.append(f"seed check missed {needle}")
     if unseeded_calls(good, "good"):
