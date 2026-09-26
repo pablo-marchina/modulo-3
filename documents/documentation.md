@@ -1028,6 +1028,8 @@ Every tuned ML challenger (§4.4.3) is optimized through the same procedure, def
 
 All searches run on development folds only, out-of-fold; the sealed holdout is excluded before the first fit and its boundary re-verified against the split manifest, so no configuration is ever selected or scored on it. The Random Forest's winning configuration is frozen in `assets/model_comparison/results/rf_frozen_config.{json,md}` and refit on the full development folds, ready for the §4.4.5 comparison. The Poisson Regression entry reflects the final locked pixi run (`1.1385 ± 0.3694`); independent locked runs on the same LF-hashed 19,880-row snapshot stay within the cross-platform tolerance recorded in the lock (`assets/modeling/manifests/modeling_dataset_v2_202507.expected.json`). That tolerance is for reproducibility QA only and never changes model selection or the reported ranking.
 
+The Decision Tree's declared grid stops at depth 8. A separate diagnostic sweep over depths 1 to 14, in the notebook section "Complexity and overfitting diagnosis" [37], reaches its lowest validation error, 1.0565, at depth 14, well below the frozen configuration's 1.2541 and also below the benchmark's 1.1023. The sweep lies outside the declared search, so it is reported as a diagnostic of the grid rather than used to replace the frozen configuration: choosing a deeper tree now would be selecting a model after seeing its development results (§4.4.7, limitation 9).
+
 | Configuration | CV train MAE | CV test MAE | CV std | Min val | Max val | Val range | Train–val gap |
 |---------------|-------------:|------------:|-------:|--------:|--------:|----------:|--------------:|
 | `max_depth=None, min_samples_leaf=20` | 0.7198 | **1.3503** | 0.3865 | 0.7050 | 1.7715 | 1.0666 | +0.6305 |
@@ -1128,7 +1130,7 @@ Diagnostics and limitations. For the recommended estimator, the sealed municipal
 
 The comparison answers two different questions, and they have different answers.
 
-- **Best tuned ML candidate on the development folds: HGB-Poisson** (`sklearn.ensemble.HistGradientBoostingRegressor(loss="poisson")` [35], `learning_rate=0.05`, `max_leaf_nodes=31`). It is the best of the five tuned challengers on the primary metric (1.1070) and scores better than its gradient-boosting sibling on all five folds (§4.4.3).
+- **Best tuned ML candidate on the development folds: HGB-Poisson** (`sklearn.ensemble.HistGradientBoostingRegressor(loss="poisson")` [35], `learning_rate=0.05`, `max_leaf_nodes=31`). It is the best of the five tuned challengers on the primary metric (1.1070) and scores better than its gradient-boosting sibling on all five development folds (fold-level table in the notebook's "Gradient-family comparison" section [37]).
 - **Recommended MVP estimator: the stratified-rate benchmark** (§4.4.3). This is the model proposed for deployment.
 
 The best tuned candidate and the recommended MVP estimator are different models. No tuned candidate is recommended for deployment, because none beats the benchmark by the predeclared margin, on the development folds or on the sealed holdout.
