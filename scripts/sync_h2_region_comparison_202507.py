@@ -338,7 +338,7 @@ def main() -> int:
         )
         for path in drifted:
             print(f"  - {path.relative_to(repo).as_posix()}", file=sys.stderr)
-        print("run `pixi run sync-h2-docs -- --write` (or `pixi run reproduce-h2`) to update it", file=sys.stderr)
+        print("run `pixi run sync-h2-docs --write` (or `pixi run reproduce-h2`) to update it", file=sys.stderr)
         return 1
 
     if args.write:
