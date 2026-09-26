@@ -48,6 +48,8 @@ This project manages its environment with [pixi](https://pixi.sh). Locally:
 2. Run `pixi run jupyter lab` (or open the notebooks in VS Code with the pixi-managed Python interpreter selected).
 3. Run the notebooks in order, starting from `notebooks/1_data_download.ipynb`, which fetches every raw ANS and partner source automatically. No manual `.csv` upload is needed locally.
 
+**Data volume and runtime.** Notebook 1 downloads the ANS open-data files and the partner's market-share export (a zip of about 470 MB); once downloaded and extracted, `data/raw/` takes about 7.4 GB, so the first run is dominated by download time and depends on the connection. The partner export needs `PARTNER_DRIVE_FOLDER_URL` in a local `.env` (see `.env.example`). After that, each notebook runs in a few minutes on a laptop: notebook 7, the longest, takes about 5 minutes in the locked pixi environment (measured on an Apple-silicon laptop), and `pixi run reproduce-art7` adds the V2 dataset rebuild to that.
+
 Raw and partner data are intentionally excluded from this repository by `.gitignore` (see `documents/documentation.md` for the data-protection policy), so a fresh clone has none of the `.csv`/`.xlsx` files under `data/` until notebook 1 is run.
 
 > If running in Google Colab instead, save a copy of each notebook to your own Google Drive first, since changes made to a notebook opened directly from a shared link are not saved.
