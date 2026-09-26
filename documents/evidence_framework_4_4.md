@@ -36,7 +36,7 @@ The seven subsections do not map 1:1 to the four rubric criteria: several subsec
 
 - 4.4.1 Evaluation Metrics and Selection Criterion
 - 4.4.2 Validation Protocol
-- 4.4.3 Tuned ML Challengers: Tree-Based Models ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
+- 4.4.3 Candidate Models and the Production Benchmark ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
 - 4.4.4 Tuned ML Challengers: Gradient-Boosting Models ([#140](https://git.inteli.edu.br/graduacao/2026-2a/t24/g03/-/issues/140))
 - 4.4.5 Model Explainability
 - 4.4.6 Hyperparameter Optimization Summary
@@ -52,7 +52,7 @@ The seven subsections do not map 1:1 to the four rubric criteria: several subsec
 |---|---|---|
 | 4.4.1 Evaluation Metrics and Selection Criterion | 1 | ☑ Done |
 | 4.4.2 Validation Protocol | 1, 2b | ☑ Done |
-| 4.4.3 Tuned ML Challengers: Tree-Based Models | 2a, 2c | ☑ Done |
+| 4.4.3 Candidate Models and the Production Benchmark | 2a, 2c | ☑ Done |
 | 4.4.4 Tuned ML Challengers: Gradient-Boosting Models | 2a, 2c | ☑ Done |
 | 4.4.5 Model Explainability | 2a, 2c | ☑ Done |
 | 4.4.6 Hyperparameter Optimization Summary | 2b, 2c | ☑ Done |
