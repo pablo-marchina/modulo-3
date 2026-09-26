@@ -58,6 +58,7 @@ merge request or a pipeline.
 | Traceability | every decimal in Section 4.4, prose and tables, rounds from a printed notebook output (0.85 is traced by 0.8479; 0.8 is not traced by 0.8999); section numbers such as 4.4.1 are ignored |
 | Frozen V2 decisions | no surviving Sprint 3 vocabulary |
 | Repository hygiene | no Drive or Docs URLs in tracked files (a bare mention of the domain is not an identifier); no tracked data or archives outside `assets/model_comparison/results/`; no AI session files |
+| Release provenance | the V2 dataset matches its accepted lock (SHA-256, skipped where the git-ignored data is absent); every random estimator and RNG in the notebook, the sealed evaluation script and the evaluation module has a fixed seed; `pixi.lock` is tracked; the primary metric is declared identically in the module, the development comparison, the pre-holdout rule and the sealed result; every development row is `development_only`; the committed release manifest still matches every artifact hash and traced number |
 | Result schema | CSV result tables committed in `assets/model_comparison/results/` carry the declared columns |
 
 ## Changing what it checks
@@ -76,3 +77,22 @@ succeeded. The fresh run is what proves the notebook actually trains.
 The harness verifies mechanics. It cannot judge whether a source actually
 supports the claim it is attached to, or whether a paragraph reads well, so the
 editorial pass and the source review stay human work.
+
+## Freezing the release
+
+After the final notebook run is committed, on the commit that will be submitted:
+
+```bash
+pixi run freeze-art7-release
+```
+
+It checks the dataset against the lock and the notebook for a clean top-to-bottom run, traces
+every headline number to the printed line that carries it, fingerprints every tracked file under
+`assets/model_comparison/` (git-ignored companions such as the `.csv` copies are left out, so the
+manifest only names what a clean checkout has), and writes
+`assets/model_comparison/results/art7_release_manifest_202507.{json,md}`.
+`pixi run check-art7-release` compares the committed manifest with the current state without
+writing anything; the `release_manifest_current` check above does the same inside the harness.
+
+The manifest is generated at this release gate, on the submitted commit, not on the feature
+branch, which is where the DoD's "package generated" is satisfied.
