@@ -24,3 +24,5 @@ assets/model_comparison/figures/_smoke/
 
 # Python bytecode cache (notebooks/evaluation_benchmark.py is now an imported module, #145)
 __pycache__/
+.qa_run/
+assets/model_comparison/figures/_archive/

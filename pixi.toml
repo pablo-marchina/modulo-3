@@ -15,6 +15,9 @@ reproduce-art7-cached = "python scripts/reproduce_art7_unified_comparison.py --s
 # Lock mutation is explicit: routine reproduction validates against the existing lock but never rewrites it.
 reproduce-art7-lock = "python scripts/reproduce_art7_unified_comparison.py --refresh-ans-raw --write-lock"
 reproduce-art7-cached-lock = "python scripts/reproduce_art7_unified_comparison.py --skip-rebuild --write-lock"
+# One-shot sealed-holdout evaluation (#163): the ONLY path that scores the sealed rows. It is
+# deliberately outside reproduce-art7 and refuses to run again once the lock exists.
+evaluate-sealed-holdout = "python scripts/evaluate_sealed_holdout_once.py"
 
 # H2 / regional-comparison reproduction. Notebook 1 refreshes CONS only when the ANS remote
 # validators changed; notebooks 2 and 5 then regenerate the comparison and hypothesis outputs.
