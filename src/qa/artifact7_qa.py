@@ -844,7 +844,6 @@ def check_results_schema(report, results_dir) -> None:
     else:
         report.add("result_tables_schema", crit, PASS, f"{checked} artifacts follow the declared schema")
 
-
 # --------------------------------------------------------------------------
 
 def selftest() -> int:
