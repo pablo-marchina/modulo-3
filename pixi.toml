@@ -23,6 +23,15 @@ evaluate-sealed-holdout = "python scripts/evaluate_sealed_holdout_once.py"
 freeze-art7-release = "python scripts/freeze_art7_release_package.py"
 check-art7-release = "python scripts/freeze_art7_release_package.py --check"
 
+# H2 / regional-comparison reproduction. Notebook 1 refreshes CONS only when the ANS remote
+# validators changed; notebooks 2 and 5 then regenerate the comparison and hypothesis outputs.
+refresh-project-raw = "jupyter nbconvert --to notebook --execute --inplace notebooks/1_data_download.ipynb --ExecutePreprocessor.timeout=-1"
+rebuild-data-pipeline = "jupyter nbconvert --to notebook --execute --inplace notebooks/2_data_pipeline.ipynb --ExecutePreprocessor.timeout=-1"
+reproduce-hypotheses = "jupyter nbconvert --to notebook --execute --inplace notebooks/5_hypotheses.ipynb --ExecutePreprocessor.timeout=-1"
+sync-h2-docs = "python scripts/sync_h2_region_comparison_202507.py"
+reproduce-h2 = "python scripts/reproduce_h2_region_comparison_202507.py"
+reproduce-h2-cached = "python scripts/reproduce_h2_region_comparison_202507.py --skip-download"
+
 [dependencies]
 pandas = ">=3.0.5,<4"
 numpy = ">=2.5.2,<3"
