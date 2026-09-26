@@ -52,7 +52,7 @@ POISSON_FLOOR = 1e-9  # matches the tuning framework's safe_mean_poisson_devianc
 METRIC_HIERARCHY = {
     "primary": ["exposure_weighted_mae"],
     "secondary": ["event_count_mae", "poisson_deviance"],
-    "diagnostic": ["calibration_table", "rank_correlation"],
+    "diagnostic": ["calibration_table", "rank_correlation", "cv_mae_std", "train_validation_gap"],
     "legacy_v1": ["mae", "rmse", "r2"],
 }
 
@@ -90,6 +90,39 @@ METRIC_DEFINITIONS = {
         "formula": "mean validation exposure-weighted MAE - mean train exposure-weighted MAE",
         "unit": "events per 1,000 active beneficiary links",
         "weighting": "one value per fold",
+    },
+    "calibration_table": {
+        "role": "diagnostic",
+        "formula": "per predicted-rate decile: exposure-weighted mean predicted rate vs mean observed "
+                   "rate; calibration_ratio = mean_predicted_rate / mean_observed_rate (NaN where the "
+                   "observed rate is 0)",
+        "unit": "rate_per_1000 by bucket, plus a dimensionless ratio",
+        "weighting": "exposure within each bucket",
+    },
+    "rank_correlation": {
+        "role": "diagnostic",
+        "formula": "Spearman rho between predicted and observed event counts aggregated by "
+                   "municipality (CD_MUNICIPIO_BENEFICIARIO), with its p-value",
+        "unit": "dimensionless, in [-1, 1]",
+        "weighting": "one point per group (unweighted counts)",
+    },
+    "mae": {
+        "role": "legacy_v1",
+        "formula": "mean(|r_i - r_hat_i|)",
+        "unit": "events per 1,000 active beneficiary links",
+        "weighting": "none (kept for continuity with Section 4.3)",
+    },
+    "rmse": {
+        "role": "legacy_v1",
+        "formula": "sqrt(mean((r_i - r_hat_i)^2))",
+        "unit": "events per 1,000 active beneficiary links",
+        "weighting": "none (kept for continuity with Section 4.3)",
+    },
+    "r2": {
+        "role": "legacy_v1",
+        "formula": "1 - sum((r_i - r_hat_i)^2) / sum((r_i - mean(r))^2)",
+        "unit": "dimensionless",
+        "weighting": "none (kept for continuity with Section 4.3)",
     },
 }
 
@@ -446,7 +479,18 @@ def _selfcheck() -> None:
     assert np.isclose(ew, RATE_SCALE * np.abs(counts - pred_counts).sum() / e.sum())
     assert np.isclose(event_count_mae(y, pred, e), ew * e.sum() / (RATE_SCALE * n))
     assert np.isfinite(safe_mean_poisson_deviance(y, np.zeros(n)))
-    assert set(METRIC_HIERARCHY["primary"] + METRIC_HIERARCHY["secondary"]) <= set(METRIC_DEFINITIONS)
+    # The hierarchy and the written definitions must be the same set: every metric in the
+    # hierarchy has a definition, and every definition belongs to a hierarchy group (no orphans).
+    hierarchy = {m for group in METRIC_HIERARCHY.values() for m in group}
+    defined = set(METRIC_DEFINITIONS)
+    assert hierarchy == defined, (
+        f"METRIC_HIERARCHY and METRIC_DEFINITIONS disagree: "
+        f"missing definitions {sorted(hierarchy - defined)}; "
+        f"undefined-in-hierarchy {sorted(defined - hierarchy)}"
+    )
+    for name, spec in METRIC_DEFINITIONS.items():
+        assert set(spec) == {"role", "formula", "unit", "weighting"}, name
+        assert spec["role"] in METRIC_HIERARCHY, name
 
     fold_level, summary = run_grouped_benchmark(df)
     assert len(fold_level) == N_SPLITS and summary["n_folds"] == N_SPLITS
