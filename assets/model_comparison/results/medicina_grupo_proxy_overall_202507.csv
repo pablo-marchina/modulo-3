@@ -1,0 +1,3 @@
+proxy_group,beneficiary_links,event_count,events_per_100k_links,beneficiary_share,event_share,representation_gap_pp,small_exposure_flag,low_event_count_flag
+Medicina de Grupo,859114.0,5790,673.9501393295884,0.4260339125600844,0.22297531482265953,-20.305859773742483,False,False
+Other modalities,1157425.0,20177,1743.2663023522043,0.5739660874399156,0.7770246851773405,20.305859773742483,False,False
