@@ -146,6 +146,22 @@ RESULT_SCHEMA = [
 RESULT_SCHEMA_TABLES = ["unified_development_model_comparison", "same_metrics_model_comparison"]
 RESULT_GLOBS = ["*.csv"]
 
+# Canonical tracked JSON artifacts under RESULTS_DIR and the keys each must carry, so the schema
+# check validates the committed evidence even when the git-ignored CSV exports are absent.
+REFERENCE_MONTH = "202507"
+CANONICAL_JSON_SCHEMA = {
+    f"unified_development_model_comparison_{REFERENCE_MONTH}.json": [
+        "reference_month", "validation_protocol", "sealed_holdout_used", "records",
+    ],
+    f"sealed_holdout_comparison_{REFERENCE_MONTH}.json": [
+        "reference_month", "holdout_decision",
+    ],
+    f"decision_rule_preholdout_{REFERENCE_MONTH}.json": [
+        "near_tie_std_fraction", "development_cv_mae_std",
+    ],
+}
+CANONICAL_RECORD_KEYS = ["model", "cv_test_mae"]
+
 # Default paths, all relative to the repository root.
 DEFAULT_NOTEBOOK = "notebooks/7_model_comparison.ipynb"
 DEFAULT_DOC = "documents/documentation.md"
