@@ -12,11 +12,11 @@
 | hgb_poisson        | SEXO               |     1.1070 |           1.4749 |          0.8658 |         133.2284 |             5 |                  0.7667 |                   3.7122 |
 | hgb_poisson        | age_bucket         |     1.1070 |           0.9920 |          0.6440 |          89.6114 |             5 |                  0.5308 |                   1.4679 |
 | hgb_poisson        | SG_UF_BENEFICIARIO |     1.1070 |           0.2496 |          0.3297 |          22.5482 |             4 |                  0.2450 |                   0.0546 |
-| poisson_regression | category           |     1.1388 |           2.8370 |          1.0691 |         249.1195 |             5 |                  1.6343 |                   9.4304 |
-| poisson_regression | SEXO               |     1.1388 |           1.4238 |          0.7555 |         125.0228 |             5 |                  0.7549 |                   3.4220 |
-| poisson_regression | age_bucket         |     1.1388 |           0.9550 |          0.4352 |          83.8644 |             5 |                  0.5329 |                   1.0068 |
-| poisson_regression | SG_UF_BENEFICIARIO |     1.1388 |           0.2180 |          0.3031 |          19.1392 |             4 |                  0.2335 |                  -0.0775 |
+| poisson_regression | category           |     1.1385 |           2.8373 |          1.0696 |         249.2158 |             5 |                  1.6341 |                   9.4316 |
+| poisson_regression | SEXO               |     1.1385 |           1.4240 |          0.7567 |         125.0804 |             5 |                  0.7548 |                   3.4228 |
+| poisson_regression | age_bucket         |     1.1385 |           0.9555 |          0.4358 |          83.9282 |             5 |                  0.5329 |                   1.0079 |
+| poisson_regression | SG_UF_BENEFICIARIO |     1.1385 |           0.2183 |          0.3020 |          19.1709 |             4 |                  0.2334 |                  -0.0763 |
 | random_forest      | category           |     1.3503 |           2.7420 |          0.9608 |         203.0698 |             5 |                  1.6117 |                   9.1282 |
-| random_forest      | SEXO               |     1.3503 |           1.3469 |          0.7197 |          99.7498 |             5 |                  0.7296 |                   3.3640 |
+| random_forest      | SEXO               |     1.3503 |           1.3469 |          0.7197 |          99.7499 |             5 |                  0.7296 |                   3.3640 |
 | random_forest      | age_bucket         |     1.3503 |           0.8682 |          0.3808 |          64.2960 |             5 |                  0.5305 |                   0.9249 |
 | random_forest      | SG_UF_BENEFICIARIO |     1.3503 |           0.0340 |          0.2466 |           2.5203 |             1 |                  0.0537 |                  -0.0563 |

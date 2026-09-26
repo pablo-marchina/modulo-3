@@ -4,18 +4,18 @@
 Anna Castellini, Leonardo Blagevitch, Guilherme Nunes, Maria Clara Bosschart, Matheus Almeida, Oscar Luiggi, Pablo Marchina e Victoria Garcia.
 
 ## Table of Contents
-[1. Introduction](#1-introduction)  
-[2. Objectives and Justification](#2-objectives-and-justification)  
-[3. Methodology](#3-methodology)  
-[4. Development and Results](#4-development-and-results)  
-[5. Conclusions and Recommendations](#5-conclusions-and-recommendations)  
-[6. References](#6-references)  
+[1. Introduction](#1-introduction)
+[2. Objectives and Justification](#2-objectives-and-justification)
+[3. Methodology](#3-methodology)
+[4. Development and Results](#4-development-and-results)
+[5. Conclusions and Recommendations](#5-conclusions-and-recommendations)
+[6. References](#6-references)
 [Attachments](#attachments)
 
 ## <a name="c1"></a>1. Introduction
 Daiichi Sankyo is a Japanese multinational pharmaceutical company with more than 100 years of operating history and a presence in more than 20 countries worldwide, employing approximately 16,000 people globally [1]. The company is the second-largest pharmaceutical company in Japan by revenue, having reported revenue exceeding JPY 1.278 trillion in 2022 [2,3]. In Brazil and across Latin America, the company maintains consolidated operations focused on the development and commercialization of innovative therapies, with a primary focus on oncology and cardiovascular disease [1]. Through continuous investment in research, strategic partnerships, and regional expansion, the company seeks to broaden patient access to advanced healthcare solutions while consolidating its competitive position in the pharmaceutical market.
 
-One of the company's central strategic challenges concerns estimating the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators. Whereas demand can be reasonably estimated within vertically integrated healthcare networks — in which the insurance operator and the service provider belong to the same structure — visibility into patient allocation is considerably more limited when operators and specialized providers function independently. This gap in direct information hinders the accurate estimation of the number of patients likely to require specific treatments, reducing the effectiveness of the company's market planning, resource allocation, and access strategies. Addressing this challenge therefore requires a more reliable approach to anticipating potential patient demand based on available historical and demographic data.
+One of the company's central strategic challenges concerns estimating the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators. Whereas demand can be reasonably estimated within vertically integrated healthcare networks - in which the insurance operator and the service provider belong to the same structure - visibility into patient allocation is considerably more limited when operators and specialized providers function independently. This gap in direct information hinders the accurate estimation of the number of patients likely to require specific treatments, reducing the effectiveness of the company's market planning, resource allocation, and access strategies. Addressing this challenge therefore requires a more reliable approach to anticipating potential patient demand based on available historical and demographic data.
 
 
 ## <a name="c2"></a>2. Objectives and Justification
@@ -102,42 +102,42 @@ Regulatory barriers are significant: operators must meet ANS capital reserve and
 #### 4.1.2. SWOT Analysis
 
 <div align="center">
-  <img src="../assets/swot-analysis.png">
+ <img src="../assets/swot-analysis.png">
 </div>
 <div align="center">
-  <strong>Figure 1 — SWOT Analysis</strong><br><em>Source: own elaboration.</em>
+ <strong>Figure 1 - SWOT Analysis</strong><br><em>Source: own elaboration.</em>
 </div>
 
 #### Strengths:
- &emsp;  Brazil is one of Daiichi Sankyo's three largest markets globally. Since 2022, oncology has been the company's main growth driver in the country, helping the Brazilian subsidiary reach R$2.1 billion in annual revenue by July 2025, supported by a diversified portfolio spanning cardiology, psychiatry, and oncology [15]. These figures reflect the strength of the company's position in Brazil and its broader influence within the pharmaceutical market. To reinforce this position, Daiichi Sankyo announced in December 2024 an investment of R$420 million to expand local manufacturing, with the goal at that time of doubling revenue to R$1.8 billion within five years, an investment that also increases the company's production capacity [16]. Another key strength is the company's strong local R&D commitment, which generates Brazil-specific clinical data to support regulatory approvals and reinforces its institutional reputation in the market [17].
+ &emsp; Brazil is one of Daiichi Sankyo's three largest markets globally. Since 2022, oncology has been the company's main growth driver in the country, helping the Brazilian subsidiary reach R$2.1 billion in annual revenue by July 2025, supported by a diversified portfolio spanning cardiology, psychiatry, and oncology [15]. These figures reflect the strength of the company's position in Brazil and its broader influence within the pharmaceutical market. To reinforce this position, Daiichi Sankyo announced in December 2024 an investment of R$420 million to expand local manufacturing, with the goal at that time of doubling revenue to R$1.8 billion within five years, an investment that also increases the company's production capacity [16]. Another key strength is the company's strong local R&D commitment, which generates Brazil-specific clinical data to support regulatory approvals and reinforces its institutional reputation in the market [17].
 
 #### Weaknesses:
- &emsp;  Brazil represents only between 2.5% and 3% of Daiichi Sankyo's global sales [16], a relatively low share of the company's global portfolio that limits its ability to benefit from broader economies of scale and may reduce its strategic priority relative to larger markets. According to the commercial strategist RWE leader from Daiichi Sankyo, this low percentage can be partly explained by the company's pricing strategy, pricing drugs at more accessible levels to maintain market access given Brazilians' comparatively lower purchasing power. The company also relies heavily on the private segment rather than on guaranteed public-system revenue: most of its Brazilian revenue depends on private insurers and hospitals, while sales to Brazil's public health system (SUS) currently account for only about 10% of activity [16]. Limited visibility into patient demand from non-vertically-integrated health insurance operators compounds this, restricting accurate market sizing within the private segment and limiting the company's ability to reach it effectively [18].
+ &emsp; Brazil represents only between 2.5% and 3% of Daiichi Sankyo's global sales [16], a relatively low share of the company's global portfolio that limits its ability to benefit from broader economies of scale and may reduce its strategic priority relative to larger markets. According to the commercial strategist RWE leader from Daiichi Sankyo, this low percentage can be partly explained by the company's pricing strategy, pricing drugs at more accessible levels to maintain market access given Brazilians' comparatively lower purchasing power. The company also relies heavily on the private segment rather than on guaranteed public-system revenue: most of its Brazilian revenue depends on private insurers and hospitals, while sales to Brazil's public health system (SUS) currently account for only about 10% of activity [16]. Limited visibility into patient demand from non-vertically-integrated health insurance operators compounds this, restricting accurate market sizing within the private segment and limiting the company's ability to reach it effectively [18].
 
 
 #### Opportunities:
- &emsp;  A significant opportunity is the substantial unmet oncology demand in Brazil, as breast cancer alone affects more than 66,000 women in the country [19]. The company's plans to expand distribution across Latin America from its Brazilian manufacturing base, and to incorporate Daiichi Sankyo medicines into SUS [16], could help it grow, gain greater market share, meet existing demand, and expand its geographical reach. Its two established global alliances, with AstraZeneca and MSD, may also enable upcoming oncology product launches in Brazil [16], letting it serve customers more efficiently and diversify its portfolio further.
+ &emsp; A significant opportunity is the substantial unmet oncology demand in Brazil, as breast cancer alone affects more than 66,000 women in the country [19]. The company's plans to expand distribution across Latin America from its Brazilian manufacturing base, and to incorporate Daiichi Sankyo medicines into SUS [16], could help it grow, gain greater market share, meet existing demand, and expand its geographical reach. Its two established global alliances, with AstraZeneca and MSD, may also enable upcoming oncology product launches in Brazil [16], letting it serve customers more efficiently and diversify its portfolio further.
 
 #### Threats:
- &emsp;  Competing pharmaceutical companies such as Roche, a global leader in oncology, represent a major threat to Daiichi Sankyo by directly competing for the same patient base [20]. A major hospital network in Brazil, a large purchaser of Daiichi Sankyo's antibody-drug Enhertu, is currently facing a financial crisis that has stalled treatments and purchases, potentially affecting patient access and complicating demand forecasting [21]. The yen has also weakened against the dollar and the euro, inflating costs and posing further financial challenges [21]. The 2026 Brazilian elections may introduce further uncertainty too, as there is concern that new political pressure on health insurance plans could extend to the regulation of hospitals, clinics, medicines, and medical devices [16].
+ &emsp; Competing pharmaceutical companies such as Roche, a global leader in oncology, represent a major threat to Daiichi Sankyo by directly competing for the same patient base [20]. A major hospital network in Brazil, a large purchaser of Daiichi Sankyo's antibody-drug Enhertu, is currently facing a financial crisis that has stalled treatments and purchases, potentially affecting patient access and complicating demand forecasting [21]. The yen has also weakened against the dollar and the euro, inflating costs and posing further financial challenges [21]. The 2026 Brazilian elections may introduce further uncertainty too, as there is concern that new political pressure on health insurance plans could extend to the regulation of hospitals, clinics, medicines, and medical devices [16].
 
 #### 4.1.3. General Solution Planning
 ##### The data provided
 
 
-The project uses two primary sources of data. First, we use the public data from the ANS Open Data Repository, which contains the TISS dataset giving details on the consumption of healthcare resources in the outpatient and hospital settings. It also contains health plan details, consolidated beneficiary demographics, and TUSS terminology mappings. The second source of the data is provided by our partner via a specific Google Drive link containing market share distributions of health insurance plans and medical providers for the North Region (Região Norte) of Brazil. This dataset uses July 2025 (202507) as its time horizon baseline for the referral network, serving as our temporal anchor for comparability across analyses.
+The project uses two primary sources of data. First, it uses public data from the ANS Open Data Repository, which contains the TISS dataset detailing healthcare-resource consumption in outpatient and hospital settings, together with health-plan information, consolidated beneficiary demographics, and TUSS terminology mappings. The second source is supplied by the project partner through the authorized Drive workspace and contains market-share distributions of health-insurance plans and medical providers for Brazil's North Region (Região Norte). July 2025 (202507) is the temporal baseline for the referral network and the anchor for comparability across analyses.
 
 
 ##### The proposed solution
 
 
-To address the challenge of estimating patient demand in non-vertically integrated structures, we will develop a Machine Learning predictive model that estimates potential demand for specialized healthcare technologies, using an initial clinical scope focused on oncology and the breast cancer treatment journey.
+To address the challenge of estimating patient demand in non-vertically integrated structures, the project develops a machine-learning predictive model that estimates potential demand for specialized healthcare technologies, with an initial clinical scope focused on oncology and the breast-cancer treatment journey.
 
 
 ##### How it will be used
 
 
-We will produce a dashboard fed by structured data files (Excel/CSV) generated by our model, listing the estimated demand per specialized service and region. The application, designed for decision-makers within Daiichi Sankyo's Market Access and Pricing teams, gives them data-backed statistical evidence to negotiate more effectively with hospitals and healthcare providers, letting them prioritize commercial efforts where demand is highest.
+The project produces a dashboard fed by structured data files (Excel/CSV) generated by the model, listing estimated demand by specialized service and region. The application, designed for decision-makers within Daiichi Sankyo's Market Access and Pricing teams, provides data-backed statistical evidence for negotiations with hospitals and healthcare providers and helps prioritize commercial efforts where estimated demand is highest.
 
 
 ##### The benefits
@@ -149,10 +149,10 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 ##### The success criteria
 
 
-- MVP Deliverables: Successfully delivering a prototype consisting of documented Google Colab notebooks (detailing the treatment of the ANS dataset), structured prediction files (Excel/CSV) detailing estimated demand per service and region, and an interactive dashboard with dynamic geographic and demographic filters.  
+- MVP Deliverables: Successfully delivering a prototype consisting of documented Google Colab notebooks (detailing the treatment of the ANS dataset), structured prediction files (Excel/CSV) detailing estimated demand per service and region, and an interactive dashboard with dynamic geographic and demographic filters.
 
 
-- Model Accuracy & Evaluation: Achieving high predictive precision and low error metrics using classical supervised Machine Learning algorithms (such as Random Forest or Decision Trees) to estimate non-vertically integrated demand.  
+- Model Accuracy & Evaluation: Achieving high predictive precision and low error metrics using classical supervised Machine Learning algorithms (such as Random Forest or Decision Trees) to estimate non-vertically integrated demand.
 
 
 - Strategic Utility: Providing actionable prioritization metrics, such as opportunity rankings or high/medium/low potential segmentations, to directly support commercial decision-making for Daiichi Sankyo's Market Access and Pricing teams.
@@ -164,13 +164,13 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 
 ![Value Proposition Canvas: Persona 1](../assets/ValuePropositionCanvas-Persona1.png)
 
- &emsp;Lucas Moreira is a 33 year old Senior Commercial Data Analyst, working within a partner pharmaceutical company (Daiichi Sankyo), where he serves as the operational data steward between technical developers and business stakeholders. With a bachelor’s degree in Statistics and an MBA in Business Intelligence, his role at the company is to evaluate incoming structured datasets, review output metrics from classical Machine Learning (e.g., regression coefficients, tree feature importance, error margins) models, prepare integrated dashboard views and summary tables for Product Managers and Market Access Teams and validate operator classification rules, to confirm whether an operator is non-vertically integrated or vertically integrated. In other words, Lucas is the persona who takes raw datasets and turns them into validated, defensible insights that leadership can act on. 
+ &emsp;Lucas Moreira is a 33 year old Senior Commercial Data Analyst, working within a partner pharmaceutical company (Daiichi Sankyo), where he serves as the operational data steward between technical developers and business stakeholders. With a bachelor’s degree in Statistics and an MBA in Business Intelligence, his role at the company is to evaluate incoming structured datasets, review output metrics from classical Machine Learning (e.g., regression coefficients, tree feature importance, error margins) models, prepare integrated dashboard views and summary tables for Product Managers and Market Access Teams and validate operator classification rules, to confirm whether an operator is non-vertically integrated or vertically integrated. In other words, Lucas is the persona who takes raw datasets and turns them into validated, defensible insights that leadership can act on.
 
- &emsp;His main pain and frustration come from the fact that he deals with incomplete or inconsistent third-party datasets, which forces him into hours of manual rework, being responsible for reformatting Excel and CSV spreadsheets. On the other hand, he struggles with pressure from non-technical commercial leaders, who want exact point predictions and fail to understand confidence intervals and baseline regression variance, meaning that he constantly has to defend statistical subtlety to an audience that wants certainty. His main goal is to automate parts of data validation while preserving and strengthening his ability to explain why the model produced a given result. 
+ &emsp;His main pain and frustration come from the fact that he deals with incomplete or inconsistent third-party datasets, which forces him into hours of manual rework, being responsible for reformatting Excel and CSV spreadsheets. On the other hand, he struggles with pressure from non-technical commercial leaders, who want exact point predictions and fail to understand confidence intervals and baseline regression variance, meaning that he constantly has to defend statistical subtlety to an audience that wants certainty. His main goal is to automate parts of data validation while preserving and strengthening his ability to explain why the model produced a given result.
 
- &emsp;Our predictive model cuts down the manual data-wrangling with automated checks and standardized tables, and gives him a clear trail to back up every number when a commercial leader asks why a specific non-vertical operator received a particular demand score. By generating regional demand forecasts using interpretable classical ML approaches such as regression and decision trees, the solution addresses his biggest pains directly.
+ &emsp;The predictive model reduces manual data-wrangling through automated checks and standardized tables and provides a clear trail supporting every number when a commercial leader asks why a specific non-vertical operator received a particular demand score. By generating regional demand forecasts using interpretable classical ML approaches such as regression and decision trees, the solution addresses his biggest pains directly.
 
- &emsp;Before, Lucas had to manually calculate static demand estimates in large spreadsheets using basic historical averages, leading to high error rates and slow turnarounds. Now he reviews automated tabular pipeline outputs from Decision Tree/Regression models, verifying accuracy before releasing validated demand rankings to commercial teams. This gives him the interpretability and traceability he needs to do his job with confidence in front of people who don't think in statistical terms. 
+ &emsp;Before, Lucas had to manually calculate static demand estimates in large spreadsheets using basic historical averages, leading to high error rates and slow turnarounds. Now he reviews automated tabular pipeline outputs from Decision Tree/Regression models, verifying accuracy before releasing validated demand rankings to commercial teams. This gives him the interpretability and traceability he needs to do his job with confidence in front of people who don't think in statistical terms.
 
 ##### Persona 2: Project Manager
 
@@ -182,9 +182,9 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 
  &emsp;Her main desire is to uncover hidden patient demand in non-vertical operators before competitors do, maximizing access to innovative therapies and technologies while optimizing return on investment (ROI). She wants commercial strategies grounded in transparent, repeatable demand modeling built on official ANS data, not subjective impressions or stale reports, and needs clear, evidence-based proposals and opportunity score matrices to present to the executive committee.
 
- &emsp;Our predictive model offers dashboards she can filter dynamically by state, municipality, sex, age group, operator, or technology, generating heatmaps and opportunity rankings; she engages with it weekly through executive dashboards, scenario modeling, and exportable strategic summaries for regional budget allocation and market access proposals. This lets her make proactive, data-backed decisions using dynamic demand estimates generated by classical ML algorithms that infer patient volume from regional demographic profiles.
+ &emsp;The predictive model offers dashboards that can be filtered dynamically by state, municipality, sex, age group, operator, or technology, generating heatmaps and opportunity rankings; the workflow supports weekly use through executive dashboards, scenario modeling, and exportable strategic summaries for regional budget allocation and market-access proposals. This lets her make proactive, data-backed decisions using dynamic demand estimates generated by classical ML algorithms that infer patient volume from regional demographic profiles.
 
- &emsp;The predictive demand models let her see through the lack of visibility in non-vertical operators, showing exactly where specialized technologies are needed most to expand patient access, a defensible way to point commercial resources at where the real demand is. 
+ &emsp;The predictive demand models let her see through the lack of visibility in non-vertical operators, showing exactly where specialized technologies are needed most to expand patient access, a defensible way to point commercial resources at where the real demand is.
 
 ##### Persona 3: Marketing and Key Account Strategist
 
@@ -196,22 +196,22 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 
  &emsp;To relieve his pains, clear lists of health plans ranked by demand (High, Medium, Low) should be created, with brief explanations for the ranking, replacing confusing model metrics with intuitive parameters like age, sex, and location so score explanations are instant and foolproof. Roberto also wants to save research time, to increase his chances of winning proposals.
 
- &emsp;Our predictive model provides him an interactive dashboard with clear visual indicators, opportunity rankings, natural-language demand drivers (such as high female 40–60 density for breast cancer pathways) ready for client pitches, the key demographic drivers behind each score, and pre-made, summarized Excel and CSV exports from monthly account plannings, non-vertical operators separated by demand and priority so he can turn the data into a client-facing pitch. 
+ &emsp;The predictive model provides an interactive dashboard with clear visual indicators, opportunity rankings, natural-language demand drivers (such as high female 40–60 density for breast-cancer pathways) suitable for client pitches, the main demographic drivers behind each score, and summarized Excel and CSV exports for monthly account planning, with non-vertical operators separated by estimated demand and priority.
 
 #### 4.1.5. Risk Matrix
 
 <div align="center">
-  <img src="../assets/risk_matrix.png">
+ <img src="../assets/risk_matrix.png">
 </div>
 
 <div align="center">
-  <strong>Figure 2 — Risk Matrix.</strong><br><em>Source: own elaboration.</em>
+ <strong>Figure 2 - Risk Matrix.</strong><br><em>Source: own elaboration.</em>
 </div>
 
 
 #### 4.1.5.1 Probability scale
 
-&emsp;  The project heatmap defines the following probability levels:
+&emsp; The project heatmap defines the following probability levels:
 
 | Probability | Level |
 |---:|---|
@@ -221,11 +221,11 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 | 70% | High |
 | 90% | Very High |
 
-&emsp;  Probability refers to the chance that the **risk event will materially affect the project** (or that an opportunity benefit will be materially realized), not merely to the existence of its underlying cause. A structural limitation may therefore be certain while the associated risk event has a lower probability because controls or alternative methods can reduce its effect.
+&emsp; Probability refers to the chance that the **risk event will materially affect the project** (or that an opportunity benefit will be materially realized), not merely to the existence of its underlying cause. A structural limitation may therefore be certain while the associated risk event has a lower probability because controls or alternative methods can reduce its effect.
 
 #### 4.1.5.2 Impact scale
 
-&emsp;  Impact is assessed according to its effect on model validity, patient/provider estimates, project delivery, scalability and decision usefulness.
+&emsp; Impact is assessed according to its effect on model validity, patient/provider estimates, project delivery, scalability and decision usefulness.
 
 | Impact | Interpretation |
 |---|---|
@@ -237,9 +237,9 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 
 #### 4.1.5.3 Classification and response criteria
 
-&emsp;  The supplied project heatmap is the controlling classification method. Threat responses follow **Avoid, Mitigate, Accept** or **Transfer/Share** strategies. Opportunity responses follow **Exploit, Enhance, Accept** or **Share** strategies.
+&emsp; The supplied project heatmap is the controlling classification method. Threat responses follow **Avoid, Mitigate, Accept** or **Transfer/Share** strategies. Opportunity responses follow **Exploit, Enhance, Accept** or **Share** strategies.
 
-&emsp;  After screening the complete preliminary inventories, the ten threats and ten opportunities below were retained as the **final project baseline** because they represent the material uncertainties selected for active management. Each item explicitly includes its type, description, probability and justification, impact and justification, priority classification, response plan and responsible role.
+&emsp; After screening the complete preliminary inventories, the ten threats and ten opportunities below were retained as the **final project baseline** because they represent the material uncertainties selected for active management. Each item explicitly includes its type, description, probability and justification, impact and justification, priority classification, response plan and responsible role.
 
 #### 4.1.5.4 Risk Register
 
@@ -273,7 +273,7 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 
 #### 4.1.5.6 Risk–Opportunity Traceability
 
-&emsp;  Opportunities do not cancel their related threats. They show how the same uncertainty can generate additional project value when actively managed.
+&emsp; Opportunities do not cancel their related threats. They show how the same uncertainty can generate additional project value when actively managed.
 
 | Risk | Related opportunity | Relationship |
 |---|---|---|
@@ -330,15 +330,15 @@ A stakeholder map takes the project's stakeholders, a set that also includes the
 
 #### 4.1.7. User Journeys
 
-In the context of our project, we applied the user journey framework as follows: an as-is map was created for each of the three personas, while a single to-be map was developed for Lucas Moreira only. This decision reflects our understanding that Lucas's to-be journey encapsulates many of the concepts and pain points present across all three personas' as-is journeys. To better illustrate each persona's pains, we divided the overall journey into two parts, before and after the solution, with the to-be map representing the complete process of a persona's experience once our solution is in use. Below are the three as-is journey maps, each representing a persona's process before the solution.
+Within the project, the user-journey framework is applied as follows: an as-is map is created for each of the three personas, while a single to-be map is developed for Lucas Moreira. This choice reflects that Lucas's to-be journey captures many of the concepts and pain points present across all three personas' as-is journeys. To illustrate each persona's pains more clearly, the overall journey is divided into before- and after-solution stages, with the to-be map representing the complete process once the solution is in use. Below are the three as-is journey maps, each representing a persona's process before the solution.
 
 <div align="center">
-  <img src="../assets/camilaNakamuraJourneyMap1.png">
-  <img src="../assets/camilaNakamuraJourneyMap2.png">
+ <img src="../assets/camilaNakamuraJourneyMap1.png">
+ <img src="../assets/camilaNakamuraJourneyMap2.png">
 </div>
 
 <div align="center">
-  <strong>Figure 3 — Camila Nakamura's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+ <strong>Figure 3 - Camila Nakamura's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
 </div>
 
 ##### Phase 1: GATHER
@@ -365,12 +365,12 @@ Emotion: exposure and exhaustion. The dominant feeling is public vulnerability r
 The four opportunities present on the journey map point directly to what Camila brings into the scenario as expectations. She expects the underlying data to be as complete for non-vertical operators as it already is for vertical ones, the gap the Gather phase exposes. And she expects to walk into the committee meeting with a traceable rationale she can cite on the spot, rather than one she has to reconstruct under pressure, the gap the Present phase exposes.
 
 <div align="center">
-  <img src="../assets/LucasMoreiraJourneyMap1.png">
-  <img src="../assets/LucasMoreiraJourneyMap2.png">
+ <img src="../assets/LucasMoreiraJourneyMap1.png">
+ <img src="../assets/LucasMoreiraJourneyMap2.png">
 </div>
 
 <div align="center">
-  <strong>Figure 4 — Lucas Moreira's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+ <strong>Figure 4 - Lucas Moreira's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
 </div>
 <br>
 The quote attached to each phase records the persona's own voice at that moment of the process, while the opportunities band below the map states what the solution would change in that specific phase. Every action described here traces back to a pain documented in Section 4.1.4, rather than representing a general inconvenience.
@@ -399,12 +399,12 @@ Emotion: exposure. His statistical caution is interpreted as a lack of answers, 
 The four opportunities on the map correspond directly to what Lucas brings into this scenario as expectations. He expects inputs that arrive standardized and automatically validated, so that data preparation stops consuming the analysis window, and a classification of vertical versus non-vertical operators that is documented and repeatable rather than dependent on memory. He also expects an estimation method that is defensible in front of non-technical leadership, not only fast, and a traceable path from each demand score back to the variables that produced it, which is precisely what the Present phase exposes as missing today.
 
 <div align="center">
-  <img src="../assets/RobertoAlvesJourneyMap1.png">
-  <img src="../assets/RobertoAlvesJourneyMap2.png">
+ <img src="../assets/RobertoAlvesJourneyMap1.png">
+ <img src="../assets/RobertoAlvesJourneyMap2.png">
 </div>
 
 <div align="center">
-  <strong>Figure 5 — Roberto Alves's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
+ <strong>Figure 5 - Roberto Alves's User Journey (As-Is)</strong><br><em>Source: own elaboration.</em>
 </div>
 <br>
 Roberto is the downstream persona of the chain: he consumes the model's output without ever operating the model himself. His map therefore shows what happens when a prediction reaches someone who cannot interpret it in its technical form, and each phase below connects back to a pain documented in Section 4.1.4.
@@ -433,12 +433,12 @@ Emotion: exposure followed by resignation. What he learns in the field has nowhe
 The opportunities mapped for Roberto follow directly from what he expects when he receives the model's output. He expects operators ranked into clear tiers, High, Medium and Low, instead of a flat list where everything is urgent, and a short, plain-language reason behind each ranking, phrased in terms he can repeat to a client. He also expects demand drivers expressed through intuitive parameters such as age, sex and location rather than model metrics, and evidence solid enough to survive a client's follow-up question without improvisation, which is what the Present phase shows he lacks today.
 
 <div align="center">
-  <img src="../assets/lucasMoreiraJourneyMapToBe1.png">
-  <img src="../assets/lucasMoreiraJourneyMapToBe2.png">
+ <img src="../assets/lucasMoreiraJourneyMapToBe1.png">
+ <img src="../assets/lucasMoreiraJourneyMapToBe2.png">
 </div>
 
 <div align="center">
-  <strong>Figure 6 — Lucas Moreira's User Journey (To-Be)</strong><br><em>Source: own elaboration.</em>
+ <strong>Figure 6 - Lucas Moreira's User Journey (To-Be)</strong><br><em>Source: own elaboration.</em>
 </div>
 
 ##### Phase 1: RECEIVE
@@ -540,11 +540,11 @@ Every column was classified by analytical type independently of its pandas `dtyp
 
 | Analytical type | Definition |
 |---|---|
-| Numerical — discrete | Numeral representing a count (e.g., item quantity) |
-| Numerical — continuous | Numeral representing a continuous measure or monetary value |
-| Categorical — nominal | Category with no intrinsic order |
-| Categorical — ordinal | Category with a natural order (e.g., age bracket) |
-| Categorical — binary | Binary 0/1 flag indicating presence, not quantity |
+| Numerical - discrete | Numeral representing a count (e.g., item quantity) |
+| Numerical - continuous | Numeral representing a continuous measure or monetary value |
+| Categorical - nominal | Category with no intrinsic order |
+| Categorical - ordinal | Category with a natural order (e.g., age bracket) |
+| Categorical - binary | Binary 0/1 flag indicating presence, not quantity |
 | Identifier | Unique key, never used in arithmetic operations |
 | Temporal | Date or period, treated as categorical since only one month is present |
 | Mostly-null categorical | Categorical column with more than 90% missing values |
@@ -554,41 +554,41 @@ Applying these criteria to all 36 columns shows that only **4 columns are true n
 | Column | Analytical type | Unique values | Missing (%) | Notes |
 |---|---|---|---|---|
 | `ID_EVENTO_ATENCAO_SAUDE` | Identifier | 25,967 | 0.00% | Unique event ID; arithmetic is meaningless |
-| `CD_PROCEDIMENTO` | Categorical — nominal | 34 | 0.00% | TUSS code; procedure index |
-| `CD_TABELA_REFERENCIA` | Categorical — nominal | 2 | 0.00% | Source table: 22 = TUSS, 20 = drug |
-| `QT_ITEM_EVENTO_INFORMADO` | **Numerical — discrete** | 25 | 4.54% | Item quantity; a real count |
-| `VL_ITEM_EVENTO_INFORMADO` | **Numerical — continuous** | 1,380 | 4.54% | Monetary value per item |
-| `VL_ITEM_PAGO_FORNECEDOR` | **Numerical — continuous** | 71 | 4.54% | Amount paid to the provider |
-| `IND_PACOTE` | Categorical — binary | 2 | 0.00% | 0 = itemized, 1 = package; a flag, not a count |
-| `IND_TABELA_PROPRIA` | Categorical — binary | 1 | 0.00% | 0 = ANS table, 1 = operator's own table |
-| `category` | Categorical — nominal | 7 | 0.00% | Semantic cluster of the breast-cancer journey (screening, biopsy, etc.) |
+| `CD_PROCEDIMENTO` | Categorical - nominal | 34 | 0.00% | TUSS code; procedure index |
+| `CD_TABELA_REFERENCIA` | Categorical - nominal | 2 | 0.00% | Source table: 22 = TUSS, 20 = drug |
+| `QT_ITEM_EVENTO_INFORMADO` | **Numerical - discrete** | 25 | 4.54% | Item quantity; a real count |
+| `VL_ITEM_EVENTO_INFORMADO` | **Numerical - continuous** | 1,380 | 4.54% | Monetary value per item |
+| `VL_ITEM_PAGO_FORNECEDOR` | **Numerical - continuous** | 71 | 4.54% | Amount paid to the provider |
+| `IND_PACOTE` | Categorical - binary | 2 | 0.00% | 0 = itemized, 1 = package; a flag, not a count |
+| `IND_TABELA_PROPRIA` | Categorical - binary | 1 | 0.00% | 0 = ANS table, 1 = operator's own table |
+| `category` | Categorical - nominal | 7 | 0.00% | Semantic cluster of the breast-cancer journey (screening, biopsy, etc.) |
 | `ID_PLANO` | Identifier | 1,537 | 0.00% | Plan identifier; not numeric |
-| `CD_MODALIDADE` | Categorical — nominal | 5 | 0.00% | Modality code; decoded via `NM_MODALIDADE` |
-| `CD_MUNICIPIO_BENEFICIARIO` | Categorical — nominal | 558 | 0.02% | IBGE municipality code |
-| `FAIXA_ETARIA` | Categorical — ordinal | 13 | 0.00% | Age brackets with a natural order |
-| `SEXO` | Categorical — nominal | 2 | 0.02% | Female / Male |
-| `TIPO_ATENDIMENTO` | Categorical — nominal | 10 | 0.08% | Numeric code; decoded via `NM_TIPO_ATENDIMENTO` |
-| `REGIME_ATENDIMENTO` | Categorical — nominal | 5 | 0.45% | Numeric code; same code in DET and CONS source files |
-| `TIPO_CONSULTA` | Categorical — nominal | 4 | 69.09% | Numeric code; decoded via `NM_TIPO_CONSULTA`; only populated for consultation events |
-| `CD_CARATER_ATENDIMENTO` | Categorical — nominal | 2 | 0.07% | Code from ANS table 50/52 |
-| `IND_ACIDENTE_DOENCA` | Categorical — nominal | 4 | 0.06% | Code from ANS table 50/52 |
+| `CD_MODALIDADE` | Categorical - nominal | 5 | 0.00% | Modality code; decoded via `NM_MODALIDADE` |
+| `CD_MUNICIPIO_BENEFICIARIO` | Categorical - nominal | 558 | 0.02% | IBGE municipality code |
+| `FAIXA_ETARIA` | Categorical - ordinal | 13 | 0.00% | Age brackets with a natural order |
+| `SEXO` | Categorical - nominal | 2 | 0.02% | Female / Male |
+| `TIPO_ATENDIMENTO` | Categorical - nominal | 10 | 0.08% | Numeric code; decoded via `NM_TIPO_ATENDIMENTO` |
+| `REGIME_ATENDIMENTO` | Categorical - nominal | 5 | 0.45% | Numeric code; same code in DET and CONS source files |
+| `TIPO_CONSULTA` | Categorical - nominal | 4 | 69.09% | Numeric code; decoded via `NM_TIPO_CONSULTA`; only populated for consultation events |
+| `CD_CARATER_ATENDIMENTO` | Categorical - nominal | 2 | 0.07% | Code from ANS table 50/52 |
+| `IND_ACIDENTE_DOENCA` | Categorical - nominal | 4 | 0.06% | Code from ANS table 50/52 |
 | `DT_REALIZACAO` | Temporal | 1 | 0.00% | Date of the event; a single month (2025-07) in this dataset |
-| `UF_PRESTADOR` | Categorical — nominal | 7 | 0.00% | Provider's state abbreviation |
-| `UF_BENEFICIARIO_JOURNEY` | Categorical — nominal | 7 | 0.00% | Beneficiary's state |
-| `PORTE` | Categorical — nominal | 4 | 0.00% | Provider size: small/medium/large |
-| `NM_MODALIDADE` | Categorical — nominal | 5 | 0.00% | Decoded operator modality |
-| `NM_TIPO_ATENDIMENTO` | Categorical — nominal | 8 | 0.41% | Decoded attendance type |
-| `NM_TIPO_CONSULTA` | Categorical — nominal | 4 | 69.09% | Decoded consultation type |
+| `UF_PRESTADOR` | Categorical - nominal | 7 | 0.00% | Provider's state abbreviation |
+| `UF_BENEFICIARIO_JOURNEY` | Categorical - nominal | 7 | 0.00% | Beneficiary's state |
+| `PORTE` | Categorical - nominal | 4 | 0.00% | Provider size: small/medium/large |
+| `NM_MODALIDADE` | Categorical - nominal | 5 | 0.00% | Decoded operator modality |
+| `NM_TIPO_ATENDIMENTO` | Categorical - nominal | 8 | 0.41% | Decoded attendance type |
+| `NM_TIPO_CONSULTA` | Categorical - nominal | 4 | 69.09% | Decoded consultation type |
 | `UNIDADE_MEDIDA` | Mostly-null categorical | 7 | 97.46% | Categorical when present, e.g. drug units in `biomarkers_lab` claims |
-| `GR_CONTRATACAO` | Categorical — nominal | 3 | 0.00% | Plan contracting group |
-| `GR_SGMT_ASSISTENCIAL` | Categorical — nominal | 4 | 0.00% | Plan healthcare segment |
-| `ABRANGENCIA_COBERTURA` | Categorical — nominal | 5 | 0.00% | Plan's geographic network reach |
-| `TIPO_FINANCIAMENTO` | Categorical — nominal | 4 | 0.00% | Pre- or post-established financing |
-| `FATOR_MODERADOR` | Categorical — nominal | 4 | 0.00% | Cost-sharing/deductible structure |
-| `ACOMODACAO` | Categorical — nominal | 4 | 0.00% | Accommodation type |
-| `VL_TOTAL_REMUNERACAO` | **Numerical — continuous** | 4,886 | 5.33% | Total event value from the remuneration join |
-| `CD_MODELO_REMUNERACAO` | Categorical — nominal | 3 | 5.33% | Remuneration model code |
-| `NM_MODELO_REMUNERACAO` | Categorical — nominal | 3 | 5.33% | Remuneration model name |
+| `GR_CONTRATACAO` | Categorical - nominal | 3 | 0.00% | Plan contracting group |
+| `GR_SGMT_ASSISTENCIAL` | Categorical - nominal | 4 | 0.00% | Plan healthcare segment |
+| `ABRANGENCIA_COBERTURA` | Categorical - nominal | 5 | 0.00% | Plan's geographic network reach |
+| `TIPO_FINANCIAMENTO` | Categorical - nominal | 4 | 0.00% | Pre- or post-established financing |
+| `FATOR_MODERADOR` | Categorical - nominal | 4 | 0.00% | Cost-sharing/deductible structure |
+| `ACOMODACAO` | Categorical - nominal | 4 | 0.00% | Accommodation type |
+| `VL_TOTAL_REMUNERACAO` | **Numerical - continuous** | 4,886 | 5.33% | Total event value from the remuneration join |
+| `CD_MODELO_REMUNERACAO` | Categorical - nominal | 3 | 5.33% | Remuneration model code |
+| `NM_MODELO_REMUNERACAO` | Categorical - nominal | 3 | 5.33% | Remuneration model name |
 
 ##### Descriptive statistics per column
 
@@ -837,7 +837,7 @@ All three hypotheses are consistent with the same model-family leaning: the pred
 
 ### 4.3. Data Preparation and Modeling
 
-**Modeling stage.** This section documents the project's first modeling stage, built on the 143-row stratum-level `training_table` with a random split across strata and `demand_rate` as the target. Section 4.4 rebuilds the problem on a different grain, at beneficiary-residence municipality level with beneficiary exposure as the denominator, municipality-grouped validation and a sealed municipality holdout, and reaches a different conclusion: no tuned candidate clears the predeclared threshold there, and the recommended estimator is the stratified-rate benchmark (§4.4.7). The metrics, figures and model choice below therefore record the first candidate model this project evaluated and the reasoning behind it, not the selection the project carries forward.
+**Modeling stage.** This section documents the project's first modeling stage, built on the 143-row stratum-level `training_table` with a random split across strata and `demand_rate` as the target. Section 4.4 rebuilds the problem on a different grain, at beneficiary-residence municipality level with beneficiary exposure as the denominator, municipality-grouped validation and a sealed municipality holdout, and reaches a different conclusion: no tuned candidate clears the predeclared threshold there, and the recommended estimator is the stratified-rate benchmark (§4.4.5). The metrics, figures and model choice below therefore record the first candidate model this project evaluated and the reasoning behind it, not the selection the project carries forward.
 
 #### a) Data organization (training, validation, and test sets)
 
@@ -890,11 +890,11 @@ Three metrics are used to evaluate and compare the candidate models: Mean Absolu
 
 All three metrics are computed on the training, validation, and test splits for each candidate model, using the shared `compute_metrics` module described in the modeling notebook (`notebooks/6_modeling.ipynb`).
 
-| Model         | Train MAE | Val MAE | Test MAE | Train RMSE | Val RMSE | Test RMSE | Train R² | Val R² | Test R² | Train-test MAE gap |
+| Model | Train MAE | Val MAE | Test MAE | Train RMSE | Val RMSE | Test RMSE | Train R² | Val R² | Test R² | Train-test MAE gap |
 |---------------|-----------|---------|----------|------------|----------|-----------|----------|--------|---------|---------------------|
-| Regression    | 10.07     | 10.27   | 11.92    | 12.29      | 12.22    | 15.34     | 0.65     | 0.02   | 0.54    | 1.85                |
-| Decision Tree | 1.98      | 2.90    | 4.27     | 5.50       | 6.28     | 8.96      | 0.93     | 0.74   | 0.84    | 2.29                |
-| Random Forest | 0.95      | 4.00    | 4.23     | 2.56       | 7.07     | 7.33      | 0.98     | 0.67   | 0.90    | 3.28                |
+| Regression | 10.07 | 10.27 | 11.92 | 12.29 | 12.22 | 15.34 | 0.65 | 0.02 | 0.54 | 1.85 |
+| Decision Tree | 1.98 | 2.90 | 4.27 | 5.50 | 6.28 | 8.96 | 0.93 | 0.74 | 0.84 | 2.29 |
+| Random Forest | 0.95 | 4.00 | 4.23 | 2.56 | 7.07 | 7.33 | 0.98 | 0.67 | 0.90 | 3.28 |
 
 *Train, validation, and test metrics for the three candidate models: Regression, Decision Tree, and Random Forest.*
 
@@ -924,9 +924,9 @@ The training pipeline is described in the modeling notebook (`notebooks/6_modeli
 
 The first baseline is a plain `LinearRegression` [35], fitted on the encoded training split only:
 
-| Split      | MAE     | RMSE    | R²     |
+| Split | MAE | RMSE | R² |
 |------------|---------|---------|--------|
-| Train      | 10.0668 | 12.2930 | 0.6519 |
+| Train | 10.0668 | 12.2930 | 0.6519 |
 | Validation | 10.2700 | 12.2234 | 0.0225 |
 
 *Regression baseline metrics on the train and validation splits.*
@@ -947,11 +947,11 @@ The second baseline (the first being Regression) is a single `DecisionTreeRegres
 
 | `max_depth` | Train MAE | Validation MAE | Overfit gap (val - train) |
 |-------------|-----------|----------------|---------------------------|
-| 2           | 4.048     | 7.168          | +3.120                    |
-| **4**       | **1.980** | **2.905**      | **+0.925**                |
-| 6           | 1.135     | 3.414          | +2.280                    |
-| 8           | 0.371     | 2.872          | +2.501                    |
-| None        | 0.000     | 2.930          | +2.930                    |
+| 2 | 4.048 | 7.168 | +3.120 |
+| **4** | **1.980** | **2.905** | **+0.925** |
+| 6 | 1.135 | 3.414 | +2.280 |
+| 8 | 0.371 | 2.872 | +2.501 |
+| None | 0.000 | 2.930 | +2.930 |
 
 *Decision Tree baseline train and validation MAE across the `max_depth` grid search.*
 
@@ -993,15 +993,40 @@ The sealed municipalities are removed before any development step runs and take 
 
 The wording in this section follows that separation. "Validation" and "cross-validation validation MAE" always refer to the held-out development folds, and "holdout" refers only to the sealed municipalities. The notebook's tables keep the historical column names `cv_test_mae` for the mean validation MAE across folds and `cv_train_mae` for the mean error on the training folds; both are development-only.
 
-#### 4.4.3 Candidate Models and the Production Benchmark
+#### 4.4.3 Candidate Models
 
-The comparison scores one transparent reference and five tuned challengers on the same V2 target and the same validation folds. The reference is the **stratified-rate benchmark** (implemented in `evaluation_benchmark.py` [38]): a lookup table of the exposure-weighted mean observed rate per beneficiary state (`SG_UF_BENEFICIARIO`), service category, age bucket, and sex. It has no fitted parameters and no hyperparameters, it is built from development rows only and refuses any `sealed_holdout` row when it is fit, and it is scored out of fold under the same municipality-`GroupKFold` protocol as every candidate, so beating the benchmark is measured on the same development-only evidence. The five tuned challengers, grouped by model family, are described in the rest of this subsection and in §4.4.4. A stratum the training fold never observed falls back to the lookup table's own unweighted mean rather than raising, so the benchmark can still score a fold it has not seen. One notebook cell also scores the benchmark and all five frozen candidates through the same shared out-of-fold scorer on the same folds, exporting `assets/model_comparison/results/same_metrics_model_comparison_202507.md`, so every entry carries the same metric set.
+The comparison scores one transparent reference and five tuned challengers on the same V2 target and the same validation folds. The reference is the **stratified-rate benchmark** (implemented in `evaluation_benchmark.py` [38]): a lookup table of the exposure-weighted mean observed rate per beneficiary state (`SG_UF_BENEFICIARIO`), service category, age bucket, and sex. It has no fitted parameters and no hyperparameters, it is built from development rows only and refuses any `sealed_holdout` row when it is fit, and it is scored out of fold under the same municipality-`GroupKFold` protocol as every candidate, so beating the benchmark is measured on the same development-only evidence. The five tuned challengers, grouped by model family, are described in the rest of this subsection. A stratum the training fold never observed falls back to the lookup table's own unweighted mean rather than raising, so the benchmark can still score a fold it has not seen. One notebook cell also scores the benchmark and all five frozen candidates through the same shared out-of-fold scorer on the same folds, exporting `assets/model_comparison/results/same_metrics_model_comparison_202507.md`, so every entry carries the same metric set.
 
-The first two tuned ML challengers are a Decision Tree Regressor and a Random Forest Regressor (`sklearn.tree.DecisionTreeRegressor`, `sklearn.ensemble.RandomForestRegressor` [35]), fit on the same encoded grain and exposure weighting as the benchmark. §4.2.3's modeling-unit reasoning (categorical predictors, several non-monotonic relationships such as the plan network-reach finding for `ABRANGENCIA_COBERTURA` in Section 4.2.1, and multiple small subgroups throughout the data) already motivated a tree-structured family as the leading candidate at the earlier V1 stage; the V2 roster keeps both members of that family rather than only Random Forest, so the comparison can show whether ensembling many trees earns its added opacity over a single, still-flexible tree. Neither model's configuration is fixed in advance: both are optimized over their own small hyperparameter grid (§4.4.6) inside the same municipality-grouped validation protocol as every other candidate, so their place in the eventual ranking reflects tuned performance rather than a default configuration. Both are defined and registered next to the benchmark in `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface" [37].
+The first two tuned ML challengers are a Decision Tree Regressor and a Random Forest Regressor [46] (`sklearn.tree.DecisionTreeRegressor`, `sklearn.ensemble.RandomForestRegressor` [35]), fit on the same encoded grain and exposure weighting as the benchmark. §4.2.3's modeling-unit reasoning (categorical predictors, several non-monotonic relationships such as the plan network-reach finding for `ABRANGENCIA_COBERTURA` in Section 4.2.1, and multiple small subgroups throughout the data) already motivated a tree-structured family as the leading candidate at the earlier V1 stage; the V2 roster keeps both members of that family rather than only Random Forest, so the comparison can show whether ensembling many trees earns its added opacity over a single, still-flexible tree. Neither model's configuration is fixed in advance: both are optimized over their own small hyperparameter grid (§4.4.4) inside the same municipality-grouped validation protocol as every other candidate, so their place in the eventual ranking reflects tuned performance rather than a default configuration. Both are defined and registered next to the benchmark in `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface" [37].
 
 The Random Forest candidate is tuned end-to-end in the dedicated notebook section [`Random Forest candidate tuning`](../notebooks/7_model_comparison.ipynb), which drives the shared grouped-tuning framework defined earlier in the notebook (`Hyperparameter-tuning interface`, [`Running the framework against the real V2 modeling dataset`](../notebooks/7_model_comparison.ipynb)). By construction, the candidate reuses that framework's protocol rather than redefining it, so the protocol is identical for every candidate: municipality-GroupKFold [35], development folds only, the sealed holdout dropped before any fit and re-verified against the split manifest by `verify_holdout_boundary`, and all metrics computed by the shared `evaluation_benchmark.py` module, with selection on exposure-weighted MAE at the `rate_per_1000` scale.
 
 The candidate is a `RandomForestRegressor` (the same algorithm already carried into the V1 comparison in §4.3(c)–(d)) with its compact, frozen search space fixed by the framework: `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` (6 configurations), `n_estimators = 300`, `random_state = 42`. Every configuration is scored out-of-fold on the development municipalities; the selected configuration is the one with the lowest `cv_test_mae`.
+
+Poisson Regression completes the non-boosting side of the roster: it is a generalized linear model with a log link and Poisson variance, fit with L2 regularization (`sklearn.linear_model.PoissonRegressor` [35]). It is the natural parametric baseline for a non-negative, count-shaped rate, and it is the one challenger whose coefficients are directly interpretable as rate multipliers (`exp(coef)`), so its results carry both a predictive and an explanatory reading. Like every other challenger it is optimized over its own grid (§4.4.4) under the same municipality-grouped protocol, and its search is widened beyond the shared grid in §4.4.4.
+
+The remaining two tuned ML challengers are a pair of gradient-boosting regressors [47] that share the same additive-tree mechanism but differ in loss function: **HGB-Poisson**, a Histogram-based Gradient Boosting Regressor fit with Poisson loss (`sklearn.ensemble.HistGradientBoostingRegressor(loss="poisson")` [35]) and a classical Gradient Boosting Regressor fit with the library's default squared-error loss (`sklearn.ensemble.GradientBoostingRegressor` [35], which does not expose a Poisson option). Comparing this pair isolates one specific modeling choice, whether optimizing directly for a Poisson, count-shaped loss measurably outperforms a general-purpose squared-error boosting model on this rate target, while holding the boosting mechanism itself constant. Both are optimized over their own small hyperparameter grid (§4.4.4) under the same municipality-grouped validation protocol as the rest of the roster, and both are defined and registered in `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface" [37].
+
+#### 4.4.4 Hyperparameter Optimization
+
+Every tuned ML challenger (§4.4.3) is optimized through the same procedure, defined once in `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface", and carried out by its section "The grouped tuning runner" [37]. The procedure is an exhaustive grid search implemented with `sklearn.model_selection.ParameterGrid`, evaluated with 5-fold municipality-grouped cross-validation using `GroupKFold`:
+
+1. **Search space.** Each candidate family has its own small, fixed grid of hyperparameters, for example tree depth and minimum leaf size for the tree-based challengers, the number of leaf nodes and learning rate for HGB-Poisson, or tree depth and learning rate for Gradient Boosting, enumerated exhaustively rather than sampled, since the framework's shared grids are kept intentionally compact given the session's computation budget. The stratified-rate benchmark has no hyperparameters and is not searched.
+2. **Validation strategy.** Every configuration in every grid is scored with municipality-grouped k-fold cross-validation (`sklearn.model_selection.GroupKFold` [35], grouping on the beneficiary municipality), restricted to the `development` portion of the deterministic outer split fixed by the data pipeline (`2_data_pipeline.ipynb` [34]). Grouping on municipality is what keeps a place's rows out of both sides of a fold at once, so a configuration cannot score well by recognizing a municipality it was trained on rather than by generalizing to one it was not. The `sealed_holdout` municipalities never enter this procedure: the runner verifies their absence against the pipeline's own split manifest once per candidate family, before that family's grid search starts, and raises an error rather than proceeding if that boundary cannot be confirmed. A separate check runs inside every fold: it confirms that no municipality appears on both the training and the validation side of that fold, which protects the grouped validation itself rather than the sealed holdout.
+3. **Selection criterion.** For each candidate family, the configuration with the lowest mean validation error across folds is kept as that family's tuned configuration. The error measure is exposure-weighted, so a demographic cell with more active beneficiary links counts more toward the score than a cell with very few, consistent with how exposure normalizes the target itself ([evidence_framework_4_4.md](evidence_framework_4_4.md)).
+4. **Results.** Each family's search scope and chosen development-only configuration are summarized below. The runner is reached through `tune_from_v2_frame`, every family is scored with the same metrics from `evaluation_benchmark.py` [38], and the per-configuration fold dispersion and train-versus-validation exports are in `assets/model_comparison/results/`.
+
+| Model | Search space | Search type | Configurations | Best (development-only) | Best CV test MAE |
+|-------|--------------|-------------|----------------|--------------------------|-----------------:|
+| Poisson Regression | 13-value `alpha` grid (`0.0001` … `100`) | grid | 13 | `alpha=0.0001` | 1.1385 ± 0.3694 |
+| Decision Tree | `max_depth ∈ {3, 5, 8}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=8, min_samples_leaf=20` | 1.2541 ± 0.5570 |
+| Random Forest | `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=None, min_samples_leaf=20` | 1.3503 ± 0.3865 |
+| HGB-Poisson | `max_leaf_nodes ∈ {15, 31}` × `learning_rate ∈ {0.05, 0.1}` | grid | 4 | `learning_rate=0.05, max_leaf_nodes=31` | 1.1070 ± 0.4373 |
+| Gradient Boosting | `max_depth ∈ {2, 3}` × `learning_rate ∈ {0.05, 0.1}` | grid | 4 | `learning_rate=0.05, max_depth=3` | 1.5407 ± 0.3355 |
+
+*Hyperparameter optimization summary for the five tuned candidate families (development folds only). The stratified-rate benchmark has no hyperparameters and is not tuned (§4.4.3).*
+
+All searches run on development folds only, out-of-fold; the sealed holdout is excluded before the first fit and its boundary re-verified against the split manifest, so no configuration is ever selected or scored on it. The Random Forest's winning configuration is frozen in `assets/model_comparison/results/rf_frozen_config.{json,md}` and refit on the full development folds, ready for the §4.4.5 comparison. The Poisson Regression entry reflects the final locked pixi run (`1.1385 ± 0.3694`); independent locked runs on the same LF-hashed 19,880-row snapshot stay within the cross-platform tolerance recorded in the lock (`assets/modeling/manifests/modeling_dataset_v2_202507.expected.json`). That tolerance is for reproducibility QA only and never changes model selection or the reported ranking.
 
 | Configuration | CV train MAE | CV test MAE | CV std | Min val | Max val | Val range | Train–val gap |
 |---------------|-------------:|------------:|-------:|--------:|--------:|----------:|--------------:|
@@ -1014,54 +1039,19 @@ The candidate is a `RandomForestRegressor` (the same algorithm already carried i
 
 *Random Forest fold dispersion and train-versus-validation MAE per configuration on the 19,880-row development folds (per `assets/model_comparison/results/rf_tuning_fold_dispersion.md`).*
 
-The two figures below compare all six candidates (the stratified-rate benchmark and every
-tuned challenger) on development folds; they are placed here because Random Forest's tuning
-table above is what first makes fold-level variability and the overfitting gap visible, but
-the comparison itself spans every model, not just Random Forest.
+`max_depth=None, min_samples_leaf=20` is selected (CV test MAE 1.3503; the depth-8 setting rounds to the same mean at four decimals). The three `min_samples_leaf=20` configurations remain clearly ahead of the three at 50 (1.3503–1.3528 versus 1.4231), while depth has little effect inside each leaf-size band. The selected forest still fits its training folds substantially closer than validation (train–validation gap +0.6305), so the development evidence retains a generalization-gap warning. The sealed holdout takes no part in this tuning or in the unified development comparison; it is used only in the dedicated sealed evaluation reported in §4.4.5.
 
-![All-candidate fold variability](../assets/model_comparison/figures/ranking_submission_202507_model_variability.png)
-*Figure 4.4.3a - All-candidate development-fold variability (mean CV test MAE ± 1 fold std): stratified-rate benchmark, HGB-Poisson, Poisson Regression, Decision Tree, Random Forest, and Gradient Boosting.*
-
-![All-candidate train vs. validation MAE](../assets/model_comparison/figures/overfitting_submission_202507_overfitting_behavior.png)
-*Figure 4.4.3b - All-candidate train vs. validation MAE (development folds only): same six candidates as 4.4.3a.*
-
-`max_depth=None, min_samples_leaf=20` is selected (CV test MAE 1.3503; the depth-8 setting rounds to the same mean at four decimals). The three `min_samples_leaf=20` configurations remain clearly ahead of the three at 50 (1.3503–1.3528 versus 1.4231), while depth has little effect inside each leaf-size band. The selected forest still fits its training folds substantially closer than validation (train–validation gap +0.6305), so the development evidence retains a generalization-gap warning. The sealed holdout takes no part in this tuning or in the unified development comparison; it is scored exactly once, in §4.4.7.
-
-#### 4.4.4 Tuned ML Challengers: Gradient-Boosting Models
-
-The remaining two tuned ML challengers are a pair of gradient-boosting regressors that share the same additive-tree mechanism but differ in loss function: a Histogram-based Gradient Boosting Regressor fit with Poisson loss (`sklearn.ensemble.HistGradientBoostingRegressor(loss="poisson")` [35]) and a classical Gradient Boosting Regressor fit with the library's default squared-error loss (`sklearn.ensemble.GradientBoostingRegressor` [35], which does not expose a Poisson option). Comparing this pair isolates one specific modeling choice, whether optimizing directly for a Poisson, count-shaped loss measurably outperforms a general-purpose squared-error boosting model on this rate target, while holding the boosting mechanism itself constant. Both are optimized over their own small hyperparameter grid (§4.4.6) under the same municipality-grouped validation protocol as the rest of the roster, and both are defined and registered in `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface" [37].
-
-#### 4.4.5 Model Explainability
-
-Explainability is reported for the tuned Random Forest candidate (§4.4.3), through two complementary methods so that neither is trusted on its own. Impurity importance is read directly from the fitted forest: it is free to compute since it falls out of fitting, but it is known to be able to favour attributes with more distinct split points, so it is not relied on alone. Permutation importance measures how much worse the model predicts when one attribute's one-hot encoded block of columns is shuffled together as a unit, breaking that attribute's relationship with the target while leaving every other attribute intact; each attribute's block is permuted together, not one indicator column at a time, since permuting single columns would produce rows the encoding cannot represent. Both are computed fold by fold under the same municipality-grouped protocol used for tuning, giving each attribute five independent measurements on held-out municipalities. Reporting is at the level of the four original attributes rather than individual one-hot columns: impurity importance is summed across each attribute's columns, and permutation importance is measured on the whole block at once. These are predictive importances, not causal effects, and should not be read as evidence that changing an attribute would change utilisation. The output format is pre-registered in `notebooks/7_model_comparison.ipynb`, section "Explainability interface"[37].
-
-![Random Forest candidate: permutation importance by original attribute](../assets/model_comparison/figures/explainability_feature_importance.png)
-*Figure 4.4.5 - Random Forest candidate: permutation importance by original attribute (increase in exposure-weighted MAE when the attribute is shuffled).*
-
-#### 4.4.6 Hyperparameter Optimization Summary
-
-Every tuned ML challenger (§4.4.3, §4.4.4) is optimized through the same procedure, defined once in `notebooks/7_model_comparison.ipynb`, section "Hyperparameter-tuning interface", and carried out by its section "The grouped tuning runner" [37]:
-
-1. **Search space.** Each candidate family has its own small, fixed grid of hyperparameters, for example tree depth and minimum leaf size for the tree-based challengers, the number of leaf nodes and learning rate for HGB-Poisson, or tree depth and learning rate for Gradient Boosting, enumerated exhaustively rather than sampled, since the framework's shared grids are kept intentionally compact given the session's computation budget. The stratified-rate benchmark has no hyperparameters and is not searched.
-2. **Validation strategy.** Every configuration in every grid is scored with municipality-grouped k-fold cross-validation (`sklearn.model_selection.GroupKFold` [35], grouping on the beneficiary municipality), restricted to the `development` portion of the deterministic outer split fixed by the data pipeline (`2_data_pipeline.ipynb` [34]). Grouping on municipality is what keeps a place's rows out of both sides of a fold at once, so a configuration cannot score well by recognizing a municipality it was trained on rather than by generalizing to one it was not. The `sealed_holdout` municipalities never enter this procedure: the runner verifies their absence against the pipeline's own split manifest once per candidate family, before that family's grid search starts, and raises an error rather than proceeding if that boundary cannot be confirmed. A separate check runs inside every fold: it confirms that no municipality appears on both the training and the validation side of that fold, which protects the grouped validation itself rather than the sealed holdout.
-3. **Selection criterion.** For each candidate family, the configuration with the lowest mean validation error across folds is kept as that family's tuned configuration. The error measure is exposure-weighted, so a demographic cell with more active beneficiary links counts more toward the score than a cell with very few, consistent with how exposure normalizes the target itself ([evidence_framework_4_4.md](evidence_framework_4_4.md)).
-4. **Results.** Each family's search scope and chosen development-only configuration are summarized below. The runner is reached through `tune_from_v2_frame`, every family is scored with the same metrics from `evaluation_benchmark.py` [38], and the per-configuration fold dispersion and train-versus-validation exports are in `assets/model_comparison/results/`.
-
-| Model | Search space | Search type | Configurations | Best (development-only) | Best CV test MAE |
-|-------|--------------|-------------|----------------|--------------------------|-----------------:|
-| Poisson Regression | 13-value `alpha` grid (`0.0001` … `100`) | grid | 13 | `alpha=0.0001` | 1.1388 ± 0.3693 |
-| Decision Tree | `max_depth ∈ {3, 5, 8}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=8, min_samples_leaf=20` | 1.2541 ± 0.5570 |
-| Random Forest | `max_depth ∈ {5, 8, None}` × `min_samples_leaf ∈ {20, 50}` | grid | 6 | `max_depth=None, min_samples_leaf=20` | 1.3503 ± 0.3865 |
-| HGB-Poisson | `max_leaf_nodes ∈ {15, 31}` × `learning_rate ∈ {0.05, 0.1}` | grid | 4 | `learning_rate=0.05, max_leaf_nodes=31` | 1.1070 ± 0.4373 |
-| Gradient Boosting | `max_depth ∈ {2, 3}` × `learning_rate ∈ {0.05, 0.1}` | grid | 4 | `learning_rate=0.05, max_depth=3` | 1.5407 ± 0.3355 |
-
-*Hyperparameter optimization summary across the five candidate families (development folds only): the transparent production benchmark (§4.4.3) and the four tuned ML challengers (§4.4.3, §4.4.4).*
-
-All searches run on development folds only, out-of-fold; the sealed holdout is excluded before the first fit and its boundary re-verified against the split manifest, so no configuration is ever selected or scored on it. The Random Forest's winning configuration is frozen in `assets/model_comparison/results/rf_frozen_config.{json,md}` and refit on the full development folds, ready for the §4.4.7 comparison. The Poisson Regression entry reflects the current locked pixi run (`1.1388 ± 0.3693`); independent locked runs on the same LF-hashed 19,880-row snapshot stay within the cross-platform tolerance recorded in the lock (`assets/modeling/manifests/modeling_dataset_v2_202507.expected.json`). That tolerance is for reproducibility QA only and never changes model selection or the reported ranking.
-
-#### 4.4.7 Comparison Discussion & Text–Code Integration
+#### 4.4.5 Comparative Results
 
 ##### Comparative results on the development folds
+
+The two figures below compare all six entries (the stratified-rate benchmark and every tuned challenger) on the development folds, one showing each candidate's fold-to-fold variability and the other its train-versus-validation gap; the numbers behind them are in the tables above.
+
+![All-candidate fold variability](../assets/model_comparison/figures/ranking_submission_202507_model_variability.png)
+*Figure 4.4.5a - All-candidate development-fold variability (mean CV test MAE ± 1 fold std): stratified-rate benchmark, HGB-Poisson, Poisson Regression, Decision Tree, Random Forest, and Gradient Boosting.*
+
+![All-candidate train vs. validation MAE](../assets/model_comparison/figures/overfitting_submission_202507_overfitting_behavior.png)
+*Figure 4.4.5b - All-candidate train vs. validation MAE (development folds only): same six candidates as Figure 4.4.5a.*
 
 The table below is the frozen unified development-only comparison produced in `notebooks/7_model_comparison.ipynb`, section "Unified development model comparison" [37], and exported to `assets/model_comparison/results/unified_development_model_comparison_202507.md` and `.json`. Every row is scored on the same five municipality-grouped development folds of the rebaselined 19,880-row V2 table with the same primary metric, and no row uses the sealed holdout (`sealed_holdout_used: False` throughout). Rows are ordered by the primary metric, which alone decides (§4.4.1).
 
@@ -1069,7 +1059,7 @@ The table below is the frozen unified development-only comparison produced in `n
 |---:|---|---|---|---:|---:|---:|---:|
 | 1 | Stratified-rate benchmark | Benchmark | none (lookup table) | **1.1023** | 0.4071 | +0.7692 | n/a |
 | 2 | HGB-Poisson | Challenger | `learning_rate=0.05, max_leaf_nodes=31` | 1.1070 | 0.4373 | +0.7450 | +0.0047 (+0.43%) |
-| 3 | Poisson Regression | Challenger | `alpha=0.0001` | 1.1388 | 0.3693 | +0.6383 | +0.0365 (+3.31%) |
+| 3 | Poisson Regression | Challenger | `alpha=0.0001` | 1.1385 | 0.3694 | +0.6380 | +0.0362 (+3.28%) |
 | 4 | Decision Tree | Challenger | `max_depth=8, min_samples_leaf=20` | 1.2541 | 0.5570 | +0.8900 | +0.1518 (+13.77%) |
 | 5 | Random Forest | Challenger | `max_depth=None, min_samples_leaf=20` | 1.3503 | 0.3865 | +0.6305 | +0.2480 (+22.50%) |
 | 6 | Gradient Boosting | Challenger | `learning_rate=0.05, max_depth=3` | 1.5407 | 0.3355 | +0.6584 | +0.4384 (+39.77%) |
@@ -1080,21 +1070,36 @@ Primary metric: the benchmark ranks first, and no tuned challenger beats it. Eve
 
 The closest challenger is tied with the benchmark, not ahead of it or clearly behind it. HGB-Poisson is 0.0047 worse. The unified comparison applies its predeclared fold-variability rule (`NEAR_TIE_STD_FRACTION = 0.10`): a difference smaller than 10% of the challenger's own fold standard deviation, here 0.0437, counts as a practical tie, and 0.0047 falls about ten times inside that threshold. The direction of the difference is not stable either: it favored HGB-Poisson on the snapshot before the rebaseline and favors the benchmark now ([partner_feedback_interpretation.md](partner_feedback_interpretation.md), §3.2). The finding is the tie, not either sign.
 
-The other challengers trail the benchmark by 3.31% to 39.77%. For every challenger except Gradient Boosting, the mean gap is smaller than that challenger's fold-to-fold spread, so the order among them is descriptive. None of them has an advantage over the benchmark that the fold spread could be hiding.
+The other challengers trail the benchmark by 3.28% to 39.77%. For every challenger except Gradient Boosting, the mean gap is smaller than that challenger's fold-to-fold spread, so the order among them is descriptive. None of them has an advantage over the benchmark that the fold spread could be hiding.
 
-The secondary metrics do not change this reading. The unified comparison ranks on the primary metric only; out-of-fold event-count MAE and Poisson deviance were not exported for every row, so the secondary tier cannot be compared row by row here. Where they were computed, in the ablation (§4.4.5), they move in the same direction as the primary metric for service category, sex, and age group.
+The secondary metrics do not change this reading, although they do not all agree with it. The unified comparison ranks on the primary metric only, and the uniform per-model table below reports event-count MAE and Poisson deviance for every entry on the same out-of-fold protocol. Event-count MAE orders the six entries exactly as the primary metric does, as expected from its definition (§4.4.1). Poisson deviance does not: the benchmark has the highest deviance of the six, and every tuned candidate scores lower on it. Much of the benchmark's deviance comes from held-out cells where the lookup table predicts a zero rate, because the stratum had no event in the training folds, while events do occur; the deviance penalizes such predictions heavily, and the absolute-error metrics do not. It is reported to explain the ranking, not to decide it (§4.4.1).
 
 The diagnostics qualify the challengers but leave the benchmark's lead intact. Every row, the benchmark included, fits its training folds much more closely than its validation folds: the benchmark's gap of +0.7692 is the second widest, after the Decision Tree's +0.8900. A large gap is therefore a property of this problem at this grain, with its many small and noisy cells, rather than something the complex models introduce. HGB-Poisson spreads more across folds than the benchmark (0.4373 against 0.4071), with per-fold scores from 0.5739 to 1.8655, and the Decision Tree has both the widest spread and the widest gap.
 
 The in-sample refit figures are not performance. The gradient-family export also carries refit metrics on the same rows each model was fit on, including the legacy R² (0.0988 for HGB-Poisson, 0.0918 for Gradient Boosting) and RMSE (near 32 for both). They are optimistic by construction, the notebook marks them as reference only, and they play no part in the ranking. They do show that the legacy metrics describe a different quantity: they are not exposure-weighted, so cells with very few beneficiaries carry far more weight in them.
 
+##### Uniform per-model metrics
+
+The primary metric ranks the candidates, and the two secondary metrics complete the picture. To keep the comparison uniform, one notebook cell scores the benchmark and all five frozen configurations through the same shared out-of-fold scorer on the same municipality-grouped folds, so every entry carries the exposure-weighted MAE, its fold standard deviation, the event-count MAE, the Poisson deviance, and the train-validation gap under one protocol. That table is exported to `assets/model_comparison/results/same_metrics_model_comparison_202507.md` by the notebook's "Same metrics for every candidate on the same folds" section and is the row-by-row source for the secondary tier; the ranking still uses only the primary metric (§4.4.1).
+
+| Model | Exposure-weighted MAE (primary) | Fold std | Event-count MAE | Poisson deviance | Train–val gap |
+|---|---:|---:|---:|---:|---:|
+| Stratified-rate benchmark | **1.1023** | 0.4071 | 0.5109 | 14.1675 | +0.7692 |
+| HGB-Poisson | 1.1070 | 0.4373 | 0.5442 | 12.0077 | +0.7450 |
+| Poisson Regression | 1.1385 | 0.3694 | 0.5493 | 12.1766 | +0.6380 |
+| Decision Tree | 1.2541 | 0.5570 | 0.7071 | 12.2610 | +0.8900 |
+| Random Forest | 1.3503 | 0.3865 | 0.7314 | 12.3407 | +0.6305 |
+| Gradient Boosting | 1.5407 | 0.3355 | 0.7980 | 12.5306 | +0.6584 |
+
+*Uniform out-of-fold metrics for the benchmark and the five frozen configurations, development folds only (five municipality-grouped folds). Exposure-weighted MAE and its fold standard deviation are in events per 1,000 active beneficiary links, event-count MAE in events per cell, and Poisson deviance on the `rate_per_1000` scale. Lower is better in every column.*
+
 ##### Sealed municipality holdout evaluation
 
-The final comparison refits each frozen candidate configuration on **all development municipalities** and scores the candidates together with the strong stratified-rate benchmark on the **sealed municipality holdout exactly once**. The frozen configurations and the selection rule come from the notebook's [`Unified development model comparison`](../notebooks/7_model_comparison.ipynb) section; the sealed scoring is a dedicated one-shot evaluation (`scripts/evaluate_sealed_holdout_once.py`, `pixi run evaluate-sealed-holdout`) that runs outside routine reproduction, and the notebook's [`Sealed municipality holdout evaluation`](../notebooks/7_model_comparison.ipynb) section presents its frozen result. Every number is computed by the shared module `evaluation_benchmark.py` [38] as `rate_per_1000` exposure-weighted MAE [39].
+The final comparison refits each frozen candidate configuration on **all development municipalities** and scores the candidates together with the strong stratified-rate benchmark on the **sealed municipality holdout** in a single dedicated evaluation. The frozen configurations and the selection rule come from the notebook's [`Unified development model comparison`](../notebooks/7_model_comparison.ipynb) section; the sealed scoring is a dedicated one-shot evaluation (`scripts/evaluate_sealed_holdout_once.py`, `pixi run evaluate-sealed-holdout`) that runs outside routine reproduction, and the notebook's [`Sealed municipality holdout evaluation`](../notebooks/7_model_comparison.ipynb) section presents its frozen result. Every number is computed by the shared module `evaluation_benchmark.py` [38] as `rate_per_1000` exposure-weighted MAE [39].
 
-Protocol. The sealed rows (4,045 rows across 93 municipalities) are disjoint from the 15,835 development rows and take no part in tuning or selection; the boundary is re-verified against the split manifest before the single scoring pass. The decision rule and the development fold spread it uses are frozen in a committed, immutable pre-holdout artifact (`assets/model_comparison/results/decision_rule_preholdout_202507.json`), written before the holdout was opened and only validated, never rewritten, by the development comparison: a candidate is treated as meaningfully better than the benchmark only when it beats the benchmark by more than 10% of its **development** fold standard deviation. Sealed variability never sets or revises that threshold, and no configuration, feature, or metric changes after the sealed score. Routine reproduction never touches the sealed rows: the dedicated one-shot evaluation scores them once, and the notebook only loads and presents the frozen result. Every sealed metric is pinned by a committed lock (`assets/model_comparison/results/sealed_holdout_lock_202507.json`), and the acceptance run fails if any presented metric or the decision differs from it, so the holdout cannot be rescored by re-execution. The same municipality-grouped logic that defined the development folds [43] is what makes the sealed set a genuine spatial holdout rather than a random resample.
+Protocol. The sealed rows (4,045 rows across 93 municipalities) are disjoint from the 15,835 development rows and take no part in tuning or selection; the boundary is re-verified against the split manifest before the single scoring pass. The decision rule and the development fold spread it uses are frozen in a committed, immutable pre-holdout artifact (`assets/model_comparison/results/decision_rule_preholdout_202507.json`), committed before the dedicated sealed evaluation ran and only validated, never rewritten, by the development comparison: a candidate is treated as meaningfully better than the benchmark only when it beats the benchmark by more than 10% of its **development** fold standard deviation. Sealed variability never sets or revises that threshold, and no configuration, feature, or metric changes after the sealed score. Routine reproduction never touches the sealed rows: the dedicated one-shot evaluation scores them once, and the notebook only loads and presents the frozen result. Every sealed metric is pinned by a committed lock (`assets/model_comparison/results/sealed_holdout_lock_202507.json`), and the acceptance run fails if any presented metric or the decision differs from it, so the holdout cannot be rescored by re-execution. The same municipality-grouped logic that defined the development folds [43] is what makes the sealed set a genuine spatial holdout rather than a random resample.
 
-Sealed results. The table below is sealed-only: it reports the primary metric first, then the two secondary metrics, then the decision. Development values are kept out of this table and are reported separately in §4.4.6 and in the development comparison above. Lower is better.
+Sealed results. The table below is sealed-only: it reports the primary metric first, then the two secondary metrics, then the decision. Development values are kept out of this table and are reported separately in the development comparison above. Lower is better.
 
 | Candidate | Frozen configuration | Sealed exposure-weighted MAE (primary) | Sealed event-count MAE | Sealed Poisson deviance | Sealed delta vs benchmark | Frozen threshold (10% of dev std) | Clears threshold |
 |-----------|----------------------|--------------------------------------:|-----------------------:|------------------------:|--------------------------:|----------------------------------:|:----------------:|
@@ -1108,29 +1113,51 @@ Sealed results. The table below is sealed-only: it reports the primary metric fi
 Event-count MAE follows the primary ordering, but Poisson deviance does not: HGB-Poisson has the lowest deviance while ranking behind the benchmark on the primary metric, so the secondary metrics do not overturn the primary ranking. The calibration and municipality-ranking diagnostics sit in `assets/model_comparison/results/sealed_holdout_comparison_202507.md` and the notebook output.
 
 ![Sealed holdout evaluation: primary metric](../assets/model_comparison/figures/model_comparison_sealed_holdout_primary_metric.png)
-*Figure 4.4.7a - Sealed municipality holdout evaluation: primary metric (exposure-weighted MAE).*
+*Figure 4.4.5c - Sealed municipality holdout evaluation: primary metric (exposure-weighted MAE).*
 
 ![Feature ablation: MAE increase when a group is dropped](../assets/model_comparison/figures/partner_review_feature_ablation.png)
-*Figure 4.4.7b - Feature ablation: increase in exposure-weighted MAE when a feature group is dropped.*
+*Figure 4.4.5d - Feature ablation: increase in exposure-weighted MAE when a feature group is dropped.*
 
 Frozen holdout decision. No frozen candidate clears the predeclared threshold, so **no tuned candidate is selected** and the **recommended MVP estimator remains the stratified-rate benchmark** (sealed exposure-weighted MAE 0.8088). Poisson Regression comes closest (0.7725), but its advantage over the benchmark sits just inside its own 0.0369 threshold: a practical near-tie, not a demonstrated improvement. The 0.0369 threshold is read from the pre-holdout artifact rather than recomputed here. The benchmark is a lookup table of observed rates by state, service category, age bucket, and sex, which is also the transparent production baseline the partner can inspect without a model artifact. Had any candidate cleared the threshold, it would have become the recommended estimator, per the same predeclared rule.
 
 Development versus holdout. The sealed ranking differs from the development ranking: on development folds HGB-Poisson led the candidate families (1.1070, a 0.0047 near-tie against the benchmark) while Poisson Regression sat mid-table, yet on the sealed rows Poisson Regression is the strongest candidate and HGB-Poisson slips behind both Poisson and the benchmark. A ranking that survives neither the fold split nor the geographic holdout, and whose best case still lands inside the fold-variability band, is the substantive finding: at this modeling grain the four categorical attributes do not separate a boosted ensemble from an exposure-weighted lookup table. That reordering is also why the protocol forbids post-holdout re-selection. Choosing Poisson Regression now would be selecting on the sealed set rather than on the predeclared evidence, which is the leakage this design exists to prevent [44,45].
 
-Diagnostics and limitations. For the recommended estimator, the sealed municipality ranking is preserved well: the Spearman correlation between predicted and observed municipality-level event counts is 0.773 (p = 1.03 x 10^-19 over 93 municipalities), so the benchmark orders municipalities by demand substantially better than chance even though its absolute rates are only a practical near-tie with the tuned candidates, with no statistical test supporting a stronger claim. The limitations already stated for the modeling evidence carry over unchanged: the target is an observed claims-based utilization proxy rather than directly observed demand (§4.4(b), risk R04), one reference month cannot support any temporal or seasonal claim, so a time-based split is not possible and the sealed municipality holdout stands in as the generalization check (§4.1.5.5), and the sealed estimate is a single spatial holdout rather than an external validation set. These bounds are what allow the result to be read as an honest generalization estimate for the North Region MVP rather than as a national or causal claim.
+Diagnostics and limitations. For the recommended estimator, the sealed municipality ranking is preserved well: the Spearman correlation between predicted and observed municipality-level event counts is 0.773 (p = 1.03 x 10^-19 over 93 municipalities), so the benchmark orders municipalities by demand substantially better than chance even though its absolute rates are only a practical near-tie with the tuned candidates, with no statistical test supporting a stronger claim. The limitations already stated for the modeling evidence carry over unchanged: the target is an observed claims-based utilization proxy rather than directly observed demand (§4.4.7, risk R04), one reference month cannot support any temporal or seasonal claim, so a time-based split is not possible and the sealed municipality holdout stands in as the generalization check (§4.1.5.5), and the sealed estimate is a single spatial holdout rather than an external validation set. These bounds are what allow the result to be read as an honest generalization estimate for the North Region MVP rather than as a national or causal claim.
 
 ##### Model selection: best tuned candidate and recommended MVP estimator
 
 The comparison answers two different questions, and they have different answers.
 
-- **Best tuned ML candidate on the development folds: HGB-Poisson** (`sklearn.ensemble.HistGradientBoostingRegressor(loss="poisson")` [35], `learning_rate=0.05`, `max_leaf_nodes=31`). It is the best of the five tuned challengers on the primary metric (1.1070) and scores better than its gradient-boosting sibling on all five folds (§4.4.4).
+- **Best tuned ML candidate on the development folds: HGB-Poisson** (`sklearn.ensemble.HistGradientBoostingRegressor(loss="poisson")` [35], `learning_rate=0.05`, `max_leaf_nodes=31`). It is the best of the five tuned challengers on the primary metric (1.1070) and scores better than its gradient-boosting sibling on all five folds (§4.4.3).
 - **Recommended MVP estimator: the stratified-rate benchmark** (§4.4.3). This is the model proposed for deployment.
 
 The best tuned candidate and the recommended MVP estimator are different models. No tuned candidate is recommended for deployment, because none beats the benchmark by the predeclared margin, on the development folds or on the sealed holdout.
 
 The decision rule was fixed before the results in `notebooks/7_model_comparison.ipynb`, section "7. Tuned challengers versus the transparent production benchmark" [37]: a challenger is preferred only if it beats the benchmark on the primary metric for held-out municipalities by a margin recorded in advance, the improvement is consistent across folds, and it holds on the sealed holdout. HGB-Poisson fails the first condition before any margin comes into play: it does not beat the benchmark at all, and its 0.0047 shortfall is inside the near-tie threshold. The rule's own fallback then applies: if no challenger clears the bar, the benchmark is the better recommendation, since it is transparent at no measurable cost in accuracy. The same conclusion follows on practical grounds. The benchmark needs no training, no machine-learning infrastructure, and no explainability layer, and every number it produces can be audited against a table. HGB-Poisson is an ensemble of boosted trees that is harder to explain to a partner and spreads more across folds.
 
-The sealed holdout (93 municipalities, 4,045 rows), scored once after this rule was frozen, confirms the recommendation: no candidate clears its threshold, and the closest one, Poisson Regression, is a near-tie rather than an improvement (see above). The Decision Tree's diagnostic sweep (§4.4.3) is not grounds to reselect: its deeper trees lie outside the declared search, and using them now would choose a model after seeing the results.
+The sealed holdout (93 municipalities, 4,045 rows), evaluated in one dedicated pass after this rule was committed, confirms the recommendation: no candidate clears its threshold, and the closest one, Poisson Regression, is a near-tie rather than an improvement (see above). The Decision Tree's diagnostic sweep (§4.4.4) is not grounds to reselect: its deeper trees lie outside the declared search, and using them now would choose a model after seeing the results.
+
+#### 4.4.6 Model Explainability
+
+Explainability is reported for the tuned Random Forest candidate (§4.4.3), through two complementary methods so that neither is trusted on its own. Impurity importance is read directly from the fitted forest: it is free to compute since it falls out of fitting, but it is known to be able to favor attributes with more distinct split points, so it is not relied on alone. Permutation importance measures how much worse the model predicts when one attribute's one-hot encoded block of columns is shuffled together as a unit [48], breaking that attribute's relationship with the target while leaving every other attribute intact; each attribute's block is permuted together, not one indicator column at a time, since permuting single columns would produce rows the encoding cannot represent. Both are computed fold by fold under the same municipality-grouped protocol used for tuning, giving each attribute five independent measurements on held-out municipalities. Reporting is at the level of the four original attributes rather than individual one-hot columns: impurity importance is summed across each attribute's columns, and permutation importance is measured on the whole block at once. These are predictive importances, not causal effects, and should not be read as evidence that changing an attribute would change utilization. The output format is pre-registered in `notebooks/7_model_comparison.ipynb`, section "Explainability interface" [37].
+
+![Random Forest candidate: permutation importance by original attribute](../assets/model_comparison/figures/explainability_feature_importance.png)
+*Figure 4.4.6 - Random Forest candidate: permutation importance by original attribute (increase in exposure-weighted MAE when the attribute is shuffled).*
+
+A third view comes from the feature-ablation study, which refits every one of the five candidate families without one attribute group at a time, on the same development folds, and measures how much the exposure-weighted MAE rises. The table below sets the three views side by side, with rank 1 for the attribute each view finds most important. It is built from `assets/model_comparison/results/feature_importance.md`, `explainability_feature_review.md` and `feature_ablation_by_group.md`, all written by the notebook's "Random Forest explainability" and "Feature-ablation study" sections [37].
+
+| Attribute | Impurity rank (Random Forest) | Permutation rank (Random Forest) | Ablation rank (all five families) | Mean MAE increase when dropped | Families worse without it |
+|---|---:|---:|---:|---:|---:|
+| `category` | 3 | 1 | 1 | +220.29% | 5/5 |
+| `SEXO` | 2 | 2 | 2 | +106.23% | 5/5 |
+| `age_bucket` | 1 | 3 | 3 | +67.20% | 5/5 |
+| `SG_UF_BENEFICIARIO` | 4 | 4 | 4 | +8.35% | 4/5 |
+
+*Attribute importance under three methods, development folds only. Impurity importance is read from the fitted forest; permutation importance and ablation are measured on held-out municipalities. The mean MAE increase is the average relative rise in exposure-weighted MAE across the five candidate families when the attribute group is removed.*
+
+The two out-of-sample views agree on every rank: service category carries most of the predictive signal, then sex, then age bucket, and the beneficiary state contributes least, worsening four of the five families when removed and by far less than any other attribute. Impurity importance is the one view that disagrees, placing age bucket first and service category third. It measures how much each attribute reduces training error inside the fitted trees rather than how much accuracy on unseen municipalities depends on it, so where it diverges, the permutation and ablation ranks are the ones that answer the generalization question; no single ranking is read on its own. All three are predictive, not causal: they describe what the models rely on to reproduce observed utilization, not what drives demand. A low rank for the state does not make geography clinically irrelevant either. It means that, once service category, sex and age are known, the state adds little predictive information at this grain, and differences between municipalities inside a state are not modeled at all, since the municipality is never a feature.
+
+#### 4.4.7 Interpretation, Limitations and Reproducibility
 
 ##### Business interpretation
 
@@ -1151,22 +1178,22 @@ These limitations constrain how every result above should be read. The first fiv
 3. **A zero means zero observed claims.** The V2 domain keeps every profile with positive exposure, including those with no claims (*valid zeros*). Claims data cannot tell "no demand" apart from "demand that was never billed", so a zero is a statement about observed claims only. *Valid zeros* are defined in [evidence_framework_4_4.md](evidence_framework_4_4.md), and every result in this section is computed on this zero-inclusive domain.
 4. **Estimates for small groups are noisy.** Weighting the primary metric by exposure keeps small cells from dominating the score, but it does not make their individual estimates reliable, so figures for groups with few beneficiaries should not be quoted precisely. A group the benchmark has not seen falls back to an overall average.
 5. **The scope is where beneficiaries live, in the North Region.** Estimates describe the beneficiaries' municipality of residence, not where care is delivered, and nothing here extends to other regions.
-6. **The holdout is a single spatial split.** The sealed holdout was scored once and is not an external validation set, and the order among the challengers changed between the development folds and the holdout, so no challenger ranking should be read as stable.
+6. **The holdout is a single spatial split.** The sealed holdout was never used to fit, tune, or choose a model, but it is one geographic split rather than an external validation set, and the order among the challengers changed between the development folds and the holdout, so no challenger ranking should be read as stable.
 7. **The figures depend on the snapshot.** The rebaseline moved every score and reversed the sign of the HGB-Poisson difference from the benchmark. The figures above hold for the rebaselined 19,880-row V2 table and are reproducible with `pixi run reproduce-art7`.
 8. **V1 and V2 figures are not comparable.** §4.3 uses a different grain, a different split, and unweighted metrics on the V1 rate target, so its figures cannot be set against this section's.
-9. **Some search and explainability evidence is incomplete.** The Decision Tree's declared grid stopped short of its best depth region (§4.4.3), and the pre-registered impurity-importance table was not produced (§4.4.5).
+9. **The Decision Tree search stopped short of its best depth region.** The declared grid ends before the depths where the diagnostic complexity sweep finds lower validation error (§4.4.4). The sweep is diagnostic only and cannot change the frozen configuration after the fact, so the Decision Tree row reflects the declared search.
 
 Text-code integration. Each claim above maps to a specific executed location: the development comparison that writes the pre-holdout rule artifact (`decision_rule_preholdout_202507.json`) to the [`Unified development model comparison`](../notebooks/7_model_comparison.ipynb) section; the one-time sealed scoring to `scripts/evaluate_sealed_holdout_once.py` (`pixi run evaluate-sealed-holdout`); the boundary re-verification, the frozen decision, and the calibration and ranking diagnostics to the [`Sealed municipality holdout evaluation`](../notebooks/7_model_comparison.ipynb) section, which loads the frozen comparison and checks it against the pre-holdout rule and `sealed_holdout_lock_202507.json`; the metric definitions and the benchmark lookup to `evaluation_benchmark.py` [38]; and the grouped splits to the tuning framework [37]. The sealed table, the frozen decision, and the figure `assets/model_comparison/figures/model_comparison_sealed_holdout_primary_metric.png` are frozen artifacts written once by that command and presented, not recomputed, by the notebook, so no value in this subsection is entered by hand.
 
 ### 4.5. Evaluation
 
-The final predictive solution is the stratified-rate benchmark described in §4.4.3 and recommended in §4.4.7. It is the exposure-weighted mean observed claim rate per beneficiary state, service category, age bucket, and sex, applied as a lookup table: it fits no parameters, needs no machine-learning runtime, and every figure it produces can be audited against the input table. Section 4.4.7 shows why it is the recommended estimator: none of the five tuned challengers beats it by the predeclared margin, on the development folds or on the sealed municipality holdout, and the nearest challenger is a practical tie rather than an improvement.
+The final predictive solution is the stratified-rate benchmark described in §4.4.3 and recommended in §4.4.5. It is the exposure-weighted mean observed claim rate per beneficiary state, service category, age bucket, and sex, applied as a lookup table: it fits no parameters, needs no machine-learning runtime, and every figure it produces can be audited against the input table. Section 4.4.5 shows why it is the recommended estimator: none of the five tuned challengers beats it by the predeclared margin, on the development folds or on the sealed municipality holdout, and the nearest challenger is a practical tie rather than an improvement.
 
 Why this is the right solution for the business problem. Section 4.1 frames the partner's need as prioritizing municipalities and service categories in a non-vertically-integrated market without a reliable way to observe true patient demand. The benchmark answers that question at the granularity the data supports: it estimates the observed utilization rate per stratum and ranks municipalities by expected claim volume, which is what a planner uses to allocate attention. It keeps the geographic axis, the axis a market-access decision is organized by, transparent enough that a regional lead can read the estimate back to the observed rate and challenge it.
 
 Hypotheses and explainability. Hypothesis 1 (the age and category association) and Hypothesis 2 (the regional claim-rate gap) motivate the categorical axes the benchmark stratifies on; their tests remain in the hypothesis sections. Explainability is reported in Section 4.4, where the Random Forest candidate's permutation importance places service category and sex as the strongest separators in the development evidence, and the development ablation ranks the geographic axis last among the four attributes.
 
-Contingency plan. Because the recommended estimator is a lookup table of observed rates, its failure mode is a data-coverage failure rather than a training failure: a state, category, age bucket, or sex combination the reference month never observed, or a redefinition of the municipality grain. The benchmark falls back to its own overall mean for a stratum it has not seen (§4.4.7), which keeps the estimate defined at the cost of precision. If the partner needs estimates beyond the observed strata, or if the observed rates stop tracking the business reality, the documented fallback is to re-run the candidate comparison (§4.4.7) on a refreshed snapshot and, only if a tuned challenger then clears the predeclared margin, to promote it. The one-shot sealed holdout is never rescored by routine reproduction, so any promotion is a deliberate, documented decision rather than a silent re-execution.
+Contingency plan. Because the recommended estimator is a lookup table of observed rates, its failure mode is a data-coverage failure rather than a training failure: a state, category, age bucket, or sex combination the reference month never observed, or a redefinition of the municipality grain. The benchmark falls back to its own overall mean for a stratum it has not seen (§4.4.3), which keeps the estimate defined at the cost of precision. If the partner needs estimates beyond the observed strata, or if the observed rates stop tracking the business reality, the documented fallback is to re-run the candidate comparison (§4.4.5) on a refreshed snapshot and, only if a tuned challenger then clears the predeclared margin, to promote it. The one-shot sealed holdout is never rescored by routine reproduction, so any promotion is a deliberate, documented decision rather than a silent re-execution.
 
 Temporal scope. The available ANS/TISS data covers a single reference month (July 2025), so a time-based split is not possible and no temporal or seasonal claim is made. Generalization is instead estimated with the municipality-grouped cross-validation and the sealed municipality holdout described in §4.4.2, which test whether the estimate transfers to municipalities it was never fit on; that holdout is the substitute for the time split the data cannot support.
 
@@ -1196,7 +1223,7 @@ People affected, and ethics. The people most affected by the model's decisions a
 12. Vieira FB. Panorama da saúde suplementar no Brasil em 2025: lucro x conflitos [Internet]. Migalhas; 2026 Jan 10 [cited 2026 Aug 14]. Available from: https://www.migalhas.com.br/depeso/447569/panorama-da-saude-suplementar-no-brasil-em-2025-lucro-x-conflitos
 13. CTS Consultoria. ANS 2025: dados econômico-financeiros e lucro recorde [Internet]. 2026 Mar 17 [cited 2026 Aug 14]. Available from: https://ctsconsultoria.com.br/ans-dados-economico-financeiros-2025/
 14. Claudino BHC. Impacto da verticalização das operadoras de saúde no Brasil: uma análise do retorno dos ativos do setor [dissertation]. São Paulo: Escola de Economia de São Paulo, Fundação Getulio Vargas; 2019.
-15. Giussani D. Esta gigante japonesa aposta em tecnologia para curar o câncer — e inclui o Brasil na estratégia [Internet]. Exame; 2025 Jul 22 [cited 2026 Aug 14]. Available from: https://exame.com/negocios/esta-gigante-japonesa-aposta-em-tecnologia-para-curar-o-cancer-e-inclui-o-brasil-na-estrategia/
+15. Giussani D. Esta gigante japonesa aposta em tecnologia para curar o câncer - e inclui o Brasil na estratégia [Internet]. Exame; 2025 Jul 22 [cited 2026 Aug 14]. Available from: https://exame.com/negocios/esta-gigante-japonesa-aposta-em-tecnologia-para-curar-o-cancer-e-inclui-o-brasil-na-estrategia/
 16. Machado R. Daiichi Sankyo expande fábrica no Brasil e planeja incorporação de medicamentos ao SUS [Internet]. Futuro da Saúde; 2024 Dec 11 [cited 2026 Aug 14]. Available from: https://futurodasaude.com.br/daiichi-sankyo-expande-fabrica-no-brasil/
 17. Medicina S/A. Daiichi Sankyo aposta na oncologia para crescer no Brasil [Internet]. Medicina S/A; 2021 [cited 2026 Aug 11]. Available from: https://medicinasa.com.br/daiichi-sankyo-oncologia/
 18. Project Assignment Term (TAPI): Prediction Logic with AI – Daiichi Sankyo T24 [Internet]. São Paulo: Inteli; 2026.
@@ -1215,10 +1242,10 @@ People affected, and ethics. The people most affected by the model's decisions a
 31. Fisher RA. The Design of Experiments. Edinburgh: Oliver & Boyd; 1935.
 32. Instituto Nacional de Câncer (INCA). Estimativa 2023: incidência de câncer no Brasil. Rio de Janeiro: INCA; 2022.
 33. Albuquerque GM, Fleury MTL, Fleury AL. Integração vertical nas operadoras de assistência médica privada: um estudo exploratório na região de São Paulo. Produção. 2011;21(1):39-52. doi:10.1590/S0103-65132011005000015.
-34. T24 G03. Breast Cancer Journey — Data Pipeline (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/2_data_pipeline.ipynb.
+34. T24 G03. Breast Cancer Journey: Data Pipeline (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/2_data_pipeline.ipynb.
 35. Pedregosa F, Varoquaux G, Gramfort A, Michel V, Thirion B, Grisel O, et al. Scikit-learn: Machine Learning in Python. J Mach Learn Res. 2011;12:2825-2830.
-36. T24 G03. Hypothesis Formulation — Breast Cancer Demand (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/5_hypotheses.ipynb.
-37. T24 G03. Model Comparison — Portable Execution Scaffold [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/7_model_comparison.ipynb.
+36. T24 G03. Hypothesis Formulation: Breast Cancer Demand (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/5_hypotheses.ipynb.
+37. T24 G03. Model Comparison: Artifact 7 Reproducible Evaluation [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/7_model_comparison.ipynb.
 38. T24 G03. Shared V2 Evaluation Module [Python module]. São Paulo: Inteli; 2026. Available from: notebooks/evaluation_benchmark.py.
 39. Willmott CJ, Matsuura K. Advantages of the mean absolute error (MAE) over the root mean square error (RMSE) in assessing average model performance. Clim Res. 2005;30(1):79-82. doi:10.3354/cr030079.
 40. McCullagh P, Nelder JA. Generalized Linear Models. 2nd ed. London: Chapman and Hall; 1989.
@@ -1227,10 +1254,13 @@ People affected, and ethics. The people most affected by the model's decisions a
 43. Roberts DR, Bahn V, Ciuti S, Hartig F, Hauenstein S, Lahoz-Monfort JJ, et al. Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure. Ecography. 2017;40(8):913-929. doi:10.1111/ecog.02881.
 44. Kohavi R. A study of cross-validation and bootstrap for accuracy estimation and model selection. In: Proceedings of the 14th International Joint Conference on Artificial Intelligence, Vol 2. San Francisco: Morgan Kaufmann; 1995. p. 1137-1143.
 45. Cawley GC, Talbot NLC. On over-fitting in model selection and subsequent selection bias in performance evaluation. J Mach Learn Res. 2010;11:2079-2107.
-46. Shapiro SS, Wilk MB. An analysis of variance test for normality (complete samples). Biometrika. 1965;52(3-4):591-611. doi:10.1093/biomet/52.3-4.591.
-47. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
-48. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
-49. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
+46. Breiman L. Random forests. Mach Learn. 2001;45(1):5-32. doi:10.1023/A:1010933404324.
+47. Friedman JH. Greedy function approximation: a gradient boosting machine. Ann Stat. 2001;29(5):1189-1232. doi:10.1214/aos/1013203451.
+48. Fisher A, Rudin C, Dominici F. All models are wrong, but many are useful: learning a variable's importance by studying an entire class of prediction models. J Mach Learn Res. 2019;20(177):1-81.
+49. Shapiro SS, Wilk MB. An analysis of variance test for normality (complete samples). Biometrika. 1965;52(3-4):591-611. doi:10.1093/biomet/52.3-4.591.
+50. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
+51. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
+52. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
 
 ## <a name="attachments"></a>Attachments
 
@@ -1242,7 +1272,7 @@ This glossary fixes the meaning of the modeling terms introduced in Section 4.3,
 
 **Grain.** The level of detail a single row of the training table represents. In this project the grain is one stratum per row: each row aggregates all claims that share the same state, category, age group, and sex, instead of representing an individual claim or patient.
 
-**Candidate model.** A model trained and evaluated as a possible choice for the final delivered solution. In this project the three models are compared as Regression and Decision Tree serving as baselines and Random Forest as the leading candidate; Section 4.4 selects among at least three candidate models before any final choice is confirmed.
+**Candidate model.** A supervised model trained and evaluated as a possible choice for the delivered solution. The final comparison in Section 4.4 evaluates five candidate families (Poisson Regression, Decision Tree, Random Forest, HGB-Poisson, and Gradient Boosting) under the development-only, municipality-grouped validation protocol; the stratified-rate benchmark is the transparent reference they are measured against, not a tunable candidate. The first modeling stage in Section 4.3 compared three models (Regression, Decision Tree, and Random Forest) on the earlier state-level table.
 
 **Age group.** The demographic grouping used inside a stratum. The resolution is the five-bucket `age_bucket`, not the native `FAIXA_ETARIA` brackets; Section 4.3(b) settled this on the observed July 2025 cell counts, since the finer native bands leave too many strata sparsely populated.
 
@@ -1264,11 +1294,11 @@ For each variable, the affirmation under test is that **its values in this sampl
 a normal distribution**:
 
 1. Patient age (`FAIXA_ETARIA` midpoint, event grain) is normally distributed among North Region
-   breast-cancer-journey claim events.
+ breast-cancer-journey claim events.
 2. Active beneficiary counts per (state × sex × age bracket) stratum,
-   `QT_BENEFICIARIOS_ATIVOS`, are normally distributed across strata.
+ `QT_BENEFICIARIOS_ATIVOS`, are normally distributed across strata.
 3. Billed value per claim item, `VL_ITEM_EVENTO_INFORMADO`, is normally distributed across
-   non-null claim-item rows.
+ non-null claim-item rows.
 
 #### Hypothesis
 
@@ -1285,9 +1315,9 @@ procedure/treatment dimension).
 The same pair of hypotheses is tested for each variable, applied to that variable's own values:
 
 - **H0 (null hypothesis).** The variable follows a normal distribution; any departure observed
-  in the sample is attributable to sampling variation.
+ in the sample is attributable to sampling variation.
 - **H1 (alternative hypothesis).** The variable does not follow a normal distribution; the
-  observed shape is not attributable to sampling variation alone.
+ observed shape is not attributable to sampling variation alone.
 
 So there are three instances of this same H0/H1 pair to evaluate: one for patient age, one for
 active beneficiary count per stratum, and one for billed value per claim item.
@@ -1296,7 +1326,7 @@ active beneficiary count per stratum, and one for billed value per claim item.
 
 α = 0.05
 
-We adopt the conventional 5% threshold used across applied statistics and data science practice.
+The analysis adopts the conventional 5% threshold used across applied statistics and data-science practice.
 The normality checks applied to patient age, active beneficiary count per stratum, and billed
 value per claim item are a diagnostic, exploratory step: their purpose is to establish whether
 downstream statistical procedures on these three variables (choice between parametric and
@@ -1304,10 +1334,10 @@ non-parametric methods, or the validity of assumptions behind certain feature tr
 can assume normally distributed data. Since:
 
 - none of the three tests feeds a regulatory, clinical, or safety-critical decision, where a
-  stricter threshold (e.g. α = 0.01) would be warranted to minimize the risk of a false positive,
-  and
+ stricter threshold (e.g. α = 0.01) would be warranted to minimize the risk of a false positive,
+ and
 - only three variables are tested, so no large family of simultaneous hypothesis tests is being
-  run that would call for a multiple-comparisons correction,
+ run that would call for a multiple-comparisons correction,
 
 there is no methodological reason to deviate from the standard α = 0.05 for any of the three
 tests. This value offers a widely accepted balance between the risk of incorrectly rejecting a
@@ -1317,7 +1347,7 @@ of failing to detect real non-normality (Type II error).
 #### Relation with p-value
 
 α is the threshold committed to **before** running any of the three tests: it represents the
-maximum probability we are willing to accept of rejecting H0 (the variable follows a normal
+maximum accepted probability of rejecting H0 (the variable follows a normal
 distribution) for a given variable when H0 is actually true for that variable. The p-value, by
 contrast, is computed **after** each test is run on that variable's sample values: it is the
 probability of observing a result at least as extreme as the one obtained, assuming H0 is true.
@@ -1326,7 +1356,7 @@ Comparing the two values produces each test's conclusion, following this decisio
 independently to patient age, active beneficiary count, and billed value per claim item:
 
 - **p-value < α → reject H0** (statistical evidence that the variable is not normally
-  distributed).
+ distributed).
 - **p-value ≥ α → do not reject H0** (not enough statistical evidence to rule out normality).
 
 Fixing α at 0.05 in advance, rather than choosing it after seeing any of the three p-values,
@@ -1346,13 +1376,13 @@ beneficiary count per stratum**, and **billed value per claim item**
 
 #### Test Used
 
-**Shapiro–Wilk** [46], primarily, but `scipy`'s own documentation [47] flags Shapiro–Wilk's
+**Shapiro–Wilk** [49], primarily, but `scipy`'s own documentation [50] flags Shapiro–Wilk's
 accuracy as unreliable above roughly N = 5,000, and in this project's environment (`scipy` 1.18.0)
 calling it directly on a sample that large crashes the Python process outright rather than raising
 a catchable error. The notebook's shared `run_normality_test` helper therefore applies
-**Shapiro–Wilk for N ≤ 5,000 and the D'Agostino–Pearson K² test [48] for N > 5,000** (both test the
+**Shapiro–Wilk for N ≤ 5,000 and the D'Agostino–Pearson K² test [51] for N > 5,000** (both test the
 same H0/H1 pair below), and cross-checks every result with the sample-size-independent
-**Anderson–Darling** test [49], so no conclusion here rests on a single test's assumptions:
+**Anderson–Darling** test [52], so no conclusion here rests on a single test's assumptions:
 
 - **H0 (null hypothesis):** the variable follows a normal distribution.
 - **H1 (alternative hypothesis):** the variable does not follow a normal distribution.
@@ -1373,40 +1403,40 @@ that same notebook.
 
 ```python
 def run_normality_test(values, label, alpha=ALPHA, bins=30):
-    """Run the normality workflow for one quantitative variable: descriptive stats, a
-    mean-vs-median check, and formal test(s) (with a sample-size-independent
-    Anderson-Darling cross-check).
-    """
-    x = pd.Series(values).dropna().to_numpy(dtype=float)
-    n = len(x)
-    mean, median, std = x.mean(), np.median(x), x.std(ddof=1)
-    skewness, kurtosis = stats.skew(x), stats.kurtosis(x)
-    mean_median_gap = mean - median
-    mean_median_gap_pct = 100 * mean_median_gap / std if std else float("nan")
+ """Run the normality workflow for one quantitative variable: descriptive stats, a
+ mean-vs-median check, and formal test(s) (with a sample-size-independent
+ Anderson-Darling cross-check).
+ """
+ x = pd.Series(values).dropna().to_numpy(dtype=float)
+ n = len(x)
+ mean, median, std = x.mean(), np.median(x), x.std(ddof=1)
+ skewness, kurtosis = stats.skew(x), stats.kurtosis(x)
+ mean_median_gap = mean - median
+ mean_median_gap_pct = 100 * mean_median_gap / std if std else float("nan")
 
-    # Shapiro-Wilk is the more powerful test for small-to-moderate N, but scipy's documentation
-    # flags its accuracy as unreliable above N ~ 5000; the D'Agostino-Pearson K2 test
-    # (skewness + kurtosis based) does not share that limitation and is used instead above that
-    # threshold.
-    if n <= 5000:
-        primary_stat, primary_p = stats.shapiro(x)
-        primary_name = "Shapiro-Wilk"
-    else:
-        primary_stat, primary_p = stats.normaltest(x)
-        primary_name = "D'Agostino-Pearson K2"
+ # Shapiro-Wilk is the more powerful test for small-to-moderate N, but scipy's documentation
+ # flags its accuracy as unreliable above N ~ 5000; the D'Agostino-Pearson K2 test
+ # (skewness + kurtosis based) does not share that limitation and is used instead above that
+ # threshold.
+ if n <= 5000:
+ primary_stat, primary_p = stats.shapiro(x)
+ primary_name = "Shapiro-Wilk"
+ else:
+ primary_stat, primary_p = stats.normaltest(x)
+ primary_name = "D'Agostino-Pearson K2"
 
-    anderson_result = stats.anderson(x, dist="norm")
-    sig_pct = np.array(anderson_result.significance_level)
-    idx_5pct = int(np.argmin(np.abs(sig_pct - alpha * 100)))
-    anderson_crit_5pct = anderson_result.critical_values[idx_5pct]
-    anderson_rejects = anderson_result.statistic > anderson_crit_5pct
+ anderson_result = stats.anderson(x, dist="norm")
+ sig_pct = np.array(anderson_result.significance_level)
+ idx_5pct = int(np.argmin(np.abs(sig_pct - alpha * 100)))
+ anderson_crit_5pct = anderson_result.critical_values[idx_5pct]
+ anderson_rejects = anderson_result.statistic > anderson_crit_5pct
 
-    return {
-        "label": label, "n": n, "mean": mean, "median": median, "std": std,
-        "skewness": skewness, "kurtosis": kurtosis,
-        "primary_test": primary_name, "primary_stat": primary_stat, "primary_p": primary_p,
-        "anderson_stat": anderson_result.statistic, "anderson_crit_5pct": anderson_crit_5pct,
-    }
+ return {
+ "label": label, "n": n, "mean": mean, "median": median, "std": std,
+ "skewness": skewness, "kurtosis": kurtosis,
+ "primary_test": primary_name, "primary_stat": primary_stat, "primary_p": primary_p,
+ "anderson_stat": anderson_result.statistic, "anderson_crit_5pct": anderson_crit_5pct,
+ }
 ```
 
 Applied to each variable (Age is aggregated to claim-event grain and mapped from its
@@ -1415,13 +1445,13 @@ one line item):
 
 ```python
 age_result = run_normality_test(
-    age_events["age_midpoint"].dropna(), "Patient age (bracket midpoint, years)"
+ age_events["age_midpoint"].dropna(), "Patient age (bracket midpoint, years)"
 )
 beneficiary_result = run_normality_test(
-    beneficiary_links["QT_BENEFICIARIOS_ATIVOS"], "Active beneficiaries per stratum"
+ beneficiary_links["QT_BENEFICIARIOS_ATIVOS"], "Active beneficiaries per stratum"
 )
 billed_value_result = run_normality_test(
-    claims["VL_ITEM_EVENTO_INFORMADO"], "Billed value per claim item (R$)"
+ claims["VL_ITEM_EVENTO_INFORMADO"], "Billed value per claim item (R$)"
 )
 ```
 
@@ -1429,9 +1459,9 @@ billed_value_result = run_normality_test(
 
 | Variable | N | Test used | Statistic | p-value | α | Anderson–Darling (cross-check) | Conclusion |
 |---|---:|---|---:|---:|---:|---|---|
-| Patient age (bracket midpoint) | 25,961 | D'Agostino–Pearson K² | 44.5633 | 2.1048e-10 | 0.05 | statistic 606.08 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
-| Active beneficiaries per stratum | 170 | Shapiro–Wilk | W = 0.6348 | 6.7710e-19 | 0.05 | statistic 23.11 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
-| Billed value per claim item | 25,928 | D'Agostino–Pearson K² | 57,576.27 | ≈0.0000e+00 | 0.05 | statistic 8,304.10 > critical 0.75 → reject | `p < α` → **Reject H0** — not normally distributed |
+| Patient age (bracket midpoint) | 25,961 | D'Agostino–Pearson K² | 44.5633 | 2.1048e-10 | 0.05 | statistic 606.08 > critical 0.75 → reject | `p < α` → **Reject H0** - not normally distributed |
+| Active beneficiaries per stratum | 170 | Shapiro–Wilk | W = 0.6348 | 6.7710e-19 | 0.05 | statistic 23.11 > critical 0.75 → reject | `p < α` → **Reject H0** - not normally distributed |
+| Billed value per claim item | 25,928 | D'Agostino–Pearson K² | 57,576.27 | ≈0.0000e+00 | 0.05 | statistic 8,304.10 > critical 0.75 → reject | `p < α` → **Reject H0** - not normally distributed |
 
 #### Histograms
 
@@ -1678,37 +1708,37 @@ explicitly rather than assuming the two are interchangeable.
 **Three notes on reading these values.**
 
 1. **The minimum billed value of R$ 0.00 is an observed value, distinct from a missing one.** The
-   dataset contains line items whose recorded `VL_ITEM_EVENTO_INFORMADO` is exactly zero; rows
-   where that column is *missing* are excluded from the *N* = 25,928 above, per Section 4.2.1's
-   finding that the item-level columns share 1,234 structurally missing rows. The distinction
-   matters at the scaling stage: min–max normalization maps an observed zero to exactly 0, which
-   is the correct treatment for a recorded value, whereas a missing value would have to be handled
-   separately rather than scaled. What a zero billed value *means* in the ANS billing model,
-   a genuinely zero-cost procedure, an amount reported at event level rather than per line item,
-   or a reporting artifact, has **not** been independently validated by this project, so nothing
-   beyond "this is a recorded zero, not an absent value" should be inferred from it here.
+ dataset contains line items whose recorded `VL_ITEM_EVENTO_INFORMADO` is exactly zero; rows
+ where that column is *missing* are excluded from the *N* = 25,928 above, per Section 4.2.1's
+ finding that the item-level columns share 1,234 structurally missing rows. The distinction
+ matters at the scaling stage: min–max normalization maps an observed zero to exactly 0, which
+ is the correct treatment for a recorded value, whereas a missing value would have to be handled
+ separately rather than scaled. What a zero billed value *means* in the ANS billing model,
+ a genuinely zero-cost procedure, an amount reported at event level rather than per line item,
+ or a reporting artifact, has **not** been independently validated by this project, so nothing
+ beyond "this is a recorded zero, not an absent value" should be inferred from it here.
 
 2. **The maximum and minimum for patient age are bracket midpoints, not observed ages.** 85.00 is
-   the midpoint assigned to `80 anos ou mais` and 0.50 the midpoint assigned to `Menos de 1 ano`;
-   neither is an age any patient was actually recorded as having. Min–max normalizing this
-   variable therefore normalizes the *midpoint scale*, not a true age range, and the resulting
-   0–1 values inherit the same discreteness (only 12 distinct levels) that caused this variable to
-   reject normality in "Execution of the test" above. Any downstream reading of a normalized age
-   value should be treated as a position on the bracket scale rather than a rescaled true age.
+ the midpoint assigned to `80 anos ou mais` and 0.50 the midpoint assigned to `Menos de 1 ano`;
+ neither is an age any patient was actually recorded as having. Min–max normalizing this
+ variable therefore normalizes the *midpoint scale*, not a true age range, and the resulting
+ 0–1 values inherit the same discreteness (only 12 distinct levels) that caused this variable to
+ reject normality in "Execution of the test" above. Any downstream reading of a normalized age
+ value should be treated as a position on the bracket scale rather than a rescaled true age.
 
 3. **For active beneficiaries per stratum the standard deviation exceeds the mean** (18,508.9009
-   against 11,847.8235), giving a coefficient of variation above 1. This is consistent with the
-   right skew already reported for this variable (skewness 2.36, mean ≈ 11,848 vs.
-   median ≈ 4,054): a small number of very large strata sit alongside many small ones. It also
-   directly reinforces the Robust Scaling choice recorded above: a mean and standard deviation
-   that are this strongly influenced by the upper tail are exactly the statistics Z-score
-   standardization would rely on, and exactly the ones median/IQR-based scaling avoids.
+ against 11,847.8235), giving a coefficient of variation above 1. This is consistent with the
+ right skew already reported for this variable (skewness 2.36, mean ≈ 11,848 vs.
+ median ≈ 4,054): a small number of very large strata sit alongside many small ones. It also
+ directly reinforces the Robust Scaling choice recorded above: a mean and standard deviation
+ that are this strongly influenced by the upper tail are exactly the statistics Z-score
+ standardization would rely on, and exactly the ones median/IQR-based scaling avoids.
 
-### Quantitative variables — first 10 records of the original (unscaled) dataset
+### Quantitative variables - first 10 records of the original (unscaled) dataset
 
 Item 2e of the Artifact 5 assignment asks for the first 10 records of the three quantitative variables used in the normality and scaling analysis above. Those three variables live at two different grains in two different source files: `age_midpoint` and `VL_ITEM_EVENTO_INFORMADO` both come from `breast_cancer_north_202507.csv` at event grain, one row per claim event, joined by `ID_EVENTO_ATENCAO_SAUDE`, while `QT_BENEFICIARIOS_ATIVOS` comes from `beneficiary_links_north_202507.csv` at stratum grain, one row per state × sex × age-bracket combination. The two files share no join key. An earlier version of this section combined all three columns into one table by row position alone, which mixed two unrelated grains under a single index and was corrected after review flagged it as a structural error: a feature matrix has to keep one consistent observational grain per table. The two grains are shown as two separate tables below instead.
 
-**Table A — event grain.** The first 10 claim events with both a valid `FAIXA_ETARIA` bracket and a non-null `VL_ITEM_EVENTO_INFORMADO`, deduplicated to one row per `ID_EVENTO_ATENCAO_SAUDE` (first line item kept per event). `age_midpoint` is the midpoint of the event's age bracket, from the same `AGE_BRACKET_MIDPOINT` mapping used throughout this section. 24,830 of the claims table's events have both values present; the other two columns of the table are read directly off the same 10 events, so no positional trick is needed.
+**Table A - event grain.** The first 10 claim events with both a valid `FAIXA_ETARIA` bracket and a non-null `VL_ITEM_EVENTO_INFORMADO`, deduplicated to one row per `ID_EVENTO_ATENCAO_SAUDE` (first line item kept per event). `age_midpoint` is the midpoint of the event's age bracket, from the same `AGE_BRACKET_MIDPOINT` mapping used throughout this section. 24,830 of the claims table's events have both values present; the other two columns of the table are read directly off the same 10 events, so no positional trick is needed.
 
 | # | ID_EVENTO_ATENCAO_SAUDE | age_midpoint (anos) | VL_ITEM_EVENTO_INFORMADO (R$) |
 |---:|---:|---:|---:|
@@ -1723,7 +1753,7 @@ Item 2e of the Artifact 5 assignment asks for the first 10 records of the three 
 | 8 | 6759778383 | 44,5 | R$ 99,00 |
 | 9 | 6759948142 | 74,5 | R$ 156,20 |
 
-**Table B — stratum grain.** The first 10 rows of `beneficiary_links_north_202507.csv` (170 rows total), each one state × sex × age-bracket stratum's active beneficiary count.
+**Table B - stratum grain.** The first 10 rows of `beneficiary_links_north_202507.csv` (170 rows total), each one state × sex × age-bracket stratum's active beneficiary count.
 
 | # | SG_UF | SEXO | FAIXA_ETARIA | QT_BENEFICIARIOS_ATIVOS |
 |---:|---|---|---|---:|
@@ -1742,13 +1772,13 @@ Item 2e of the Artifact 5 assignment asks for the first 10 records of the three 
 
 These two tables are the **before** reference for the scaled version of the same 20 records, produced in the next sub-section.
 
-### Quantitative variables — first 10 records of the scaled dataset
+### Quantitative variables - first 10 records of the scaled dataset
 
 This sub-section is the **after** counterpart of Tables A and B above: the same 10+10 records, with each raw value replaced by its Min-Max Normalization, Z-Score Standardization, and Robust Scaling result. The constants (minimum, maximum, mean, population standard deviation, median, interquartile range) are the same full-dataset values recorded in "Descriptive statistics for the scaling equations" above, and the same grain split applies, since scaling a variable does not change what grain it lives at.
 
 > **Caveat for `VL_ITEM_EVENTO_INFORMADO` and Robust Scaling.** The preprocessing pipeline (`4_data_preprocessing.ipynb` §4) does not apply Robust Scaling directly to the raw billed value: it first applies a `log1p` transformation, and only then runs the scaler. The actual sequence that reaches the model is `RobustScaler(log1p(VL_ITEM_EVENTO_INFORMADO))`, not `RobustScaler(VL_ITEM_EVENTO_INFORMADO)`. The Robust Scaling column below shows the latter, Robust Scaling applied to the raw value without the preceding `log1p`, to keep a direct one-to-one comparison against Table A. A reader who needs the values that actually feed the model must apply `log1p` to the raw values first, and only then re-scale; the median and IQR used here are computed on the raw distribution, not the `log1p`-transformed one.
 
-**Table A′ — event grain, scaled.**
+**Table A′ - event grain, scaled.**
 
 | # | ID_EVENTO_ATENCAO_SAUDE | age -- norm | age -- zscore | age -- robust | billed -- norm | billed -- zscore | billed -- robust |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1763,7 +1793,7 @@ This sub-section is the **after** counterpart of Tables A and B above: the same 
 | 8 | 6759778383 | 0,5207 | -0,2190 | 0,0000 | 0,0023 | -0,0802 | 0,2307 |
 | 9 | 6759948142 | 0,8757 | 1,9186 | 1,5000 | 0,0036 | -0,0192 | 0,9733 |
 
-**Table B′ — stratum grain, scaled.**
+**Table B′ - stratum grain, scaled.**
 
 | # | SG_UF | SEXO | FAIXA_ETARIA | norm | zscore | robust |
 |---:|---|---|---|---:|---:|---:|

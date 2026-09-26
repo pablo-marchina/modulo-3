@@ -18,21 +18,13 @@
 - Pablo Marchina
 - Victoria Garcia
 
-## :teacher: Faculty:
-### Supervisor 
-- TODO: name not yet confirmed by Inteli.
-### Instructors
-- TODO: names not yet confirmed by Inteli.
-
 ## 📝 Description
 
 This project estimates potential patient demand for specialized healthcare services on behalf of Daiichi Sankyo, a Japanese pharmaceutical company with operations in Brazil. Daiichi Sankyo can already estimate demand when a health insurance operator is vertically integrated with the care provider, since both sides share the same corporate group and, with it, a direct data link. Most of the market is not vertically integrated, though, and without that link the company has no reliable way to anticipate how many patients in a given region and profile are likely to need a given treatment.
 
-The team built a classical machine learning model (regression, decision tree, and random forest, explicitly no deep learning) that predicts patient demand per specialized service, region, and patient profile (sex and age) for non-vertically-integrated operators. The clinical scope is narrowed to oncology, specifically the breast cancer treatment journey, and the geographic scope to Brazil's North Region.
+The project evaluates classical supervised regression families, including Poisson Regression, Decision Tree, Random Forest, Histogram Gradient Boosting with Poisson loss, and classical Gradient Boosting, against a transparent stratified-rate benchmark. The model target is an observed administrative utilization rate by service, region, and demographic profile rather than a literal unique-patient count. The clinical scope is narrowed to oncology, specifically the breast cancer treatment journey, and the geographic scope to Brazil's North Region.
 
 The MVP delivers three things: a prediction base (Excel/CSV) of estimated demand per service and region, a basic interactive dashboard with region and profile filters, and documented source code (Jupyter/Colab notebooks) covering data treatment, exploratory analysis, and model metrics. The data pipeline combines ANS/TISS claims data with the partner's own market-share exports; raw and partner data are never committed to this repository, per the data-protection commitment described in `documents/documentation.md` and enforced by `.gitignore`.
-
-<b>Link to demo video:</b> TODO: add once recorded
 
 This project does not include a deployed web application; the dashboard runs from the notebooks in `notebooks/`.
 
@@ -60,9 +52,30 @@ Raw and partner data are intentionally excluded from this repository by `.gitign
 
 > If running in Google Colab instead, save a copy of each notebook to your own Google Drive first, since changes made to a notebook opened directly from a shared link are not saved.
 
+## 📈 Artifact 7: Model Comparison (Section 4.4)
+
+`notebooks/7_model_comparison.ipynb` is the executable model-comparison artifact for Artifact 7 and the source of every number in Section 4.4 of `documents/documentation.md`. It compares a transparent stratified-rate benchmark with five tuned candidates (Poisson Regression, Decision Tree, Random Forest, HGB-Poisson, Gradient Boosting) under one municipality-grouped validation protocol, and it presents the one-shot sealed-holdout result.
+
+**Objective.** Estimate the observed claims-based utilization rate per beneficiary municipality, service category, age bucket, and sex, and decide whether any tuned candidate beats the transparent benchmark at that grain.
+
+**Run it locally.**
+
+1. `pixi install`.
+2. Generate the canonical dataset (see *Data prerequisite* below).
+3. `pixi run reproduce-art7` runs the full reproduction (dataset fingerprint, comparison, artifacts) and rejects stale, holdout-scored, or machine-specific evidence. To open the notebook interactively, run `pixi run jupyter lab notebooks/7_model_comparison.ipynb`.
+4. `pixi run python src/qa/artifact7_qa.py --execute` re-runs the notebook from scratch and checks it against every graded criterion (metrics, models, tuning, text-code integration, writing and citations, reproducibility, release provenance); `pixi run check-art7-release` confirms the committed evidence still matches the frozen release manifest.
+
+**Open in Colab.** Copy the repository to `MyDrive/inteli-g03/` in your Google Drive (so `MyDrive/inteli-g03/notebooks/`, `assets/` and `src/` exist) and put the interim CSVs listed below in `MyDrive/inteli-g03/interim/`. Then open `MyDrive/inteli-g03/notebooks/7_model_comparison.ipynb` in Colab and run all cells. The notebook detects Colab, mounts Drive, installs the two packages Colab lacks (`gdown`, `tabulate`), reads the shared evaluation module, the dataset lock and the committed frozen results from the repository copy, and writes its exports to `MyDrive/inteli-g03/assets/model_comparison/`, exactly as a local run does. Both Drive paths can be changed in the "Runtime and path configuration" cell. No format conversion is needed.
+
+**Data prerequisite.** The notebook reads four analysis-ready CSVs for reference month July 2025, all generated by `notebooks/2_data_pipeline.ipynb` into `data/interim/`: `breast_cancer_north_202507.csv`, `beneficiary_links_north_202507.csv`, `beneficiary_exposure_north_202507.csv` and the canonical V2 modeling table `modeling_dataset_v2_202507.csv`. The V2 table can also be rebuilt with `pixi run rebuild-modeling-v2`, and the notebook checks it against `assets/modeling/manifests/modeling_dataset_v2_202507.expected.json` before producing any number. None of these files is committed, since `data/` is git-ignored.
+
+**Confidentiality.** Raw ANS/TISS sources and the partner's market-share exports are never committed. Keep them in the git-ignored `data/` tree and the `.env`-configured Drive folder; see `documents/documentation.md` for the data-protection policy.
+
+**Release.** The audited Artifact 7 package is frozen with `pixi run freeze-art7-release` on the commit that is submitted (merged to `main`), which writes `assets/model_comparison/results/art7_release_manifest_202507.{json,md}` naming that commit; `pixi run check-art7-release` verifies it later without writing anything.
+
 ## 🗃 Release History
 
-TODO: exact per-sprint submission dates aren't tracked anywhere in this repo (no git tags, no dated ART1/ART2/ART4 records). Filling this in accurately needs Guilherme or the docs team to confirm dates against the actual GitLab/Inteli submission history rather than guessing them here.
+The repository history documents sprint evolution through Git commits and merge requests. The current model-comparison release supersedes the earlier Sprint 3 baseline comparison while preserving the earlier notebooks as historical evidence.
 
 * [Sprint 3 / Artifact 6] Data preparation and modeling (Regression, Decision Tree, Random Forest baselines), documentation §3/§4.3.
 * [Sprint 2 / Artifact 3 & 5] Data exploration, preprocessing, hypothesis testing, normality/scaling analysis.

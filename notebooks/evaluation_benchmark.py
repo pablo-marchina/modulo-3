@@ -1,4 +1,4 @@
-"""Shared V2 evaluation module (#145).
+"""Shared V2 evaluation module.
 
 The single scoring path every ART-7 candidate and the stratified-rate benchmark import from,
 instead of each reimplementing metrics independently. Scale and floor match the grouped
