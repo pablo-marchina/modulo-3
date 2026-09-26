@@ -1,6 +1,6 @@
 | Feature    |   Importance |
 |:-----------|-------------:|
-| SEXO       |       0.5136 |
-| category   |       0.2713 |
-| age_bucket |       0.1365 |
-| SG_UF      |       0.0785 |
+| SEXO       |       0.5133 |
+| category   |       0.2711 |
+| age_bucket |       0.1372 |
+| SG_UF      |       0.0784 |
