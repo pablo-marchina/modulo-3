@@ -6,6 +6,29 @@ hyperparameter-tuning framework (#140, `7_model_comparison.ipynb`'s "Hyperparame
 interface" section) exactly, so a model scored here and a model scored there agree by
 construction: values are assumed to already be on the `rate_per_1000` scale
 (`claim_count / QT_BENEFICIARIO_ATIVO * 1000`) unless `rate_scale` says otherwise.
+
+Metric contract (frozen before the sealed-holdout evaluation, so no formula below may change).
+For row i, c_i is `claim_count`, e_i is `QT_BENEFICIARIO_ATIVO` and r_i = 1000 * c_i / e_i is
+`rate_per_1000`, the target, in events per 1,000 active beneficiary links in the reference month.
+A prediction r_hat_i is on the same scale and c_hat_i = r_hat_i * e_i / 1000.
+
+- Primary, decides: exposure-weighted MAE = sum_i e_i |r_i - r_hat_i| / sum_i e_i, in events per
+  1,000 links. Since e_i |r_i - r_hat_i| = 1000 |c_i - c_hat_i|, it equals the total absolute
+  event-count miss per 1,000 links of the scored rows.
+- Secondary, explains: event-count MAE = (1/n) sum_i |c_i - c_hat_i|, in events per cell. On one
+  fixed set of rows it is the primary metric times sum_i e_i / (1000 n), so inside a fold it ranks
+  models exactly like the primary; it re-expresses the error in events, it adds no new ranking.
+- Secondary, explains: Poisson deviance = (1/n) sum_i 2 [r_i log(r_i / r_hat_i) - (r_i - r_hat_i)],
+  unweighted, on the rate scale, with r_hat_i floored at 1e-9 (y log y = 0 when r_i = 0). It is
+  the only secondary metric that scores the prediction as a count-model fit rather than as a
+  distance, so it can disagree with the primary ranking.
+- Diagnostics, qualify: fold standard deviation of the primary metric (ddof=0), the
+  train-validation gap (validation minus train primary metric), calibration by predicted-rate
+  bucket and municipality rank correlation. They flag instability or overfitting; they never rank.
+- Legacy V1: unweighted MAE, RMSE and R², kept only for continuity with Section 4.3.
+
+Every validation score comes from municipality-grouped folds (`GroupKFold(n_splits=5)`, groups =
+`CD_MUNICIPIO_BENEFICIARIO`) on `development` rows only; `sealed_holdout` rows raise.
 """
 
 import numpy as np
@@ -29,8 +52,78 @@ POISSON_FLOOR = 1e-9  # matches the tuning framework's safe_mean_poisson_devianc
 METRIC_HIERARCHY = {
     "primary": ["exposure_weighted_mae"],
     "secondary": ["event_count_mae", "poisson_deviance"],
-    "diagnostic": ["calibration_table", "rank_correlation"],
+    "diagnostic": ["calibration_table", "rank_correlation", "cv_mae_std", "train_validation_gap"],
     "legacy_v1": ["mae", "rmse", "r2"],
+}
+
+N_SPLITS = 5  # municipality GroupKFold folds, shared by the tuning runner and the benchmark
+
+# One written definition per metric, printed by the notebook and quoted by Section 4.4.1, so the
+# text, the notebook and this module cannot describe different formulas.
+METRIC_DEFINITIONS = {
+    "exposure_weighted_mae": {
+        "role": "primary",
+        "formula": "sum(e_i * |r_i - r_hat_i|) / sum(e_i)",
+        "unit": "events per 1,000 active beneficiary links",
+        "weighting": "exposure (QT_BENEFICIARIO_ATIVO)",
+    },
+    "event_count_mae": {
+        "role": "secondary",
+        "formula": "mean(|c_i - c_hat_i|), c_hat_i = r_hat_i * e_i / 1000",
+        "unit": "events per cell",
+        "weighting": "none (exposure already enters through the count)",
+    },
+    "poisson_deviance": {
+        "role": "secondary",
+        "formula": "mean(2 * (r_i * log(r_i / r_hat_i) - (r_i - r_hat_i))), r_hat_i >= 1e-9",
+        "unit": "deviance on the rate_per_1000 scale",
+        "weighting": "none",
+    },
+    "cv_mae_std": {
+        "role": "diagnostic",
+        "formula": "std over folds (ddof=0) of the validation exposure-weighted MAE",
+        "unit": "events per 1,000 active beneficiary links",
+        "weighting": "one value per fold",
+    },
+    "train_validation_gap": {
+        "role": "diagnostic",
+        "formula": "mean validation exposure-weighted MAE - mean train exposure-weighted MAE",
+        "unit": "events per 1,000 active beneficiary links",
+        "weighting": "one value per fold",
+    },
+    "calibration_table": {
+        "role": "diagnostic",
+        "formula": "per predicted-rate decile: exposure-weighted mean predicted rate vs mean observed "
+                   "rate; calibration_ratio = mean_predicted_rate / mean_observed_rate (NaN where the "
+                   "observed rate is 0)",
+        "unit": "rate_per_1000 by bucket, plus a dimensionless ratio",
+        "weighting": "exposure within each bucket",
+    },
+    "rank_correlation": {
+        "role": "diagnostic",
+        "formula": "Spearman rho between predicted and observed event counts aggregated by "
+                   "municipality (CD_MUNICIPIO_BENEFICIARIO), with its p-value",
+        "unit": "dimensionless, in [-1, 1]",
+        "weighting": "one point per group (unweighted counts)",
+    },
+    "mae": {
+        "role": "legacy_v1",
+        "formula": "mean(|r_i - r_hat_i|)",
+        "unit": "events per 1,000 active beneficiary links",
+        "weighting": "none (kept for continuity with Section 4.3)",
+    },
+    "rmse": {
+        "role": "legacy_v1",
+        "formula": "sqrt(mean((r_i - r_hat_i)^2))",
+        "unit": "events per 1,000 active beneficiary links",
+        "weighting": "none (kept for continuity with Section 4.3)",
+    },
+    "r2": {
+        "role": "legacy_v1",
+        "formula": "1 - sum((r_i - r_hat_i)^2) / sum((r_i - mean(r))^2)",
+        "unit": "dimensionless",
+        "weighting": "none (kept for continuity with Section 4.3)",
+    },
 }
 
 # Deliberately coarser than the full municipality modeling grain (CD_MUNICIPIO_BENEFICIARIO x
@@ -175,24 +268,32 @@ def predict_stratified_rate_benchmark(lookup_table, df, stratum_keys=BENCHMARK_S
     return preds
 
 
-def run_grouped_benchmark(
-    df,
-    group_col=GROUP_COLUMN,
-    rate_col="rate_per_1000",
-    exposure_col=EXPOSURE_COLUMN,
-    split_col=SPLIT_COLUMN,
-    stratum_keys=BENCHMARK_STRATUM_KEYS,
-    n_splits=5,
-):
-    """Score the stratified-rate benchmark under the same municipality-GroupKFold protocol the
-    tuning framework uses for every ML candidate, so "beat the floor" compares like for like.
+def grouped_oof_evaluation(fit_predict, y, groups, exposure, n_splits=N_SPLITS, split=None):
+    """Score any model out of fold under the shared municipality-GroupKFold protocol.
 
-    `df` must already be development-only. Returns (fold_level, summary): fold_level has one
-    row per fold with the full compute_metrics() output plus train-side scores; summary matches
-    the tuning framework's own row shape (model, cv_train_mae, cv_test_mae, cv_mae_std) so the
-    benchmark's result can sit directly alongside the candidates' own summary table.
+    `fit_predict(train_idx, val_idx)` fits on the training positions only and returns
+    `(train_pred, val_pred)` on the `rate_per_1000` scale. `y`, `groups` and `exposure` are
+    aligned by position. Pass the row's `split` labels as `split` to have the development-only
+    boundary checked here too: any `sealed_holdout` label raises before a single fit.
+
+    Returns (fold_level, summary). fold_level has one row per fold with the fold size, the train
+    primary metric and the full V2 validation set (primary + both secondaries). summary keeps the
+    tuning framework's column names (cv_train_mae, cv_test_mae, cv_mae_std) and adds the OOF
+    secondary metrics and the train-validation gap, so every model in the comparison can be
+    reported with the same metrics under the same folds.
     """
-    groups = df[group_col].to_numpy()
+    y = np.asarray(y, dtype=float)
+    groups = np.asarray(groups)
+    exposure = np.asarray(exposure, dtype=float)
+    if not (len(y) == len(groups) == len(exposure)):
+        raise ValueError("y, groups and exposure must have the same length.")
+    if split is not None:
+        leaked = int((np.asarray(split) == "sealed_holdout").sum())
+        if leaked:
+            raise ValueError(
+                f"grouped_oof_evaluation received {leaked} sealed_holdout row(s); "
+                "out-of-fold evidence is development-only."
+            )
     n_groups = pd.Series(groups).nunique()
     if n_groups < n_splits:
         raise ValueError(
@@ -200,45 +301,96 @@ def run_grouped_benchmark(
             f"GroupKFold(n_splits={n_splits})."
         )
 
-    gkf = GroupKFold(n_splits=n_splits)
     fold_rows = []
-    for fold_idx, (train_idx, val_idx) in enumerate(gkf.split(df, groups=groups)):
+    for fold_idx, (train_idx, val_idx) in enumerate(
+        GroupKFold(n_splits=n_splits).split(y, y, groups)
+    ):
         overlap = set(groups[train_idx]) & set(groups[val_idx])
         if overlap:
             raise ValueError(
                 f"fold {fold_idx}: {len(overlap)} municipality(ies) appear on both sides of "
                 f"the GroupKFold split: {sorted(overlap)[:5]}"
             )
-        train_fold = df.iloc[train_idx]
-        val_fold = df.iloc[val_idx]
-
-        table = fit_stratified_rate_benchmark(
-            train_fold, stratum_keys=stratum_keys, rate_col=rate_col,
-            exposure_col=exposure_col, split_col=split_col,
-        )
-        train_preds = predict_stratified_rate_benchmark(table, train_fold, stratum_keys=stratum_keys)
-        val_preds = predict_stratified_rate_benchmark(table, val_fold, stratum_keys=stratum_keys)
-
-        train_metrics = compute_metrics(
-            train_fold[rate_col], train_preds, exposure=train_fold[exposure_col]
-        )
-        val_metrics = compute_metrics(
-            val_fold[rate_col], val_preds, exposure=val_fold[exposure_col]
-        )
+        train_pred, val_pred = fit_predict(train_idx, val_idx)
+        train_metrics = compute_metrics(y[train_idx], train_pred, exposure=exposure[train_idx])
+        val_metrics = compute_metrics(y[val_idx], val_pred, exposure=exposure[val_idx])
         fold_rows.append({
             "fold": fold_idx,
+            "n_val_rows": len(val_idx),
+            "n_val_municipalities": int(pd.Series(groups[val_idx]).nunique()),
             "train_mae": train_metrics["exposure_weighted_mae"],
             "val_mae": val_metrics["exposure_weighted_mae"],
+            "val_event_count_mae": val_metrics["event_count_mae"],
+            "val_poisson_deviance": val_metrics["poisson_deviance"],
         })
 
     fold_level = pd.DataFrame(fold_rows)
     summary = {
-        "model": "stratified_rate_benchmark",
         "cv_train_mae": fold_level["train_mae"].mean(),
         "cv_test_mae": fold_level["val_mae"].mean(),
         "cv_mae_std": fold_level["val_mae"].std(ddof=0),
+        "cv_event_count_mae": fold_level["val_event_count_mae"].mean(),
+        "cv_event_count_mae_std": fold_level["val_event_count_mae"].std(ddof=0),
+        "cv_poisson_deviance": fold_level["val_poisson_deviance"].mean(),
+        "cv_poisson_deviance_std": fold_level["val_poisson_deviance"].std(ddof=0),
+        "train_validation_gap": fold_level["val_mae"].mean() - fold_level["train_mae"].mean(),
+        "n_folds": n_splits,
     }
     return fold_level, summary
+
+
+def estimator_oof_evaluation(make_estimator, X, y, groups, exposure, n_splits=N_SPLITS,
+                             split=None):
+    """grouped_oof_evaluation for a scikit-learn estimator, fit exactly the way the tuning
+    runner fits it (exposure as `sample_weight`, rows taken by position from `X`), so a frozen
+    configuration re-scored here reproduces the runner's own cv_test_mae and also gets the OOF
+    secondary metrics. `make_estimator()` must return a fresh, unfitted estimator."""
+    y_arr = np.asarray(y, dtype=float)
+    w = np.asarray(exposure, dtype=float)
+    take = X.iloc if hasattr(X, "iloc") else X
+
+    def fit_predict(train_idx, val_idx):
+        model = make_estimator()
+        model.fit(take[train_idx], y_arr[train_idx], sample_weight=w[train_idx])
+        return model.predict(take[train_idx]), model.predict(take[val_idx])
+
+    return grouped_oof_evaluation(fit_predict, y_arr, groups, w, n_splits=n_splits, split=split)
+
+
+def run_grouped_benchmark(
+    df,
+    group_col=GROUP_COLUMN,
+    rate_col="rate_per_1000",
+    exposure_col=EXPOSURE_COLUMN,
+    split_col=SPLIT_COLUMN,
+    stratum_keys=BENCHMARK_STRATUM_KEYS,
+    n_splits=N_SPLITS,
+):
+    """Score the stratified-rate benchmark under the same municipality-GroupKFold protocol the
+    tuning framework uses for every ML candidate, so "beat the floor" compares like for like.
+
+    `df` must already be development-only (the fit refuses sealed_holdout rows). Returns
+    (fold_level, summary) from grouped_oof_evaluation, with `model` added to the summary so the
+    benchmark's row sits directly alongside the candidates' own summary table.
+    """
+    df = df.reset_index(drop=True)
+
+    def fit_predict(train_idx, val_idx):
+        train_fold = df.iloc[train_idx]
+        table = fit_stratified_rate_benchmark(
+            train_fold, stratum_keys=stratum_keys, rate_col=rate_col,
+            exposure_col=exposure_col, split_col=split_col,
+        )
+        return (
+            predict_stratified_rate_benchmark(table, train_fold, stratum_keys=stratum_keys),
+            predict_stratified_rate_benchmark(table, df.iloc[val_idx], stratum_keys=stratum_keys),
+        )
+
+    fold_level, summary = grouped_oof_evaluation(
+        fit_predict, df[rate_col], df[group_col], df[exposure_col], n_splits=n_splits,
+        split=df[split_col] if split_col in df.columns else None,
+    )
+    return fold_level, {"model": "stratified_rate_benchmark", **summary}
 
 
 def calibration_table(y_true, y_pred, exposure, n_buckets=10):
@@ -298,3 +450,75 @@ def flag_small_count_strata(df, count_col="QT_BENEFICIARIOS_ATIVOS", threshold=1
             "pre-encoding table that still carries the count column."
         )
     return df[count_col].isna() | df[count_col].lt(threshold)
+
+
+def _selfcheck() -> None:
+    """Checks on synthetic data only: `python notebooks/evaluation_benchmark.py`."""
+    from sklearn.linear_model import PoissonRegressor
+
+    rng = np.random.default_rng(42)
+    n = 600
+    df = pd.DataFrame({
+        GROUP_COLUMN: rng.integers(0, 40, n).astype(str),
+        STATE_COLUMN: rng.choice(["AC", "AM", "PA"], n),
+        "category": rng.choice(["imaging", "biopsy"], n),
+        "age_bucket": rng.choice(["<40", "40-49", "50-59"], n),
+        "SEXO": rng.choice(["Feminino", "Masculino"], n),
+        EXPOSURE_COLUMN: rng.integers(10, 5000, n),
+        SPLIT_COLUMN: "development",
+    })
+    df["claim_count"] = rng.poisson(df[EXPOSURE_COLUMN] * 2.4 / 1000)
+    df["rate_per_1000"] = df["claim_count"] / df[EXPOSURE_COLUMN] * RATE_SCALE
+    y, e = df["rate_per_1000"].to_numpy(), df[EXPOSURE_COLUMN].to_numpy(float)
+    pred = np.full(n, y.mean())
+
+    ew = exposure_weighted_mae(y, pred, e)
+    counts, pred_counts = y * e / RATE_SCALE, pred * e / RATE_SCALE
+    # The written formula and its event-count identity must both hold.
+    assert np.isclose(ew, np.sum(e * np.abs(y - pred)) / e.sum())
+    assert np.isclose(ew, RATE_SCALE * np.abs(counts - pred_counts).sum() / e.sum())
+    assert np.isclose(event_count_mae(y, pred, e), ew * e.sum() / (RATE_SCALE * n))
+    assert np.isfinite(safe_mean_poisson_deviance(y, np.zeros(n)))
+    # The hierarchy and the written definitions must be the same set: every metric in the
+    # hierarchy has a definition, and every definition belongs to a hierarchy group (no orphans).
+    hierarchy = {m for group in METRIC_HIERARCHY.values() for m in group}
+    defined = set(METRIC_DEFINITIONS)
+    assert hierarchy == defined, (
+        f"METRIC_HIERARCHY and METRIC_DEFINITIONS disagree: "
+        f"missing definitions {sorted(hierarchy - defined)}; "
+        f"undefined-in-hierarchy {sorted(defined - hierarchy)}"
+    )
+    for name, spec in METRIC_DEFINITIONS.items():
+        assert set(spec) == {"role", "formula", "unit", "weighting"}, name
+        assert spec["role"] in METRIC_HIERARCHY, name
+
+    fold_level, summary = run_grouped_benchmark(df)
+    assert len(fold_level) == N_SPLITS and summary["n_folds"] == N_SPLITS
+    for key in ("cv_test_mae", "cv_event_count_mae", "cv_poisson_deviance", "train_validation_gap"):
+        assert np.isfinite(summary[key]), key
+    assert np.isclose(summary["train_validation_gap"], summary["cv_test_mae"] - summary["cv_train_mae"])
+
+    X = pd.get_dummies(df[BENCHMARK_STRATUM_KEYS]).astype(float)
+    _, est_summary = estimator_oof_evaluation(
+        lambda: PoissonRegressor(alpha=0.01, max_iter=300), X, y, df[GROUP_COLUMN], e,
+    )
+    assert np.isfinite(est_summary["cv_test_mae"])
+
+    try:
+        run_grouped_benchmark(df.assign(**{SPLIT_COLUMN: "sealed_holdout"}))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("sealed_holdout rows reached the benchmark")
+    try:
+        grouped_oof_evaluation(lambda a, b: (y[a], y[b]), y, df[GROUP_COLUMN], e,
+                               split=np.where(np.arange(n) == 0, "sealed_holdout", "development"))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("grouped_oof_evaluation accepted a sealed_holdout row")
+    print("evaluation_benchmark self-check OK")
+
+
+if __name__ == "__main__":
+    _selfcheck()
