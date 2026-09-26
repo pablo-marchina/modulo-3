@@ -9,7 +9,7 @@ This pack reserves the next 9 numbers after the current sequence for its propose
 
 ## 2. Claims needing sourcing, and why each is in scope
 
-The document's Modeling subsection (§4.3) is partially written: (a) Data organization/validation and (c) Model metrics are complete; the Random Forest baseline, gradient-boosting discussion, full hyperparameter-tuning writeup, explainability discussion, and §4.4/4.5 (Model Comparison, Evaluation) are still template placeholders (Remove this block at the end). This source pack therefore covers both:
+The document's Modeling subsection (§4.3) is partially written: (a) Data organization/validation and (c) Model metrics are complete; the Random Forest baseline, gradient-boosting discussion, full hyperparameter-tuning writeup, explainability discussion, and §4.4/4.5 were incomplete when this historical source pack was drafted. This source pack therefore covers both:
 
 Claims already written that need a citation tied to them (validation split methodology, MAE/RMSE/R² definitions, Decision Tree max_depth grid), and
 Claims implied by the modeling plan but not yet drafted (Random Forest as leading candidate, gradient boosting as a natural next candidate, the n_estimators/max_depth grid search described in §4.3(a)'s "Purpose of each set." paragraph, explainability needed per Roberto's/Lucas's personas and §4.5's placeholder, and overfitting language already used in the metrics table).
