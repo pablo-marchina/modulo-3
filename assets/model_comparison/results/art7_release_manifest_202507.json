@@ -3,11 +3,11 @@
   "reference_month": "202507",
   "purpose": "every Artifact 7 number, tied to one dataset snapshot, one notebook run and one commit",
   "run": {
-    "frozen_at_utc": "2026-09-26T03:34:15Z"
+    "frozen_at_utc": "2026-09-27T02:58:00Z"
   },
   "git": {
-    "commit": "f6e9950375a9915b40b7afb4df95e057f434a078",
-    "branch": "chore(#164)/final-release-run",
+    "commit": "d42cb4567c820190129753628f57fa2f79b92ef1",
+    "branch": "develop",
     "dirty_files": []
   },
   "environment": {
@@ -2477,7 +2477,7 @@
     },
     {
       "path": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
-      "sha256": "2a128cdcf1b90dab0af693f14c9e59fc985a4e912ba85502f6feeebcffd12d3c"
+      "sha256": "a487f564e2ae0f616b75ccc486c5be4f917a30968300228189104eebd5de91b6"
     },
     {
       "path": "assets/model_comparison/results/unified_development_model_comparison_202507.md",
