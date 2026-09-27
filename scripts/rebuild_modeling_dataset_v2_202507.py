@@ -10,7 +10,7 @@ Raw and derived CSV files stay Git-ignored; only non-row-level provenance may be
 
 Source of truth
 ---------------
-commit:   cd9a4eaa83d0b5dd8df848cad1afe1cc2e165ee5
+commit:   c4667648158e585d5ca00f5363d4c974e4c107cd
 notebook: notebooks/2_data_pipeline.ipynb
 cells:    2, 13, 14, 16, 18, 23, 50, 52
 
@@ -47,7 +47,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-COMMIT = "cd9a4eaa83d0b5dd8df848cad1afe1cc2e165ee5"
+COMMIT = "c4667648158e585d5ca00f5363d4c974e4c107cd"
 NOTEBOOK_PATH = "notebooks/2_data_pipeline.ipynb"
 CELLS = [2, 13, 14, 16, 18, 23, 50, 52]
 NORTH_STATES = ["AC", "AM", "AP", "PA", "RO", "RR", "TO"]

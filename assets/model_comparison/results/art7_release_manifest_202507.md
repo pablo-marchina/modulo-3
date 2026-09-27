@@ -14,7 +14,7 @@
 | Dataset SHA-256 (LF) | `59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f` (matches lock) |
 | Locked ANS sources verified here | 25 of 25 |
 | Notebook | `notebooks/7_model_comparison.ipynb`, 42 code cells, counts 1..42, no stored errors |
-| Generated from commit | `3a7549410d35b338acc4f5d7250e49741d917c2e` (chore(#164)/final-release-run) |
+| Generated from commit | `f6e9950375a9915b40b7afb4df95e057f434a078` (chore(#164)/final-release-run) |
 | Frozen at (UTC) | 2026-09-26T03:34:15Z |
 | Python / pixi.lock SHA-256 | 3.14.6 / `2bf740c1ddea67e82ed42b797c38770ecf61855c1d8299e1abd2140e953a88f6` |
 | Packages | pandas 3.0.5, numpy 2.5.2, scikit-learn 1.9.0, scipy 1.18.0, matplotlib 3.11.1, seaborn 0.13.2 |
