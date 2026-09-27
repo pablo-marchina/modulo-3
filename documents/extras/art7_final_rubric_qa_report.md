@@ -1,6 +1,6 @@
 # Artifact 7: Final Rubric and Submission QA Report
 
-Audited state: `develop` at commit `73e337a` (Thursday, September 24, 2026), checked with the QA harness at commit `4b21647`.
+Audited state: `develop` at commit `a5b2fc0` (Thursday, September 24, 2026), checked with the QA harness at commit `89e41e3`.
 Method: the instructor's own procedure (notebook JSON inspection, number tracing, citation regex, repository hygiene), run through the QA harness and confirmed by hand where the harness could be wrong.
 Scope: this report reads the artifacts and changes none of them. Every verdict below refers to the audited commit, not to work still in open merge requests.
 
@@ -13,7 +13,7 @@ Four merge requests were open when the audit ran. Their content is not on `devel
 | !130 | Final Section 4.4 | Anna | Expected to close most of Criterion 1 (checked against its branch, see Section 5) |
 | !129 | Development evidence visuals | Oscar | Not audited |
 | !127 | Sealed municipality holdout, evaluated once | Matheus | Not audited; the holdout result is not yet on `develop` |
-| !120 | QA harness used by this audit | Leonardo | The audit ran the harness at commit `4b21647`; the reproduce command pins that commit (Section 7) |
+| !120 | QA harness used by this audit | Leonardo | The audit ran the harness at commit `89e41e3`; the reproduce command pins that commit (Section 7) |
 
 ## 2. Evidence map, criterion by criterion
 
@@ -84,19 +84,19 @@ The fix for gap 4 is one clean run of notebook 7 in the pixi environment, commit
 
 ```bash
 git fetch origin
-git worktree add /tmp/audit161 73e337a
-git -C /tmp/audit161 checkout 4b21647 -- src/qa/
+git worktree add /tmp/audit161 a5b2fc0
+git -C /tmp/audit161 checkout 89e41e3 -- src/qa/
 (cd /tmp/audit161 && python3 src/qa/artifact7_qa.py)
 git worktree remove --force /tmp/audit161
 ```
 
-Both the audited repository and the harness are pinned: `73e337a` is the state audited and `4b21647` is the harness version the audit ran. This gives exactly 16 passed, 10 failed, 2 skipped, the output in the appendix. The harness has changed since (the !120 review), so running the current version gives different counts; to audit a newer `develop`, run it from a checkout of that commit instead.
+Both the audited repository and the harness are pinned: `a5b2fc0` is the state audited and `89e41e3` is the harness version the audit ran. This gives exactly 16 passed, 10 failed, 2 skipped, the output in the appendix. The harness has changed since (the !120 review), so running the current version gives different counts; to audit a newer `develop`, run it from a checkout of that commit instead.
 
 ## 8. Known limits of the harness in this run
 
-Five results of the harness at `4b21647` were corrected by hand before entering the report. It reads "R2" literally and misses "R²". It counts the section numbers 4.3 and 4.4 as untraced values. It lists `SG_UF` as V1 vocabulary, although it is a V2 feature. It looks for result tables in `results/`, while the project writes them to `assets/model_comparison/results/`, so the schema check was skipped. It checks placeholder tokens in the notebook only, so the three template blocks in the document were found by hand (Section 3). The first four are fixed in the harness by the !120 review.
+Five results of the harness at `89e41e3` were corrected by hand before entering the report. It reads "R2" literally and misses "R²". It counts the section numbers 4.3 and 4.4 as untraced values. It lists `SG_UF` as V1 vocabulary, although it is a V2 feature. It looks for result tables in `results/`, while the project writes them to `assets/model_comparison/results/`, so the schema check was skipped. It checks placeholder tokens in the notebook only, so the three template blocks in the document were found by hand (Section 3). The first four are fixed in the harness by the !120 review.
 
-## Appendix: harness output at `73e337a`, harness `4b21647`
+## Appendix: harness output at `a5b2fc0`, harness `89e41e3`
 
 ```text
 Artifact 7 QA harness

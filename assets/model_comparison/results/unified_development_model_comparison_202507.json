@@ -11,7 +11,7 @@
     "expected_rows": 19880,
     "snapshot_status": "rebaselined_after_historical_source_loss",
     "manifest": "assets/modeling/manifests/modeling_dataset_v2_202507.expected.json",
-    "generator_commit": "cd9a4eaa83d0b5dd8df848cad1afe1cc2e165ee5",
+    "generator_commit": "c4667648158e585d5ca00f5363d4c974e4c107cd",
     "rebuild_command": "pixi run rebuild-modeling-v2",
     "full_reproduction_command": "pixi run reproduce-art7"
   },

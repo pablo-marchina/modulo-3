@@ -5,7 +5,7 @@ repository today against every criterion, using the same verification the
 instructor applies: a run of the QA harness over the committed notebook,
 Section 4.4 and the tracked files.
 
-Audited state: `develop` at commit `6b9d763`, the commit this branch was cut from (Wednesday, September 23). Harness result at that commit: **13 passed, 13 failed, 2 skipped**. The full output is in the appendix.
+Audited state: `develop` at commit `801bb47`, the commit this branch was cut from (Wednesday, September 23). Harness result at that commit: **13 passed, 13 failed, 2 skipped**. The full output is in the appendix.
 
 Every verdict below refers to that commit. Later merges into `develop`, such as the Random Forest explainability of #155, change several findings; the newer state is audited in `art7_final_rubric_qa_report.md` (#161).
 
@@ -31,7 +31,7 @@ The harness finds neither `feature_importances_` nor `permutation_importance`
 in the notebook. This is the single largest exposure in the submission: without
 it the criterion cannot be awarded at all.
 
-Owner: Victoria, card #155 (Random Forest explainability). The card was blocked when this audit ran at `6b9d763`; it has since closed and its explainability output is on `develop`, audited in `art7_final_rubric_qa_report.md` (#161).
+Owner: Victoria, card #155 (Random Forest explainability). The card was blocked when this audit ran at `801bb47`; it has since closed and its explainability output is on `develop`, audited in `art7_final_rubric_qa_report.md` (#161).
 
 ### 2. Two fitted models are absent from Section 4.4 (3 pts)
 
@@ -66,7 +66,7 @@ any notebook output. The instructor traced every figure of Section 4.3 to a
 printed cell in the last correction and found 14 of 14; these three would be
 the first to fail that check.
 
-Owner: Maria Clara. `git blame` at `6b9d763` places both Section 4.4 passages (lines 973 and 979) in her #153 commits, "write section 4.4 metrics and evaluation" and "fix inconsistencies and errors of the 4.4 metrics and validation section".
+Owner: Maria Clara. `git blame` at `801bb47` places both Section 4.4 passages (lines 973 and 979) in her #153 commits, "write section 4.4 metrics and evaluation" and "fix inconsistencies and errors of the 4.4 metrics and validation section".
 
 ### 6. Writing and citation deduction, still open
 
@@ -91,7 +91,7 @@ rule is that any non-public identifier lives in a git-ignored `.env`, never in
 a tracked file. This was the most serious open point of the Artifact 6 review
 and remains open.
 
-Owner: Guilherme. `git blame` at `6b9d763` places line 318 in his commit "docs(#13): add stakeholder map and power/interest matrix". No Sprint 4 card covers it, so the fix is assigned to the author of the line.
+Owner: Guilherme. `git blame` at `801bb47` places line 318 in his commit "docs(#13): add stakeholder map and power/interest matrix". No Sprint 4 card covers it, so the fix is assigned to the author of the line.
 
 ## Not gaps
 
@@ -114,12 +114,12 @@ above.
 
 ## Reproducing this report
 
-The audited commit predates the harness, so the harness is taken from commit `4b21647`, the version this audit ran, and run against a temporary checkout of `6b9d763`. The harness changed after the !120 review, so the current version gives different counts; this pinned command reproduces the appendix exactly:
+The audited commit predates the harness, so the harness is taken from commit `89e41e3`, the version this audit ran, and run against a temporary checkout of `801bb47`. The harness changed after the !120 review, so the current version gives different counts; this pinned command reproduces the appendix exactly:
 
 ```bash
 git fetch origin
-git worktree add /tmp/audit160 6b9d763
-git -C /tmp/audit160 checkout 4b21647 -- src/qa/
+git worktree add /tmp/audit160 801bb47
+git -C /tmp/audit160 checkout 89e41e3 -- src/qa/
 (cd /tmp/audit160 && python3 src/qa/artifact7_qa.py)
 git worktree remove --force /tmp/audit160
 ```
@@ -128,7 +128,7 @@ The harness prints one line per check with PASS, FAIL or SKIP, and exits
 non-zero when anything fails. Every claim in this report comes from that output
 and can be re-derived by running it.
 
-## Appendix: harness output at `6b9d763`
+## Appendix: harness output at `801bb47`
 
 ```text
 Artifact 7 QA harness

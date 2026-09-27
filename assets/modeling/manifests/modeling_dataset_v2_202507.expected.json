@@ -2,7 +2,7 @@
   "artifact": "modeling_dataset_v2_202507.csv",
   "reference_month": "202507",
   "generator": {
-    "commit": "cd9a4eaa83d0b5dd8df848cad1afe1cc2e165ee5",
+    "commit": "c4667648158e585d5ca00f5363d4c974e4c107cd",
     "notebook": "notebooks/2_data_pipeline.ipynb",
     "cells": [
       2,

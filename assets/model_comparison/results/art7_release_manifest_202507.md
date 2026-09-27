@@ -14,8 +14,8 @@
 | Dataset SHA-256 (LF) | `59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f` (matches lock) |
 | Locked ANS sources verified here | 25 of 25 |
 | Notebook | `notebooks/7_model_comparison.ipynb`, 42 code cells, counts 1..42, no stored errors |
-| Generated from commit | `3a7549410d35b338acc4f5d7250e49741d917c2e` (chore(#164)/final-release-run) |
-| Frozen at (UTC) | 2026-09-26T03:34:15Z |
+| Generated from commit | `d42cb4567c820190129753628f57fa2f79b92ef1` (develop) |
+| Frozen at (UTC) | 2026-09-27T02:58:00Z |
 | Python / pixi.lock SHA-256 | 3.14.6 / `2bf740c1ddea67e82ed42b797c38770ecf61855c1d8299e1abd2140e953a88f6` |
 | Packages | pandas 3.0.5, numpy 2.5.2, scikit-learn 1.9.0, scipy 1.18.0, matplotlib 3.11.1, seaborn 0.13.2 |
 
@@ -249,5 +249,5 @@ Selection metric `exposure_weighted_mae`, municipality GroupKFold(n_splits=5) on
 | `assets/model_comparison/results/sealed_holdout_comparison_202507.md` | `33793651295ea356…` |
 | `assets/model_comparison/results/sealed_holdout_lock_202507.json` | `b338f5af61af7c56…` |
 | `assets/model_comparison/results/submission_figures_trace_202507.md` | `4514ae7410654582…` |
-| `assets/model_comparison/results/unified_development_model_comparison_202507.json` | `2a128cdcf1b90dab…` |
+| `assets/model_comparison/results/unified_development_model_comparison_202507.json` | `a487f564e2ae0f61…` |
 | `assets/model_comparison/results/unified_development_model_comparison_202507.md` | `1c8f604b350338df…` |
