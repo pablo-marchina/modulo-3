@@ -14,7 +14,65 @@ The automatic search **improves on** the current best.
 
 ## Champion configuration
 
-`histgb` with `{"l2_regularization": 126.12571893717568, "learning_rate": 0.3206465064026392, "log_max_bin": 5, "max_iter": 49, "max_leaves": 925, "min_samples_leaf": 33, "n_estimators": 49}`
+`histgb` -- library class `sklearn.ensemble.HistGradientBoostingRegressor`.
+
+Library-native parameters (`get_params()`, enough to rebuild the estimator directly):
+
+```python
+{
+  "categorical_features": "from_dtype",
+  "early_stopping": "auto",
+  "interaction_cst": null,
+  "l2_regularization": 126.12571893717568,
+  "learning_rate": 0.3206465064026392,
+  "loss": "squared_error",
+  "max_bins": 31,
+  "max_depth": null,
+  "max_features": 1.0,
+  "max_iter": 49,
+  "max_leaf_nodes": 925,
+  "min_samples_leaf": 33,
+  "monotonic_cst": null,
+  "n_iter_no_change": 10,
+  "quantile": null,
+  "random_state": 24092023,
+  "scoring": "loss",
+  "tol": 1e-07,
+  "validation_fraction": 0.1,
+  "verbose": 0,
+  "warm_start": false
+}
+```
+
+FLAML's own config names, as reported by the search: `{"l2_regularization": 126.12571893717568, "learning_rate": 0.3206465064026392, "log_max_bin": 5, "max_iter": 49, "max_leaves": 925, "min_samples_leaf": 33, "n_estimators": 49}`.
+
+### Refit recipe (for the out-of-time script)
+
+The one-hot columns in force, in order (20 columns):
+
+```python
+["SG_UF_BENEFICIARIO_AC", "SG_UF_BENEFICIARIO_AM", "SG_UF_BENEFICIARIO_AP", "SG_UF_BENEFICIARIO_PA", "SG_UF_BENEFICIARIO_RO", "SG_UF_BENEFICIARIO_RR", "SG_UF_BENEFICIARIO_TO", "category_biopsy_diagnostic", "category_breast_imaging", "category_hormonal_targeted_therapy", "category_other_procedural", "category_radiotherapy", "age_bucket_40_49", "age_bucket_50_59", "age_bucket_60_69", "age_bucket_70_", "age_bucket__40", "age_bucket_Unknown", "SEXO_Feminino", "SEXO_Masculino"]
+```
+
+```python
+import re
+import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+FEATURE_COLS = ['SG_UF_BENEFICIARIO', 'category', 'age_bucket', 'SEXO']
+FEATURE_COLUMNS = ['SG_UF_BENEFICIARIO_AC', 'SG_UF_BENEFICIARIO_AM', 'SG_UF_BENEFICIARIO_AP', 'SG_UF_BENEFICIARIO_PA', 'SG_UF_BENEFICIARIO_RO', 'SG_UF_BENEFICIARIO_RR', 'SG_UF_BENEFICIARIO_TO', 'category_biopsy_diagnostic', 'category_breast_imaging', 'category_hormonal_targeted_therapy', 'category_other_procedural', 'category_radiotherapy', 'age_bucket_40_49', 'age_bucket_50_59', 'age_bucket_60_69', 'age_bucket_70_', 'age_bucket__40', 'age_bucket_Unknown', 'SEXO_Feminino', 'SEXO_Masculino']
+
+def encode(df):
+    X = pd.get_dummies(df[FEATURE_COLS], columns=FEATURE_COLS).astype(float)
+    X.columns = [re.sub(r'[^0-9A-Za-z_]', '_', c) for c in X.columns]
+    return X.reindex(columns=FEATURE_COLUMNS, fill_value=0.0)
+
+model = HistGradientBoostingRegressor(**{'categorical_features': 'from_dtype', 'early_stopping': 'auto', 'interaction_cst': None, 'l2_regularization': 126.12571893717568, 'learning_rate': 0.3206465064026392, 'loss': 'squared_error', 'max_bins': 31, 'max_depth': None, 'max_features': 1.0, 'max_iter': 49, 'max_leaf_nodes': 925, 'min_samples_leaf': 33, 'monotonic_cst': None, 'n_iter_no_change': 10, 'quantile': None, 'random_state': 24092023, 'scoring': 'loss', 'tol': 1e-07, 'validation_fraction': 0.1, 'verbose': 0, 'warm_start': False})
+model.fit(encode(train_df), train_df['rate_per_1000'],
+          sample_weight=train_df['QT_BENEFICIARIO_ATIVO'])
+```
+
+Refitting this class with `fitted_params` on the municipality folds reproduces the champion: 1.053840 vs the search's 1.053840 (abs diff 0.00e+00, matches: true).
 
 ## Leaderboard (9 learners tried)
 
@@ -32,9 +90,29 @@ The automatic search **improves on** the current best.
 
 ## Reproducibility
 
+The guarantee is on the **champion**. The leaderboard above is run 1's; the two runs are compared underneath.
+
 | Run | Winner | exposure_weighted_mae | Seconds |
 |---|---|---:|---:|
-| 1 | histgb | 1.0538 | 68.1 |
-| 2 | histgb | 1.0538 | 72.5 |
+| 1 | histgb | 1.0538 | 86.1 |
+| 2 | histgb | 1.0538 | 83.0 |
 
-The search ran twice and picked the same winner and configuration both times.
+**Champion reproducible: yes.** Both runs picked `histgb` with the same configuration.
+
+Leaderboard identical across runs: **true** (9/9 learners matched on both score and configuration).
+
+The thread-parallel learners (xgboost, lightgbm, random forest) can reduce floating-point sums in a different order between runs, so a small score drift there is expected. The committed leaderboard above is run 1's; the champion is unaffected.
+
+### Per-learner agreement across the two runs
+
+| estimator | run 1 | run 2 | abs diff | same config and score |
+|---|---:|---:|---:|:---:|
+| catboost | 2.440093 | 2.440093 | 0.000000 | yes |
+| enet | 3.608839 | 3.608839 | 0.000000 | yes |
+| extra_tree | 1.088784 | 1.088784 | 0.000000 | yes |
+| histgb | 1.053840 | 1.053840 | 0.000000 | yes |
+| lgbm | 1.067372 | 1.067372 | 0.000000 | yes |
+| rf | 1.168641 | 1.168641 | 0.000000 | yes |
+| sgd | 2.384446 | 2.384446 | 0.000000 | yes |
+| xgb_limitdepth | 1.101522 | 1.101522 | 0.000000 | yes |
+| xgboost | 1.106252 | 1.106252 | 0.000000 | yes |

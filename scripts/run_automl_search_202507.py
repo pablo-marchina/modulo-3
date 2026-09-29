@@ -23,8 +23,10 @@ Criteria):
   deliberately excluded.
 - Determinism: a fixed ``seed``, a fixed ``time_budget`` cap and a fixed ``max_iter`` trial cap. The
   trial cap is what stops the search on the reference machine, so the run does not depend on wall
-  clock; the script runs the whole search twice and refuses to write anything unless both runs pick
-  the same winner.
+  clock. The script runs the whole search twice and refuses to write anything unless both runs pick
+  the same *champion* (estimator and configuration). The guarantee is deliberately champion-level:
+  the thread-parallel learners (xgboost, lightgbm, random forest) can move a little between runs, so
+  both runs' leaderboards are written side by side instead of claiming the whole table is identical.
 
 Outputs (the issue names both paths):
 
@@ -37,6 +39,7 @@ months, and does not modify any earlier notebook or result.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import platform
 import re
@@ -104,17 +107,38 @@ def exposure_weighted_mae_metric(
 
     Signature and return value are FLAML's contract (``val_loss, metric_for_logging``). The weight
     is the exposure FLAML sliced for this fold from the ``sample_weight`` we passed to ``fit``.
+
+    A missing ``weight_val`` is raised, never silently replaced by ones: an unweighted MAE is a
+    different metric (the acceptance criteria explicitly rule out a plain average), so falling back
+    would let the search optimise something other than the weighted error it reports.
     """
+    if weight_val is None:
+        raise ValueError(
+            "exposure_weighted_mae_metric received weight_val=None; refusing to fall back to an "
+            "unweighted MAE, which would optimise a different metric than the one reported."
+        )
     y_pred = estimator.predict(X_val)
     y_val = np.asarray(y_val, dtype=float)
     y_pred = np.asarray(y_pred, dtype=float)
-    weight = np.asarray(weight_val if weight_val is not None else np.ones_like(y_val), dtype=float)
-    loss = float(np.sum(weight * np.abs(y_val - y_pred)) / np.sum(weight))
+    weight = np.asarray(weight_val, dtype=float)
+    if weight.shape != y_val.shape:
+        raise ValueError(
+            f"exposure weight shape {weight.shape} does not match the validation target shape "
+            f"{y_val.shape}; the fold split and the weights are misaligned."
+        )
+    total = float(np.sum(weight))
+    if not np.isfinite(total) or total <= 0:
+        raise ValueError("exposure weights must sum to a positive, finite value.")
+    loss = float(np.sum(weight * np.abs(y_val - y_pred)) / total)
     return loss, {"exposure_weighted_mae": loss}
 
 
 def _jsonable(value):
-    """numpy scalars/arrays are not JSON-serialisable; FLAML's best configs contain them."""
+    """numpy scalars/arrays are not JSON-serialisable; FLAML's best configs contain them.
+
+    ``get_params()`` can also carry objects (callables, sentinels) that are not JSON at all; those
+    are stringified rather than dropped, so the saved parameters stay complete and inspectable.
+    """
     if isinstance(value, dict):
         return {str(k): _jsonable(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
@@ -123,7 +147,9 @@ def _jsonable(value):
         return [_jsonable(v) for v in value.tolist()]
     if isinstance(value, np.generic):
         return value.item()
-    return value
+    if value is None or isinstance(value, (str, bool, int, float)):
+        return value
+    return str(value)
 
 
 def _safe_feature_name(name: str) -> str:
@@ -181,6 +207,129 @@ def leaderboard(automl) -> list[dict]:
     return sorted(rows, key=lambda r: r["cv_exposure_weighted_mae"])
 
 
+def _public_import_path(cls) -> str:
+    """Prefer the shortest importable module that exports ``cls``.
+
+    ``type(estimator).__module__`` can be a private path such as
+    ``sklearn.ensemble._hist_gradient_boosting.gradient_boosting``. The class is usually re-exported
+    from a public module (``sklearn.ensemble``), which is what a refit script should import from.
+    """
+    for depth in range(1, len(cls.__module__.split(".")) + 1):
+        module_name = ".".join(cls.__module__.split(".")[:depth])
+        try:
+            module = importlib.import_module(module_name)
+        except Exception:
+            continue
+        if getattr(module, cls.__name__, None) is cls:
+            return f"{module_name}.{cls.__name__}"
+    return f"{cls.__module__}.{cls.__name__}"
+
+
+def refit_payload(automl, feature_columns) -> dict:
+    """Everything a later out-of-time script needs to rebuild the champion exactly.
+
+    ``automl.best_config`` carries FLAML's own parameter names (``max_leaves``, ``log_max_bin``,
+    ``n_estimators`` ...). The *fitted* estimator exposes the library-native names actually handed
+    to its constructor, so both are saved, together with the exact ordered one-hot column list that
+    was in force (``get_dummies`` on a new month could otherwise yield a different column set) and a
+    runnable refit snippet.
+    """
+    estimator = automl.model.estimator
+    class_name = type(estimator).__name__
+    estimator_class = _public_import_path(type(estimator))
+    module = estimator_class.rsplit(".", 1)[0]
+    fitted_params = _jsonable(estimator.get_params(deep=True))
+    refit_code = (
+        "import re\n"
+        "import pandas as pd\n"
+        f"from {module} import {class_name}\n\n"
+        f"FEATURE_COLS = {list(FEATURE_COLS)!r}\n"
+        f"FEATURE_COLUMNS = {list(feature_columns)!r}\n\n"
+        "def encode(df):\n"
+        "    X = pd.get_dummies(df[FEATURE_COLS], columns=FEATURE_COLS).astype(float)\n"
+        "    X.columns = [re.sub(r'[^0-9A-Za-z_]', '_', c) for c in X.columns]\n"
+        "    return X.reindex(columns=FEATURE_COLUMNS, fill_value=0.0)\n\n"
+        f"model = {class_name}(**{fitted_params!r})\n"
+        "model.fit(encode(train_df), train_df['rate_per_1000'],\n"
+        "          sample_weight=train_df['QT_BENEFICIARIO_ATIVO'])\n"
+    )
+    return {
+        "estimator_class": estimator_class,
+        "fitted_params": fitted_params,
+        "feature_columns": list(feature_columns),
+        "target": TARGET_COLUMN,
+        "sample_weight": EXPOSURE_COLUMN,
+        "refit_code": refit_code,
+    }
+
+
+def verify_refit(automl, X, y, weight, groups, tolerance=1e-6) -> dict:
+    """Refit the champion from the saved material and confirm it reproduces the search score.
+
+    Fits the reconstructed estimator once per municipality fold with the exposure as ``sample_weight``
+    and averages the per-fold exposure-weighted MAE -- the definition FLAML's ``best_loss`` uses. A
+    match proves the saved class, ``get_params()`` and ordered column list are enough to rebuild the
+    champion in a later out-of-time script.
+    """
+    from sklearn.model_selection import GroupKFold
+
+    estimator_type = type(automl.model.estimator)
+    params = automl.model.estimator.get_params(deep=True)
+    fold_losses = []
+    for train_idx, val_idx in GroupKFold(n_splits=N_SPLITS).split(X, y, groups):
+        model = estimator_type(**params)
+        model.fit(X.iloc[train_idx], y[train_idx], sample_weight=weight[train_idx])
+        pred = model.predict(X.iloc[val_idx])
+        w_val = np.asarray(weight[val_idx], dtype=float)
+        fold_losses.append(float(np.sum(w_val * np.abs(y[val_idx] - pred)) / np.sum(w_val)))
+    reproduced = float(np.mean(fold_losses))
+    expected = float(automl.best_loss)
+    return {
+        "method": "GroupKFold refit of estimator_class + fitted_params + feature_columns",
+        "n_splits": N_SPLITS,
+        "reproduced_cv_exposure_weighted_mae": reproduced,
+        "search_cv_exposure_weighted_mae": expected,
+        "abs_diff": abs(reproduced - expected),
+        "matches": abs(reproduced - expected) <= tolerance,
+    }
+
+
+def compare_leaderboards(board_a, board_b, tolerance=1e-9) -> list[dict]:
+    """Per-learner comparison of the two runs.
+
+    ``main`` aborts unless the champion matches; this records what the rest of the table did, so the
+    artifact does not claim more determinism than it delivers. The thread-parallel learners can move
+    slightly between runs (floating-point reduction order), while the champion stays fixed.
+    """
+    by_a = {r["estimator"]: r for r in board_a}
+    by_b = {r["estimator"]: r for r in board_b}
+    rows = []
+    for estimator in sorted(set(by_a) | set(by_b)):
+        a = by_a.get(estimator)
+        b = by_b.get(estimator)
+        score_a = a["cv_exposure_weighted_mae"] if a else None
+        score_b = b["cv_exposure_weighted_mae"] if b else None
+        same_config = bool(
+            a and b
+            and _canonical_config(estimator, a["params"])
+            == _canonical_config(estimator, b["params"])
+        )
+        if score_a is None or score_b is None:
+            abs_diff = None
+            identical = False
+        else:
+            abs_diff = abs(score_a - score_b)
+            identical = same_config and abs_diff <= tolerance
+        rows.append({
+            "estimator": estimator,
+            "run1_exposure_weighted_mae": score_a,
+            "run2_exposure_weighted_mae": score_b,
+            "abs_diff": abs_diff,
+            "same_config_and_score": identical,
+        })
+    return rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", type=Path, default=Path.cwd())
@@ -230,23 +379,25 @@ def main() -> int:
     print("Run 1/2 ...")
     first_log: dict = {}
     automl = run_search_once(X, y, weight, groups, first_log)
+    automl_runs = [automl]
     print(f"  winner: {first_log['best_estimator']}  cv_exposure_weighted_mae={first_log['cv_exposure_weighted_mae']:.6f} "
           f"({first_log['elapsed_seconds']}s)")
 
     runs = [first_log]
-    reproducible: bool | None = None
+    champion_reproducible: bool | None = None
     if not args.single_run:
         print("Run 2/2 (reproducibility check) ...")
         second_log: dict = {}
-        run_search_once(X, y, weight, groups, second_log)
+        automl_2 = run_search_once(X, y, weight, groups, second_log)
+        automl_runs.append(automl_2)
         print(f"  winner: {second_log['best_estimator']}  cv_exposure_weighted_mae={second_log['cv_exposure_weighted_mae']:.6f} "
               f"({second_log['elapsed_seconds']}s)")
         runs.append(second_log)
-        reproducible = (
+        champion_reproducible = (
             _canonical_config(first_log["best_estimator"], first_log["best_config"])
             == _canonical_config(second_log["best_estimator"], second_log["best_config"])
         )
-        if not reproducible:
+        if not champion_reproducible:
             raise SystemExit(
                 "The two runs picked different winners; the search is not reproducible with the "
                 "current settings. Increase max_iter until the trial cap stops the search before the "
@@ -256,8 +407,26 @@ def main() -> int:
 
     best = first_log
     board = leaderboard(automl)
+    refit = refit_payload(automl, list(X.columns))
+    refit_check = verify_refit(automl, X, y, weight, groups)
+    print(f"  refit check: saved estimator reproduces the champion at "
+          f"{refit_check['reproduced_cv_exposure_weighted_mae']:.6f} "
+          f"(search {refit_check['search_cv_exposure_weighted_mae']:.6f}, "
+          f"matches={refit_check['matches']})")
     delta = best["cv_exposure_weighted_mae"] - existing_best
     beats_existing = delta < 0
+
+    # The champion is enforced to match (above); the rest of the leaderboard is reported honestly.
+    board_comparison = None
+    leaderboard_fully_reproducible: bool | None = None
+    if len(automl_runs) == 2:
+        board_comparison = compare_leaderboards(
+            leaderboard(automl_runs[0]), leaderboard(automl_runs[1])
+        )
+        leaderboard_fully_reproducible = all(r["same_config_and_score"] for r in board_comparison)
+        n_matching = sum(1 for r in board_comparison if r["same_config_and_score"])
+        print(f"  leaderboard: {n_matching}/{len(board_comparison)} learners identical across runs; "
+              f"champion_reproducible={champion_reproducible}")
 
     payload = {
         "artifact": "automl_search",
@@ -301,18 +470,30 @@ def main() -> int:
         },
         "best_model": {
             "estimator": best["best_estimator"],
-            "params": best["best_config"],
             "cv_exposure_weighted_mae": best["cv_exposure_weighted_mae"],
+            # FLAML's own parameter names, exactly as the search reports them.
+            "flaml_config": best["best_config"],
+            # What a refit needs: library-native parameters, the ordered one-hot column list, and a
+            # runnable snippet. See refit_payload().
+            "estimator_class": refit["estimator_class"],
+            "fitted_params": refit["fitted_params"],
+            "feature_columns": refit["feature_columns"],
+            "target": refit["target"],
+            "sample_weight": refit["sample_weight"],
+            "refit_code": refit["refit_code"],
+            "refit_verification": refit_check,
         },
         "leaderboard": board,
         "reproducibility": {
             "repeated_run": not args.single_run,
+            "champion_reproducible": champion_reproducible,
+            "leaderboard_fully_reproducible": leaderboard_fully_reproducible,
             "runs": [
                 {"best_estimator": r["best_estimator"], "cv_exposure_weighted_mae": r["cv_exposure_weighted_mae"],
                  "elapsed_seconds": r["elapsed_seconds"]}
                 for r in runs
             ],
-            "same_winner_and_config": reproducible,
+            "leaderboard_comparison": board_comparison,
         },
     }
 
@@ -330,42 +511,122 @@ def main() -> int:
         }
         for i, r in enumerate(board)
     ])
-    markdown = (
-        f"# Automatic wider model search -- July 2025 (#176)\n\n"
-        f"> Produced by `scripts/run_automl_search_202507.py`. FLAML searched "
-        f"{len(ESTIMATOR_LIST)} classical learners over the *development* municipalities only "
-        f"(the {len(sealed):,} sealed_holdout rows were removed before the search). "
-        f"Same four features, same municipality-GroupKFold({N_SPLITS}) protocol and same primary "
-        f"metric `{PRIMARY_METRIC}` as Artifact 7, with seed {SEED}, time budget "
-        f"{TIME_BUDGET_SECONDS}s and a {MAX_ITER}-trial cap. No deep learning is allowed.\n\n"
-        f"## Comparison with the current best\n\n"
-        f"| Source | Score ({PRIMARY_METRIC}, lower is better) |\n"
-        f"|---|---:|\n"
+    if board_comparison is not None:
+        n_identical = sum(1 for r in board_comparison if r["same_config_and_score"])
+        n_learners = len(board_comparison)
+        comparison_lines = [
+            "| estimator | run 1 | run 2 | abs diff | same config and score |",
+            "|---|---:|---:|---:|:---:|",
+        ]
+        for r in board_comparison:
+            s1 = "-" if r["run1_exposure_weighted_mae"] is None else f"{r['run1_exposure_weighted_mae']:.6f}"
+            s2 = "-" if r["run2_exposure_weighted_mae"] is None else f"{r['run2_exposure_weighted_mae']:.6f}"
+            ad = "-" if r["abs_diff"] is None else f"{r['abs_diff']:.6f}"
+            ok = "yes" if r["same_config_and_score"] else "no"
+            comparison_lines.append(f"| {r['estimator']} | {s1} | {s2} | {ad} | {ok} |")
+        comparison_md = "\n".join(comparison_lines)
+
+    if champion_reproducible:
+        repro_verdict = (
+            f"**Champion reproducible: yes.** Both runs picked `{best['best_estimator']}` with the "
+            "same configuration."
+        )
+    elif champion_reproducible is None:
+        repro_verdict = "**Champion reproducibility not verified** (the second run was skipped)."
+    else:
+        repro_verdict = "**Champion reproducible: no.**"
+
+    if board_comparison is None:
+        comparison_section = (
+            "The second run was skipped (`--single-run` diagnostic mode), so the per-learner "
+            "comparison was not produced."
+        )
+    else:
+        comparison_section = "\n".join([
+            f"Leaderboard identical across runs: **{str(leaderboard_fully_reproducible).lower()}** "
+            f"({n_identical}/{n_learners} learners matched on both score and configuration).",
+            "",
+            "The thread-parallel learners (xgboost, lightgbm, random forest) can reduce "
+            "floating-point sums in a different order between runs, so a small score drift there is "
+            "expected. The committed leaderboard above is run 1's; the champion is unaffected.",
+            "",
+            "### Per-learner agreement across the two runs",
+            "",
+            comparison_md,
+        ])
+
+    markdown = "\n".join([
+        "# Automatic wider model search -- July 2025 (#176)",
+        "",
+        f"> Produced by `scripts/run_automl_search_202507.py`. FLAML searched {len(ESTIMATOR_LIST)} "
+        f"classical learners over the *development* municipalities only (the {len(sealed):,} "
+        "sealed_holdout rows were removed before the search). Same four features, same "
+        f"municipality-GroupKFold({N_SPLITS}) protocol and same primary metric `{PRIMARY_METRIC}` as "
+        f"Artifact 7, with seed {SEED}, time budget {TIME_BUDGET_SECONDS}s and a {MAX_ITER}-trial "
+        "cap. No deep learning is allowed.",
+        "",
+        "## Comparison with the current best",
+        "",
+        f"| Source | Score ({PRIMARY_METRIC}, lower is better) |",
+        "|---|---:|",
         f"| Current best -- Artifact 7 stratified-rate benchmark ({DECISION_RULE_PATH.name}) | "
-        f"{existing_best:.4f} |\n"
-        f"| AutoML champion -- {best['best_estimator']} | {best['cv_exposure_weighted_mae']:.4f} |\n"
-        f"| Delta (AutoML - current best) | {delta:+.4f} |\n\n"
-        + ("The automatic search **improves on** the current best.\n\n"
-           if beats_existing else
-           "The automatic search does **not** beat the current best.\n\n")
-        + f"## Champion configuration\n\n"
-        f"`{best['best_estimator']}` with `{json.dumps(best['best_config'], sort_keys=True)}`\n\n"
-        + f"## Leaderboard ({len(board)} learners tried)\n\n"
-        + board_md.to_markdown(index=False, floatfmt=".4f")
-        + f"\n\n## Reproducibility\n\n"
-        f"| Run | Winner | {PRIMARY_METRIC} | Seconds |\n"
-        f"|---|---|---:|---:|\n"
-        + "".join(
-            f"| {i + 1} | {r['best_estimator']} | {r['cv_exposure_weighted_mae']:.4f} | {r['elapsed_seconds']} |\n"
+        f"{existing_best:.4f} |",
+        f"| AutoML champion -- {best['best_estimator']} | {best['cv_exposure_weighted_mae']:.4f} |",
+        f"| Delta (AutoML - current best) | {delta:+.4f} |",
+        "",
+        ("The automatic search **improves on** the current best." if beats_existing
+         else "The automatic search does **not** beat the current best."),
+        "",
+        "## Champion configuration",
+        "",
+        f"`{best['best_estimator']}` -- library class `{refit['estimator_class']}`.",
+        "",
+        "Library-native parameters (`get_params()`, enough to rebuild the estimator directly):",
+        "",
+        "```python",
+        json.dumps(refit["fitted_params"], indent=2, sort_keys=True),
+        "```",
+        "",
+        "FLAML's own config names, as reported by the search: "
+        f"`{json.dumps(best['best_config'], sort_keys=True)}`.",
+        "",
+        "### Refit recipe (for the out-of-time script)",
+        "",
+        f"The one-hot columns in force, in order ({len(refit['feature_columns'])} columns):",
+        "",
+        "```python",
+        json.dumps(refit["feature_columns"]),
+        "```",
+        "",
+        "```python",
+        refit["refit_code"].rstrip("\n"),
+        "```",
+        "",
+        "Refitting this class with `fitted_params` on the municipality folds reproduces the "
+        f"champion: {refit_check['reproduced_cv_exposure_weighted_mae']:.6f} vs the search's "
+        f"{refit_check['search_cv_exposure_weighted_mae']:.6f} "
+        f"(abs diff {refit_check['abs_diff']:.2e}, matches: {str(refit_check['matches']).lower()}).",
+        "",
+        f"## Leaderboard ({len(board)} learners tried)",
+        "",
+        board_md.to_markdown(index=False, floatfmt=".4f"),
+        "",
+        "## Reproducibility",
+        "",
+        "The guarantee is on the **champion**. The leaderboard above is run 1's; the two runs are "
+        "compared underneath.",
+        "",
+        f"| Run | Winner | {PRIMARY_METRIC} | Seconds |",
+        "|---|---|---:|---:|",
+        *[
+            f"| {i + 1} | {r['best_estimator']} | {r['cv_exposure_weighted_mae']:.4f} | {r['elapsed_seconds']} |"
             for i, r in enumerate(runs)
-        )
-        + (
-            "\nThe search ran twice and picked the same winner and configuration both times.\n"
-            if reproducible
-            else "\nThe second run was skipped (`--single-run` diagnostic mode), so reproducibility "
-                 "was **not** verified here.\n"
-        )
-    )
+        ],
+        "",
+        repro_verdict,
+        "",
+        comparison_section,
+    ]) + "\n"
     out_md.write_text(markdown, encoding="utf-8")
 
     print()

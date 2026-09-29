@@ -55,7 +55,8 @@
   },
   "best_model": {
     "estimator": "histgb",
-    "params": {
+    "cv_exposure_weighted_mae": 1.053839632596727,
+    "flaml_config": {
       "n_estimators": 49,
       "max_leaves": 925,
       "min_samples_leaf": 33,
@@ -64,7 +65,63 @@
       "l2_regularization": 126.12571893717568,
       "max_iter": 49
     },
-    "cv_exposure_weighted_mae": 1.053839632596727
+    "estimator_class": "sklearn.ensemble.HistGradientBoostingRegressor",
+    "fitted_params": {
+      "categorical_features": "from_dtype",
+      "early_stopping": "auto",
+      "interaction_cst": null,
+      "l2_regularization": 126.12571893717568,
+      "learning_rate": 0.3206465064026392,
+      "loss": "squared_error",
+      "max_bins": 31,
+      "max_depth": null,
+      "max_features": 1.0,
+      "max_iter": 49,
+      "max_leaf_nodes": 925,
+      "min_samples_leaf": 33,
+      "monotonic_cst": null,
+      "n_iter_no_change": 10,
+      "quantile": null,
+      "random_state": 24092023,
+      "scoring": "loss",
+      "tol": 1e-07,
+      "validation_fraction": 0.1,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "feature_columns": [
+      "SG_UF_BENEFICIARIO_AC",
+      "SG_UF_BENEFICIARIO_AM",
+      "SG_UF_BENEFICIARIO_AP",
+      "SG_UF_BENEFICIARIO_PA",
+      "SG_UF_BENEFICIARIO_RO",
+      "SG_UF_BENEFICIARIO_RR",
+      "SG_UF_BENEFICIARIO_TO",
+      "category_biopsy_diagnostic",
+      "category_breast_imaging",
+      "category_hormonal_targeted_therapy",
+      "category_other_procedural",
+      "category_radiotherapy",
+      "age_bucket_40_49",
+      "age_bucket_50_59",
+      "age_bucket_60_69",
+      "age_bucket_70_",
+      "age_bucket__40",
+      "age_bucket_Unknown",
+      "SEXO_Feminino",
+      "SEXO_Masculino"
+    ],
+    "target": "rate_per_1000",
+    "sample_weight": "QT_BENEFICIARIO_ATIVO",
+    "refit_code": "import re\nimport pandas as pd\nfrom sklearn.ensemble import HistGradientBoostingRegressor\n\nFEATURE_COLS = ['SG_UF_BENEFICIARIO', 'category', 'age_bucket', 'SEXO']\nFEATURE_COLUMNS = ['SG_UF_BENEFICIARIO_AC', 'SG_UF_BENEFICIARIO_AM', 'SG_UF_BENEFICIARIO_AP', 'SG_UF_BENEFICIARIO_PA', 'SG_UF_BENEFICIARIO_RO', 'SG_UF_BENEFICIARIO_RR', 'SG_UF_BENEFICIARIO_TO', 'category_biopsy_diagnostic', 'category_breast_imaging', 'category_hormonal_targeted_therapy', 'category_other_procedural', 'category_radiotherapy', 'age_bucket_40_49', 'age_bucket_50_59', 'age_bucket_60_69', 'age_bucket_70_', 'age_bucket__40', 'age_bucket_Unknown', 'SEXO_Feminino', 'SEXO_Masculino']\n\ndef encode(df):\n    X = pd.get_dummies(df[FEATURE_COLS], columns=FEATURE_COLS).astype(float)\n    X.columns = [re.sub(r'[^0-9A-Za-z_]', '_', c) for c in X.columns]\n    return X.reindex(columns=FEATURE_COLUMNS, fill_value=0.0)\n\nmodel = HistGradientBoostingRegressor(**{'categorical_features': 'from_dtype', 'early_stopping': 'auto', 'interaction_cst': None, 'l2_regularization': 126.12571893717568, 'learning_rate': 0.3206465064026392, 'loss': 'squared_error', 'max_bins': 31, 'max_depth': None, 'max_features': 1.0, 'max_iter': 49, 'max_leaf_nodes': 925, 'min_samples_leaf': 33, 'monotonic_cst': None, 'n_iter_no_change': 10, 'quantile': None, 'random_state': 24092023, 'scoring': 'loss', 'tol': 1e-07, 'validation_fraction': 0.1, 'verbose': 0, 'warm_start': False})\nmodel.fit(encode(train_df), train_df['rate_per_1000'],\n          sample_weight=train_df['QT_BENEFICIARIO_ATIVO'])\n",
+    "refit_verification": {
+      "method": "GroupKFold refit of estimator_class + fitted_params + feature_columns",
+      "n_splits": 5,
+      "reproduced_cv_exposure_weighted_mae": 1.053839632596727,
+      "search_cv_exposure_weighted_mae": 1.053839632596727,
+      "abs_diff": 0.0,
+      "matches": true
+    }
   },
   "leaderboard": [
     {
@@ -135,7 +192,7 @@
     },
     {
       "estimator": "rf",
-      "cv_exposure_weighted_mae": 1.1686410526193518,
+      "cv_exposure_weighted_mae": 1.168641052619352,
       "params": {
         "n_estimators": 23,
         "max_features": 1.0,
@@ -178,18 +235,84 @@
   ],
   "reproducibility": {
     "repeated_run": true,
+    "champion_reproducible": true,
+    "leaderboard_fully_reproducible": true,
     "runs": [
       {
         "best_estimator": "histgb",
         "cv_exposure_weighted_mae": 1.053839632596727,
-        "elapsed_seconds": 68.1
+        "elapsed_seconds": 86.1
       },
       {
         "best_estimator": "histgb",
         "cv_exposure_weighted_mae": 1.053839632596727,
-        "elapsed_seconds": 72.5
+        "elapsed_seconds": 83.0
       }
     ],
-    "same_winner_and_config": true
+    "leaderboard_comparison": [
+      {
+        "estimator": "catboost",
+        "run1_exposure_weighted_mae": 2.440092928468528,
+        "run2_exposure_weighted_mae": 2.440092928468528,
+        "abs_diff": 0.0,
+        "same_config_and_score": true
+      },
+      {
+        "estimator": "enet",
+        "run1_exposure_weighted_mae": 3.6088394420075445,
+        "run2_exposure_weighted_mae": 3.6088394420075445,
+        "abs_diff": 0.0,
+        "same_config_and_score": true
+      },
+      {
+        "estimator": "extra_tree",
+        "run1_exposure_weighted_mae": 1.0887835495753604,
+        "run2_exposure_weighted_mae": 1.0887835495753604,
+        "abs_diff": 0.0,
+        "same_config_and_score": true
+      },
+      {
+        "estimator": "histgb",
+        "run1_exposure_weighted_mae": 1.053839632596727,
+        "run2_exposure_weighted_mae": 1.053839632596727,
+        "abs_diff": 0.0,
+        "same_config_and_score": true
+      },
+      {
+        "estimator": "lgbm",
+        "run1_exposure_weighted_mae": 1.0673716839900127,
+        "run2_exposure_weighted_mae": 1.0673716839900127,
+        "abs_diff": 0.0,
+        "same_config_and_score": true
+      },
+      {
+        "estimator": "rf",
+        "run1_exposure_weighted_mae": 1.168641052619352,
+        "run2_exposure_weighted_mae": 1.1686410526193518,
+        "abs_diff": 2.220446049250313e-16,
+        "same_config_and_score": true
+      },
+      {
+        "estimator": "sgd",
+        "run1_exposure_weighted_mae": 2.384445824934182,
+        "run2_exposure_weighted_mae": 2.384445824934182,
+        "abs_diff": 0.0,
+        "same_config_and_score": true
+      },
+      {
+        "estimator": "xgb_limitdepth",
+        "run1_exposure_weighted_mae": 1.1015219833473888,
+        "run2_exposure_weighted_mae": 1.1015219833473888,
+        "abs_diff": 0.0,
+        "same_config_and_score": true
+      },
+      {
+        "estimator": "xgboost",
+        "run1_exposure_weighted_mae": 1.1062521957982296,
+        "run2_exposure_weighted_mae": 1.1062521957982296,
+        "abs_diff": 0.0,
+        "same_config_and_score": true
+      }
+    ]
   }
 }
