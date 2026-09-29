@@ -1,0 +1,8 @@
+{
+  "artifact": "art7_gate_snapshot",
+  "open": true,
+  "reason": "release manifest present and sealed holdout decision is final",
+  "reference_month": "202507",
+  "git_commit": "d42cb4567c820190129753628f57fa2f79b92ef1",
+  "frozen_at_utc": "2026-09-27T02:58:00Z"
+}
