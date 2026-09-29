@@ -26,7 +26,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title="TAPI Dashboard API",
-        description="ART-8 dashboard backend contract (#185).",
+        description="Backend serving the dashboard frontend.",
         version="0.1.0",
         lifespan=lifespan,
         docs_url=None if settings.is_production else "/docs",

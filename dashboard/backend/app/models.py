@@ -87,10 +87,24 @@ class Potential(Base):
     claim_count: Mapped[int] = mapped_column(Integer, default=0)
     observed_rate_per_1000: Mapped[float | None] = mapped_column(Float, nullable=True)
     predicted_rate_per_1000: Mapped[float | None] = mapped_column(Float, nullable=True)
-    evidence_type: Mapped[str] = mapped_column(String(16), default="observed", index=True)
+    predicted_expected_events: Mapped[float | None] = mapped_column(Float, nullable=True)
+    observed_evidence_type: Mapped[str] = mapped_column(
+        String(24), default="OBSERVED", index=True
+    )
+    predicted_evidence_type: Mapped[str | None] = mapped_column(
+        String(24), nullable=True, index=True
+    )
+    prediction_origin: Mapped[str | None] = mapped_column(String(24), nullable=True, index=True)
     model_id: Mapped[str | None] = mapped_column(
         ForeignKey("model_card.model_id"), nullable=True
     )
+    model_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    training_support_n: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    training_support_exposure: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fallback_level: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    out_of_support_flag: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    dispersion_low: Mapped[float | None] = mapped_column(Float, nullable=True)
+    dispersion_high: Mapped[float | None] = mapped_column(Float, nullable=True)
     split: Mapped[str] = mapped_column(String(16), default="development", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

@@ -1,50 +1,53 @@
 """Builds the deterministic synthetic fixture served from Day 2.
 
-The fixture is deliberately labelled synthetic and contains no partner-derived
-field. Regenerate with: pixi run -e dashboard python dashboard/backend/app/fixtures/build_synthetic_fixture.py
+The fixture is deliberately labelled synthetic, covers every North state and age bucket,
+and contains no partner-derived field. Regenerate with:
+
+    pixi run -e dashboard python dashboard/backend/app/fixtures/build_synthetic_fixture.py
 """
 
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from app import domain
 
 OUT_PATH = Path(__file__).with_name("synthetic_202507.json")
 
-UFS = ["AC", "AM", "PA"]
-SERVICES = [
-    "biopsy_diagnostic",
-    "breast_imaging",
-    "hormonal_targeted_therapy",
-    "other_procedural",
-    "radiotherapy",
-]
-AGE_BUCKETS = ["<40", "40-49", "50-59", "60-69"]
-SEXES = ["Feminino", "Masculino"]
+MODEL_ID = "stratified_rate_benchmark"
+MODEL_VERSION = "202507"
 CLUSTER_LABELS = ["Baixa demanda", "Media-baixa", "Media-alta", "Alta demanda"]
 TIERS = ["high", "medium", "low"]
 
 
 def _municipalities() -> list[dict]:
-    return [
-        {
-            "cd_municipio": f"9{index + 1:05d}",
-            "sg_uf": UFS[index % len(UFS)],
-            "nm_municipio": f"Municipio Sintetico {UFS[index % len(UFS)]}-{index + 1}",
-        }
-        for index in range(12)
-    ]
+    municipalities = []
+    for index, uf in enumerate(domain.NORTH_STATES):
+        for slot in (1, 2):
+            code = f"9{index:02d}{slot:03d}"
+            municipalities.append(
+                {
+                    "cd_municipio": code,
+                    "sg_uf": uf,
+                    "nm_municipio": f"Municipio Sintetico {uf}-{slot}",
+                }
+            )
+    return municipalities
 
 
 def _potential(municipalities: list[dict]) -> list[dict]:
     rows = []
     for m_index, municipality in enumerate(municipalities):
-        for s_index, service in enumerate(SERVICES):
-            for a_index, age_bucket in enumerate(AGE_BUCKETS):
-                for x_index, sexo in enumerate(SEXES):
+        for s_index, service in enumerate(domain.SERVICES):
+            for a_index, age_bucket in enumerate(domain.AGE_BUCKET_ORDER):
+                for x_index, sexo in enumerate(domain.SEXES):
                     exposure = 50 + ((m_index * 37 + s_index * 11 + a_index * 7 + x_index * 3) * 13) % 4800
-                    base_rate = 0.4 + s_index * 0.35 + a_index * 0.12
-                    claim_count = int(round(exposure * base_rate / 1000))
+                    observed_rate = (0.4 + s_index * 0.35 + a_index * 0.12)
+                    claim_count = int(round(exposure * observed_rate / 1000))
                     observed = round(claim_count / exposure * 1000, 6)
-                    predicted = round(observed * (0.9 + 0.02 * ((m_index + s_index) % 5)), 6)
+                    predicted = round(0.6 + s_index * 0.4 + a_index * 0.15 + (m_index % 3) * 0.05, 6)
                     rows.append(
                         {
                             "cd_municipio": municipality["cd_municipio"],
@@ -57,8 +60,18 @@ def _potential(municipalities: list[dict]) -> list[dict]:
                             "claim_count": claim_count,
                             "observed_rate_per_1000": observed,
                             "predicted_rate_per_1000": predicted,
-                            "evidence_type": "observed" if claim_count else "proxy",
-                            "model_id": "stratified_rate_benchmark",
+                            "predicted_expected_events": round(predicted / 1000 * exposure, 6),
+                            "observed_evidence_type": "OBSERVED",
+                            "predicted_evidence_type": "MODEL_PREDICTED",
+                            "prediction_origin": "DEVELOPMENT",
+                            "model_id": MODEL_ID,
+                            "model_version": MODEL_VERSION,
+                            "training_support_n": 20 + (m_index + s_index) % 40,
+                            "training_support_exposure": float(exposure * 3),
+                            "fallback_level": None,
+                            "out_of_support_flag": False,
+                            "dispersion_low": round(predicted * 0.8, 6),
+                            "dispersion_high": round(predicted * 1.2, 6),
                         }
                     )
     return rows
@@ -95,9 +108,9 @@ def _plan_city(municipalities: list[dict]) -> list[dict]:
                 "tier": TIERS[index % len(TIERS)],
                 "score": round(1.0 - index * 0.1, 6),
                 "rank": index + 1,
-                "recommended_service": SERVICES[index % len(SERVICES)],
+                "recommended_service": domain.SERVICES[index % len(domain.SERVICES)],
                 "rationale": "Synthetic prioritisation for frontend development.",
-                "model_id": "stratified_rate_benchmark",
+                "model_id": MODEL_ID,
             }
         )
     return plans

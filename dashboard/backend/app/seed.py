@@ -127,7 +127,11 @@ def bootstrap_sqlite() -> None:
 
 
 def main() -> None:
-    Base.metadata.create_all(get_engine())
+    from .config import get_settings
+
+    settings = get_settings()
+    if settings.is_sqlite:
+        Base.metadata.create_all(get_engine())
     session = get_session_factory()()
     try:
         seed_database(session)

@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 from sqlalchemy import select
 
+from .. import domain
 from ..deps import DbSession
 from ..gates import evaluate_release_gate
 from ..models import ModelCard, Period, Potential
@@ -9,14 +10,12 @@ from ..schemas import GateOut, MetaOut, PeriodOut
 router = APIRouter(tags=["meta"])
 
 
-def _distinct(db: DbSession, column: object) -> list[str]:
-    statement = (
-        select(column)
-        .where(Potential.split != "sealed_holdout")
-        .distinct()
-        .order_by(column)
-    )
-    return [value for value in db.execute(statement).scalars().all() if value]
+def _distinct(db: DbSession, column: object, order: tuple[str, ...] | None = None) -> list[str]:
+    values = list(db.execute(select(column).distinct()).scalars().all())
+    present = [value for value in values if value]
+    if order is None:
+        return sorted(present)
+    return domain.ordered(present, order)
 
 
 @router.get("/meta", response_model=MetaOut)
@@ -35,11 +34,12 @@ def get_meta(db: DbSession) -> MetaOut:
     gate = evaluate_release_gate()
     return MetaOut(
         periods=periods,
-        services=_distinct(db, Potential.category),
-        ufs=_distinct(db, Potential.sg_uf),
-        age_buckets=_distinct(db, Potential.age_bucket),
-        sexes=_distinct(db, Potential.sexo),
-        evidence_types=_distinct(db, Potential.evidence_type),
+        services=domain.ordered(_distinct(db, Potential.category), domain.SERVICES),
+        ufs=domain.ordered(_distinct(db, Potential.sg_uf), domain.NORTH_STATES),
+        age_buckets=domain.ordered(_distinct(db, Potential.age_bucket), domain.AGE_BUCKET_ORDER),
+        sexes=domain.ordered(_distinct(db, Potential.sexo), domain.SEXES),
+        evidence_types=list(domain.EVIDENCE_TYPES),
+        prediction_origins=list(domain.PREDICTION_ORIGINS),
         models=models,
-        gate=GateOut(open=gate.open, reason=gate.reason),
+        gate=GateOut(open=gate.open, reason=gate.reason, provisional=True),
     )

@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from ..confidentiality import PartnerConfidentialError, assert_public_columns
 from ..deps import DbSession, require_api_key
-from ..models import Period, Potential
+from ..models import ModelCard, Period, Potential
 from ..schemas import DatasetCreate, DatasetCreated, DatasetRow
 
 router = APIRouter(tags=["datasets"])
@@ -29,6 +29,7 @@ def create_dataset(payload: DatasetCreate, db: DbSession) -> DatasetCreated:
             f"period {payload.period_code} already exists",
         )
 
+    known_models = set(db.execute(select(ModelCard.model_id)).scalars().all())
     validated: list[DatasetRow] = []
     seen: set[tuple[str, str, str, str]] = set()
     for raw in payload.rows:
@@ -46,9 +47,18 @@ def create_dataset(payload: DatasetCreate, db: DbSession) -> DatasetCreated:
         try:
             row = DatasetRow.model_validate(raw)
         except ValidationError as error:
+            details = [
+                {"loc": list(item["loc"]), "msg": item["msg"], "type": item["type"]}
+                for item in error.errors()
+            ]
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, error.errors()
+                status.HTTP_422_UNPROCESSABLE_CONTENT, details
             ) from error
+        if row.model_id is not None and row.model_id not in known_models:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"unknown model_id {row.model_id!r}",
+            )
         grain = (row.cd_municipio, row.category, row.age_bucket, row.sexo)
         if grain in seen:
             raise HTTPException(
@@ -58,13 +68,13 @@ def create_dataset(payload: DatasetCreate, db: DbSession) -> DatasetCreated:
         seen.add(grain)
         validated.append(row)
 
-    is_first = db.execute(select(func.count(Period.id))).scalar_one() == 0
+    db.execute(update(Period).values(is_current=False))
     period = Period(
         period_code=payload.period_code,
         label=payload.label,
         reference_month=payload.reference_month,
         source=payload.source,
-        is_current=is_first,
+        is_current=True,
     )
     db.add(period)
     db.flush()
@@ -83,8 +93,12 @@ def create_dataset(payload: DatasetCreate, db: DbSession) -> DatasetCreated:
                 claim_count=row.claim_count,
                 observed_rate_per_1000=row.observed_rate_per_1000,
                 predicted_rate_per_1000=row.predicted_rate_per_1000,
-                evidence_type=row.evidence_type,
+                predicted_expected_events=row.predicted_expected_events,
+                observed_evidence_type=row.observed_evidence_type,
+                predicted_evidence_type=row.predicted_evidence_type,
+                prediction_origin=row.prediction_origin,
                 model_id=row.model_id,
+                model_version=row.model_version,
                 split="development",
             )
         )

@@ -20,7 +20,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 MAX_BYTES = 5_000_000
 
-CREDENTIAL_URL = re.compile(r"postgres(?:ql)?://[^\s:@/]+:[^\s:@/]+@", re.IGNORECASE)
+CREDENTIAL_URL = re.compile(
+    r"postgres(?:ql)?(?:\+[a-z0-9_]+)?://[^\s:@/]+:[^\s:@/]+@", re.IGNORECASE
+)
 ENV_ASSIGNMENT = re.compile(r"^(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(.+)$")
 SECRET_NAME = re.compile(r"(_API_KEY|_SECRET|_TOKEN|_PASSWORD)$")
 PLACEHOLDER_CREDENTIALS = ("user:password", "user:pass", "user:secret", "user:changeme")

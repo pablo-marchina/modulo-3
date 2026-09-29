@@ -94,8 +94,18 @@ def upgrade() -> None:
     sa.Column('claim_count', sa.Integer(), nullable=False),
     sa.Column('observed_rate_per_1000', sa.Float(), nullable=True),
     sa.Column('predicted_rate_per_1000', sa.Float(), nullable=True),
-    sa.Column('evidence_type', sa.String(length=16), nullable=False),
+    sa.Column('predicted_expected_events', sa.Float(), nullable=True),
+    sa.Column('observed_evidence_type', sa.String(length=24), nullable=False),
+    sa.Column('predicted_evidence_type', sa.String(length=24), nullable=True),
+    sa.Column('prediction_origin', sa.String(length=24), nullable=True),
     sa.Column('model_id', sa.String(length=64), nullable=True),
+    sa.Column('model_version', sa.String(length=32), nullable=True),
+    sa.Column('training_support_n', sa.Integer(), nullable=True),
+    sa.Column('training_support_exposure', sa.Float(), nullable=True),
+    sa.Column('fallback_level', sa.String(length=24), nullable=True),
+    sa.Column('out_of_support_flag', sa.Boolean(), nullable=True),
+    sa.Column('dispersion_low', sa.Float(), nullable=True),
+    sa.Column('dispersion_high', sa.Float(), nullable=True),
     sa.Column('split', sa.String(length=16), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),
     sa.ForeignKeyConstraint(['model_id'], ['model_card.model_id'], ),
@@ -106,7 +116,9 @@ def upgrade() -> None:
     op.create_index(op.f('ix_potential_age_bucket'), 'potential', ['age_bucket'], unique=False)
     op.create_index(op.f('ix_potential_category'), 'potential', ['category'], unique=False)
     op.create_index(op.f('ix_potential_cd_municipio'), 'potential', ['cd_municipio'], unique=False)
-    op.create_index(op.f('ix_potential_evidence_type'), 'potential', ['evidence_type'], unique=False)
+    op.create_index(op.f('ix_potential_observed_evidence_type'), 'potential', ['observed_evidence_type'], unique=False)
+    op.create_index(op.f('ix_potential_predicted_evidence_type'), 'potential', ['predicted_evidence_type'], unique=False)
+    op.create_index(op.f('ix_potential_prediction_origin'), 'potential', ['prediction_origin'], unique=False)
     op.create_index(op.f('ix_potential_period_id'), 'potential', ['period_id'], unique=False)
     op.create_index(op.f('ix_potential_sexo'), 'potential', ['sexo'], unique=False)
     op.create_index(op.f('ix_potential_sg_uf'), 'potential', ['sg_uf'], unique=False)
@@ -141,7 +153,9 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_potential_sg_uf'), table_name='potential')
     op.drop_index(op.f('ix_potential_sexo'), table_name='potential')
     op.drop_index(op.f('ix_potential_period_id'), table_name='potential')
-    op.drop_index(op.f('ix_potential_evidence_type'), table_name='potential')
+    op.drop_index(op.f('ix_potential_prediction_origin'), table_name='potential')
+    op.drop_index(op.f('ix_potential_predicted_evidence_type'), table_name='potential')
+    op.drop_index(op.f('ix_potential_observed_evidence_type'), table_name='potential')
     op.drop_index(op.f('ix_potential_cd_municipio'), table_name='potential')
     op.drop_index(op.f('ix_potential_category'), table_name='potential')
     op.drop_index(op.f('ix_potential_age_bucket'), table_name='potential')
