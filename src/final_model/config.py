@@ -2,8 +2,9 @@
 
 Every value the pre-registration (`assets/final_model/preregistration_art8.json`) fixes lives here,
 so the pre-registration and the out-of-time script cannot drift apart. The Artifact 7 values are
-read from the frozen Artifact 7 files and never retyped or rewritten. Nothing here computes a
-metric on any month.
+read from the frozen Artifact 7 files and never rewritten. The few names that are also written here
+as constants (metrics, benchmark, model order, seed) are cross-checked against those files by
+`load_frozen_candidates`, which raises if one drifts. Nothing here computes a metric on any month.
 """
 
 from __future__ import annotations
@@ -39,12 +40,13 @@ SERVICES = (
 )
 
 # --- Metrics -----------------------------------------------------------------------------------
-PRIMARY_METRIC = "exposure_weighted_mae"
-SECONDARY_METRICS = ("event_count_mae", "poisson_deviance")
-RANDOM_STATE = 42
+PRIMARY_METRIC = "exposure_weighted_mae"  # decision_rule_preholdout_202507.json: primary_metric
+SECONDARY_METRICS = ("event_count_mae", "poisson_deviance")  # decision_rule_preholdout_202507.json: secondary_metrics
+RANDOM_STATE = 42  # rf_frozen_config.json: random_state
 
 # --- Candidates --------------------------------------------------------------------------------
-BENCHMARK = "stratified_rate_benchmark"
+BENCHMARK = "stratified_rate_benchmark"  # decision_rule_preholdout_202507.json: benchmark
+# decision_rule_preholdout_202507.json: frozen_configs (key order)
 FROZEN_MODEL_ORDER = ("poisson_regression", "decision_tree", "random_forest", "hgb_poisson", "gradient_boosting")
 # Fixed settings that are not tuned, copied from scripts/evaluate_sealed_holdout_once.py (FACTORIES).
 FIXED_SETTINGS = {
@@ -72,15 +74,29 @@ def load_frozen_candidates(repo: Path = REPO_ROOT) -> dict:
     if tuple(frozen) != FROZEN_MODEL_ORDER:
         raise ValueError(f"frozen candidate set changed: {list(frozen)}")
     rf = _read_json(RF_FROZEN_CONFIG_PATH, repo)
+    art7 = {
+        "primary_metric": (rule["primary_metric"], PRIMARY_METRIC),
+        "secondary_metrics": (tuple(rule["secondary_metrics"]), SECONDARY_METRICS),
+        "benchmark": (rule["benchmark"], BENCHMARK),
+        "random_state": (rf["random_state"], RANDOM_STATE),
+    }
+    drifted = {k: {"art7": a, "config": c} for k, (a, c) in art7.items() if a != c}
+    if drifted:
+        raise ValueError(f"config.py disagrees with the Artifact 7 files: {drifted}")
     if rf["params"] != frozen["random_forest"] or rf["n_estimators"] != FIXED_SETTINGS["random_forest"]["n_estimators"]:
         raise ValueError("rf_frozen_config.json disagrees with the decision rule or FIXED_SETTINGS")
     return {name: dict(params) for name, params in frozen.items()}
 
 
 def load_automl_candidate(repo: Path = REPO_ROOT) -> dict | None:
-    """The AutoML champion, or None while the search file has not been written and frozen."""
+    """The AutoML champion (`best_model`: estimator, params, cv metric), or None until the search file exists."""
     path = repo / AUTOML_SEARCH_PATH
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    if not path.exists():
+        return None
+    search = json.loads(path.read_text(encoding="utf-8"))
+    if "best_model" not in search:
+        raise ValueError(f"{AUTOML_SEARCH_PATH} has no best_model")
+    return search["best_model"]
 
 
 if __name__ == "__main__":
