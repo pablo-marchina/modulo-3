@@ -73,6 +73,7 @@ class RankingRowOut(BaseModel):
     cd_municipio: str | None
     nm_municipio: str | None
     service: str | None
+    measure: str
     exposure: int
     observed_rate_per_1000: float | None
     predicted_rate_per_1000: float | None

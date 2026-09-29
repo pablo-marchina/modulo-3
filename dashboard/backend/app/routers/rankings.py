@@ -86,6 +86,9 @@ def get_rankings(
                 "cd_municipio": None if level == "state" else cd_municipio,
                 "nm_municipio": None if level == "state" else nm_municipio,
                 "service": service,
+                "measure": (
+                    "service_event_equivalents" if service is None else "service_rate_per_1000"
+                ),
                 "exposure": int(total_exposure),
                 "observed_rate_per_1000": total_claims / total_exposure * 1000,
                 "predicted_rate_per_1000": (
