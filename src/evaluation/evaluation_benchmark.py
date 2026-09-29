@@ -453,7 +453,7 @@ def flag_small_count_strata(df, count_col="QT_BENEFICIARIOS_ATIVOS", threshold=1
 
 
 def _selfcheck() -> None:
-    """Checks on synthetic data only: `python notebooks/evaluation_benchmark.py`."""
+    """Checks on synthetic data only: `python src/evaluation/evaluation_benchmark.py`."""
     from sklearn.linear_model import PoissonRegressor
 
     rng = np.random.default_rng(42)
