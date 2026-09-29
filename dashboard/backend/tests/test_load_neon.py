@@ -4,17 +4,13 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import Period, Potential
-from load_neon import (
-    load_into,
-    read_development_frame,
-    rows_from_frame,
-    score_development,
-)
+from load_neon import load_into, read_frame, rows_from_frame, score_operational
 
 
 def _row(index: int) -> dict:
     exposure = 100 + index
     claim_count = index % 3
+    predicted = 1.5
     return {
         "cd_municipio": f"80{index:04d}",
         "sg_uf": "PA",
@@ -25,8 +21,13 @@ def _row(index: int) -> dict:
         "exposure": exposure,
         "claim_count": claim_count,
         "observed_rate_per_1000": claim_count / exposure * 1000,
-        "predicted_rate_per_1000": 1.5,
-        "evidence_type": "observed",
+        "predicted_rate_per_1000": predicted,
+        "predicted_expected_events": predicted / 1000 * exposure,
+        "observed_evidence_type": "OBSERVED",
+        "predicted_evidence_type": "MODEL_PREDICTED",
+        "prediction_origin": "DEVELOPMENT",
+        "model_version": "202507",
+        "split": "development",
     }
 
 
@@ -35,9 +36,7 @@ def _rows(count: int) -> list[dict]:
 
 
 def _count(session) -> int:
-    return session.execute(
-        select(func.count(Potential.id)).where(Potential.split == "development")
-    ).scalar_one()
+    return session.execute(select(func.count(Potential.id))).scalar_one()
 
 
 def test_load_into_is_idempotent(session_factory):
@@ -64,58 +63,67 @@ def test_load_into_marks_period_as_ans(session_factory):
         session.close()
 
 
-def test_load_into_sets_model_and_split(session_factory):
+def test_load_into_sets_model_evidence_and_origin(session_factory):
     session = session_factory()
     try:
         load_into(session, _rows(3))
         rows = session.execute(select(Potential)).scalars().all()
         assert {row.split for row in rows} == {"development"}
         assert {row.model_id for row in rows} == {"stratified_rate_benchmark"}
-        assert {row.evidence_type for row in rows} == {"observed"}
+        assert {row.observed_evidence_type for row in rows} == {"OBSERVED"}
+        assert {row.predicted_evidence_type for row in rows} == {"MODEL_PREDICTED"}
+        assert {row.prediction_origin for row in rows} == {"DEVELOPMENT"}
     finally:
         session.close()
 
 
-def test_read_development_frame_excludes_sealed(tmp_path):
-    pd = pytest.importorskip("pandas")
+def test_load_into_keeps_sealed_origin(session_factory):
+    session = session_factory()
+    try:
+        sealed = _row(9)
+        sealed["split"] = "sealed_holdout"
+        sealed["prediction_origin"] = "SEALED_HOLDOUT"
+        load_into(session, [sealed])
+        row = session.execute(select(Potential)).scalar_one()
+        assert row.prediction_origin == "SEALED_HOLDOUT"
+        assert row.split == "sealed_holdout"
+    finally:
+        session.close()
+
+
+def _write_table(path, rows):
+    import pandas as pd
+
+    pd.DataFrame(rows).to_csv(path, index=False)
+
+
+def test_read_frame_includes_sealed(tmp_path):
+    pytest.importorskip("pandas")
     table = tmp_path / "table.csv"
-    pd.DataFrame(
+    base = {
+        "SG_UF_BENEFICIARIO": "PA",
+        "category": "breast_imaging",
+        "age_bucket": "40-49",
+        "SEXO": "Feminino",
+        "QT_BENEFICIARIO_ATIVO": 100,
+        "claim_count": 1,
+        "rate_per_link": 0.01,
+        "rate_per_1000": 10.0,
+    }
+    _write_table(
+        table,
         [
-            {
-                "CD_MUNICIPIO_BENEFICIARIO": "800001",
-                "SG_UF_BENEFICIARIO": "PA",
-                "category": "breast_imaging",
-                "age_bucket": "40-49",
-                "SEXO": "Feminino",
-                "QT_BENEFICIARIO_ATIVO": 100,
-                "claim_count": 1,
-                "rate_per_link": 0.01,
-                "rate_per_1000": 10.0,
-                "split": "development",
-            },
-            {
-                "CD_MUNICIPIO_BENEFICIARIO": "800002",
-                "SG_UF_BENEFICIARIO": "PA",
-                "category": "breast_imaging",
-                "age_bucket": "40-49",
-                "SEXO": "Feminino",
-                "QT_BENEFICIARIO_ATIVO": 100,
-                "claim_count": 1,
-                "rate_per_link": 0.01,
-                "rate_per_1000": 10.0,
-                "split": "sealed_holdout",
-            },
-        ]
-    ).to_csv(table, index=False)
-
-    frame = read_development_frame(table, exposure_path=tmp_path / "missing.csv")
-    assert list(frame["split"]) == ["development"]
-    assert len(frame) == 1
-    assert int(frame["CD_MUNICIPIO_BENEFICIARIO"].iloc[0]) == 800001
-    assert list(frame["nm_municipio"]) == [None]
+            {**base, "CD_MUNICIPIO_BENEFICIARIO": "800001", "split": "development"},
+            {**base, "CD_MUNICIPIO_BENEFICIARIO": "800002", "split": "sealed_holdout"},
+        ],
+    )
+    frame = read_frame(table, exposure_path=tmp_path / "missing.csv")
+    assert set(frame["split"]) == {"development", "sealed_holdout"}
+    assert len(frame) == 2
+    assert list(frame["nm_municipio"]) == [None, None]
 
 
-def test_score_development_matches_the_benchmark():
+def test_score_operational_matches_the_benchmark():
     pd = pytest.importorskip("pandas")
     frame = pd.DataFrame(
         [
@@ -139,12 +147,11 @@ def test_score_development_matches_the_benchmark():
                 "QT_BENEFICIARIO_ATIVO": 300,
                 "claim_count": 9,
                 "rate_per_1000": 30.0,
-                "split": "development",
+                "split": "sealed_holdout",
             },
         ]
     )
-    scored = score_development(frame)
-    assert "predicted_rate_per_1000" in scored.columns
+    scored = score_operational(frame)
     assert list(scored["predicted_rate_per_1000"]) == pytest.approx([25.0, 25.0])
     assert list(rows_from_frame(scored)[0]) == [
         "cd_municipio",
@@ -157,5 +164,10 @@ def test_score_development_matches_the_benchmark():
         "claim_count",
         "observed_rate_per_1000",
         "predicted_rate_per_1000",
-        "evidence_type",
+        "predicted_expected_events",
+        "observed_evidence_type",
+        "predicted_evidence_type",
+        "prediction_origin",
+        "model_version",
+        "split",
     ]

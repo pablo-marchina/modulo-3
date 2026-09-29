@@ -4,12 +4,14 @@ Run with the loader environment, which carries pandas and scikit-learn:
 
     pixi run -e dashboard-load dashboard-load-neon
 
-Reads the V2 table, keeps development rows only (sealed rows never reach Neon), scores
-them with the ART-7 stratified-rate benchmark (switching to ``src/final_model/scoring.py``
-once it is merged) and upserts them idempotently.
+Reads the V2 table, scores every row with the operational stratified-rate benchmark (fit on
+all municipalities, switching to ``src/final_model/scoring.py`` once it is merged) and upserts
+them idempotently. Sealed-holdout rows are part of the display and are marked
+``prediction_origin = "SEALED_HOLDOUT"``; the holdout rule protects model evaluation, not
+presentation.
 
-The served request path must not import pandas or scikit-learn, so those imports are lazy
-and live only inside :func:`read_development_frame` and :func:`score_development`.
+The served request path must not import pandas or scikit-learn, so those imports are lazy and
+live only inside :func:`read_frame` and :func:`score_operational`.
 """
 
 from __future__ import annotations
@@ -34,20 +36,21 @@ from app.seed import seed_model_cards
 PERIOD_CODE = "202507"
 REFERENCE_MONTH = date(2025, 7, 1)
 DEFAULT_MODEL_ID = "stratified_rate_benchmark"
+MODEL_VERSION = "202507"
+SEALED_ORIGIN = "SEALED_HOLDOUT"
+DEVELOPMENT_ORIGIN = "DEVELOPMENT"
 DEFAULT_TABLE = REPO_ROOT / "data" / "interim" / "modeling_dataset_v2_202507.csv"
 DEFAULT_EXPOSURE = REPO_ROOT / "data" / "interim" / "beneficiary_exposure_north_202507.csv"
 
 
-def read_development_frame(table_path=DEFAULT_TABLE, exposure_path=DEFAULT_EXPOSURE):
+def read_frame(table_path=DEFAULT_TABLE, exposure_path=DEFAULT_EXPOSURE):
     import pandas as pd
 
     frame = pd.read_csv(table_path)
     if "split" not in frame.columns:
         raise KeyError(f"{table_path} has no 'split' column")
-    development = frame[frame["split"] == "development"].copy()
-    if development.empty:
-        raise ValueError(f"{table_path} has no development rows")
-    development["nm_municipio"] = None
+    frame = frame.copy()
+    frame["nm_municipio"] = None
 
     exposure_path = Path(exposure_path)
     if exposure_path.exists():
@@ -57,11 +60,11 @@ def read_development_frame(table_path=DEFAULT_TABLE, exposure_path=DEFAULT_EXPOS
             .drop_duplicates("CD_MUNICIPIO")
             .set_index("CD_MUNICIPIO")["NM_MUNICIPIO"]
         )
-        development["nm_municipio"] = development["CD_MUNICIPIO_BENEFICIARIO"].map(names)
-    return development
+        frame["nm_municipio"] = frame["CD_MUNICIPIO_BENEFICIARIO"].map(names)
+    return frame
 
 
-def score_development(frame):
+def score_operational(frame):
     try:
         from final_model.scoring import fit_rate_table, predict
     except ImportError:
@@ -70,7 +73,7 @@ def score_development(frame):
             predict_stratified_rate_benchmark,
         )
 
-        table = fit_stratified_rate_benchmark(frame)
+        table = fit_stratified_rate_benchmark(frame, split_col=None)
         return frame.assign(
             predicted_rate_per_1000=predict_stratified_rate_benchmark(table, frame)
         )
@@ -84,6 +87,9 @@ def rows_from_frame(frame) -> list[dict]:
     rows = []
     for record in frame.itertuples(index=False):
         name = getattr(record, "nm_municipio", None)
+        exposure = int(record.QT_BENEFICIARIO_ATIVO)
+        predicted = float(record.predicted_rate_per_1000)
+        sealed = str(record.split) == "sealed_holdout"
         rows.append(
             {
                 "cd_municipio": str(record.CD_MUNICIPIO_BENEFICIARIO),
@@ -92,11 +98,16 @@ def rows_from_frame(frame) -> list[dict]:
                 "category": str(record.category),
                 "age_bucket": str(record.age_bucket),
                 "sexo": str(record.SEXO),
-                "exposure": int(record.QT_BENEFICIARIO_ATIVO),
+                "exposure": exposure,
                 "claim_count": int(record.claim_count),
                 "observed_rate_per_1000": float(record.rate_per_1000),
-                "predicted_rate_per_1000": float(record.predicted_rate_per_1000),
-                "evidence_type": "observed",
+                "predicted_rate_per_1000": predicted,
+                "predicted_expected_events": predicted / 1000.0 * exposure,
+                "observed_evidence_type": "OBSERVED",
+                "predicted_evidence_type": "MODEL_PREDICTED",
+                "prediction_origin": SEALED_ORIGIN if sealed else DEVELOPMENT_ORIGIN,
+                "model_version": MODEL_VERSION,
+                "split": "sealed_holdout" if sealed else "development",
             }
         )
     return rows
@@ -130,9 +141,7 @@ def load_into(
 
     session.execute(delete(Potential).where(Potential.period_id == period.id))
     for row in rows:
-        session.add(
-            Potential(period_id=period.id, split="development", model_id=model_id, **row)
-        )
+        session.add(Potential(period_id=period.id, model_id=model_id, **row))
     session.commit()
     return len(rows)
 
@@ -141,14 +150,14 @@ def main() -> None:
     settings = get_settings()
     if settings.is_sqlite:
         Base.metadata.create_all(get_engine())
-    frame = score_development(read_development_frame())
+    frame = score_operational(read_frame())
     rows = rows_from_frame(frame)
     session = get_session_factory()()
     try:
         loaded = load_into(session, rows)
     finally:
         session.close()
-    print(f"loaded {loaded} development rows into the dashboard store")
+    print(f"loaded {loaded} rows into the dashboard store")
 
 
 if __name__ == "__main__":

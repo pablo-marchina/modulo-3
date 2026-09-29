@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from app import art7, gates
+from app import art7, domain, gates
 from app.config import Settings
 from app.confidentiality import (
     PartnerConfidentialError,
@@ -13,6 +13,8 @@ from app.confidentiality import (
 )
 from app.models import Potential
 from app.seed import load_fixture, load_model_cards, load_model_cards_bundled
+
+TOTAL_ROWS = len(domain.NORTH_STATES) * 2 * len(domain.SERVICES) * len(domain.AGE_BUCKET_ORDER) * len(domain.SEXES)
 
 
 def test_health(client):
@@ -23,27 +25,32 @@ def test_health(client):
 
 def test_meta_exposes_dimensions(client):
     body = client.get("/meta").json()
-    assert set(body["services"]) == {
-        "biopsy_diagnostic",
-        "breast_imaging",
-        "hormonal_targeted_therapy",
-        "other_procedural",
-        "radiotherapy",
-    }
-    assert body["sexes"] == ["Feminino", "Masculino"]
+    assert set(body["services"]) == set(domain.SERVICES)
+    assert body["sexes"] == list(domain.SEXES)
+    assert body["age_buckets"] == ["<40", "40-49", "50-59", "60-69", "70+", "Unknown"]
+    assert body["ufs"] == list(domain.NORTH_STATES)
+    assert body["evidence_types"] == list(domain.EVIDENCE_TYPES)
+    assert list(body["prediction_origins"]) == list(domain.PREDICTION_ORIGINS)
     assert "gate" in body and "open" in body["gate"]
 
 
 def test_potential_returns_fixture_rows(client):
     rows = client.get("/potential").json()
-    assert len(rows) == 480
+    assert len(rows) == TOTAL_ROWS
     assert rows[0]["period_code"] == "202507"
-    assert rows[0]["evidence_type"] in {"observed", "proxy"}
+    assert rows[0]["observed_evidence_type"] == "OBSERVED"
+    assert rows[0]["predicted_evidence_type"] == "MODEL_PREDICTED"
 
 
 def test_potential_reports_total_header(client):
     response = client.get("/potential", params={"uf": "AC"})
     assert int(response.headers["X-Total-Count"]) == len(response.json())
+
+
+def test_potential_orders_deterministically(client):
+    rows = client.get("/potential", params={"municipality": "900001", "limit": 1000}).json()
+    keys = [(row["cd_municipio"], row["category"], row["age_bucket"], row["sexo"]) for row in rows]
+    assert keys == sorted(keys)
 
 
 def test_potential_filters(client):
@@ -66,14 +73,13 @@ def test_potential_filters(client):
     assert {row["sexo"] for row in rows} == {"Feminino"}
 
 
-def test_potential_filters_by_evidence_type(client):
-    for evidence_type in ("observed", "proxy"):
-        rows = client.get("/potential", params={"evidence_type": evidence_type}).json()
-        assert rows
-        assert {row["evidence_type"] for row in rows} == {evidence_type}
+def test_potential_filters_by_observed_evidence_type(client):
+    rows = client.get("/potential", params={"observed_evidence_type": "OBSERVED"}).json()
+    assert len(rows) == TOTAL_ROWS
+    assert {row["observed_evidence_type"] for row in rows} == {"OBSERVED"}
 
 
-def test_potential_never_exposes_sealed_holdout(client, session_factory):
+def test_potential_includes_sealed_holdout(client, session_factory):
     session = session_factory()
     try:
         period_id = session.execute(select(Potential.period_id)).scalars().first()
@@ -87,7 +93,9 @@ def test_potential_never_exposes_sealed_holdout(client, session_factory):
                 sexo="Feminino",
                 exposure=100,
                 claim_count=1,
-                evidence_type="observed",
+                observed_evidence_type="OBSERVED",
+                predicted_evidence_type="MODEL_PREDICTED",
+                prediction_origin="SEALED_HOLDOUT",
                 split="sealed_holdout",
             )
         )
@@ -96,8 +104,10 @@ def test_potential_never_exposes_sealed_holdout(client, session_factory):
         session.close()
 
     response = client.get("/potential", params={"municipality": "999999"})
-    assert response.json() == []
-    assert response.headers["X-Total-Count"] == "0"
+    rows = response.json()
+    assert len(rows) == 1
+    assert rows[0]["prediction_origin"] == "SEALED_HOLDOUT"
+    assert response.headers["X-Total-Count"] == "1"
 
 
 def test_rankings_city(client):
@@ -105,20 +115,51 @@ def test_rankings_city(client):
     assert len(rows) <= 5
     assert [row["rank"] for row in rows] == list(range(1, len(rows) + 1))
     assert all(row["cd_municipio"] for row in rows)
-    assert all("pareto" in row for row in rows)
+    assert all("expected_events" in row for row in rows)
+    assert all(row["measure"] == "service_event_equivalents" for row in rows)
+
+
+def test_rankings_orders_by_expected_events(client):
+    rows = client.get("/rankings", params={"level": "city", "top_n": 5}).json()
+    events = [row["expected_events"] for row in rows]
+    assert events == sorted(events, reverse=True)
 
 
 def test_rankings_state(client):
     rows = client.get("/rankings", params={"level": "state"}).json()
-    assert {row["sg_uf"] for row in rows} == {"AC", "AM", "PA"}
+    assert {row["sg_uf"] for row in rows} == set(domain.NORTH_STATES)
     assert all(row["cd_municipio"] is None for row in rows)
     assert all(row["nm_municipio"] is None for row in rows)
+
+
+def test_rankings_uses_current_period_only(client):
+    body = _dataset_body("202508")
+    body["rows"] = [
+        {
+            "cd_municipio": "955555",
+            "sg_uf": "AC",
+            "category": "breast_imaging",
+            "age_bucket": "40-49",
+            "sexo": "Feminino",
+            "exposure": 100,
+            "claim_count": 0,
+            "predicted_rate_per_1000": 10.0,
+            "predicted_expected_events": 1.0,
+        }
+    ]
+    assert (
+        client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code
+        == 201
+    )
+    rows = client.get("/rankings", params={"level": "city"}).json()
+    assert {row["cd_municipio"] for row in rows} == {"955555"}
 
 
 def test_rankings_service_filter(client):
     rows = client.get("/rankings", params={"level": "city", "service": "breast_imaging"}).json()
     assert rows
     assert {row["service"] for row in rows} == {"breast_imaging"}
+    assert {row["measure"] for row in rows} == {"service_rate_per_1000"}
 
 
 def test_rankings_pareto_subset(client):
@@ -158,7 +199,7 @@ def test_plans_served_when_gate_open(client):
 
 def test_segments(client):
     rows = client.get("/segments").json()
-    assert len(rows) == 12
+    assert len(rows) == len(domain.NORTH_STATES) * 2
     assert {row["cluster_label"] for row in rows}
 
 
@@ -203,7 +244,7 @@ def test_production_settings_require_database_and_key():
 
 
 def test_dataset_post_requires_api_key(client):
-    payload = {"period_code": "202508", "label": "x", "reference_month": "2025-08-01"}
+    payload = {"period_code": "202508", "label": "x", "reference_month": "2025-08-01", "rows": [{}]}
     assert client.post("/datasets", json=payload).status_code == 401
     assert (
         client.post("/datasets", headers={"X-API-Key": "wrong"}, json=payload).status_code
@@ -220,24 +261,26 @@ def _dataset_body(period_code: str, **row_overrides) -> dict:
         "sexo": "Feminino",
         "exposure": 120,
         "claim_count": 3,
-        "evidence_type": "observed",
     }
     row.update(row_overrides)
+    reference_month = f"{period_code[:4]}-{period_code[4:]}-01" if period_code.isdigit() and len(period_code) == 6 else "2025-08-01"
     return {
         "period_code": period_code,
         "label": f"Period {period_code}",
-        "reference_month": "2025-08-01",
+        "reference_month": reference_month,
         "rows": [row],
     }
 
 
-def test_dataset_post_creates_period(client):
+def test_dataset_post_creates_period_and_makes_it_current(client):
     response = client.post(
         "/datasets", headers={"X-API-Key": "test-key"}, json=_dataset_body("202508")
     )
     assert response.status_code == 201
     assert response.json() == {"period_code": "202508", "rows_ingested": 1}
-    assert "202508" in [row["period_code"] for row in client.get("/meta").json()["periods"]]
+    periods = {row["period_code"]: row for row in client.get("/meta").json()["periods"]}
+    assert periods["202508"]["is_current"] is True
+    assert periods["202507"]["is_current"] is False
 
 
 def test_dataset_post_duplicate_period_conflicts(client):
@@ -254,27 +297,48 @@ def test_dataset_post_rejects_duplicate_grain(client):
     assert response.status_code == 422
 
 
-def test_dataset_post_validates_fields(client):
+def test_dataset_post_rejects_empty_rows(client):
+    body = _dataset_body("202512")
+    body["rows"] = []
+    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
+
+
+def test_dataset_post_rejects_unknown_domain_values(client):
     headers = {"X-API-Key": "test-key"}
+    assert client.post("/datasets", headers=headers, json=_dataset_body("bad")).status_code == 422
     assert (
-        client.post("/datasets", headers=headers, json=_dataset_body("bad")).status_code == 422
-    )
-    assert (
-        client.post(
-            "/datasets",
-            headers=headers,
-            json=_dataset_body("202513", sg_uf="ac"),
-        ).status_code
+        client.post("/datasets", headers=headers, json=_dataset_body("202508", age_bucket="banana")).status_code
         == 422
     )
     assert (
-        client.post(
-            "/datasets",
-            headers=headers,
-            json=_dataset_body("202514", evidence_type="guessed"),
-        ).status_code
+        client.post("/datasets", headers=headers, json=_dataset_body("202509", category="nope")).status_code
         == 422
     )
+    assert (
+        client.post("/datasets", headers=headers, json=_dataset_body("202510", sexo="Outro")).status_code
+        == 422
+    )
+
+
+def test_dataset_post_rejects_unknown_model_id(client):
+    body = _dataset_body("202508", model_id="nope")
+    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
+
+
+def test_dataset_post_rejects_period_reference_mismatch(client):
+    body = _dataset_body("202508")
+    body["reference_month"] = "2025-09-01"
+    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
+
+
+def test_dataset_post_rejects_inconsistent_observed_rate(client):
+    body = _dataset_body("202508", observed_rate_per_1000=999.0)
+    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
+
+
+def test_dataset_post_accepts_consistent_observed_rate(client):
+    body = _dataset_body("202508", observed_rate_per_1000=25.0)
+    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 201
 
 
 def test_dataset_post_rejects_partner_columns(client):
@@ -346,7 +410,12 @@ def test_potential_reflects_loaded_rows(client, session_factory):
             "claim_count": 4,
             "observed_rate_per_1000": 32.5,
             "predicted_rate_per_1000": 30.0,
-            "evidence_type": "observed",
+            "predicted_expected_events": 3.69,
+            "observed_evidence_type": "OBSERVED",
+            "predicted_evidence_type": "MODEL_PREDICTED",
+            "prediction_origin": "DEVELOPMENT",
+            "model_version": "202507",
+            "split": "development",
         }
     ]
     session = session_factory()

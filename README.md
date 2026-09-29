@@ -26,7 +26,7 @@ The project evaluates classical supervised regression families, including Poisso
 
 The MVP delivers three things: a prediction base (Excel/CSV) of estimated demand per service and region, a basic interactive dashboard with region and profile filters, and documented source code (Jupyter/Colab notebooks) covering data treatment, exploratory analysis, and model metrics. The data pipeline combines ANS/TISS claims data with the partner's own market-share exports; raw and partner data are never committed to this repository, per the data-protection commitment described in `documents/documentation.md` and enforced by `.gitignore`.
 
-The interactive dashboard is delivered by a FastAPI backend under `dashboard/` (contract in `dashboard/API.md`), backed by a Postgres store, rather than by the notebooks. The notebooks remain the source of the frozen ART-7 evidence that the API serves.
+The interactive dashboard is served by a FastAPI backend under `dashboard/` (contract in `dashboard/API.md`), backed by a Postgres store. The frontend is built against that API, and the notebooks remain the source of the frozen Artifact 7 evidence it serves.
 
 ## 📁 Project Structure
 
@@ -95,7 +95,7 @@ pixi run -e dashboard-load dashboard-load-neon  # load the real July development
 
 The Neon Postgres connection string lives only in `dashboard/backend/.env` locally and in
 Vercel's environment settings when deployed; it is never committed. Nothing derived from the
-partner's market-share export is ever loaded into that store — the rule and its enforcement are
+partner's market-share export is ever loaded into that store. The rule and its enforcement are
 documented in `dashboard/API.md` and `dashboard/backend/README.md`. Until the remaining ART-8
 data tasks land, the API serves `model_card` from the real frozen evidence and
 `potential`/`segments`/`plan_city` from a clearly labelled synthetic fixture.

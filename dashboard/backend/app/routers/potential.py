@@ -7,7 +7,6 @@ from ..schemas import PotentialOut
 
 router = APIRouter(tags=["potential"])
 
-SEALED = "sealed_holdout"
 DEFAULT_LIMIT = 25000
 MAX_LIMIT = 100000
 
@@ -22,10 +21,11 @@ def list_potential(
     service: str | None = Query(default=None),
     age: str | None = Query(default=None),
     sex: str | None = Query(default=None),
-    evidence_type: str | None = Query(default=None),
+    observed_evidence_type: str | None = Query(default=None),
+    predicted_evidence_type: str | None = Query(default=None),
     limit: int = Query(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
 ) -> list[PotentialOut]:
-    conditions = [Potential.split != SEALED]
+    conditions = []
     if period is not None:
         conditions.append(Period.period_code == period)
     if uf is not None:
@@ -38,8 +38,10 @@ def list_potential(
         conditions.append(Potential.age_bucket == age)
     if sex is not None:
         conditions.append(Potential.sexo == sex)
-    if evidence_type is not None:
-        conditions.append(Potential.evidence_type == evidence_type)
+    if observed_evidence_type is not None:
+        conditions.append(Potential.observed_evidence_type == observed_evidence_type)
+    if predicted_evidence_type is not None:
+        conditions.append(Potential.predicted_evidence_type == predicted_evidence_type)
 
     total = db.execute(
         select(func.count())
@@ -53,7 +55,12 @@ def list_potential(
         select(Potential, Period.period_code)
         .join(Period, Potential.period_id == Period.id)
         .where(*conditions)
-        .order_by(Potential.cd_municipio, Potential.category)
+        .order_by(
+            Potential.cd_municipio,
+            Potential.category,
+            Potential.age_bucket,
+            Potential.sexo,
+        )
         .limit(limit)
     )
 
@@ -70,8 +77,18 @@ def list_potential(
             claim_count=row.claim_count,
             observed_rate_per_1000=row.observed_rate_per_1000,
             predicted_rate_per_1000=row.predicted_rate_per_1000,
-            evidence_type=row.evidence_type,
+            predicted_expected_events=row.predicted_expected_events,
+            observed_evidence_type=row.observed_evidence_type,
+            predicted_evidence_type=row.predicted_evidence_type,
+            prediction_origin=row.prediction_origin,
             model_id=row.model_id,
+            model_version=row.model_version,
+            training_support_n=row.training_support_n,
+            training_support_exposure=row.training_support_exposure,
+            fallback_level=row.fallback_level,
+            out_of_support_flag=row.out_of_support_flag,
+            dispersion_low=row.dispersion_low,
+            dispersion_high=row.dispersion_high,
         )
         for row, period_code in db.execute(statement).all()
     ]

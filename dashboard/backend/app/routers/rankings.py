@@ -7,7 +7,6 @@ from ..schemas import RankingRowOut
 
 router = APIRouter(tags=["rankings"])
 
-SEALED = "sealed_holdout"
 LEVELS = {"city", "state"}
 
 
@@ -59,11 +58,13 @@ def get_rankings(
     statement = (
         select(*columns, exposure, claims, predicted, predicted_exposure)
         .join(Period, Potential.period_id == Period.id)
-        .where(Potential.split != SEALED)
         .group_by(*grouping)
     )
-    if period is not None:
-        statement = statement.where(Period.period_code == period)
+    statement = (
+        statement.where(Period.period_code == period)
+        if period is not None
+        else statement.where(Period.is_current.is_(True))
+    )
     if service is not None:
         statement = statement.where(Potential.category == service)
 
@@ -79,6 +80,7 @@ def get_rankings(
     ) in db.execute(statement).all():
         if not total_exposure:
             continue
+        expected_events = (predicted_sum or 0.0) / 1000.0
         rows.append(
             {
                 "level": level,
@@ -94,12 +96,13 @@ def get_rankings(
                 "predicted_rate_per_1000": (
                     predicted_sum / predicted_exposure_sum if predicted_exposure_sum else None
                 ),
+                "expected_events": expected_events,
                 "rank": 0,
                 "pareto": False,
             }
         )
 
-    rows.sort(key=lambda row: row["observed_rate_per_1000"], reverse=True)
+    rows.sort(key=lambda row: row["expected_events"], reverse=True)
     for index, row in enumerate(rows, start=1):
         row["rank"] = index
     _pareto_flags(rows)
