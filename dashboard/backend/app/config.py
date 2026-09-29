@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     allowed_origins: str = ""
     environment: str = "local"
     art7_results_dir: str | None = None
+    seed_synthetic: bool | None = None
 
     @property
     def cors_origins(self) -> list[str]:
@@ -30,6 +31,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment not in LOCAL_ENVIRONMENTS
+
+    @property
+    def seeds_synthetic(self) -> bool:
+        if self.seed_synthetic is not None:
+            return self.seed_synthetic
+        return self.is_sqlite
 
     @model_validator(mode="after")
     def _require_deployment_configuration(self) -> "Settings":
