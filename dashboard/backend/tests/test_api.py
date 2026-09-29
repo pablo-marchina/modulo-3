@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import select
@@ -313,3 +315,65 @@ def test_confidentiality_guard():
 def test_fixture_is_marked_synthetic():
     fixture = load_fixture()
     assert fixture["synthetic"] is True
+
+
+def test_rankings_cross_service_is_labeled_service_event_equivalents(client):
+    rows = client.get("/rankings", params={"level": "city"}).json()
+    assert rows
+    assert {row["measure"] for row in rows} == {"service_event_equivalents"}
+
+
+def test_rankings_single_service_is_labeled_rate(client):
+    rows = client.get(
+        "/rankings", params={"level": "city", "service": "breast_imaging"}
+    ).json()
+    assert rows
+    assert {row["measure"] for row in rows} == {"service_rate_per_1000"}
+
+
+def test_potential_reflects_loaded_rows(client, session_factory):
+    from load_neon import load_into
+
+    rows = [
+        {
+            "cd_municipio": "700001",
+            "sg_uf": "RO",
+            "nm_municipio": "Cidade X",
+            "category": "breast_imaging",
+            "age_bucket": "40-49",
+            "sexo": "Feminino",
+            "exposure": 123,
+            "claim_count": 4,
+            "observed_rate_per_1000": 32.5,
+            "predicted_rate_per_1000": 30.0,
+            "evidence_type": "observed",
+        }
+    ]
+    session = session_factory()
+    try:
+        load_into(session, rows)
+    finally:
+        session.close()
+
+    got = client.get("/potential", params={"uf": "RO"}).json()
+    assert len(got) == 1
+    assert got[0]["cd_municipio"] == "700001"
+    assert got[0]["claim_count"] == 4
+
+
+def test_request_path_does_not_import_heavy_libraries():
+    app_dir = Path(__file__).resolve().parents[1] / "app"
+    forbidden = (
+        "import pandas",
+        "from pandas",
+        "import sklearn",
+        "from sklearn",
+        "import numpy",
+        "from numpy",
+    )
+    offenders = [
+        str(path.relative_to(app_dir))
+        for path in app_dir.rglob("*.py")
+        if any(token in path.read_text(encoding="utf-8") for token in forbidden)
+    ]
+    assert offenders == []
