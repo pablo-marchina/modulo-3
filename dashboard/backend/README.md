@@ -29,13 +29,19 @@ pixi run -e dashboard dashboard-migrate   # alembic upgrade head
 pixi run -e dashboard dashboard-seed      # model cards (real) + synthetic fixture
 pixi run -e dashboard dashboard-dev       # uvicorn --reload on 127.0.0.1:8000
 pixi run -e dashboard dashboard-test      # pytest, in-memory SQLite
-pixi run -e dashboard dashboard-bundle-art7  # refresh the committed ART-7 snapshot
+pixi run -e dashboard dashboard-bundle-art7    # refresh the committed ART-7 snapshot
+pixi run -e dashboard-load dashboard-load-neon # load the real July development rows
 ```
 
-The ART-7 inputs (gate status and model cards) are read live from `ART7_RESULTS_DIR`, which
-defaults to the repository's `assets/model_comparison/results/`. When that directory is absent —
-as in a deployment that ships only `dashboard/` — the backend falls back to the committed
-snapshot under `app/data/`, regenerated with `dashboard-bundle-art7`.
+Two environments split the dependencies. `dashboard` is minimal — FastAPI, uvicorn, pydantic,
+SQLAlchemy, psycopg, Alembic, pytest — so a deployed serverless function stays light, and it
+excludes the notebook stack via `no-default-feature`. `dashboard-load` is the superset that adds
+`pandas`/`scikit-learn` for the one-off loader. `load_neon.py` imports those lazily, and a test
+asserts no module under `app/` imports them, so the served request path stays light.
+
+The real `potential` table is loaded from the canonical July 2025 V2 table, keeping development
+rows only; `sealed_holdout` rows never reach Neon. Cross-service aggregates are labeled
+`service_event_equivalents`, never "patients".
 
 Regenerate the synthetic fixture after editing its builder:
 
@@ -60,6 +66,7 @@ app/
   routers/            meta, potential, rankings, plans, segments, model, datasets
   fixtures/           synthetic_202507.json (+ builder)
   data/               committed ART-7 snapshot (gate + model cards)
+load_neon.py          one-off loader of the July development rows into Neon
 alembic/              migrations
 scripts/              bundle_art7_inputs.py
 tests/                pytest suite, one test per acceptance criterion

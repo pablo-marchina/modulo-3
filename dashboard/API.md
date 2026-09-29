@@ -11,11 +11,12 @@ Base URL is the deployment root. Endpoints are served without a prefix (`/meta`,
 
 The API is backed by Postgres (Neon). Table `model_card` is seeded from the frozen ART-7
 evidence (`assets/model_comparison/results/unified_development_model_comparison_202507.json`
-and `sealed_holdout_lock_202507.json`). Tables `potential`, `segments` and `plan_city` are
-seeded from the **synthetic** fixture (`dashboard/backend/app/fixtures/synthetic_202507.json`)
-until issues #176–#180 and #183 land. The fixture is clearly labelled `"synthetic": true` and
-exists so the frontend can develop against a running API from Day 2 without Neon or partner
-data.
+and `sealed_holdout_lock_202507.json`). Table `potential` is loaded from the canonical July
+2025 V2 table by `dashboard/backend/load_neon.py` (`pixi run -e dashboard-load
+dashboard-load-neon`), keeping development rows only — `sealed_holdout` rows never reach Neon.
+Tables `segments` and `plan_city` are still seeded from the **synthetic** fixture
+(`dashboard/backend/app/fixtures/synthetic_202507.json`) until issues #176–#180 and #183 land.
+The fixture is clearly labelled `"synthetic": true`.
 
 The real `potential` grain mirrors the canonical V2 table
 (`data/interim/modeling_dataset_v2_202507.csv`): one row per
@@ -37,6 +38,13 @@ source, so the two never disagree.
 | `observed` | a real claim count for that cell in the reference month |
 | `predicted` | a model estimate for that cell |
 | `proxy` | a derived value, e.g. a utilization rate that is not a literal patient count |
+
+## Measures and terminology
+
+The target is an observed claims-based utilization rate, never a literal patient count.
+Endpoints never sum across services into a figure called "patients". Any aggregate that spans
+services is reported under `measure = "service_event_equivalents"`; a per-service aggregate uses
+`measure = "service_rate_per_1000"`. The rule is enforced by tests.
 
 ## Confidentiality: nothing `PARTNER_CONFIDENTIAL` reaches Neon
 
@@ -162,13 +170,16 @@ Aggregates `potential` and ranks by observed rate. Sealed rows excluded.
 
 `observed_rate_per_1000` is `sum(claim_count) / sum(exposure) × 1000`.
 `predicted_rate_per_1000` is the exposure-weighted mean of the cell predictions.
+`measure` is `service_event_equivalents` when the aggregate spans services (`service` omitted)
+and `service_rate_per_1000` when a single service is requested.
 The Pareto frontier maximises both `observed_rate_per_1000` and `exposure`; every row carries a
 `pareto` boolean whether or not `pareto=true`.
 
 ```json
 [
   { "level": "city", "sg_uf": "AC", "cd_municipio": "900001",
-    "nm_municipio": "Municipio Sintetico AC-1", "service": null, "exposure": 45231,
+    "nm_municipio": "Municipio Sintetico AC-1", "service": null,
+    "measure": "service_event_equivalents", "exposure": 45231,
     "observed_rate_per_1000": 1.23, "predicted_rate_per_1000": 1.18, "rank": 1, "pareto": true }
 ]
 ```
@@ -274,11 +285,17 @@ response documented above, which adds a top-level `gate` object.
 
 ```bash
 pixi run -e dashboard dashboard-migrate   # create the schema
-pixi run -e dashboard dashboard-seed      # load model cards + synthetic fixture
+pixi run -e dashboard dashboard-seed      # model cards (+ synthetic fixture outside real data)
 pixi run -e dashboard dashboard-dev       # uvicorn on http://127.0.0.1:8000
 pixi run -e dashboard dashboard-test      # pytest against in-memory SQLite
-pixi run -e dashboard dashboard-bundle-art7  # refresh the committed ART-7 snapshot
+pixi run -e dashboard dashboard-bundle-art7    # refresh the committed ART-7 snapshot
+pixi run -e dashboard-load dashboard-load-neon # load the real July development rows
 ```
+
+The `dashboard` environment is deliberately minimal (FastAPI, SQLAlchemy, psycopg, pydantic) so
+a deployed serverless function stays light; `pandas` and `scikit-learn` live only in the
+`dashboard-load` environment, which the one-off loader needs. The served request path never
+imports them.
 
 With no `DATABASE_URL`, the app uses a local SQLite file and seeds itself on startup, so the
 frontend has a working API with the synthetic fixture out of the box. Outside `local`/`test`,
