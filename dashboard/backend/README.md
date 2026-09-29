@@ -1,6 +1,6 @@
-# Dashboard backend (ART-8, #185)
+# Dashboard backend
 
-FastAPI service that serves the ART-8 dashboard. The contract lives in `dashboard/API.md`.
+FastAPI service that serves the dashboard frontend. The contract lives in `dashboard/API.md`.
 
 ## Environment
 
@@ -33,8 +33,8 @@ pixi run -e dashboard dashboard-bundle-art7  # refresh the committed ART-7 snaps
 ```
 
 The ART-7 inputs (gate status and model cards) are read live from `ART7_RESULTS_DIR`, which
-defaults to the repository's `assets/model_comparison/results/`. When that directory is absent —
-as in a deployment that ships only `dashboard/` — the backend falls back to the committed
+defaults to the repository's `assets/model_comparison/results/`. When that directory is absent,
+as in a deployment that ships only `dashboard/`, the backend falls back to the committed
 snapshot under `app/data/`, regenerated with `dashboard-bundle-art7`.
 
 Regenerate the synthetic fixture after editing its builder:
@@ -50,7 +50,8 @@ app/
   main.py             create_app, CORS, gate exception handler, /health
   config.py           pydantic-settings
   db.py               engine, session, Base
-  art7.py             resolves the live vs bundled ART-7 inputs
+  art7.py             resolves the live vs bundled Artifact 7 inputs
+  domain.py           canonical domains (evidence types, origins, age order, states)
   models.py           periods, model_card, potential, segments, plan_city
   schemas.py          response and request models
   deps.py             session dependency, API-key and gate dependencies
@@ -64,6 +65,14 @@ alembic/              migrations
 scripts/              bundle_art7_inputs.py
 tests/                pytest suite, one test per acceptance criterion
 ```
+
+## Data notes
+
+`potential` rows carry an observed value and a predicted value, each with its own evidence
+type (`OBSERVED`, `OBSERVED_DERIVED`, `MODEL_PREDICTED`, `POST_STRATIFIED`,
+`SCENARIO_ALLOCATED`). Sealed-holdout rows are part of the display and are marked
+`prediction_origin = "SEALED_HOLDOUT"`. Cross-service aggregates are labelled
+`service_event_equivalents`, never "patients".
 
 ## PARTNER_CONFIDENTIAL rule
 
