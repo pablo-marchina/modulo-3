@@ -26,7 +26,7 @@ The project evaluates classical supervised regression families, including Poisso
 
 The MVP delivers three things: a prediction base (Excel/CSV) of estimated demand per service and region, a basic interactive dashboard with region and profile filters, and documented source code (Jupyter/Colab notebooks) covering data treatment, exploratory analysis, and model metrics. The data pipeline combines ANS/TISS claims data with the partner's own market-share exports; raw and partner data are never committed to this repository, per the data-protection commitment described in `documents/documentation.md` and enforced by `.gitignore`.
 
-This project does not include a deployed web application; the dashboard runs from the notebooks in `notebooks/`.
+The interactive dashboard is delivered by a FastAPI backend under `dashboard/` (contract in `dashboard/API.md`), backed by a Postgres store, rather than by the notebooks. The notebooks remain the source of the frozen ART-7 evidence that the API serves.
 
 ## 📁 Project Structure
 
@@ -76,6 +76,28 @@ Raw and partner data are intentionally excluded from this repository by `.gitign
 **Confidentiality.** Raw ANS/TISS sources and the partner's market-share exports are never committed. Keep them in the git-ignored `data/` tree and the `.env`-configured Drive folder; see `documents/documentation.md` for the data-protection policy.
 
 **Release.** The audited Artifact 7 package is frozen with `pixi run freeze-art7-release` on the commit that is submitted (merged to `main`), which writes `assets/model_comparison/results/art7_release_manifest_202507.{json,md}` naming that commit; `pixi run check-art7-release` verifies it later without writing anything.
+
+## 📊 Artifact 8: Dashboard API
+
+`dashboard/backend/` is a FastAPI service that exposes the frozen quantitative results to the
+ART-8 dashboard. The frozen contract is `dashboard/API.md`. It runs in its own pixi
+environment, separate from the notebooks:
+
+```bash
+pixi install -e dashboard
+pixi run -e dashboard dashboard-migrate   # schema (Alembic)
+pixi run -e dashboard dashboard-seed      # model cards (real) + synthetic fixture
+pixi run -e dashboard dashboard-dev       # uvicorn on http://127.0.0.1:8000
+pixi run -e dashboard dashboard-test      # pytest, in-memory SQLite
+pixi run -e dashboard dashboard-bundle-art7  # refresh the committed ART-7 snapshot
+```
+
+The Neon Postgres connection string lives only in `dashboard/backend/.env` locally and in
+Vercel's environment settings when deployed; it is never committed. Nothing derived from the
+partner's market-share export is ever loaded into that store — the rule and its enforcement are
+documented in `dashboard/API.md` and `dashboard/backend/README.md`. Until the remaining ART-8
+data tasks land, the API serves `model_card` from the real frozen evidence and
+`potential`/`segments`/`plan_city` from a clearly labelled synthetic fixture.
 
 ## 🗃 Release History
 
