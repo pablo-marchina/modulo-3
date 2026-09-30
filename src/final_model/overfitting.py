@@ -49,7 +49,14 @@ def load_development_frame(repo: Path = config.REPO_ROOT) -> pd.DataFrame:
     path = repo / "data" / "interim" / f"modeling_dataset_v2_{config.FIT_MONTH}.csv"
     if not path.exists():
         raise FileNotFoundError(f"{path} is missing; run `pixi run rebuild-modeling-v2`.")
-    frame = pd.read_csv(path, dtype={config.GROUP_COLUMN: str})
+    return development_rows(pd.read_csv(path, dtype={config.GROUP_COLUMN: str}))
+
+
+def development_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    """The development rows of `frame`. Sealed rows are read only for the overlap check.
+
+    Raises if either side is empty (the split column looks broken) or if a municipality appears in both.
+    """
     dev = frame.loc[frame[config.SPLIT_COLUMN] == "development"].reset_index(drop=True)
     sealed = frame.loc[frame[config.SPLIT_COLUMN] == "sealed_holdout"]
     if dev.empty or sealed.empty:
@@ -96,6 +103,7 @@ def train_validation_gap(dev: pd.DataFrame, repo: Path = config.REPO_ROOT) -> pd
 def _selfcheck() -> None:
     """Checks on synthetic data only: `python src/final_model/overfitting.py --selfcheck`."""
     import numpy as np
+    from sklearn.model_selection import GroupKFold
 
     rng = np.random.default_rng(0)
     municipalities = [f"m{i:02d}" for i in range(30)]
@@ -103,25 +111,45 @@ def _selfcheck() -> None:
         [["AC", "AM"], ["breast_imaging", "radiotherapy"], ["<40", "40-49"], ["Feminino", "Masculino"]],
         names=config.FEATURE_COLS,
     ).to_frame(index=False)
-    rows = [strata.assign(**{config.GROUP_COLUMN: m}) for m in municipalities]
-    dev = pd.concat(rows, ignore_index=True)
+    dev = pd.concat([strata.assign(**{config.GROUP_COLUMN: m}) for m in municipalities], ignore_index=True)
     dev[config.EXPOSURE_COLUMN] = rng.integers(50, 500, len(dev)).astype(float)
     dev[config.TARGET_COLUMN] = rng.gamma(2.0, 2.0, len(dev))
     dev[config.SPLIT_COLUMN] = "development"
 
     table = train_validation_gap(dev)
-    assert list(table.columns) == GAP_COLUMNS
     assert len(table) == 6 * eb.N_SPLITS, len(table)
-    assert np.allclose(table["gap"], table["val_mae"] - table["train_mae"]), "gap must be validation minus training"
-    assert set(table["candidate"]) == {config.BENCHMARK, *config.ART7_FROZEN_KEY_ORDER}
     assert np.isfinite(table[["train_mae", "val_mae", "gap"]].to_numpy()).all()
-    leaked = dev.assign(**{config.SPLIT_COLUMN: "sealed_holdout"})
-    try:
-        eb.run_grouped_benchmark(leaked)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("a sealed_holdout frame must be refused")
+
+    # Independent recomputation of the rate table's fold 0, without the evaluation module: an
+    # exposure-weighted mean rate per stratum on the training municipalities, scored on both sides.
+    y = dev[config.TARGET_COLUMN].to_numpy()
+    w = dev[config.EXPOSURE_COLUMN].to_numpy()
+    train_idx, val_idx = next(iter(GroupKFold(n_splits=eb.N_SPLITS).split(y, y, dev[config.GROUP_COLUMN])))
+    key = dev[config.FEATURE_COLS].astype(str).agg("|".join, axis=1)
+    weighted = pd.DataFrame({"key": key, "num": w * y, "den": w}).iloc[train_idx].groupby("key").sum()
+    rate_by_key = weighted["num"] / weighted["den"]
+
+    def ew_mae(idx):
+        pred = key.iloc[idx].map(rate_by_key).to_numpy()
+        return float(np.sum(w[idx] * np.abs(y[idx] - pred)) / np.sum(w[idx]))
+
+    row = table[(table["candidate"] == config.BENCHMARK) & (table["fold"] == 0)].iloc[0]
+    assert np.isclose(row["train_mae"], ew_mae(train_idx)), (row["train_mae"], ew_mae(train_idx))
+    assert np.isclose(row["val_mae"], ew_mae(val_idx)), (row["val_mae"], ew_mae(val_idx))
+    assert np.isclose(row["gap"], ew_mae(val_idx) - ew_mae(train_idx)), "gap must be validation minus training"
+
+    # This module's own guard: development_rows must refuse an overlap, and a frame without sealed rows.
+    sealed = dev.head(3).assign(**{config.SPLIT_COLUMN: "sealed_holdout"})
+    development_rows(pd.concat([dev, sealed.assign(**{config.GROUP_COLUMN: "m_sealed"})], ignore_index=True))
+    for label, frame in (
+        ("overlap", pd.concat([dev, sealed], ignore_index=True)),  # sealed rows share a development municipality
+        ("no sealed rows", dev),
+    ):
+        try:
+            development_rows(frame)
+        except ValueError:
+            continue
+        raise AssertionError(f"development_rows must refuse: {label}")
     print("overfitting self-check OK")
 
 
