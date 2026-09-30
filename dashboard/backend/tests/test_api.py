@@ -157,7 +157,21 @@ def test_rankings_service_filter(client):
     rows = client.get("/rankings", params={"level": "city", "service": "breast_imaging"}).json()
     assert rows
     assert {row["service"] for row in rows} == {"breast_imaging"}
-    assert {row["measure"] for row in rows} == {"service_rate_per_1000"}
+    assert {row["measure"] for row in rows} == {"service_expected_events"}
+
+
+def test_rankings_counts_exposure_once_across_services(client):
+    cross = {
+        row["cd_municipio"]: row["exposure"]
+        for row in client.get("/rankings", params={"level": "city"}).json()
+    }
+    single = {
+        row["cd_municipio"]: row["exposure"]
+        for row in client.get(
+            "/rankings", params={"level": "city", "service": "breast_imaging"}
+        ).json()
+    }
+    assert cross == single
 
 
 def test_rankings_pareto_subset(client):
@@ -301,6 +315,15 @@ def test_dataset_post_rejects_empty_rows(client):
     assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
 
 
+def test_dataset_post_keeps_newer_month_current(client):
+    headers = {"X-API-Key": "test-key"}
+    assert client.post("/datasets", headers=headers, json=_dataset_body("202508")).status_code == 201
+    assert client.post("/datasets", headers=headers, json=_dataset_body("202506")).status_code == 201
+    periods = {row["period_code"]: row for row in client.get("/meta").json()["periods"]}
+    assert periods["202508"]["is_current"] is True
+    assert periods["202506"]["is_current"] is False
+
+
 def test_dataset_post_rejects_unknown_domain_values(client):
     headers = {"X-API-Key": "test-key"}
     assert client.post("/datasets", headers=headers, json=_dataset_body("bad")).status_code == 422
@@ -316,6 +339,15 @@ def test_dataset_post_rejects_unknown_domain_values(client):
         client.post("/datasets", headers=headers, json=_dataset_body("202510", sexo="Outro")).status_code
         == 422
     )
+    assert (
+        client.post("/datasets", headers=headers, json=_dataset_body("202511", sg_uf="SP")).status_code
+        == 422
+    )
+
+
+def test_dataset_post_rejects_inconsistent_predicted_events(client):
+    body = _dataset_body("202508", predicted_rate_per_1000=20.0, predicted_expected_events=999.0)
+    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
 
 
 def test_dataset_post_rejects_unknown_model_id(client):

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///dashboard/backend/dashboard_local.db"
     dashboard_api_key: str = ""
-    allowed_origins: str = "http://localhost:5173"
+    allowed_origins: str = "http://localhost:3000"
     environment: str = "local"
     art7_results_dir: str | None = None
 

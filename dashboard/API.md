@@ -44,14 +44,14 @@ The fields are `observed_evidence_type` and `predicted_evidence_type`.
 The target is an observed claims-based utilization rate, never a literal patient count.
 Endpoints never sum services into a total called patients. A figure that spans services is
 reported under `measure = "service_event_equivalents"`; a single-service figure uses
-`measure = "service_rate_per_1000"`.
+`measure = "service_expected_events"`.
 
 ## Sealed holdout
 
 Rows from the sealed municipality holdout are part of the display. The holdout rule protects
 model evaluation, not presentation. These rows carry
 `prediction_origin = "SEALED_HOLDOUT"` so they stay identifiable; the operational model is
-refit on every municipality. `prediction_origin` is `DEVELOPMENT`, `SEALED_HOLDOUT` or
+refit on every municipality. `prediction_origin` is `OOF_DEVELOPMENT`, `SEALED_HOLDOUT`, `OUT_OF_TIME` or
 `OPERATIONAL`.
 
 ## Confidentiality: nothing `PARTNER_CONFIDENTIAL` reaches Neon
@@ -127,7 +127,7 @@ canonical order, not alphabetical.
   "sexes": ["Feminino", "Masculino"],
   "evidence_types": ["OBSERVED", "OBSERVED_DERIVED", "MODEL_PREDICTED", "POST_STRATIFIED",
                      "SCENARIO_ALLOCATED"],
-  "prediction_origins": ["DEVELOPMENT", "SEALED_HOLDOUT", "OPERATIONAL"],
+  "prediction_origins": ["OOF_DEVELOPMENT", "SEALED_HOLDOUT", "OUT_OF_TIME", "OPERATIONAL"],
   "models": ["decision_tree", "gradient_boosting", "hgb_poisson", "poisson_regression",
              "random_forest", "stratified_rate_benchmark"],
   "gate": { "open": true, "reason": "release manifest present and sealed holdout decision is final",
@@ -164,7 +164,7 @@ The response always carries an `X-Total-Count` header with the number of matchin
     "observed_rate_per_1000": 0.0, "predicted_rate_per_1000": 0.6,
     "predicted_expected_events": 0.1704,
     "observed_evidence_type": "OBSERVED", "predicted_evidence_type": "MODEL_PREDICTED",
-    "prediction_origin": "DEVELOPMENT", "model_id": "stratified_rate_benchmark",
+    "prediction_origin": "OOF_DEVELOPMENT", "model_id": "stratified_rate_benchmark",
     "model_version": "202507", "training_support_n": 24,
     "training_support_exposure": 852.0, "fallback_level": null,
     "out_of_support_flag": false, "dispersion_low": 0.48, "dispersion_high": 0.72
@@ -189,11 +189,12 @@ low-exposure municipalities are not pushed to the top by observed-rate noise.
 | `top_n` | int | keep the top N after ranking |
 | `pareto` | bool | if true, return only the Pareto frontier |
 
+`exposure` is counted once per (municipality, age bucket, sex) when no service is selected, so the same beneficiaries are not counted once per service.
 `expected_events` is `sum(predicted_rate_per_1000 * exposure) / 1000`.
 `observed_rate_per_1000` is `sum(claim_count) / sum(exposure) * 1000`.
 `predicted_rate_per_1000` is the exposure-weighted mean of the cell predictions.
 `measure` is `service_event_equivalents` when the aggregate spans services and
-`service_rate_per_1000` for a single service.
+`service_expected_events` for a single service.
 The Pareto frontier maximises both `observed_rate_per_1000` and `exposure`; every row carries a
 `pareto` boolean whether or not `pareto=true`.
 
@@ -315,16 +316,10 @@ pixi run -e dashboard dashboard-seed      # load model cards and the synthetic f
 pixi run -e dashboard dashboard-dev       # uvicorn on http://127.0.0.1:8000
 pixi run -e dashboard dashboard-test      # pytest against in-memory SQLite
 pixi run -e dashboard dashboard-bundle-art7    # refresh the committed Artifact 7 snapshot
-pixi run -e dashboard-load dashboard-load-neon # load the real July development rows
 ```
-
-The `dashboard` environment is deliberately minimal (FastAPI, SQLAlchemy, psycopg, pydantic) so
-a deployed serverless function stays light; `pandas` and `scikit-learn` live only in the
-`dashboard-load` environment, which the one-off loader needs. The served request path never
-imports them.
 
 With no `DATABASE_URL`, the app uses a local SQLite file and seeds itself on startup, so the
 frontend has a working API with the synthetic fixture out of the box. Outside `local`/`test`,
 `DATABASE_URL` and `DASHBOARD_API_KEY` are required and the app refuses to start without them.
 Interactive docs (`/docs`, `/redoc`) are disabled outside `local`/`test`. Set `ALLOWED_ORIGINS`
-to the frontend origin, for example `http://localhost:5173`.
+to the frontend origin, for example `http://localhost:3000`.

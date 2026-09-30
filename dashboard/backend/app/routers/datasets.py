@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import ValidationError
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from ..confidentiality import PartnerConfidentialError, assert_public_columns
@@ -68,13 +68,16 @@ def create_dataset(payload: DatasetCreate, db: DbSession) -> DatasetCreated:
         seen.add(grain)
         validated.append(row)
 
-    db.execute(update(Period).values(is_current=False))
+    latest = db.execute(select(func.max(Period.reference_month))).scalar_one_or_none()
+    is_current = latest is None or payload.reference_month >= latest
+    if is_current:
+        db.execute(update(Period).values(is_current=False))
     period = Period(
         period_code=payload.period_code,
         label=payload.label,
         reference_month=payload.reference_month,
         source=payload.source,
-        is_current=True,
+        is_current=is_current,
     )
     db.add(period)
     db.flush()

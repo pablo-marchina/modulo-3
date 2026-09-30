@@ -1,8 +1,8 @@
 """Resolution of the frozen ART-7 inputs the dashboard depends on.
 
 At runtime the backend prefers a live results directory (the repository's `assets/`
-tree, or whatever `ART7_RESULTS_DIR` points at). When that directory is absent — for
-example in a deployment that ships only `dashboard/` — it falls back to the committed
+tree, or whatever `ART7_RESULTS_DIR` points at). When that directory is absent, for
+example in a deployment that ships only `dashboard/`, it falls back to the committed
 bundle under `app/data/`, produced by `dashboard/backend/scripts/bundle_art7_inputs.py`.
 """
 
