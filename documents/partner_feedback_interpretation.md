@@ -301,7 +301,7 @@ Every claim in this document traces to one of the artifacts below. All were comm
 | `documents/extras/temporal_coverage_audit.md` (the temporal-coverage audit) | Primary evidence for temporal coverage: the line-by-line period audit, the month-only `DT_REALIZACAO` granularity, and the wording constraints (§2) |
 | `assets/model_comparison/results/unified_development_model_comparison_202507.md` (the reviewed V2 rebaseline) | Cross-candidate ranking, benchmark deltas, the near-tie heuristic, and the development-only/`sealed_holdout_used` status (§3, §4) |
 | `notebooks/7_model_comparison.ipynb` [38] | Gradient-family comparison and fold table, the Poisson candidate analysis Poisson outputs, the stratified-rate benchmark analysis benchmark value, holdout guard and `prepare_features` (§1, §3, §4) |
-| `notebooks/evaluation_benchmark.py` [39] | Shared metric definitions and the stratified-rate benchmark (§3) |
+| `src/evaluation/evaluation_benchmark.py` [39] | Shared metric definitions and the stratified-rate benchmark (§3) |
 | `assets/model_comparison/results/gradient_family_comparison_202507.md` | Gradient comparison table including the `fit_*` columns (§3) |
 | `assets/model_comparison/results/rf_frozen_config.json`, `rf_frozen_config.md` | Random Forest frozen configuration, `sealed_holdout_used`, municipalities-verified count (§3, §4) |
 | `assets/model_comparison/results/rf_tuning_fold_dispersion.md`, `rf_tuning_complexity_evidence.md` | Random Forest dispersion and complexity evidence (§3) |

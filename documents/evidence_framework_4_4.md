@@ -62,7 +62,7 @@ Coverage check: every subsection serves at least one criterion (no orphaned subs
 
 ## 3. Criterion → Evidence Map
 
-Notebook references are section headings in `notebooks/7_model_comparison.ipynb`; metric formulas live in the shared module `notebooks/evaluation_benchmark.py`.
+Notebook references are section headings in `notebooks/7_model_comparison.ipynb`; metric formulas live in the shared module `src/evaluation/evaluation_benchmark.py`.
 
 | # | Grading Criterion | Points | Evidence Required | Notebook Section Ref | Doc Paragraph Ref | Status |
 |---|---|---|---|---|---|---|
