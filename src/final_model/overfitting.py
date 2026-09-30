@@ -4,7 +4,8 @@
 five frozen Artifact 7 configurations, read through `config.py`. Folds are the Artifact 7
 municipality `GroupKFold`; the metric is the exposure-weighted MAE on `rate_per_1000`. The gap is
 validation minus training, so a positive gap means the candidate fits its training municipalities
-better than unseen ones. The sealed rows and every other month are never read.
+better than unseen ones. The sealed rows are read only to check that no sealed municipality overlaps
+development; they are never used for fitting or scoring, and no other month is read.
 """
 
 from __future__ import annotations
@@ -51,8 +52,8 @@ def load_development_frame(repo: Path = config.REPO_ROOT) -> pd.DataFrame:
     frame = pd.read_csv(path, dtype={config.GROUP_COLUMN: str})
     dev = frame.loc[frame[config.SPLIT_COLUMN] == "development"].reset_index(drop=True)
     sealed = frame.loc[frame[config.SPLIT_COLUMN] == "sealed_holdout"]
-    if dev.empty:
-        raise ValueError("no development rows found; the split column looks broken")
+    if dev.empty or sealed.empty:
+        raise ValueError("development or sealed rows are missing; the split column looks broken")
     if set(dev[config.GROUP_COLUMN]) & set(sealed[config.GROUP_COLUMN]):
         raise ValueError("a sealed municipality leaked into development")
     return dev
@@ -92,7 +93,42 @@ def train_validation_gap(dev: pd.DataFrame, repo: Path = config.REPO_ROOT) -> pd
     return pd.concat(parts, ignore_index=True)
 
 
+def _selfcheck() -> None:
+    """Checks on synthetic data only: `python src/final_model/overfitting.py --selfcheck`."""
+    import numpy as np
+
+    rng = np.random.default_rng(0)
+    municipalities = [f"m{i:02d}" for i in range(30)]
+    strata = pd.MultiIndex.from_product(
+        [["AC", "AM"], ["breast_imaging", "radiotherapy"], ["<40", "40-49"], ["Feminino", "Masculino"]],
+        names=config.FEATURE_COLS,
+    ).to_frame(index=False)
+    rows = [strata.assign(**{config.GROUP_COLUMN: m}) for m in municipalities]
+    dev = pd.concat(rows, ignore_index=True)
+    dev[config.EXPOSURE_COLUMN] = rng.integers(50, 500, len(dev)).astype(float)
+    dev[config.TARGET_COLUMN] = rng.gamma(2.0, 2.0, len(dev))
+    dev[config.SPLIT_COLUMN] = "development"
+
+    table = train_validation_gap(dev)
+    assert list(table.columns) == GAP_COLUMNS
+    assert len(table) == 6 * eb.N_SPLITS, len(table)
+    assert np.allclose(table["gap"], table["val_mae"] - table["train_mae"]), "gap must be validation minus training"
+    assert set(table["candidate"]) == {config.BENCHMARK, *config.ART7_FROZEN_KEY_ORDER}
+    assert np.isfinite(table[["train_mae", "val_mae", "gap"]].to_numpy()).all()
+    leaked = dev.assign(**{config.SPLIT_COLUMN: "sealed_holdout"})
+    try:
+        eb.run_grouped_benchmark(leaked)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a sealed_holdout frame must be refused")
+    print("overfitting self-check OK")
+
+
 if __name__ == "__main__":
-    table = train_validation_gap(load_development_frame())
-    summary = table.groupby("candidate", sort=False)[["train_mae", "val_mae", "gap"]].mean()
-    print(summary.round(4).to_string())
+    if "--selfcheck" in sys.argv:
+        _selfcheck()
+    else:
+        table = train_validation_gap(load_development_frame())
+        summary = table.groupby("candidate", sort=False)[["train_mae", "val_mae", "gap"]].mean()
+        print(summary.round(4).to_string())
