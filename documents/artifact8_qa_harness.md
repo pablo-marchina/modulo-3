@@ -71,53 +71,94 @@ normalized union                  : 93
 The `sealed_ids_dtype_gap` check in the harness reproduces this on every run,
 so the finding stays evidenced rather than remembered.
 
-### Why it is more than a wrong number
+### The same defect, twice more
 
-`verify_holdout_boundary` also detects leakage, on the line above the return:
+The dtype mismatch is not confined to one comparison. Two further
+manifestations follow from it, and both matter more than the wrong number.
+
+**The same CSV is read by two loaders that disagree about its dtype.**
+`modeling_dataset_v2_202507.csv` has two readers in the notebook:
+
+| Loader | How it reads the code column | Resulting dtype |
+| --- | --- | --- |
+| `load_interim()` | `pd.read_csv(path)` | `int64` |
+| `load_v2_modeling_table()` | `pd.read_csv(path, dtype={GROUP_COLUMN: str})` | `str` |
+
+So `verify_holdout_boundary` returns a different number for the same data
+depending only on which loader produced the frame it was handed:
+
+```
+loader load_interim             -> len(known_sealed) = 186
+loader load_v2_modeling_table   -> len(known_sealed) = 93
+```
+
+The frozen config was written from the `load_interim` path, which is the one
+that reports 186.
+
+**The notebook's own guard test passes for the wrong reason.** The cell that
+proves an empty caller set cannot bypass the manifest builds its input like
+this:
+
+```python
+_groups_with_sealed = np.asarray(list(_dev_groups[:-1]) + [_planted])
+```
+
+`_dev_groups` holds integers and `_planted` is a string taken from the
+manifest, so `np.asarray` promotes the whole array to a string dtype (`<U21`).
+Every group in the test array is therefore a string, which is exactly what makes
+the intersection against the string manifest succeed. Verified:
+
+```
+dev_groups dtype (loader A):                        int64
+np.asarray(list(int groups) + [str planted]).dtype: <U21
+leak detected with the coerced array:  True   -> the test passes
+leak detected on the real int array:   False  -> the guard is inert
+```
+
+Consequently the manifest-backed half of the guard does nothing on a real
+frame, even though a test asserts that it does. The leak check is:
 
 ```python
 leaked = set(pd.unique(np.asarray(groups))) & known_sealed
 ```
 
-`groups` comes from the modeling frame, so its values are integers. Only the
-caller-derived half of `known_sealed` is integers, so **only that half can ever
-match**. The manifest half contributes nothing to the intersection.
-
-That matters because the manifest half is the part the function's own docstring
-presents as the independent guarantee:
+`groups` from a real frame is integers, only the caller-derived half of
+`known_sealed` is integers, so only that half can ever match. This is the part
+the function's own docstring presents as the independent guarantee:
 
 > the pipeline's split manifest (authoritative, read from disk, and applied
 > even when the caller passes an empty or wrong set)
 
-On the real V2 frame that property does not hold. A caller passing an empty or
-wrong holdout set would not be corrected by the manifest, because the manifest
-ids cannot match the frame's ids as written. The boundary was still enforced in
-the committed run, because the caller-supplied set is derived from the same
-frame and does match, so no leakage occurred and no result is affected. What
-was lost is the defense in depth, not the boundary.
+On the real V2 frame that property does not hold. The boundary was still
+enforced in the committed run, because the caller-supplied set is derived from
+the same frame and does match, so no leakage occurred and no committed result is
+affected. What was lost is the defense in depth, not the boundary, and an
+accidental type promotion in the test is what kept that loss invisible.
 
 An earlier review recorded the arithmetic and left the resolution
 **Unresolved** pending execution, in
-`documents/partner_feedback_interpretation.md`. This document closes that item:
-the cause is a dtype mismatch, confirmed by execution.
+`documents/partner_feedback_interpretation.md`. This document closes that item.
 
 ### What was deliberately not changed
 
-ART-7 is frozen. No ART-7 file was edited, including
-`rf_frozen_config.json`, the notebook that writes it, and every hash-locked
-artifact under `assets/model_comparison/`. The count is diagnosed and recorded
-here, and the harness reports it on every run, so re-freezing the ART-7 package
-remains a separate and explicit decision rather than a silent in-place patch.
+ART-7 is frozen. No ART-7 file was edited, including `rf_frozen_config.json`,
+the notebook that writes it, and every hash-locked artifact under
+`assets/model_comparison/`. The count is diagnosed and recorded here, and the
+harness reports it on every run, so re-freezing the ART-7 package remains a
+separate and explicit decision rather than a silent in-place patch.
 
 Consequently `artifact8_qa.py` reports one expected failure against the current
-tree:
+tree, and exits 1:
 
 ```
 FAIL frozen_holdout_count   sealed_holdout_municipalities_verified records 186, not 93
 ```
 
-That failure is the finding. It clears when, and only when, the ART-7 package
-is re-frozen with the sealed count read through a normalizing comparison.
+That failure is the finding. It clears when, and only when, the ART-7 package is
+re-frozen with the sealed count read through a normalizing comparison. A fresh
+clone with no project data reports 1 pass, 1 fail and 6 skips, and also exits 1:
+the git-ignored data is what skips, while `rf_frozen_config.json` is committed
+and so is always checked.
 
 ## 2. The harness
 
@@ -130,12 +171,12 @@ nothing, and it writes no file.
 ```bash
 pixi run python src/qa/artifact8_qa.py
 pixi run python src/qa/artifact8_qa.py --selftest
+pixi run download-ans-caderno                        # fetch the external reference
 pixi run python src/qa/artifact8_qa.py --caderno-dir path/to/cadernos
 ```
 
-`PASS`, `FAIL` and `SKIP` mean what they mean in the Artifact 7 harness. `SKIP`
-is the normal result for the git-ignored data, so a fresh clone reports skips
-rather than failures. The process exits 1 when anything fails.
+`PASS`, `FAIL` and `SKIP` mean what they mean in the Artifact 7 harness. The
+process exits 1 when anything fails.
 
 ### What it checks
 
@@ -148,7 +189,11 @@ rather than failures. The process exits 1 when anything fails.
 | `frozen_holdout_count` | the count recorded in the frozen ART-7 config, read only |
 | `release_manifest_holdout_count` | the ART-7 release manifest's own sealed count |
 | `target_formula` | every row satisfies `rate_per_1000 = claim_count / QT_BENEFICIARIO_ATIVO x 1000`, and `rate_per_link` is the same quotient unscaled |
-| `caderno_state_totals` | the July census, per North-region state, against table 4 of two ANS Caderno editions |
+| `caderno_state_totals` | the July census, per North-region state, against two ANS Caderno editions |
+
+Every check reports its own status, including when its input is absent. A check
+that printed nothing when a file was missing would be indistinguishable from a
+check that had never been written.
 
 ### `normalize_municipality_id`
 
@@ -180,9 +225,46 @@ column full of blanks is reported instead of silently compared as `"nan"`.
 ### The ANS Caderno cross-validation
 
 The other checks compare the project against itself. This one compares it
-against an authority outside the repository: table 4 of ANS's *Caderno de
-Informação da Saúde Suplementar*, which publishes beneficiaries of
-medical-assistance plans per federative unit.
+against an authority outside the repository: ANS's *Caderno de Informação da
+Saúde Suplementar*.
+
+#### What table 4 actually contains
+
+The card that commissioned this work described table 4 as medical-plan
+beneficiaries per federative unit. It is not. Table 4 is
+*"Taxa de cobertura por cobertura assistencial do plano e localização, segundo
+Grandes Regiões e Unidades da Federação"*: a **coverage rate**, in percent, per
+state. No table in the Caderno publishes medical-plan beneficiaries per state
+as an absolute count.
+
+Two of its tables together do, with no external population figure:
+
+| Table | What it gives, per state |
+| --- | --- |
+| 4 | medical coverage rate `m` and dental-only coverage rate `d`, both as percentages of the same state population |
+| 14 | total beneficiaries, medical and dental-only combined |
+
+Both rates are shares of the same denominator, so the population cancels:
+
+```
+medical beneficiaries = total x m / (m + d)
+```
+
+Table 4's medical column is headed *"Assistência médica com ou sem
+odontologia"*, which is exactly the project's scope, and its other column is
+*"Exclusivamente odontológico"*, which is exactly what the pipeline drops. The
+two columns partition the beneficiaries that table 14 totals, both tables come
+from the same edition and the same competency, and nothing outside the
+publication is assumed.
+
+The rates are published rounded to one decimal, so the derivation yields a
+**band**, not a point. The harness compares against the band and reports a gap
+of zero for a census inside it, which is honest: the band is the whole range the
+published rounding permits. `medical_beneficiaries_band` computes it by taking
+the share's extremes at opposite corners of the rounding interval, since the
+share rises with `m` and falls with `d`.
+
+#### The two editions
 
 The publication lags a quarter, which is what makes two editions useful:
 
@@ -192,38 +274,69 @@ The publication lags a quarter, which is what makes two editions useful:
 | `caderno_dez25.xls` | September 2025 |
 
 July 2025 sits between those two reference points, so a state is flagged only
-when the July census misses **both** by more than
+when the July census misses **both** bands by more than
 `CADERNO_TOLERANCE_PCT` (5%). Being close to either one is agreement: a state
 that grew across the quarter should track one end of the bracket, not the
-midpoint. When only one edition is available the check still runs against it.
+midpoint. One edition alone cannot produce a flag, because a single reference
+point cannot establish a gap against both; that situation is reported as partial
+coverage instead.
 
 The census side is `data/interim/beneficiary_exposure_north_202507.csv`, summed
 per `SG_UF`. That file is already medical-only, because the pipeline drops
-dental-only coverage upstream, which is the same scope as table 4.
+dental-only coverage upstream.
 
-#### Supplying the files
+#### The result against the real editions
 
-Place both editions in `data/raw/ans/caderno/` (git-ignored, like all data in
-this project), or point `--caderno-dir` elsewhere. The loader sniffs the file
-rather than trusting the extension, and reads three shapes:
+Both editions were fetched from the ANS open-data host and compared. Five of
+the seven states fall inside the June band, and the largest gap anywhere is
+2.77%:
 
-- an HTML document saved as `.xls`, which is how Brazilian public bodies
-  commonly publish these
-- delimited text saved as `.xls`
-- a real binary workbook, which needs pandas and an Excel engine
+| State | July census | June 2025 band | gap | September 2025 band | gap |
+| --- | --- | --- | --- | --- | --- |
+| AC | 45,977 | 45,692 to 46,579 | +0.00% | 46,094 to 46,972 | -0.25% |
+| AM | 688,933 | 687,997 to 692,231 | +0.00% | 699,868 to 704,122 | -1.56% |
+| AP | 64,449 | 64,026 to 64,821 | +0.00% | 64,933 to 65,729 | -0.74% |
+| PA | 888,992 | 902,385 to 910,939 | -1.48% | 895,563 to 904,216 | -0.73% |
+| RO | 163,344 | 162,911 to 164,635 | +0.00% | 167,992 to 169,733 | -2.77% |
+| RR | 32,069 | 31,442 to 32,165 | +0.00% | 32,680 to 33,398 | -1.87% |
+| TO | 130,366 | 130,633 to 132,216 | -0.20% | 131,472 to 133,046 | -0.84% |
 
-For a binary workbook with no engine installed, the check skips with an
-instruction rather than failing: export table 4 beside the original as
-`caderno_set25.table4.csv` (or `caderno_dez25.table4.csv`), a two-column
-export of state name and beneficiaries, and the check reads that instead.
+The July census is consistent with ANS's published figures for every
+North-region state, from an independent source.
 
-Table 4 is located by its `Tabela 4` heading and read up to the next numbered
-table. That window matters, because the Caderno lists the same state names in
-several tables and the first number beside "Acre" is a different quantity in
-each. A hand-exported file with no heading is read as a single table. If such a
-file contains two equally large blocks of state rows, the check reports that
-table 4 could not be identified rather than guessing: a harness reporting no
-number is recoverable, one reporting the wrong number is not.
+#### Getting the files
+
+```bash
+pixi run download-ans-caderno
+```
+
+That fetches both editions from
+`https://dadosabertos.ans.gov.br/FTP/PDA/caderno_de_informacao/2025/` into
+`data/raw/ans/caderno/`, the same open-data host `1_data_download.ipynb`
+already uses. They are not committed: `data/` is git-ignored under the
+project's data-protection commitment, and each edition is over 2 MB of binary.
+ANS republishes editions in place, so `--force` re-fetches.
+
+Without the files the check reports `SKIP`, never `PASS`.
+
+#### Reading the workbook
+
+ANS ships the Caderno as a real OLE2/BIFF8 workbook, so
+`src/qa/xls_reader.py` implements the part of that format this project needs:
+enough of the compound-file container to extract the `Workbook` stream, and
+enough of the record stream to recover labels and numbers. It is stdlib-only,
+about 300 lines, and reads nothing else.
+
+The alternative was pandas plus an Excel engine. Neither `xlrd` nor `openpyxl`
+is in this project's environment, so that would have changed `pixi.toml` and
+`pixi.lock`, which is an environment decision outside the scope of a QA card,
+and it would have ended the harness's stdlib-only property and with it the
+ability to run its selftest on CI's bare image.
+
+The reader validates the sheets it opens before trusting them: it requires the
+`Tabela 4` and `Tabela 14` headings and both column headings to be present, and
+reports a complaint rather than a number when an edition is laid out
+differently. A future edition that renumbers its tables is caught, not misread.
 
 ### `--selftest`
 
@@ -231,10 +344,16 @@ number is recoverable, one reporting the wrong number is not.
 one municipality short, a manifest and a frame that seal different
 municipalities, a zero-padded manifest that must still agree, a municipality
 labelled both development and sealed, a target column left unscaled, an
-inverted `rate_per_link`, a state named in `Tabela 3` that must not shadow its
-table 4 row, an ambiguous headingless sheet, and a frozen count of 186. It also
-asserts the inverse, that correct values are not flagged, so a clean report
-means the artifact is clean rather than the harness being blind.
+inverted `rate_per_link`, a frozen count of 186, a release manifest that
+disagrees, a census missing a state, an edition missing a state, and only one
+edition present. It also asserts the inverse, that correct values are not
+flagged, so a clean report means the artifact is clean rather than the harness
+being blind.
+
+The `.xls` reader is covered too, against a minimal workbook the selftest
+builds in memory: the container layout, a shared string split across a
+`CONTINUE` record, inline labels, and all four `RK` number encodings. Building
+the fixture rather than checking one in keeps the selftest data-free.
 
 It is stdlib-only and needs no project data, which is what lets CI run it on a
 bare Python image. The `artifact-8-qa-selftest` job in `.gitlab-ci.yml` runs it
@@ -244,14 +363,21 @@ on every push and merge request.
 
 Everything editable lives in `src/qa/qa8_config.py`: the reference month, the
 expected split sizes, the canonical identifier width, the target formula's
-scale and tolerance, the Caderno editions and their competencies, the table-4
-marker, the tolerance percentage and the state-name lookup. It is kept separate
-from `qa_config.py` on purpose, so a new Artifact 8 check never moves the
-frozen Artifact 7 configuration.
+scale and tolerance, the Caderno editions and their competencies, the sheet and
+column positions, the headings each sheet must carry, the rate precision, the
+tolerance percentage and the state-name lookup. It is kept separate from
+`qa_config.py` on purpose, so a new Artifact 8 check never moves the frozen
+Artifact 7 configuration.
 
 ### Known limits
 
-The harness compares totals, not distributions: a state whose total matches
-table 4 while its municipalities are misallocated internally would pass. It
-also cannot read a binary `.xls` without pandas and an Excel engine, which is
-why the CSV-export path exists.
+The harness compares state totals, not distributions: a state whose total
+matches ANS while its municipalities are misallocated internally would pass.
+
+The derived medical split inherits the precision of a rate published to one
+decimal. For the smallest North states that band is a little over a percent
+wide, which is why the check reports a band rather than a point and why the
+tolerance is percent-scale rather than tighter.
+
+`xls_reader` reads values, not formatting, dates, or formulas beyond their
+cached result, and it does not write. It is sized for this one publication.

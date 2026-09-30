@@ -41,6 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qa8_config as cfg  # noqa: E402
+import xls_reader  # noqa: E402
 from artifact7_qa import FAIL, PASS, SKIP, Report  # noqa: E402
 
 
@@ -195,8 +196,12 @@ def check_sealed_holdout_ids(report, repo: Path) -> None:
     frame_path = data / cfg.MODELING_TABLE
     absent = [p.name for p in (manifest_path, frame_path) if not p.exists()]
     if absent:
-        report.add("sealed_ids_agree", CRIT_IDS, SKIP,
-                   "git-ignored project data is not on this machine", absent)
+        # Every check this function owns reports its own SKIP. A check that
+        # simply prints nothing when its input is missing is indistinguishable
+        # from a check that was never written.
+        for name in ("sealed_ids_agree", "sealed_ids_count", "sealed_ids_dtype_gap"):
+            report.add(name, CRIT_IDS, SKIP,
+                       "git-ignored project data is not on this machine", absent)
         return
 
     manifest = read_rows(manifest_path)
@@ -204,7 +209,8 @@ def check_sealed_holdout_ids(report, repo: Path) -> None:
     missing = (require_columns(manifest, (cfg.GROUP_COLUMN, cfg.SPLIT_COLUMN), cfg.SPLIT_MANIFEST)
                + require_columns(frame, (cfg.GROUP_COLUMN, cfg.SPLIT_COLUMN), cfg.MODELING_TABLE))
     if missing:
-        report.add("sealed_ids_agree", CRIT_IDS, FAIL, "expected columns are missing", missing)
+        for name in ("sealed_ids_agree", "sealed_ids_count", "sealed_ids_dtype_gap"):
+            report.add(name, CRIT_IDS, FAIL, "expected columns are missing", missing)
         return
 
     def sealed(rows):
@@ -418,255 +424,18 @@ def check_target_formula(report, repo: Path) -> None:
 
 
 # --------------------------------------------------------------------------
-# check: the July census against ANS's Caderno de Informação, table 4
+# check: the July census against ANS's Caderno de Informacao
 # --------------------------------------------------------------------------
 
-CRIT_CADERNO = "External cross-validation (ANS Caderno, table 4)"
-
-
-# Tags that end a run of text sitting outside a table cell. A Caderno heading
-# lives in one of these, and it is the anchor that tells table 4 from table 5,
-# so the harvester keeps that text instead of only reading cells.
-_BLOCK_TAGS = frozenset(
-    {"p", "div", "table", "tr", "caption", "body", "h1", "h2", "h3", "h4", "h5", "h6",
-     "li", "ul", "ol", "section", "font", "b", "strong", "span", "hr"}
-)
-
-
-class _TableHarvester:
-    """Flatten an HTML document into rows of cells, in document order.
-
-    Brazilian public bodies routinely publish an `.xls` that is really an HTML
-    document, so this is a first-class input shape rather than a fallback.
-
-    Text outside a `<td>` becomes a single-cell row of its own. That matters:
-    the Caderno prints "Tabela 4 - ..." in a paragraph above the table, and
-    without it the extractor cannot tell table 4 from any other table that
-    lists the same state names.
-    """
-
-    def __init__(self) -> None:
-        from html.parser import HTMLParser
-
-        class Parser(HTMLParser):
-            def __init__(self) -> None:
-                super().__init__(convert_charrefs=True)
-                self.rows, self.row, self.cell, self.loose = [], [], [], []
-                self.in_cell = False
-
-            def _flush_loose(self):
-                text = "".join(self.loose).strip()
-                self.loose = []
-                if text:
-                    self.rows.append([text])
-
-            def handle_starttag(self, tag, attrs):
-                if tag in ("td", "th"):
-                    self._flush_loose()
-                    self.in_cell, self.cell = True, []
-                elif tag == "tr":
-                    self._flush_loose()
-                    self.row = []
-                elif tag == "br":
-                    if self.in_cell:
-                        self.cell.append(" ")
-                    else:
-                        self._flush_loose()
-                elif tag in _BLOCK_TAGS and not self.in_cell:
-                    self._flush_loose()
-
-            def handle_endtag(self, tag):
-                if tag in ("td", "th") and self.in_cell:
-                    self.row.append("".join(self.cell).strip())
-                    self.in_cell = False
-                elif tag == "tr":
-                    if any(c for c in self.row):
-                        self.rows.append(self.row)
-                    self.row = []
-                elif tag in _BLOCK_TAGS and not self.in_cell:
-                    self._flush_loose()
-
-            def handle_data(self, data):
-                if self.in_cell:
-                    self.cell.append(data)
-                else:
-                    self.loose.append(data)
-
-            def close(self):
-                super().close()
-                if any(c for c in self.row):
-                    self.rows.append(self.row)
-                    self.row = []
-                self._flush_loose()
-
-        self._parser = Parser()
-
-    def rows(self, text: str) -> list:
-        self._parser.feed(text)
-        self._parser.close()
-        return self._parser.rows
-
-
-def _decode(payload: bytes) -> str:
-    for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
-        try:
-            return payload.decode(encoding)
-        except UnicodeDecodeError:
-            continue
-    return payload.decode("latin-1", errors="replace")
-
-
-def load_caderno_rows(path: Path) -> tuple[list, str]:
-    """Return (rows of cells, how it was read) for one Caderno file.
-
-    Three shapes reach this function in practice, so it sniffs rather than
-    trusting the extension:
-
-    - a real binary workbook (OLE2/BIFF or a zipped OOXML), which needs pandas
-      and an Excel engine and is therefore optional
-    - an HTML table saved as `.xls`
-    - delimited text saved as `.xls`, or a sibling CSV/TSV export
-
-    Raises LookupError with an actionable message when the file is a binary
-    workbook and no engine is installed, so the check SKIPs with an
-    instruction instead of failing on a missing optional dependency.
-    """
-    head = path.open("rb").read(8)
-    if head.startswith(b"\xd0\xcf\x11\xe0") or head.startswith(b"PK\x03\x04"):
-        try:
-            import pandas as pd
-        except ImportError as exc:
-            raise LookupError(
-                f"{path.name} is a binary workbook and pandas is not installed "
-                f"({exc}). Either run this check inside the pixi environment, or export "
-                f"table 4 next to it as {path.stem}.table4.csv."
-            ) from exc
-        try:
-            sheets = pd.read_excel(path, sheet_name=None, header=None, dtype=object)
-        except Exception as exc:  # engine missing, or a sheet pandas cannot open
-            raise LookupError(
-                f"{path.name} is a binary workbook that pandas could not open ({exc}). "
-                f"Install an Excel engine (xlrd for .xls, openpyxl for .xlsx), or export "
-                f"table 4 next to it as {path.stem}.table4.csv."
-            ) from exc
-        rows = []
-        for frame in sheets.values():
-            for record in frame.itertuples(index=False, name=None):
-                cells = ["" if v is None or v != v else str(v) for v in record]
-                if any(c.strip() for c in cells):
-                    rows.append(cells)
-        return rows, "binary workbook via pandas"
-
-    text = _decode(path.read_bytes())
-    lowered = text[:4096].lower()
-    if "<table" in lowered or "<html" in lowered or lowered.lstrip().startswith("<"):
-        return _TableHarvester().rows(text), "HTML table"
-
-    sample = "\n".join(text.splitlines()[:50])
-    delimiter = max((";", "\t", ","), key=sample.count)
-    rows = [row for row in csv.reader(text.splitlines(), delimiter=delimiter) if any(row)]
-    return rows, f"delimited text (separator {delimiter!r})"
-
-
-def _state_row_values(rows, names) -> list:
-    """(row index, UF, value) for every row that names a state and holds a number.
-
-    The label is the row's first non-empty cell and the value its first numeric
-    cell after that label, which is how every edition of table 4 is laid out.
-    """
-    found = []
-    for index, row in enumerate(rows):
-        cells = [str(c) for c in row]
-        label_at = next((i for i, c in enumerate(cells) if c.strip()), None)
-        if label_at is None:
-            continue
-        uf = names.get(fold(cells[label_at]))
-        if uf is None:
-            continue
-        for cell in cells[label_at + 1:]:
-            number = parse_number(cell)
-            if number is not None:
-                found.append((index, uf, number))
-                break
-    return found
-
-
-def extract_state_totals(rows, states=None) -> tuple[dict, str]:
-    """Pull {UF: beneficiaries} out of table 4 of a parsed Caderno sheet.
-
-    Returns (totals, how it was located), because how the table was found is
-    evidence a reader needs: the same state names appear in several tables of
-    the Caderno, and the first number next to "Acre" is a different quantity in
-    each one.
-
-    Preferred path: scan from the "Tabela 4" heading to the next numbered
-    table, and read only inside that window.
-
-    When the sheet carries no such heading - which is the normal shape of a
-    hand-exported table-4 CSV - fall back to the largest contiguous block of
-    state rows. If two blocks tie for largest, the table cannot be identified,
-    so this returns nothing rather than guessing: a QA harness reporting no
-    number is recoverable, one reporting the wrong number is not.
-    """
-    names = states if states is not None else cfg.CADERNO_STATE_NAMES
-    start = re.compile(cfg.CADERNO_TABLE_MARKER)
-    end = re.compile(cfg.CADERNO_TABLE_END_MARKER)
-
-    windows, open_at = [], None
-    for index, row in enumerate(rows):
-        text = fold(" ".join(str(c) for c in row))
-        if open_at is None:
-            if start.search(text):
-                open_at = index + 1
-        elif end.search(text):
-            windows.append((open_at, index))
-            open_at = None
-    if open_at is not None:
-        windows.append((open_at, len(rows)))
-
-    candidates = _state_row_values(rows, names)
-
-    if windows:
-        totals = {}
-        for first, last in windows:
-            for _, uf, value in (c for c in candidates if first <= c[0] < last):
-                totals.setdefault(uf, value)
-            if len(totals) == len(names):
-                break
-        return totals, f"anchored on the {cfg.CADERNO_TABLE_LABEL} heading"
-
-    if not candidates:
-        return {}, "no state row was found in the sheet"
-
-    # Group the state rows into contiguous blocks. A stray one-row mention of a
-    # state in another table becomes its own block and loses to the real table.
-    blocks, block = [], [candidates[0]]
-    for entry in candidates[1:]:
-        if entry[0] == block[-1][0] + 1:
-            block.append(entry)
-        else:
-            blocks.append(block)
-            block = [entry]
-    blocks.append(block)
-
-    ranked = sorted(blocks, key=lambda b: len({uf for _, uf, _ in b}), reverse=True)
-    best = len({uf for _, uf, _ in ranked[0]})
-    if len(ranked) > 1 and len({uf for _, uf, _ in ranked[1]}) == best:
-        tied = sum(1 for b in ranked if len({uf for _, uf, _ in b}) == best)
-        return {}, (f"no {cfg.CADERNO_TABLE_LABEL} heading, and {tied} blocks of state rows "
-                    f"are equally large, so {cfg.CADERNO_TABLE_LABEL} cannot be identified")
-    totals = {}
-    for _, uf, value in ranked[0]:
-        totals.setdefault(uf, value)
-    return totals, (f"no {cfg.CADERNO_TABLE_LABEL} heading; used the largest contiguous "
-                    f"block of state rows ({best} states)")
+CRIT_CADERNO = "External cross-validation (ANS Caderno, tables 4 and 14)"
 
 
 def july_census_by_state(path: Path) -> dict:
     """The project's own July medical-plan census, summed per federative unit.
 
     The interim census this reads is already medical-only: the pipeline drops
-    dental-only coverage upstream, which is the same scope as table 4.
+    dental-only coverage upstream, which is the same scope as the Caderno's
+    "Assistencia medica com ou sem odontologia".
     """
     totals = {}
     for row in read_rows(path):
@@ -675,101 +444,221 @@ def july_census_by_state(path: Path) -> dict:
     return totals
 
 
+def _sheet_says(cells, marker: str) -> bool:
+    """Whether a sheet's first rows carry an expected heading."""
+    text = fold(" ".join(str(v) for (row, _), v in cells.items() if row < 10))
+    return fold(marker) in text
+
+
+def _labelled_rows(cells, label_column: int, names) -> dict:
+    """{UF: row index} for rows whose label cell names a watched state."""
+    found = {}
+    for (row, column), value in cells.items():
+        if column != label_column:
+            continue
+        uf = names.get(fold(value))
+        if uf is not None:
+            found.setdefault(uf, row)
+    return found
+
+
+def medical_beneficiaries_band(total, medical_rate, dental_rate,
+                               decimals: int = cfg.CADERNO_RATE_DECIMALS):
+    """The medical share of `total` implied by two published coverage rates.
+
+    Both rates are percentages of the same state population, so the population
+    cancels and the medical share is `m / (m + d)`. No external population
+    figure is needed, and none is assumed.
+
+    The rates are published rounded, so this returns the `(low, high)` band the
+    rounding allows rather than a false point estimate. The share rises with
+    `m` and falls with `d`, so the extremes are reached at opposite corners of
+    the rounding interval.
+    """
+    if total is None or medical_rate is None or dental_rate is None:
+        return None
+    total, medical_rate, dental_rate = float(total), float(medical_rate), float(dental_rate)
+    if total <= 0 or medical_rate <= 0 or dental_rate < 0:
+        return None
+    half = 0.5 * 10 ** -decimals
+    low_m, high_m = max(medical_rate - half, 0.0), medical_rate + half
+    low_d, high_d = max(dental_rate - half, 0.0), dental_rate + half
+    low = total * low_m / (low_m + high_d) if low_m + high_d else 0.0
+    high = total * high_m / (high_m + low_d) if high_m + low_d else 0.0
+    return (min(low, high), max(low, high))
+
+
+def gap_to_band_pct(value: float, band) -> float:
+    """Signed distance from `value` to the nearest edge of `band`, in percent.
+
+    Zero when the value falls inside the band, which is agreement: the band is
+    the whole range the published rounding permits.
+    """
+    low, high = band
+    if low <= value <= high:
+        return 0.0
+    edge = low if value < low else high
+    return (value - edge) / edge * 100.0 if edge else float("inf")
+
+
+def read_caderno_edition(path: Path, states=None) -> tuple[dict, list]:
+    """Derive {UF: (low, high)} medical beneficiaries from one Caderno edition.
+
+    Returns the bands and a list of complaints. A complaint means the workbook
+    did not look the way this check expects, which is reported rather than
+    worked around: a renumbered or restructured edition must not be read as if
+    nothing had changed.
+    """
+    names = states if states is not None else cfg.CADERNO_STATE_NAMES
+    try:
+        sheets = xls_reader.read_workbook(path)
+    except xls_reader.XlsError as exc:
+        return {}, [f"{path.name}: {exc}"]
+    except Exception as exc:  # a malformed workbook must not crash the harness
+        return {}, [f"{path.name}: could not be read ({type(exc).__name__}: {exc})"]
+
+    complaints = []
+    rates = sheets.get(cfg.CADERNO_RATE_SHEET)
+    totals = sheets.get(cfg.CADERNO_TOTAL_SHEET)
+    if rates is None:
+        complaints.append(f"{path.name}: no sheet named {cfg.CADERNO_RATE_SHEET!r}")
+    if totals is None:
+        complaints.append(f"{path.name}: no sheet named {cfg.CADERNO_TOTAL_SHEET!r}")
+    if complaints:
+        return {}, complaints
+
+    for cells, marker, sheet in (
+        (rates, cfg.CADERNO_RATE_SHEET_MARKER, cfg.CADERNO_RATE_SHEET),
+        (rates, cfg.CADERNO_RATE_MEDICAL_MARKER, cfg.CADERNO_RATE_SHEET),
+        (rates, cfg.CADERNO_RATE_DENTAL_MARKER, cfg.CADERNO_RATE_SHEET),
+        (totals, cfg.CADERNO_TOTAL_SHEET_MARKER, cfg.CADERNO_TOTAL_SHEET),
+        (totals, cfg.CADERNO_TOTAL_COLUMN_MARKER, cfg.CADERNO_TOTAL_SHEET),
+    ):
+        if not _sheet_says(cells, marker):
+            complaints.append(f"{path.name}: sheet {sheet!r} does not mention {marker!r}, "
+                              "so this edition may be laid out differently")
+    if complaints:
+        return {}, complaints
+
+    rate_rows = _labelled_rows(rates, cfg.CADERNO_RATE_LABEL_COLUMN, names)
+    total_rows = _labelled_rows(totals, cfg.CADERNO_TOTAL_LABEL_COLUMN, names)
+
+    bands = {}
+    for uf in names.values():
+        rate_row, total_row = rate_rows.get(uf), total_rows.get(uf)
+        if rate_row is None or total_row is None:
+            continue
+        band = medical_beneficiaries_band(
+            parse_number(totals.get((total_row, cfg.CADERNO_TOTAL_COLUMN))),
+            parse_number(rates.get((rate_row, cfg.CADERNO_RATE_MEDICAL_COLUMN))),
+            parse_number(rates.get((rate_row, cfg.CADERNO_RATE_DENTAL_COLUMN))),
+        )
+        if band is not None:
+            bands[uf] = band
+    return bands, complaints
+
+
 def compare_against_references(census: dict, references: dict,
                                tolerance_pct: float = cfg.CADERNO_TOLERANCE_PCT,
-                               states=None) -> tuple[list, list]:
-    """Compare a July census with two reference editions, per state.
+                               states=None) -> tuple[list, list, list]:
+    """Compare a July census against two reference editions, per state.
 
-    `references` maps an edition label to {UF: beneficiaries}. A state is
-    flagged only when July misses *every* available reference by more than
-    `tolerance_pct`: July genuinely sits between June and September, so being
-    close to one of them is agreement, not luck.
+    `references` maps an edition's competency to {UF: (low, high)}. A state is
+    flagged only when July misses *both* editions by more than
+    `tolerance_pct`, which is what the acceptance criterion asks for: July sits
+    between June and September, so tracking either end is agreement.
 
-    Returns (flagged, unchecked): one line per state that is far from both, and
-    one per state no edition covers.
+    Returns `(flagged, missing_from_census, not_fully_referenced)`. The last two
+    are why a state could not be judged, and a caller must not report success
+    while either is non-empty: a gate that silently skips its own subjects is
+    not a gate.
     """
     watched = list(states if states is not None else cfg.NORTH_STATES)
-    flagged, unchecked = [], []
+    flagged, missing, unreferenced = [], [], []
     for uf in watched:
         july = census.get(uf)
         if july is None:
-            unchecked.append(f"{uf}: absent from the July census")
+            missing.append(f"{uf}: absent from the July census")
             continue
-        gaps = {}
-        for label, table in references.items():
-            reference = table.get(uf)
-            if reference:
-                gaps[label] = (july - reference) / reference * 100.0
-        if not gaps:
-            unchecked.append(f"{uf}: no reference edition covers it")
+        gaps, absent = {}, []
+        for competency, table in sorted(references.items()):
+            band = table.get(uf)
+            if band is None:
+                absent.append(competency)
+            else:
+                gaps[competency] = gap_to_band_pct(july, band)
+        if absent or len(gaps) < 2:
+            unreferenced.append(
+                f"{uf}: not covered by {', '.join(absent) or 'both editions'}, "
+                f"so the gap against both reference points cannot be taken")
             continue
-        if min(abs(g) for g in gaps.values()) > tolerance_pct:
+        if min(abs(gap) for gap in gaps.values()) > tolerance_pct:
             detail = ", ".join(
-                f"{label} {references[label][uf]:,.0f} ({gap:+.1f}%)"
-                for label, gap in sorted(gaps.items())
-            )
+                f"{competency} {references[competency][uf][0]:,.0f}-"
+                f"{references[competency][uf][1]:,.0f} ({gap:+.1f}%)"
+                for competency, gap in sorted(gaps.items()))
             flagged.append(f"{uf}: July {july:,.0f} vs {detail}")
-    return flagged, unchecked
+    return flagged, missing, unreferenced
 
 
 def check_caderno_consistency(report, repo: Path, caderno_dir: Path) -> None:
     census_path = repo / cfg.DATA_DIR / cfg.CENSUS_TABLE
     if not census_path.exists():
-        report.add("caderno_state_totals", CRIT_CADERNO, SKIP,
-                   f"{cfg.CENSUS_TABLE} is absent")
+        report.add("caderno_state_totals", CRIT_CADERNO, SKIP, f"{cfg.CENSUS_TABLE} is absent")
         return
     rows = read_rows(census_path)
-    missing = require_columns(rows, (cfg.CENSUS_STATE_COLUMN, cfg.EXPOSURE_COLUMN), cfg.CENSUS_TABLE)
-    if missing:
+    missing_columns = require_columns(
+        rows, (cfg.CENSUS_STATE_COLUMN, cfg.EXPOSURE_COLUMN), cfg.CENSUS_TABLE)
+    if missing_columns:
         report.add("caderno_state_totals", CRIT_CADERNO, FAIL,
-                   "expected census columns are missing", missing)
+                   "expected census columns are missing", missing_columns)
         return
     census = july_census_by_state(census_path)
 
     references, notes = {}, []
-    for filename, competency in cfg.CADERNO_EDITIONS.items():
-        candidates = [caderno_dir / filename,
-                      caderno_dir / f"{Path(filename).stem}.table4.csv"]
-        path = next((p for p in candidates if p.exists()), None)
-        if path is None:
+    for filename, competency in sorted(cfg.CADERNO_EDITIONS.items()):
+        path = caderno_dir / filename
+        if not path.exists():
             notes.append(f"{filename} (reporting {competency}) is not in {caderno_dir}")
             continue
-        try:
-            parsed, how = load_caderno_rows(path)
-        except LookupError as exc:
-            notes.append(str(exc))
-            continue
-        totals, located = extract_state_totals(parsed)
-        covered = {uf: v for uf, v in totals.items() if uf in cfg.NORTH_STATES}
-        if not covered:
-            notes.append(f"{path.name}: read as {how}, but table 4 yielded no "
-                         f"North-region state ({located})")
-            continue
-        missing_states = [uf for uf in cfg.NORTH_STATES if uf not in covered]
-        note = (f"{path.name}: read as {how}, {located}, "
-                f"{len(covered)} North states for {competency}")
-        if missing_states:
-            note += f" (not covered: {', '.join(missing_states)})"
-        references[competency] = covered
-        notes.append(note)
+        bands, complaints = read_caderno_edition(path)
+        notes.extend(complaints)
+        if bands:
+            references[competency] = bands
+            notes.append(f"{filename}: {len(bands)} North states for {competency}, derived from "
+                         f"{cfg.CADERNO_RATE_SHEET} rates and {cfg.CADERNO_TOTAL_SHEET} totals")
 
     if not references:
         report.add("caderno_state_totals", CRIT_CADERNO, SKIP,
-                   "no ANS Caderno edition is available to compare against", notes)
+                   "no ANS Caderno edition is available to compare against",
+                   notes + [f"fetch them with: pixi run download-ans-caderno"])
         return
 
-    flagged, unchecked = compare_against_references(census, references)
+    flagged, absent_from_census, unreferenced = compare_against_references(census, references)
+
     if flagged:
         report.add("caderno_state_totals", CRIT_CADERNO, FAIL,
                    f"{len(flagged)} North-region state(s) sit more than "
-                   f"{cfg.CADERNO_TOLERANCE_PCT:g}% from every ANS reference point",
-                   flagged + notes)
+                   f"{cfg.CADERNO_TOLERANCE_PCT:g}% from both ANS reference points",
+                   flagged + absent_from_census + unreferenced + notes)
         return
-    detail = (f"every North-region state is within {cfg.CADERNO_TOLERANCE_PCT:g}% of an ANS "
-              f"reference point ({', '.join(sorted(references))})")
-    if len(references) < len(cfg.CADERNO_EDITIONS):
-        detail += f"; {len(cfg.CADERNO_EDITIONS) - len(references)} edition(s) unavailable"
-    report.add("caderno_state_totals", CRIT_CADERNO, PASS, detail, unchecked + notes)
+    if absent_from_census:
+        report.add("caderno_state_totals", CRIT_CADERNO, FAIL,
+                   f"{len(absent_from_census)} North-region state(s) are missing from the "
+                   f"July census, so the census cannot be cross-validated",
+                   absent_from_census + unreferenced + notes)
+        return
+    if unreferenced:
+        report.add("caderno_state_totals", CRIT_CADERNO, SKIP,
+                   f"partial coverage: {len(unreferenced)} of {len(cfg.NORTH_STATES)} "
+                   f"North-region state(s) could not be compared against both editions",
+                   unreferenced + notes)
+        return
+    report.add("caderno_state_totals", CRIT_CADERNO, PASS,
+               f"all {len(cfg.NORTH_STATES)} North-region states are within "
+               f"{cfg.CADERNO_TOLERANCE_PCT:g}% of both ANS reference points "
+               f"({', '.join(sorted(references))})",
+               notes)
 
 
 # --------------------------------------------------------------------------
@@ -944,114 +833,151 @@ def selftest() -> int:
     expect("a Brazilian decimal comma parses", parse_number("1.234,5") == 1234.5)
     expect("grouped commas parse", parse_number("2,014,130") == 2014130.0)
     expect("a plain integer parses", parse_number("888992") == 888992.0)
+    expect("a float cell parses", parse_number(5.2) == 5.2)
     expect("a non-numeric cell is not a number", parse_number("Pará") is None)
     expect("an empty cell is not a number", parse_number("") is None)
     expect("a dash placeholder is not a number", parse_number("-") is None)
     expect("accents and case fold together", fold("RONDÔNIA") == fold(" rondonia "))
 
-    table4 = [
-        ["Tabela 4 - Beneficiários por Unidade da Federação"],
-        ["Unidade da Federação", "Assistência médica"],
-        ["Acre", "46.096"],
-        ["Amazonas", "687.398"],
-        ["Amapá", "64.515"],
-        ["Pará", "891.472"],
-        ["Rondônia", "164.021"],
-        ["Roraima", "32.070"],
-        ["Tocantins", "130.967"],
-        ["Tabela 5 - Something else"],
-        ["Acre", "999.999"],
-    ]
-    totals, located = extract_state_totals(table4)
-    expect("table 4 yields all seven North states", len(totals) == 7)
-    expect("table 4 values are read, not table 5's", totals.get("AC") == 46096.0)
-    expect("an accented state name resolves", totals.get("PA") == 891472.0)
-    expect("the locator reports that it anchored on the heading", "anchored" in located)
+    print("selftest: the binary .xls reader")
+    for label in xls_reader.selftest():
+        expect(f"xls_reader: {label}", False)
+    if not xls_reader.selftest():
+        expect("the .xls reader round-trips a workbook it builds itself", True)
 
-    # A state named in an earlier table must not be mistaken for table 4's row.
-    with_table3 = [["Tabela 3 - Operadoras em atividade"], ["Acre", "7"]] + table4
-    totals, _ = extract_state_totals(with_table3)
-    expect("a state named in Tabela 3 does not shadow its table 4 row",
-           totals.get("AC") == 46096.0 and len(totals) == 7)
-
-    html = ("<html><body><p>Tabela 3 - Operadoras</p><table>"
-            "<tr><td>Acre</td><td>7</td></tr></table>"
-            "<p>Tabela 4 - Beneficiarios por UF</p><table>"
-            "<tr><th>UF</th><th>Total</th></tr>"
-            "<tr><td>Acre</td><td>46.096</td></tr>"
-            "<tr><td>Par&aacute;</td><td>891.472</td></tr>"
-            "</table><p>Tabela 5 - Taxa</p><table>"
-            "<tr><td>Acre</td><td>5,2</td></tr></table></body></html>")
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "caderno_set25.xls"
-        path.write_text(html, encoding="utf-8")
-        rows, how = load_caderno_rows(path)
-        expect("an HTML document saved as .xls is read", how == "HTML table")
-        expect("a heading outside a table cell is kept as an anchor row",
-               ["Tabela 4 - Beneficiarios por UF"] in rows)
-        harvested, located = extract_state_totals(rows)
-        expect("only table 4's numbers are extracted from the HTML",
-               harvested == {"AC": 46096.0, "PA": 891472.0})
-        expect("the HTML locator reports the anchor", "anchored" in located)
-
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "caderno_dez25.table4.csv"
-        path.write_text("UF;Total\nAcre;46096\nPará;891472\n", encoding="utf-8")
-        rows, how = load_caderno_rows(path)
-        expect("a semicolon-delimited export is read", how.startswith("delimited text"))
-        harvested, located = extract_state_totals(rows)
-        expect("a headingless export is read as one contiguous block",
-               harvested == {"AC": 46096.0, "PA": 891472.0})
-        expect("the locator says no heading was present", "no" in located and "heading" in located)
-
-    # Two equally large blocks of state rows and no heading: refuse to guess.
-    ambiguous = [["Acre", "7"], ["Pará", "9"], [""], ["Acre", "46096"], ["Pará", "891472"]]
-    harvested, located = extract_state_totals(ambiguous)
-    expect("an ambiguous headingless sheet yields nothing rather than a guess",
-           harvested == {} and "cannot be identified" in located)
-
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "caderno_set25.xls"
-        path.write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1padding")
-        try:
-            load_caderno_rows(path)
-            engine_available = True
-        except LookupError as exc:
-            engine_available = False
-            expect("a binary workbook with no engine asks for a CSV export",
-                   "table4.csv" in str(exc))
-        if engine_available:
-            expect("a binary workbook is read when an engine is installed", True)
+    print("selftest: deriving medical beneficiaries from rates and a total")
+    # Acre, June 2025, as the real editions report it: table 4 gives 5.2% medical
+    # and 2.2% dental-only, table 14 gives 65,654 beneficiaries in total.
+    band = medical_beneficiaries_band(65654, 5.2, 2.2)
+    expect("the derived band brackets the point estimate",
+           band[0] < 65654 * 5.2 / 7.4 < band[1])
+    expect("the band is tight enough to be useful",
+           (band[1] - band[0]) / (65654 * 5.2 / 7.4) < 0.05)
+    expect("a state with no dental coverage is all medical",
+           abs(medical_beneficiaries_band(1000, 10.0, 0.0)[1] - 1000.0) < 1e-6)
+    expect("a missing total yields no band", medical_beneficiaries_band(None, 5.2, 2.2) is None)
+    expect("a missing rate yields no band", medical_beneficiaries_band(65654, None, 2.2) is None)
+    expect("a zero medical rate yields no band",
+           medical_beneficiaries_band(65654, 0.0, 2.2) is None)
+    expect("a value inside the band has no gap", gap_to_band_pct(46000, (45000, 47000)) == 0.0)
+    expect("a value below the band has a negative gap",
+           gap_to_band_pct(45000, (45900, 46200)) < 0)
+    expect("a value above the band has a positive gap",
+           gap_to_band_pct(47000, (45900, 46200)) > 0)
+    expect("the gap is measured to the nearest edge, not the midpoint",
+           abs(gap_to_band_pct(46200 * 1.10, (45900, 46200)) - 10.0) < 1e-9)
 
     print("selftest: Caderno consistency comparison")
-    june = {"AC": 46000.0, "AM": 680000.0, "PA": 880000.0}
-    september = {"AC": 46500.0, "AM": 695000.0, "PA": 900000.0}
+    june = {"AC": (45900, 46200), "AM": (688000, 692000), "PA": (900000, 910000)}
+    september = {"AC": (46400, 46700), "AM": (700000, 704000), "PA": (896000, 903000)}
     references = {"2025-06": june, "2025-09": september}
-    between = {"AC": 46096.0, "AM": 687398.0, "PA": 891472.0}
-    flagged, unchecked = compare_against_references(between, references, states=["AC", "AM", "PA"])
-    expect("a census between the two editions is not flagged", flagged == [])
-    expect("nothing is reported unchecked when both editions cover the states", unchecked == [])
-    drifted = dict(between, PA=1_400_000.0)
-    flagged, _ = compare_against_references(drifted, references, states=["AC", "AM", "PA"])
+    watched = ["AC", "AM", "PA"]
+    census = {"AC": 45977.0, "AM": 688933.0, "PA": 888992.0}
+
+    flagged, absent, unreferenced = compare_against_references(
+        census, references, states=watched)
+    expect("a census close to the editions is not flagged", flagged == [])
+    expect("nothing is absent when the census covers every state", absent == [])
+    expect("nothing is unreferenced when both editions cover every state", unreferenced == [])
+
+    drifted = dict(census, PA=1_400_000.0)
+    flagged, _, _ = compare_against_references(drifted, references, states=watched)
     expect("a state far from both editions is flagged",
            len(flagged) == 1 and flagged[0].startswith("PA:"))
-    near_one = dict(between, PA=900_000.0)
-    flagged, _ = compare_against_references(near_one, references, states=["AC", "AM", "PA"])
-    expect("a state matching one edition exactly is not flagged", flagged == [])
-    flagged, _ = compare_against_references(between, {"2025-06": june}, states=["AC", "AM", "PA"])
-    expect("a single available edition still compares", flagged == [])
-    flagged, unchecked = compare_against_references(between, references, states=["AC", "RR"])
-    expect("a state no edition covers is reported unchecked, not flagged",
-           flagged == [] and len(unchecked) == 1 and unchecked[0].startswith("RR:"))
-    flagged, unchecked = compare_against_references({}, references, states=["AC"])
-    expect("a state missing from the census is reported unchecked",
-           flagged == [] and "absent from the July census" in unchecked[0])
-    tiny_gap = dict(between, AC=46000.0 * 1.04)
-    flagged, _ = compare_against_references(tiny_gap, {"2025-06": june}, states=["AC"])
-    expect("a gap inside the tolerance is not flagged", flagged == [])
-    over_gap = dict(between, AC=46000.0 * 1.06)
-    flagged, _ = compare_against_references(over_gap, {"2025-06": june}, states=["AC"])
+    expect("the flag quotes both reference points",
+           "2025-06" in flagged[0] and "2025-09" in flagged[0])
+
+    near_one = dict(census, PA=901_000.0)
+    flagged, _, _ = compare_against_references(near_one, references, states=watched)
+    expect("a state inside one edition's band is not flagged", flagged == [])
+
+    # AC 6 asks for the gap against *both* editions, so one edition is not
+    # enough to flag on: that is partial coverage, not agreement and not a flag.
+    flagged, _, unreferenced = compare_against_references(
+        drifted, {"2025-06": june}, states=watched)
+    expect("a single edition never produces a flag", flagged == [])
+    expect("a single edition leaves every state unreferenced",
+           len(unreferenced) == len(watched))
+
+    flagged, _, unreferenced = compare_against_references(
+        census, {"2025-06": june, "2025-09": {k: v for k, v in september.items() if k != "PA"}},
+        states=watched)
+    expect("a state one edition omits is unreferenced, not flagged",
+           flagged == [] and len(unreferenced) == 1 and unreferenced[0].startswith("PA:"))
+
+    flagged, absent, _ = compare_against_references(
+        {k: v for k, v in census.items() if k != "AC"}, references, states=watched)
+    expect("a state missing from the census is reported absent, not flagged",
+           flagged == [] and len(absent) == 1 and absent[0].startswith("AC:"))
+
+    inside = {"AC": (45000, 46000)}
+    over = dict(census, AC=46000 * 1.06)
+    flagged, _, _ = compare_against_references(
+        over, {"2025-06": inside, "2025-09": inside}, states=["AC"])
     expect("a gap outside the tolerance is flagged", len(flagged) == 1)
+    under = dict(census, AC=46000 * 1.04)
+    flagged, _, _ = compare_against_references(
+        under, {"2025-06": inside, "2025-09": inside}, states=["AC"])
+    expect("a gap inside the tolerance is not flagged", flagged == [])
+
+    print("selftest: the Caderno check never passes on partial coverage")
+
+    def caderno_status(census_rows, references_for_check):
+        """Drive check_caderno_consistency with references already in hand."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / cfg.DATA_DIR).mkdir(parents=True)
+            path = repo / cfg.DATA_DIR / cfg.CENSUS_TABLE
+            with path.open("w", encoding="utf-8", newline="") as fh:
+                writer = csv.writer(fh)
+                writer.writerow([cfg.CENSUS_STATE_COLUMN, cfg.EXPOSURE_COLUMN])
+                for uf, value in census_rows.items():
+                    writer.writerow([uf, int(value)])
+            real = globals()["read_caderno_edition"]
+            globals()["read_caderno_edition"] = lambda p, states=None: (
+                references_for_check.get(p.name, {}), [])
+            try:
+                empty = repo / "cadernos"
+                empty.mkdir()
+                for filename in cfg.CADERNO_EDITIONS:
+                    if filename in references_for_check:
+                        (empty / filename).write_bytes(b"stub")
+                report = Report()
+                check_caderno_consistency(report, repo, empty)
+            finally:
+                globals()["read_caderno_edition"] = real
+            return next(r for r in report.results if r.name == "caderno_state_totals")
+
+    full = {uf: (1000.0, 1010.0) for uf in cfg.NORTH_STATES}
+    all_states = {uf: 1005.0 for uf in cfg.NORTH_STATES}
+    result = caderno_status(all_states, {"caderno_set25.xls": full, "caderno_dez25.xls": full})
+    expect("full coverage inside both bands passes", result.status == PASS)
+
+    # One state dropped from the census: the check must not claim success.
+    short_census = {uf: 1005.0 for uf in cfg.NORTH_STATES if uf != "RR"}
+    result = caderno_status(short_census, {"caderno_set25.xls": full, "caderno_dez25.xls": full})
+    expect("a state missing from the census does not pass", result.status != PASS)
+    expect("a state missing from the census fails", result.status == FAIL)
+
+    # One state dropped from an edition: partial coverage, so SKIP, never PASS.
+    partial = {uf: band for uf, band in full.items() if uf != "RR"}
+    result = caderno_status(all_states, {"caderno_set25.xls": full, "caderno_dez25.xls": partial})
+    expect("partial reference coverage does not pass", result.status != PASS)
+    expect("partial reference coverage skips with a stated reason",
+           result.status == SKIP and "partial coverage" in result.detail)
+
+    # Only one edition on disk: no state has both reference points.
+    result = caderno_status(all_states, {"caderno_set25.xls": full})
+    expect("a single available edition does not pass", result.status != PASS)
+    expect("a single available edition skips as partial coverage",
+           result.status == SKIP and "partial coverage" in result.detail)
+
+    # A drifted state still fails even while another state is unreferenced, so a
+    # coverage gap can never mask a real disagreement.
+    drifted_census = dict(all_states, PA=5000.0)
+    result = caderno_status(drifted_census,
+                            {"caderno_set25.xls": full, "caderno_dez25.xls": partial})
+    expect("a real disagreement outranks a coverage gap", result.status == FAIL)
 
     print("selftest: frozen ART-7 evidence is read, never written")
     with tempfile.TemporaryDirectory() as tmp:
@@ -1075,6 +1001,32 @@ def selftest() -> int:
         check_frozen_holdout_count(report, repo)
         expect("a correct frozen count passes",
                statuses(report)["frozen_holdout_count"] == PASS)
+
+        manifest = repo / cfg.RELEASE_MANIFEST
+        for recorded, wanted, label in (
+            (cfg.EXPECTED_SEALED_MUNICIPALITIES, PASS, "a correct release-manifest count passes"),
+            (2 * cfg.EXPECTED_SEALED_MUNICIPALITIES, FAIL, "a doubled release-manifest count fails"),
+            (None, FAIL, "a release manifest with no sealed count fails"),
+        ):
+            manifest.write_text(json.dumps(
+                {"dataset": {"sealed_holdout_municipalities": recorded}}), encoding="utf-8")
+            before = manifest.read_bytes()
+            report = Report()
+            check_release_manifest_agreement(report, repo)
+            expect(label, statuses(report)["release_manifest_holdout_count"] == wanted)
+            expect("the release-manifest check does not touch the file",
+                   manifest.read_bytes() == before)
+
+        manifest.write_text("{not json", encoding="utf-8")
+        report = Report()
+        check_release_manifest_agreement(report, repo)
+        expect("an unparseable release manifest fails rather than raising",
+               statuses(report)["release_manifest_holdout_count"] == FAIL)
+        manifest.unlink()
+        report = Report()
+        check_release_manifest_agreement(report, repo)
+        expect("an absent release manifest skips",
+               statuses(report)["release_manifest_holdout_count"] == SKIP)
 
     if failures:
         print(f"\nthe harness did not behave as expected: {', '.join(failures)}")

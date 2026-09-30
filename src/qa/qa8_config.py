@@ -31,7 +31,6 @@ CENSUS_TABLE = f"beneficiary_exposure_north_{REFERENCE_MONTH}.csv"
 
 GROUP_COLUMN = "CD_MUNICIPIO_BENEFICIARIO"
 SPLIT_COLUMN = "split"
-STATE_COLUMN = "SG_UF_BENEFICIARIO"
 CENSUS_STATE_COLUMN = "SG_UF"
 EXPOSURE_COLUMN = "QT_BENEFICIARIO_ATIVO"
 COUNT_COLUMN = "claim_count"
@@ -58,24 +57,52 @@ RELEASE_MANIFEST = "assets/model_comparison/results/art7_release_manifest_202507
 FINDING_DOC = "documents/artifact8_qa_harness.md"
 
 # --- ANS Caderno de Informação da Saúde Suplementar ---------------------------
-# External authoritative reference for beneficiaries per federative unit. The
-# publication lags a quarter, so the September edition reports June and the
-# December edition reports September. July 2025 sits between the two, which is
-# what makes them a usable bracket for the project's July census.
+# External authoritative reference, published quarterly with a one-quarter lag,
+# so the September edition reports June and the December edition reports
+# September. July 2025 sits between those two reference points.
+#
+# What table 4 actually contains: the *coverage rate* per federative unit, not a
+# beneficiary count. No table in the Caderno publishes medical-plan
+# beneficiaries per state directly. Two of its tables together do, with no
+# external population figure needed:
+#
+#   table 4  medical rate m and dental-only rate d, per state, as percentages
+#            of the same population
+#   table 14 total beneficiaries per state, medical and dental-only combined
+#
+#   medical beneficiaries = total x m / (m + d)
+#
+# Both tables come from the same edition and the same competency, so the
+# population they share cancels out.
 NORTH_STATES = ["AC", "AM", "AP", "PA", "RO", "RR", "TO"]
 CADERNO_DIR = "data/raw/ans/caderno"
+CADERNO_SOURCE_URL = "https://dadosabertos.ans.gov.br/FTP/PDA/caderno_de_informacao/2025"
 CADERNO_EDITIONS = {
     "caderno_set25.xls": "2025-06",
     "caderno_dez25.xls": "2025-09",
 }
-# Table 4 of the Caderno is the beneficiaries-per-federative-unit table. The
-# marker is matched against accent-folded, case-folded row text.
-CADERNO_TABLE_LABEL = "Tabela 4"  # the same thing, spelled for a human reader
-CADERNO_TABLE_MARKER = r"tabela\s*4\b"
-# A later "Tabela N" heading ends table 4.
-CADERNO_TABLE_END_MARKER = r"tabela\s*(?!4\b)\d+\b"
+
+# Each table is its own sheet in the workbook, named "tab N".
+CADERNO_RATE_SHEET = "tab 4"
+CADERNO_RATE_LABEL_COLUMN = 0
+CADERNO_RATE_MEDICAL_COLUMN = 1   # "Assistência médica com ou sem odontologia"
+CADERNO_RATE_DENTAL_COLUMN = 5    # "Exclusivamente odontológico"
+CADERNO_TOTAL_SHEET = "tab 14"
+CADERNO_TOTAL_LABEL_COLUMN = 0
+CADERNO_TOTAL_COLUMN = 2          # "Beneficiários (jun/2025)" or "(set/2025)"
+# Headings the sheets must carry, folded before matching, so a future edition
+# that renumbers or restructures its tables is caught instead of misread.
+CADERNO_RATE_SHEET_MARKER = "tabela 4"
+CADERNO_RATE_MEDICAL_MARKER = "assistencia medica"
+CADERNO_RATE_DENTAL_MARKER = "exclusivamente odontologico"
+CADERNO_TOTAL_SHEET_MARKER = "tabela 14"
+CADERNO_TOTAL_COLUMN_MARKER = "beneficiarios"
+
+# The rates are published rounded to one decimal, so the derived split is a band
+# rather than a point. The check compares against the band, not its midpoint.
+CADERNO_RATE_DECIMALS = 1
 # "more than a few percent away from both reference points": a state is flagged
-# only when July misses June *and* September by more than this.
+# only when July misses the June band *and* the September band by more than this.
 CADERNO_TOLERANCE_PCT = 5.0
 
 # Full state names as the Caderno spells them, folded on lookup so "Rondônia"
@@ -89,7 +116,3 @@ CADERNO_STATE_NAMES = {
     "roraima": "RR",
     "tocantins": "TO",
 }
-
-# --- Defaults, all relative to the repository root ----------------------------
-DEFAULT_NOTEBOOK = "notebooks/7_model_comparison.ipynb"
-DEFAULT_RESULTS = "assets/model_comparison/results"
