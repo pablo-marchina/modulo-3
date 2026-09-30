@@ -130,7 +130,8 @@
       "near_tie_std_fraction": 0.1,
       "benchmark_development_cv_mae_std": 0.4071405695372523,
       "source": "assets/model_comparison/results/decision_rule_preholdout_202507.json",
-      "justification": "reuses Artifact 7's near-tie convention (0.1 fold standard deviations), which was written before the sealed holdout and before any AutoML result. The value was fixed here knowing the AutoML development gain (0.0485) exceeds it; the fraction was not tuned."
+      "justification": "Adapts, and does not copy, Artifact 7's near-tie rule. Artifact 7 compared a candidate with the benchmark using near_tie_std_fraction (0.1) times that candidate's OWN development fold standard deviation. Here one fixed margin is used for every challenger: near_tie_std_fraction times the rate table's development fold standard deviation (benchmark_development_cv_mae_std, 0.4071), so all challengers are held to the same bar and the bar cannot depend on a challenger's own results. The July fold standard deviation is the only measure of MAE variability available before the test. It comes from municipality-grouped folds, so it reflects sampling variation between municipalities; a pooled Aug-Dec MAE averages over five months and all municipalities, so its sampling noise should be smaller than one fold's, which makes this margin conservative on that side. It does not measure month-to-month drift, which is why the month-win condition is also required. The fraction 0.1 was inherited from Artifact 7, not tuned. The value was fixed here knowing the AutoML development gain (0.0485) exceeds it.",
+      "differs_from_art7": "ART 7: 0.1 x the candidate's own development fold std. Here: 0.1 x the rate table's development fold std, one value for all challengers."
     },
     "conditions_for_a_challenger_to_replace_the_table": [
       "pooled Aug-Dec primary metric on the primary population is lower than the table's by MORE than the margin",

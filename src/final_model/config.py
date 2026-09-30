@@ -3,7 +3,7 @@
 Every value the pre-registration (`assets/final_model/preregistration_art8.json`) fixes lives here,
 so the pre-registration and the out-of-time script cannot drift apart. The Artifact 7 values are
 read from the frozen Artifact 7 files and never rewritten. The few names that are also written here
-as constants (metrics, benchmark, model order, seed) are cross-checked against those files by
+as constants (metrics, benchmark, seed, the key order of the ART 7 frozen configs) are cross-checked against those files by
 `load_frozen_candidates`, which raises if one drifts. Nothing here computes a metric on any month.
 """
 
@@ -46,8 +46,10 @@ RANDOM_STATE = 42  # rf_frozen_config.json: random_state
 
 # --- Candidates --------------------------------------------------------------------------------
 BENCHMARK = "stratified_rate_benchmark"  # decision_rule_preholdout_202507.json: benchmark
-# decision_rule_preholdout_202507.json: frozen_configs (key order)
-FROZEN_MODEL_ORDER = ("poisson_regression", "decision_tree", "random_forest", "hgb_poisson", "gradient_boosting")
+# decision_rule_preholdout_202507.json: frozen_configs (key order). Used only by the drift check in
+# load_frozen_candidates. It is NOT the tie-break order of the decision rule, which is fixed in
+# preregistration_art8.json (decision_rule.several_challengers).
+ART7_FROZEN_KEY_ORDER = ("poisson_regression", "decision_tree", "random_forest", "hgb_poisson", "gradient_boosting")
 # Fixed settings that are not tuned, copied from scripts/evaluate_sealed_holdout_once.py (FACTORIES).
 FIXED_SETTINGS = {
     "poisson_regression": {"max_iter": 300},
@@ -71,7 +73,7 @@ def load_frozen_candidates(repo: Path = REPO_ROOT) -> dict:
     """The five frozen Artifact 7 configurations: tuned params from the pre-holdout decision rule."""
     rule = _read_json(DECISION_RULE_PATH, repo)
     frozen = rule["frozen_configs"]
-    if tuple(frozen) != FROZEN_MODEL_ORDER:
+    if tuple(frozen) != ART7_FROZEN_KEY_ORDER:
         raise ValueError(f"frozen candidate set changed: {list(frozen)}")
     rf = _read_json(RF_FROZEN_CONFIG_PATH, repo)
     art7 = {

@@ -47,8 +47,8 @@ fail the completeness check is blocked and dropped; it is never filled with zero
 ## Metrics
 
 The primary metric is exposure-weighted MAE on `rate_per_1000`. The secondary metrics are event-count
-MAE and Poisson deviance. Per-service and per-month results and the dispersion range are reported, but
-the decision uses the primary metric only.
+MAE and Poisson deviance. Per-service and per-month results, the dispersion range and calibration by state are
+reported, but the decision uses the primary metric only.
 
 ## Decision rule
 
@@ -66,11 +66,9 @@ Forest, HGB-Poisson, Gradient Boosting, AutoML. If none meets both conditions, o
 are available, the rate table is the final model. The rule is applied once, mechanically, with no other
 criterion and no re-run.
 
-**Margin: 0.040714** (exposure-weighted MAE on `rate_per_1000`). It is 0.1 times the table's
-development fold standard deviation (0.4071), which is Artifact 7's own near-tie convention
-(`near_tie_std_fraction` 0.1 in `decision_rule_preholdout_202507.json`), written before the sealed
-holdout and before any AutoML result. It was fixed here knowing that the AutoML development gain over
-the table (0.0485) is larger than this margin. The fraction was not tuned.
+**Margin: 0.040714** (exposure-weighted MAE on `rate_per_1000`), equal to 0.1 times the rate table's development fold standard deviation (0.4071). This adapts Artifact 7's near-tie rule and does not copy it. Artifact 7 compared a candidate with the benchmark using 0.1 times that candidate's own development fold standard deviation (`near_tie_std_fraction` in `decision_rule_preholdout_202507.json`). Here one fixed margin is used for every challenger, built from the rate table's standard deviation, so all challengers are held to the same bar and the bar cannot depend on a challenger's own results.
+
+The July fold standard deviation is the only measure of MAE variability available before the test. It comes from municipality-grouped folds, so it reflects sampling variation between municipalities. A pooled Aug-Dec MAE averages over five months and all municipalities, so its sampling noise should be smaller than one fold's, which makes the margin conservative on that side. It does not measure month-to-month drift, which is why the month-win condition is also required. The fraction 0.1 was inherited from Artifact 7, not tuned. The value was fixed here knowing that the AutoML development gain over the table (0.0485) is larger than this margin.
 
 ## Operational policy
 
