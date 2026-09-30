@@ -16,12 +16,12 @@ The automatic search **improves on** the current best.
 
 `histgb` -- library class `sklearn.ensemble.HistGradientBoostingRegressor`.
 
-Library-native parameters (`get_params()`, enough to rebuild the estimator directly):
+Library-native constructor parameters (enough to rebuild the estimator directly):
 
 ```python
 {
   "categorical_features": "from_dtype",
-  "early_stopping": "auto",
+  "early_stopping": true,
   "interaction_cst": null,
   "l2_regularization": 126.12571893717568,
   "learning_rate": 0.3206465064026392,
@@ -54,10 +54,21 @@ The one-hot columns in force, in order (20 columns):
 ["SG_UF_BENEFICIARIO_AC", "SG_UF_BENEFICIARIO_AM", "SG_UF_BENEFICIARIO_AP", "SG_UF_BENEFICIARIO_PA", "SG_UF_BENEFICIARIO_RO", "SG_UF_BENEFICIARIO_RR", "SG_UF_BENEFICIARIO_TO", "category_biopsy_diagnostic", "category_breast_imaging", "category_hormonal_targeted_therapy", "category_other_procedural", "category_radiotherapy", "age_bucket_40_49", "age_bucket_50_59", "age_bucket_60_69", "age_bucket_70_", "age_bucket__40", "age_bucket_Unknown", "SEXO_Feminino", "SEXO_Masculino"]
 ```
 
+Fit-time behaviour to preserve in a refit:
+
+- `early_stopping` was `'auto'` in the fitted estimator -- sklearn enables it above 10,000 rows, which this development set (15,835 rows) is. It is saved as `True` so a refit on a smaller month keeps early stopping on rather than silently dropping it.
+- `HistGradientBoostingRegressor` holds out `validation_fraction=0.1` of the training rows for early stopping, and stops after `n_iter_no_change=10` rounds without improvement. The hold-out is drawn inside each fit and is seeded through `random_state=24092023`, so repeated fits are deterministic. A refit must keep `early_stopping`, `validation_fraction`, `n_iter_no_change` and `random_state` exactly as saved.
+
 ```python
 import re
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
+
+# NOTE: this estimator holds out validation_fraction=0.1 of the
+# training rows for early stopping, and stops after n_iter_no_change=10
+# rounds without improvement. Keep early_stopping, validation_fraction,
+# n_iter_no_change and random_state exactly as saved below; changing them changes the
+# frozen model.
 
 FEATURE_COLS = ['SG_UF_BENEFICIARIO', 'category', 'age_bucket', 'SEXO']
 FEATURE_COLUMNS = ['SG_UF_BENEFICIARIO_AC', 'SG_UF_BENEFICIARIO_AM', 'SG_UF_BENEFICIARIO_AP', 'SG_UF_BENEFICIARIO_PA', 'SG_UF_BENEFICIARIO_RO', 'SG_UF_BENEFICIARIO_RR', 'SG_UF_BENEFICIARIO_TO', 'category_biopsy_diagnostic', 'category_breast_imaging', 'category_hormonal_targeted_therapy', 'category_other_procedural', 'category_radiotherapy', 'age_bucket_40_49', 'age_bucket_50_59', 'age_bucket_60_69', 'age_bucket_70_', 'age_bucket__40', 'age_bucket_Unknown', 'SEXO_Feminino', 'SEXO_Masculino']
@@ -67,7 +78,7 @@ def encode(df):
     X.columns = [re.sub(r'[^0-9A-Za-z_]', '_', c) for c in X.columns]
     return X.reindex(columns=FEATURE_COLUMNS, fill_value=0.0)
 
-model = HistGradientBoostingRegressor(**{'categorical_features': 'from_dtype', 'early_stopping': 'auto', 'interaction_cst': None, 'l2_regularization': 126.12571893717568, 'learning_rate': 0.3206465064026392, 'loss': 'squared_error', 'max_bins': 31, 'max_depth': None, 'max_features': 1.0, 'max_iter': 49, 'max_leaf_nodes': 925, 'min_samples_leaf': 33, 'monotonic_cst': None, 'n_iter_no_change': 10, 'quantile': None, 'random_state': 24092023, 'scoring': 'loss', 'tol': 1e-07, 'validation_fraction': 0.1, 'verbose': 0, 'warm_start': False})
+model = HistGradientBoostingRegressor(**{'categorical_features': 'from_dtype', 'early_stopping': True, 'interaction_cst': None, 'l2_regularization': 126.12571893717568, 'learning_rate': 0.3206465064026392, 'loss': 'squared_error', 'max_bins': 31, 'max_depth': None, 'max_features': 1.0, 'max_iter': 49, 'max_leaf_nodes': 925, 'min_samples_leaf': 33, 'monotonic_cst': None, 'n_iter_no_change': 10, 'quantile': None, 'random_state': 24092023, 'scoring': 'loss', 'tol': 1e-07, 'validation_fraction': 0.1, 'verbose': 0, 'warm_start': False})
 model.fit(encode(train_df), train_df['rate_per_1000'],
           sample_weight=train_df['QT_BENEFICIARIO_ATIVO'])
 ```
@@ -94,8 +105,8 @@ The guarantee is on the **champion**. The leaderboard above is run 1's; the two 
 
 | Run | Winner | exposure_weighted_mae | Seconds |
 |---|---|---:|---:|
-| 1 | histgb | 1.0538 | 86.1 |
-| 2 | histgb | 1.0538 | 83.0 |
+| 1 | histgb | 1.0538 | 62.0 |
+| 2 | histgb | 1.0538 | 55.2 |
 
 **Champion reproducible: yes.** Both runs picked `histgb` with the same configuration.
 

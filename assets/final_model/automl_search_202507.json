@@ -68,7 +68,7 @@
     "estimator_class": "sklearn.ensemble.HistGradientBoostingRegressor",
     "fitted_params": {
       "categorical_features": "from_dtype",
-      "early_stopping": "auto",
+      "early_stopping": true,
       "interaction_cst": null,
       "l2_regularization": 126.12571893717568,
       "learning_rate": 0.3206465064026392,
@@ -113,7 +113,11 @@
     ],
     "target": "rate_per_1000",
     "sample_weight": "QT_BENEFICIARIO_ATIVO",
-    "refit_code": "import re\nimport pandas as pd\nfrom sklearn.ensemble import HistGradientBoostingRegressor\n\nFEATURE_COLS = ['SG_UF_BENEFICIARIO', 'category', 'age_bucket', 'SEXO']\nFEATURE_COLUMNS = ['SG_UF_BENEFICIARIO_AC', 'SG_UF_BENEFICIARIO_AM', 'SG_UF_BENEFICIARIO_AP', 'SG_UF_BENEFICIARIO_PA', 'SG_UF_BENEFICIARIO_RO', 'SG_UF_BENEFICIARIO_RR', 'SG_UF_BENEFICIARIO_TO', 'category_biopsy_diagnostic', 'category_breast_imaging', 'category_hormonal_targeted_therapy', 'category_other_procedural', 'category_radiotherapy', 'age_bucket_40_49', 'age_bucket_50_59', 'age_bucket_60_69', 'age_bucket_70_', 'age_bucket__40', 'age_bucket_Unknown', 'SEXO_Feminino', 'SEXO_Masculino']\n\ndef encode(df):\n    X = pd.get_dummies(df[FEATURE_COLS], columns=FEATURE_COLS).astype(float)\n    X.columns = [re.sub(r'[^0-9A-Za-z_]', '_', c) for c in X.columns]\n    return X.reindex(columns=FEATURE_COLUMNS, fill_value=0.0)\n\nmodel = HistGradientBoostingRegressor(**{'categorical_features': 'from_dtype', 'early_stopping': 'auto', 'interaction_cst': None, 'l2_regularization': 126.12571893717568, 'learning_rate': 0.3206465064026392, 'loss': 'squared_error', 'max_bins': 31, 'max_depth': None, 'max_features': 1.0, 'max_iter': 49, 'max_leaf_nodes': 925, 'min_samples_leaf': 33, 'monotonic_cst': None, 'n_iter_no_change': 10, 'quantile': None, 'random_state': 24092023, 'scoring': 'loss', 'tol': 1e-07, 'validation_fraction': 0.1, 'verbose': 0, 'warm_start': False})\nmodel.fit(encode(train_df), train_df['rate_per_1000'],\n          sample_weight=train_df['QT_BENEFICIARIO_ATIVO'])\n",
+    "refit_notes": [
+      "`early_stopping` was `'auto'` in the fitted estimator -- sklearn enables it above 10,000 rows, which this development set (15,835 rows) is. It is saved as `True` so a refit on a smaller month keeps early stopping on rather than silently dropping it.",
+      "`HistGradientBoostingRegressor` holds out `validation_fraction=0.1` of the training rows for early stopping, and stops after `n_iter_no_change=10` rounds without improvement. The hold-out is drawn inside each fit and is seeded through `random_state=24092023`, so repeated fits are deterministic. A refit must keep `early_stopping`, `validation_fraction`, `n_iter_no_change` and `random_state` exactly as saved."
+    ],
+    "refit_code": "import re\nimport pandas as pd\nfrom sklearn.ensemble import HistGradientBoostingRegressor\n\n# NOTE: this estimator holds out validation_fraction=0.1 of the\n# training rows for early stopping, and stops after n_iter_no_change=10\n# rounds without improvement. Keep early_stopping, validation_fraction,\n# n_iter_no_change and random_state exactly as saved below; changing them changes the\n# frozen model.\n\nFEATURE_COLS = ['SG_UF_BENEFICIARIO', 'category', 'age_bucket', 'SEXO']\nFEATURE_COLUMNS = ['SG_UF_BENEFICIARIO_AC', 'SG_UF_BENEFICIARIO_AM', 'SG_UF_BENEFICIARIO_AP', 'SG_UF_BENEFICIARIO_PA', 'SG_UF_BENEFICIARIO_RO', 'SG_UF_BENEFICIARIO_RR', 'SG_UF_BENEFICIARIO_TO', 'category_biopsy_diagnostic', 'category_breast_imaging', 'category_hormonal_targeted_therapy', 'category_other_procedural', 'category_radiotherapy', 'age_bucket_40_49', 'age_bucket_50_59', 'age_bucket_60_69', 'age_bucket_70_', 'age_bucket__40', 'age_bucket_Unknown', 'SEXO_Feminino', 'SEXO_Masculino']\n\ndef encode(df):\n    X = pd.get_dummies(df[FEATURE_COLS], columns=FEATURE_COLS).astype(float)\n    X.columns = [re.sub(r'[^0-9A-Za-z_]', '_', c) for c in X.columns]\n    return X.reindex(columns=FEATURE_COLUMNS, fill_value=0.0)\n\nmodel = HistGradientBoostingRegressor(**{'categorical_features': 'from_dtype', 'early_stopping': True, 'interaction_cst': None, 'l2_regularization': 126.12571893717568, 'learning_rate': 0.3206465064026392, 'loss': 'squared_error', 'max_bins': 31, 'max_depth': None, 'max_features': 1.0, 'max_iter': 49, 'max_leaf_nodes': 925, 'min_samples_leaf': 33, 'monotonic_cst': None, 'n_iter_no_change': 10, 'quantile': None, 'random_state': 24092023, 'scoring': 'loss', 'tol': 1e-07, 'validation_fraction': 0.1, 'verbose': 0, 'warm_start': False})\nmodel.fit(encode(train_df), train_df['rate_per_1000'],\n          sample_weight=train_df['QT_BENEFICIARIO_ATIVO'])\n",
     "refit_verification": {
       "method": "GroupKFold refit of estimator_class + fitted_params + feature_columns",
       "n_splits": 5,
@@ -192,7 +196,7 @@
     },
     {
       "estimator": "rf",
-      "cv_exposure_weighted_mae": 1.168641052619352,
+      "cv_exposure_weighted_mae": 1.1686410526193518,
       "params": {
         "n_estimators": 23,
         "max_features": 1.0,
@@ -241,12 +245,12 @@
       {
         "best_estimator": "histgb",
         "cv_exposure_weighted_mae": 1.053839632596727,
-        "elapsed_seconds": 86.1
+        "elapsed_seconds": 62.0
       },
       {
         "best_estimator": "histgb",
         "cv_exposure_weighted_mae": 1.053839632596727,
-        "elapsed_seconds": 83.0
+        "elapsed_seconds": 55.2
       }
     ],
     "leaderboard_comparison": [
@@ -287,9 +291,9 @@
       },
       {
         "estimator": "rf",
-        "run1_exposure_weighted_mae": 1.168641052619352,
+        "run1_exposure_weighted_mae": 1.1686410526193518,
         "run2_exposure_weighted_mae": 1.1686410526193518,
-        "abs_diff": 2.220446049250313e-16,
+        "abs_diff": 0.0,
         "same_config_and_score": true
       },
       {

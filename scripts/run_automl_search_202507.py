@@ -225,25 +225,74 @@ def _public_import_path(cls) -> str:
     return f"{cls.__module__}.{cls.__name__}"
 
 
-def refit_payload(automl, feature_columns) -> dict:
+def champion_params(estimator) -> tuple[dict, list[str]]:
+    """Constructor parameters that rebuild the champion, plus notes on its fit-time behaviour.
+
+    The one adjustment is ``early_stopping``: sklearn's ``HistGradientBoosting*`` default to
+    ``"auto"``, which turns early stopping on for datasets larger than 10,000 rows. It is saved
+    explicitly as ``True`` so a refit on a smaller month keeps the same behaviour instead of silently
+    disabling the internal 10% validation hold-out. On this data the value is a no-op (early stopping
+    was already active), which the refit check reproduces.
+    """
+    estimator_name = type(estimator).__name__
+    params = dict(estimator.get_params(deep=True))
+    notes: list[str] = []
+    if "early_stopping" in params:
+        if params.get("early_stopping") == "auto":
+            params["early_stopping"] = True
+            notes.append(
+                "`early_stopping` was `'auto'` in the fitted estimator -- sklearn enables it above "
+                "10,000 rows, which this development set (15,835 rows) is. It is saved as `True` so a "
+                "refit on a smaller month keeps early stopping on rather than silently dropping it."
+            )
+        notes.append(
+            f"`{estimator_name}` holds out `validation_fraction={params.get('validation_fraction')}` "
+            f"of the training rows for early stopping, and stops after "
+            f"`n_iter_no_change={params.get('n_iter_no_change')}` rounds without improvement. The "
+            f"hold-out is drawn inside each fit and is seeded through "
+            f"`random_state={params.get('random_state')}`, so repeated fits are deterministic. A refit "
+            "must keep `early_stopping`, `validation_fraction`, `n_iter_no_change` and `random_state` "
+            "exactly as saved."
+        )
+    return params, notes
+
+
+def refit_payload(automl, feature_columns, params=None, notes=None) -> dict:
     """Everything a later out-of-time script needs to rebuild the champion exactly.
 
     ``automl.best_config`` carries FLAML's own parameter names (``max_leaves``, ``log_max_bin``,
     ``n_estimators`` ...). The *fitted* estimator exposes the library-native names actually handed
     to its constructor, so both are saved, together with the exact ordered one-hot column list that
-    was in force (``get_dummies`` on a new month could otherwise yield a different column set) and a
-    runnable refit snippet.
+    was in force (``get_dummies`` on a new month could otherwise yield a different column set), a
+    runnable refit snippet, and the fit-time notes from :func:`champion_params`.
     """
     estimator = automl.model.estimator
     class_name = type(estimator).__name__
     estimator_class = _public_import_path(type(estimator))
     module = estimator_class.rsplit(".", 1)[0]
-    fitted_params = _jsonable(estimator.get_params(deep=True))
+    if params is None or notes is None:
+        params, notes = champion_params(estimator)
+    fitted_params = _jsonable(params)
+
+    if "early_stopping" in params:
+        early_comment = (
+            "# NOTE: this estimator holds out validation_fraction="
+            f"{params.get('validation_fraction')} of the\n"
+            "# training rows for early stopping, and stops after n_iter_no_change="
+            f"{params.get('n_iter_no_change')}\n"
+            "# rounds without improvement. Keep early_stopping, validation_fraction,\n"
+            "# n_iter_no_change and random_state exactly as saved below; changing them changes the\n"
+            "# frozen model.\n\n"
+        )
+    else:
+        early_comment = ""
+
     refit_code = (
         "import re\n"
         "import pandas as pd\n"
         f"from {module} import {class_name}\n\n"
-        f"FEATURE_COLS = {list(FEATURE_COLS)!r}\n"
+        + early_comment
+        + f"FEATURE_COLS = {list(FEATURE_COLS)!r}\n"
         f"FEATURE_COLUMNS = {list(feature_columns)!r}\n\n"
         "def encode(df):\n"
         "    X = pd.get_dummies(df[FEATURE_COLS], columns=FEATURE_COLS).astype(float)\n"
@@ -259,22 +308,24 @@ def refit_payload(automl, feature_columns) -> dict:
         "feature_columns": list(feature_columns),
         "target": TARGET_COLUMN,
         "sample_weight": EXPOSURE_COLUMN,
+        "notes": notes,
         "refit_code": refit_code,
     }
 
 
-def verify_refit(automl, X, y, weight, groups, tolerance=1e-6) -> dict:
+def verify_refit(automl, X, y, weight, groups, params=None, tolerance=1e-6) -> dict:
     """Refit the champion from the saved material and confirm it reproduces the search score.
 
     Fits the reconstructed estimator once per municipality fold with the exposure as ``sample_weight``
     and averages the per-fold exposure-weighted MAE -- the definition FLAML's ``best_loss`` uses. A
-    match proves the saved class, ``get_params()`` and ordered column list are enough to rebuild the
-    champion in a later out-of-time script.
+    match proves the saved class, ``fitted_params`` and ordered column list are enough to rebuild the
+    champion in a later out-of-time script (``params`` defaults to :func:`champion_params`).
     """
     from sklearn.model_selection import GroupKFold
 
     estimator_type = type(automl.model.estimator)
-    params = automl.model.estimator.get_params(deep=True)
+    if params is None:
+        params, _ = champion_params(automl.model.estimator)
     fold_losses = []
     for train_idx, val_idx in GroupKFold(n_splits=N_SPLITS).split(X, y, groups):
         model = estimator_type(**params)
@@ -407,8 +458,9 @@ def main() -> int:
 
     best = first_log
     board = leaderboard(automl)
-    refit = refit_payload(automl, list(X.columns))
-    refit_check = verify_refit(automl, X, y, weight, groups)
+    refit_params, refit_notes = champion_params(automl.model.estimator)
+    refit = refit_payload(automl, list(X.columns), params=refit_params, notes=refit_notes)
+    refit_check = verify_refit(automl, X, y, weight, groups, params=refit_params)
     print(f"  refit check: saved estimator reproduces the champion at "
           f"{refit_check['reproduced_cv_exposure_weighted_mae']:.6f} "
           f"(search {refit_check['search_cv_exposure_weighted_mae']:.6f}, "
@@ -480,6 +532,7 @@ def main() -> int:
             "feature_columns": refit["feature_columns"],
             "target": refit["target"],
             "sample_weight": refit["sample_weight"],
+            "refit_notes": refit["notes"],
             "refit_code": refit["refit_code"],
             "refit_verification": refit_check,
         },
@@ -581,7 +634,7 @@ def main() -> int:
         "",
         f"`{best['best_estimator']}` -- library class `{refit['estimator_class']}`.",
         "",
-        "Library-native parameters (`get_params()`, enough to rebuild the estimator directly):",
+        "Library-native constructor parameters (enough to rebuild the estimator directly):",
         "",
         "```python",
         json.dumps(refit["fitted_params"], indent=2, sort_keys=True),
@@ -597,6 +650,10 @@ def main() -> int:
         "```python",
         json.dumps(refit["feature_columns"]),
         "```",
+        "",
+        "Fit-time behaviour to preserve in a refit:",
+        "",
+        *[f"- {note}" for note in refit["notes"]],
         "",
         "```python",
         refit["refit_code"].rstrip("\n"),
