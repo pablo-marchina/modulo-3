@@ -13,6 +13,27 @@ no-private-drive-links:
   script:
     - python scripts/check_private_links.py
 
+no-committed-secrets:
+  extends: .python
+  script:
+    - python scripts/check_no_secrets.py
+
+dashboard-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-dashboard
+    paths:
+      - .pixi
+  script:
+    - pixi run -e dashboard dashboard-test
+  rules:
+    - changes:
+        - dashboard/**
+        - pixi.toml
+        - pixi.lock
+        - assets/model_comparison/results/**
+
 qa-harness-selftest:
   extends: .python
   script:

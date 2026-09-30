@@ -24,5 +24,10 @@ assets/model_comparison/figures/_smoke/
 
 # Python bytecode cache (src/evaluation/evaluation_benchmark.py is now an imported module, #145)
 __pycache__/
+.pytest_cache/
 .qa_run/
 assets/model_comparison/figures/_archive/
+
+# dashboard backend local artifacts (#185)
+dashboard/backend/.env
+dashboard/backend/*.db
