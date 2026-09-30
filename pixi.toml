@@ -18,6 +18,9 @@ reproduce-art7-cached-lock = "python scripts/reproduce_art7_unified_comparison.p
 # One-shot sealed-holdout evaluation (#163): the ONLY path that scores the sealed rows. It is
 # deliberately outside reproduce-art7 and refuses to run again once the lock exists.
 evaluate-sealed-holdout = "python scripts/evaluate_sealed_holdout_once.py"
+# Artifact 8 QA (#197): fetch the external ANS reference the QA harness cross-validates against.
+# Not project data, so it is downloaded on demand rather than committed.
+download-ans-caderno = "python scripts/download_ans_caderno.py"
 # Artifact 8 (#176): automatic wider model search on the July development data. Deterministic
 # (fixed seed, time budget and trial cap); writes assets/final_model/automl_search_202507.{json,md}.
 automl-search = "python scripts/run_automl_search_202507.py"
