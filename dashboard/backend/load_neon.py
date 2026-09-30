@@ -38,7 +38,7 @@ REFERENCE_MONTH = date(2025, 7, 1)
 DEFAULT_MODEL_ID = "stratified_rate_benchmark"
 MODEL_VERSION = "202507"
 SEALED_ORIGIN = "SEALED_HOLDOUT"
-DEVELOPMENT_ORIGIN = "DEVELOPMENT"
+DEVELOPMENT_ORIGIN = "OOF_DEVELOPMENT"
 DEFAULT_TABLE = REPO_ROOT / "data" / "interim" / "modeling_dataset_v2_202507.csv"
 DEFAULT_EXPOSURE = REPO_ROOT / "data" / "interim" / "beneficiary_exposure_north_202507.csv"
 

@@ -142,6 +142,13 @@ class DatasetRow(BaseModel):
     model_id: str | None = Field(default=None, max_length=64)
     model_version: str | None = Field(default=None, max_length=32)
 
+    @field_validator("sg_uf")
+    @classmethod
+    def _known_uf(cls, value: str) -> str:
+        if value not in domain.NORTH_STATES:
+            raise ValueError(f"unknown North state {value!r}")
+        return value
+
     @field_validator("category")
     @classmethod
     def _known_category(cls, value: str) -> str:
@@ -185,14 +192,25 @@ class DatasetRow(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def _observed_rate_matches_counts(self) -> "DatasetRow":
-        if self.observed_rate_per_1000 is None or not self.exposure:
-            return self
-        expected = self.claim_count / self.exposure * RATE_SCALE
-        if abs(expected - self.observed_rate_per_1000) > max(RATE_TOLERANCE, expected * 1e-6):
-            raise ValueError(
-                "observed_rate_per_1000 does not match claim_count / exposure * 1000"
-            )
+    def _rates_match_counts(self) -> "DatasetRow":
+        if self.observed_rate_per_1000 is not None and self.exposure:
+            expected = self.claim_count / self.exposure * RATE_SCALE
+            if abs(expected - self.observed_rate_per_1000) > max(RATE_TOLERANCE, expected * 1e-6):
+                raise ValueError(
+                    "observed_rate_per_1000 does not match claim_count / exposure * 1000"
+                )
+        if (
+            self.predicted_expected_events is not None
+            and self.predicted_rate_per_1000 is not None
+        ):
+            expected_events = self.predicted_rate_per_1000 / RATE_SCALE * self.exposure
+            if abs(expected_events - self.predicted_expected_events) > max(
+                RATE_TOLERANCE, abs(expected_events) * 1e-6
+            ):
+                raise ValueError(
+                    "predicted_expected_events does not match "
+                    "predicted_rate_per_1000 / 1000 * exposure"
+                )
         return self
 
 

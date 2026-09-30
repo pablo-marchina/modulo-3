@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import select
@@ -159,7 +157,21 @@ def test_rankings_service_filter(client):
     rows = client.get("/rankings", params={"level": "city", "service": "breast_imaging"}).json()
     assert rows
     assert {row["service"] for row in rows} == {"breast_imaging"}
-    assert {row["measure"] for row in rows} == {"service_rate_per_1000"}
+    assert {row["measure"] for row in rows} == {"service_expected_events"}
+
+
+def test_rankings_counts_exposure_once_across_services(client):
+    cross = {
+        row["cd_municipio"]: row["exposure"]
+        for row in client.get("/rankings", params={"level": "city"}).json()
+    }
+    single = {
+        row["cd_municipio"]: row["exposure"]
+        for row in client.get(
+            "/rankings", params={"level": "city", "service": "breast_imaging"}
+        ).json()
+    }
+    assert cross == single
 
 
 def test_rankings_pareto_subset(client):
@@ -303,6 +315,15 @@ def test_dataset_post_rejects_empty_rows(client):
     assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
 
 
+def test_dataset_post_keeps_newer_month_current(client):
+    headers = {"X-API-Key": "test-key"}
+    assert client.post("/datasets", headers=headers, json=_dataset_body("202508")).status_code == 201
+    assert client.post("/datasets", headers=headers, json=_dataset_body("202506")).status_code == 201
+    periods = {row["period_code"]: row for row in client.get("/meta").json()["periods"]}
+    assert periods["202508"]["is_current"] is True
+    assert periods["202506"]["is_current"] is False
+
+
 def test_dataset_post_rejects_unknown_domain_values(client):
     headers = {"X-API-Key": "test-key"}
     assert client.post("/datasets", headers=headers, json=_dataset_body("bad")).status_code == 422
@@ -318,6 +339,15 @@ def test_dataset_post_rejects_unknown_domain_values(client):
         client.post("/datasets", headers=headers, json=_dataset_body("202510", sexo="Outro")).status_code
         == 422
     )
+    assert (
+        client.post("/datasets", headers=headers, json=_dataset_body("202511", sg_uf="SP")).status_code
+        == 422
+    )
+
+
+def test_dataset_post_rejects_inconsistent_predicted_events(client):
+    body = _dataset_body("202508", predicted_rate_per_1000=20.0, predicted_expected_events=999.0)
+    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
 
 
 def test_dataset_post_rejects_unknown_model_id(client):
@@ -381,21 +411,9 @@ def test_fixture_is_marked_synthetic():
     assert fixture["synthetic"] is True
 
 
-def test_rankings_cross_service_is_labeled_service_event_equivalents(client):
-    rows = client.get("/rankings", params={"level": "city"}).json()
-    assert rows
-    assert {row["measure"] for row in rows} == {"service_event_equivalents"}
-
-
-def test_rankings_single_service_is_labeled_rate(client):
-    rows = client.get(
-        "/rankings", params={"level": "city", "service": "breast_imaging"}
-    ).json()
-    assert rows
-    assert {row["measure"] for row in rows} == {"service_rate_per_1000"}
-
-
 def test_potential_reflects_loaded_rows(client, session_factory):
+    from pathlib import Path
+
     from load_neon import load_into
 
     rows = [
@@ -413,7 +431,7 @@ def test_potential_reflects_loaded_rows(client, session_factory):
             "predicted_expected_events": 3.69,
             "observed_evidence_type": "OBSERVED",
             "predicted_evidence_type": "MODEL_PREDICTED",
-            "prediction_origin": "DEVELOPMENT",
+            "prediction_origin": "OOF_DEVELOPMENT",
             "model_version": "202507",
             "split": "development",
         }
@@ -431,6 +449,8 @@ def test_potential_reflects_loaded_rows(client, session_factory):
 
 
 def test_request_path_does_not_import_heavy_libraries():
+    from pathlib import Path
+
     app_dir = Path(__file__).resolve().parents[1] / "app"
     forbidden = (
         "import pandas",

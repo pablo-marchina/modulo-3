@@ -1,4 +1,4 @@
-"""Builds the deterministic synthetic fixture served from Day 2.
+"""Builds the deterministic synthetic fixture used by the API and the tests.
 
 The fixture is deliberately labelled synthetic, covers every North state and age bucket,
 and contains no partner-derived field. Regenerate with:
@@ -43,7 +43,9 @@ def _potential(municipalities: list[dict]) -> list[dict]:
         for s_index, service in enumerate(domain.SERVICES):
             for a_index, age_bucket in enumerate(domain.AGE_BUCKET_ORDER):
                 for x_index, sexo in enumerate(domain.SEXES):
-                    exposure = 50 + ((m_index * 37 + s_index * 11 + a_index * 7 + x_index * 3) * 13) % 4800
+                    # Exposure is a property of the (municipality, age, sex) cell and is repeated across
+                    # services, exactly as the real V2 table does.
+                    exposure = 50 + ((m_index * 37 + a_index * 11 + x_index * 7) * 13) % 4800
                     observed_rate = (0.4 + s_index * 0.35 + a_index * 0.12)
                     claim_count = int(round(exposure * observed_rate / 1000))
                     observed = round(claim_count / exposure * 1000, 6)
@@ -63,7 +65,7 @@ def _potential(municipalities: list[dict]) -> list[dict]:
                             "predicted_expected_events": round(predicted / 1000 * exposure, 6),
                             "observed_evidence_type": "OBSERVED",
                             "predicted_evidence_type": "MODEL_PREDICTED",
-                            "prediction_origin": "DEVELOPMENT",
+                            "prediction_origin": "OOF_DEVELOPMENT",
                             "model_id": MODEL_ID,
                             "model_version": MODEL_VERSION,
                             "training_support_n": 20 + (m_index + s_index) % 40,

@@ -25,7 +25,7 @@ def _row(index: int) -> dict:
         "predicted_expected_events": predicted / 1000 * exposure,
         "observed_evidence_type": "OBSERVED",
         "predicted_evidence_type": "MODEL_PREDICTED",
-        "prediction_origin": "DEVELOPMENT",
+        "prediction_origin": "OOF_DEVELOPMENT",
         "model_version": "202507",
         "split": "development",
     }
@@ -72,7 +72,7 @@ def test_load_into_sets_model_evidence_and_origin(session_factory):
         assert {row.model_id for row in rows} == {"stratified_rate_benchmark"}
         assert {row.observed_evidence_type for row in rows} == {"OBSERVED"}
         assert {row.predicted_evidence_type for row in rows} == {"MODEL_PREDICTED"}
-        assert {row.prediction_origin for row in rows} == {"DEVELOPMENT"}
+        assert {row.prediction_origin for row in rows} == {"OOF_DEVELOPMENT"}
     finally:
         session.close()
 
