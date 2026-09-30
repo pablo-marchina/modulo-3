@@ -1,6 +1,7 @@
 """Overfitting diagnostics for the Artifact 8 candidates, on the July 2025 development rows only.
 
-#194: the train vs validation gap per fold. The candidates are the stratified rate table and the
+#194: the train vs validation gap per fold. #195: repeated municipality-grouped folds (5 seeds x 5 folds)
+and the spread of the validation score across them. The candidates are the stratified rate table and the
 five frozen Artifact 7 configurations, read through `config.py`. Folds are the Artifact 7
 municipality `GroupKFold`; the metric is the exposure-weighted MAE on `rate_per_1000`. The gap is
 validation minus training, so a positive gap means the candidate fits its training municipalities
@@ -13,7 +14,9 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from sklearn.model_selection import GroupKFold
 from sklearn.ensemble import GradientBoostingRegressor, HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import PoissonRegressor
 from sklearn.tree import DecisionTreeRegressor
@@ -36,6 +39,8 @@ ESTIMATOR_CLASSES = {
     "hgb_poisson": HistGradientBoostingRegressor,
     "gradient_boosting": GradientBoostingRegressor,
 }
+SEEDS = (0, 1, 2, 3, 4)
+REPEATED_COLUMNS = ["candidate", "seed", "fold", "n_val_rows", "n_val_municipalities", "val_mae"]
 GAP_COLUMNS = ["candidate", "fold", "n_val_rows", "n_val_municipalities", "train_mae", "val_mae", "gap"]
 
 
@@ -100,6 +105,65 @@ def train_validation_gap(dev: pd.DataFrame, repo: Path = config.REPO_ROOT) -> pd
     return pd.concat(parts, ignore_index=True)
 
 
+def repeated_grouped_folds(dev: pd.DataFrame, repo: Path = config.REPO_ROOT, seeds=SEEDS) -> pd.DataFrame:
+    """Validation exposure-weighted MAE for every candidate over repeated municipality-grouped folds.
+
+    For each seed, municipalities are shuffled into `N_SPLITS` folds (`GroupKFold(shuffle=True,
+    random_state=seed)`), so a municipality is never on both sides of a fold and, within a seed, every
+    municipality is validated exactly once. Returns one row per candidate, seed and fold
+    (6 x 5 x 5 = 150 rows). Seeds are fixed, so a rerun gives identical numbers.
+    """
+    dev = dev.reset_index(drop=True)
+    groups = dev[config.GROUP_COLUMN].to_numpy()
+    y = dev[config.TARGET_COLUMN].to_numpy(float)
+    w = dev[config.EXPOSURE_COLUMN].to_numpy(float)
+    X = encode_features(dev)
+    frozen = config.load_frozen_candidates(repo)
+
+    rows = []
+    for seed in seeds:
+        splitter = GroupKFold(n_splits=eb.N_SPLITS, shuffle=True, random_state=seed)
+        for fold, (train_idx, val_idx) in enumerate(splitter.split(y, y, groups)):
+            if set(groups[train_idx]) & set(groups[val_idx]):
+                raise ValueError(f"seed {seed} fold {fold}: a municipality is on both sides of the split")
+            base = {
+                "seed": seed,
+                "fold": fold,
+                "n_val_rows": len(val_idx),
+                "n_val_municipalities": int(pd.Series(groups[val_idx]).nunique()),
+            }
+            table = eb.fit_stratified_rate_benchmark(dev.iloc[train_idx], split_col=config.SPLIT_COLUMN)
+            pred = eb.predict_stratified_rate_benchmark(table, dev.iloc[val_idx])
+            rows.append({**base, "candidate": config.BENCHMARK,
+                         "val_mae": eb.exposure_weighted_mae(y[val_idx], pred, w[val_idx])})
+            for name, params in frozen.items():
+                model = make_estimator(name, params)
+                model.fit(X.iloc[train_idx], y[train_idx], sample_weight=w[train_idx])
+                rows.append({**base, "candidate": name,
+                             "val_mae": eb.exposure_weighted_mae(y[val_idx], model.predict(X.iloc[val_idx]), w[val_idx])})
+    return pd.DataFrame(rows)[REPEATED_COLUMNS]
+
+
+def repeated_fold_summary(folds: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Spread of the validation score per candidate.
+
+    Returns (summary, seed_means). `summary` has the mean, standard deviation, minimum and maximum over
+    all folds and seeds (25 scores per candidate) and the standard deviation of the per-seed means.
+    `seed_means` is the mean over each seed's five folds.
+    """
+    seed_means = folds.groupby(["candidate", "seed"], sort=False)["val_mae"].mean().rename("seed_mean_val_mae").reset_index()
+    by_candidate = folds.groupby("candidate", sort=False)["val_mae"]
+    summary = pd.DataFrame({
+        "n_scores": by_candidate.size(),
+        "mean": by_candidate.mean(),
+        "std": by_candidate.std(ddof=0),
+        "min": by_candidate.min(),
+        "max": by_candidate.max(),
+        "std_of_seed_means": seed_means.groupby("candidate", sort=False)["seed_mean_val_mae"].std(ddof=0),
+    })
+    return summary, seed_means
+
+
 def _selfcheck() -> None:
     """Checks on synthetic data only: `python src/final_model/overfitting.py --selfcheck`."""
     import numpy as np
@@ -150,6 +214,24 @@ def _selfcheck() -> None:
         except ValueError:
             continue
         raise AssertionError(f"development_rows must refuse: {label}")
+    # Repeated folds: independent recomputation of one seed/fold, and the partition property.
+    rep = repeated_grouped_folds(dev, seeds=(0, 1))
+    assert len(rep) == 6 * 2 * eb.N_SPLITS, len(rep)
+    groups_arr = dev[config.GROUP_COLUMN].to_numpy()
+    for seed in (0, 1):
+        splits = list(GroupKFold(n_splits=eb.N_SPLITS, shuffle=True, random_state=seed).split(y, y, groups_arr))
+        validated = [m for _, val in splits for m in set(groups_arr[val])]
+        assert sorted(validated) == sorted(set(groups_arr)), "each municipality is validated exactly once per seed"
+    tr, va = list(GroupKFold(n_splits=eb.N_SPLITS, shuffle=True, random_state=1).split(y, y, groups_arr))[2]
+    weighted = pd.DataFrame({"key": key, "num": w * y, "den": w}).iloc[tr].groupby("key").sum()
+    pred = key.iloc[va].map(weighted["num"] / weighted["den"]).to_numpy()
+    by_hand = float(np.sum(w[va] * np.abs(y[va] - pred)) / np.sum(w[va]))
+    got = rep[(rep["candidate"] == config.BENCHMARK) & (rep["seed"] == 1) & (rep["fold"] == 2)]["val_mae"].iloc[0]
+    assert np.isclose(got, by_hand), (got, by_hand)
+    summary, seed_means = repeated_fold_summary(rep)
+    assert (summary["n_scores"] == 2 * eb.N_SPLITS).all()
+    direct = rep[(rep["candidate"] == config.BENCHMARK) & (rep["seed"] == 0)]["val_mae"].mean()
+    assert np.isclose(seed_means[(seed_means["candidate"] == config.BENCHMARK) & (seed_means["seed"] == 0)]["seed_mean_val_mae"].iloc[0], direct)
     print("overfitting self-check OK")
 
 
@@ -157,6 +239,8 @@ if __name__ == "__main__":
     if "--selfcheck" in sys.argv:
         _selfcheck()
     else:
-        table = train_validation_gap(load_development_frame())
-        summary = table.groupby("candidate", sort=False)[["train_mae", "val_mae", "gap"]].mean()
-        print(summary.round(4).to_string())
+        dev = load_development_frame()
+        table = train_validation_gap(dev)
+        print(table.groupby("candidate", sort=False)[["train_mae", "val_mae", "gap"]].mean().round(4).to_string())
+        print()
+        print(repeated_fold_summary(repeated_grouped_folds(dev))[0].round(4).to_string())
