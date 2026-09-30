@@ -10,6 +10,16 @@ four stratum keys and `QT_BENEFICIARIO_ATIVO`.
 
 The target is a claims-based utilization proxy, never patients:
     predicted_expected_events = predicted_rate_per_1000 / 1000 * exposure
+
+Fallback (kept exactly as in Artifact 7): a row whose stratum was not seen in training gets the
+unweighted mean of the table's stratum rates, `fallback_level = "table_mean"`, and
+`out_of_support_flag = True`. Known limitation: that mean treats a tiny stratum and a huge one alike;
+changing it would need its own pre-registered decision, so it is not changed here.
+
+A row with zero exposure keeps its stratum's rate and gets `predicted_expected_events = 0`, and is also
+flagged `out_of_support_flag = True`, because there is no denominator behind it. Exposure that is missing,
+infinite or negative raises. Every predicted rate and expected event count must be finite and
+non-negative; a violation raises, and nothing is ever clipped.
 """
 
 from __future__ import annotations
@@ -89,6 +99,14 @@ def fit_rate_table(df: pd.DataFrame, model_version: str, operational: bool = Fal
     )
 
 
+def _assert_valid(name: str, values) -> None:
+    """Raise if any value is non-finite or negative. Predictions are never clipped."""
+    values = np.asarray(values, dtype=float)
+    bad = ~np.isfinite(values) | (values < 0)
+    if bad.any():
+        raise ValueError(f"{name}: {int(bad.sum())} value(s) are non-finite or negative; refusing to score")
+
+
 def predict(df: pd.DataFrame, model: RateTable, prediction_origin: str, evidence_type: str = "MODEL_PREDICTED") -> pd.DataFrame:
     """Score `df` with `model`; returns the contract columns, indexed like `df`."""
     if prediction_origin not in PREDICTION_ORIGINS:
@@ -99,6 +117,9 @@ def predict(df: pd.DataFrame, model: RateTable, prediction_origin: str, evidence
     if missing:
         raise KeyError(f"predict: missing columns {missing}")
 
+    exposure = df[EXPOSURE_COLUMN].to_numpy(dtype=float)
+    _assert_valid(EXPOSURE_COLUMN, exposure)
+
     keys = pd.MultiIndex.from_frame(df[STRATUM_KEYS]) if len(STRATUM_KEYS) > 1 else df[STRATUM_KEYS[0]]
     # The rate (and the ART 7 table-mean fallback) comes from the benchmark itself, not a copy.
     rate = eb.predict_stratified_rate_benchmark(model.rates, df, stratum_keys=STRATUM_KEYS)
@@ -106,15 +127,18 @@ def predict(df: pd.DataFrame, model: RateTable, prediction_origin: str, evidence
     if unseen.any() and not np.allclose(rate[unseen], model.fallback_rate):
         raise ValueError("unseen strata did not get the table mean recorded at fit time; the benchmark fallback changed")
     support = model.support.reindex(keys)
+    events = rate / RATE_SCALE * exposure
+    _assert_valid("predicted_rate_per_1000", rate)
+    _assert_valid("predicted_expected_events", events)
 
     return pd.DataFrame(
         {
             "predicted_rate_per_1000": rate,
-            "predicted_expected_events": rate / RATE_SCALE * df[EXPOSURE_COLUMN].to_numpy(dtype=float),
+            "predicted_expected_events": events,
             "training_support_n": support["n_rows"].fillna(0).to_numpy(dtype=int),
             "training_support_exposure": support["exposure"].fillna(0.0).to_numpy(dtype=float),
             "fallback_level": np.where(unseen, FALLBACK_TABLE_MEAN, FALLBACK_STRATUM),
-            "out_of_support_flag": unseen,
+            "out_of_support_flag": unseen | (exposure == 0),
             "evidence_type": evidence_type,
             "prediction_origin": prediction_origin,
             "model_version": model.model_version,
