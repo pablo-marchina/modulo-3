@@ -1,12 +1,12 @@
 # Per-prediction dispersion ranges (Artifact 8, issue #177)
 
-Reference month: 2025-07 (July 2025 development data).
+Reference month: 2025-07 (development data, pre-registered fit month from `config.FIT_MONTH`).
 
 > These are **model dispersion ranges**, not confidence intervals. The resampling unit is the municipality, not the row, so the usual confidence-interval interpretation does not apply. Call them ranges everywhere.
 
 ## What this does
 
-- Resamples the July development municipalities with replacement 200 times with the fixed seed 42, and refits the stratified rate table on each draw.
+- Resamples the development municipalities with replacement 200 times with the fixed seed 42, and refits the stratified rate table on each draw.
 - Takes the 5th and 95th percentile of every stratum rate across the draws as that stratum's dispersion range.
 - Every prediction in a stratum gets that stratum's low and high; a stratum no draw produced falls back to the range of the per-draw overall mean rate.
 - Checks how often the range contains the real outcome on out-of-fold development rows, split by exposure size and by service.

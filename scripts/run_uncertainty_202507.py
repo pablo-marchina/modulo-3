@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Generate the Artifact 8 per-prediction dispersion ranges for July 2025 (#177).
+"""Generate the Artifact 8 per-prediction dispersion ranges for the pre-registered fit month (#177).
 
-Runs the municipality-level bootstrap in ``src/final_model/uncertainty.py`` against the July
-development table, saves the 200 draws in a reusable file, and writes the coverage report.
+Runs the municipality-level bootstrap in ``src/final_model/uncertainty.py`` against the fit-month
+development table and writes the coverage report. The fit scope comes from
+``src/final_model/config.py`` (``FIT_MONTH``), so this task and the pre-registration cannot drift.
 
     pixi run uncertainty-202507
 
 Outputs (draws are row-level and stay Git-ignored; the report and manifest are committed):
 
-- ``outputs/uncertainty/uncertainty_draws_202507.csv``: the 200 refit rate tables.
-- ``assets/final_model/uncertainty_202507.md``: the coverage report.
-- ``assets/final_model/uncertainty_202507.json``: the same numbers, machine-readable.
+- ``outputs/uncertainty/uncertainty_draws_<fit month>.csv``: the 200 refit rate tables.
+- ``assets/final_model/uncertainty_<fit month>.md``: the coverage report.
+- ``assets/final_model/uncertainty_<fit month>.json``: the same numbers, machine-readable.
 """
 
 from __future__ import annotations
@@ -26,10 +27,12 @@ import pandas as pd
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src" / "final_model"))
 
+import config  # noqa: E402  (pre-registration: fit scope and the shared column names)
 from uncertainty import (  # noqa: E402
     EXPOSURE_BAND_COLUMN,
     LOWER_PERCENTILE,
     N_DRAWS,
+    RATE_COLUMN,
     SEED,
     UPPER_PERCENTILE,
     coverage_table,
@@ -40,15 +43,36 @@ from uncertainty import (  # noqa: E402
 )
 from evaluation_benchmark import (  # noqa: E402  (sys.path set up by uncertainty import)
     BENCHMARK_STRATUM_KEYS,
+    EXPOSURE_COLUMN,
     GROUP_COLUMN,
 )
 
-DATA_PATH = REPO / "data" / "interim" / "modeling_dataset_v2_202507.csv"
-DRAWS_PATH = REPO / "outputs" / "uncertainty" / "uncertainty_draws_202507.csv"
+REFERENCE_MONTH = config.FIT_MONTH
+REFERENCE_MONTH_ISO = f"{REFERENCE_MONTH[:4]}-{REFERENCE_MONTH[4:]}"
+DATA_PATH = REPO / "data" / "interim" / f"modeling_dataset_v2_{REFERENCE_MONTH}.csv"
+DRAWS_PATH = REPO / "outputs" / "uncertainty" / f"uncertainty_draws_{REFERENCE_MONTH}.csv"
 ASSET_DIR = REPO / "assets" / "final_model"
-JSON_PATH = ASSET_DIR / "uncertainty_202507.json"
-MD_PATH = ASSET_DIR / "uncertainty_202507.md"
-REFERENCE_MONTH = "202507"
+JSON_PATH = ASSET_DIR / f"uncertainty_{REFERENCE_MONTH}.json"
+MD_PATH = ASSET_DIR / f"uncertainty_{REFERENCE_MONTH}.md"
+
+
+def assert_shared_contract() -> None:
+    """Fail early if config.py (pre-registration) and the shared benchmark disagree with this task."""
+    mismatches = {}
+    if config.REPO_ROOT != REPO:
+        mismatches["repo_root"] = (str(config.REPO_ROOT), str(REPO))
+    if config.GROUP_COLUMN != GROUP_COLUMN:
+        mismatches["group_column"] = (config.GROUP_COLUMN, GROUP_COLUMN)
+    if config.EXPOSURE_COLUMN != EXPOSURE_COLUMN:
+        mismatches["exposure_column"] = (config.EXPOSURE_COLUMN, EXPOSURE_COLUMN)
+    if config.TARGET_COLUMN != RATE_COLUMN:
+        mismatches["target_column"] = (config.TARGET_COLUMN, RATE_COLUMN)
+    if list(config.FEATURE_COLS) != list(BENCHMARK_STRATUM_KEYS):
+        mismatches["stratum_keys"] = (list(config.FEATURE_COLS), list(BENCHMARK_STRATUM_KEYS))
+    if mismatches:
+        raise ValueError(
+            f"config.py and the shared benchmark disagree with this task: {mismatches}"
+        )
 
 
 def sha256_of(path: Path) -> str:
@@ -67,7 +91,8 @@ def render_markdown(context: dict) -> str:
     lines = [
         "# Per-prediction dispersion ranges (Artifact 8, issue #177)",
         "",
-        "Reference month: 2025-07 (July 2025 development data).",
+        f"Reference month: {context['reference_month_iso']} (development data, pre-registered fit "
+        f"month from `config.FIT_MONTH`).",
         "",
         "> These are **model dispersion ranges**, not confidence intervals. The resampling unit is "
         "the municipality, not the row, so the usual confidence-interval interpretation does not "
@@ -75,7 +100,7 @@ def render_markdown(context: dict) -> str:
         "",
         "## What this does",
         "",
-        f"- Resamples the July development municipalities with replacement {N_DRAWS} times with the "
+        f"- Resamples the development municipalities with replacement {N_DRAWS} times with the "
         f"fixed seed {SEED}, and refits the stratified rate table on each draw.",
         "- Takes the 5th and 95th percentile of every stratum rate across the draws as that "
         "stratum's dispersion range.",
@@ -93,7 +118,7 @@ def render_markdown(context: dict) -> str:
         "",
         "## Data",
         "",
-        f"- Table: `data/interim/modeling_dataset_v2_202507.csv`.",
+        f"- Table: `{context['data']['path']}`.",
         f"- Development rows: {context['data']['development_rows']:,} in "
         f"{context['data']['development_municipalities']:,} municipalities, "
         f"{context['data']['strata']:,} strata.",
@@ -150,7 +175,7 @@ def render_markdown(context: dict) -> str:
         "## Reproduce",
         "",
         "```bash",
-        "pixi run uncertainty-202507",
+        f"pixi run uncertainty-{REFERENCE_MONTH}",
         "```",
         "",
     ]
@@ -158,6 +183,7 @@ def render_markdown(context: dict) -> str:
 
 
 def main() -> None:
+    assert_shared_contract()
     if not DATA_PATH.exists():
         raise FileNotFoundError(
             f"{DATA_PATH} not found. This project data is Git-ignored; rebuild it with "
@@ -167,7 +193,7 @@ def main() -> None:
     data = pd.read_csv(DATA_PATH)
     development = data[data["split"] == "development"].reset_index(drop=True)
     if development.empty:
-        raise ValueError("no development rows found in the July table.")
+        raise ValueError(f"no development rows found in the {REFERENCE_MONTH} table.")
     if (development["split"] == "sealed_holdout").any():
         raise ValueError("sealed_holdout rows reached the development slice.")
 
@@ -203,6 +229,7 @@ def main() -> None:
         "artifact": "prediction_dispersion_ranges",
         "issue": 177,
         "reference_month": REFERENCE_MONTH,
+        "reference_month_iso": REFERENCE_MONTH_ISO,
         "label": "model_dispersion_range",
         "terminology": "dispersion range, not a confidence interval",
         "seed": SEED,
@@ -211,7 +238,7 @@ def main() -> None:
         "upper_percentile": UPPER_PERCENTILE,
         "stratum_keys": BENCHMARK_STRATUM_KEYS,
         "data": {
-            "path": "data/interim/modeling_dataset_v2_202507.csv",
+            "path": str(DATA_PATH.relative_to(REPO)),
             "development_rows": int(len(development)),
             "development_municipalities": int(development[GROUP_COLUMN].nunique()),
             "strata": int(len(stratum_ranges)),

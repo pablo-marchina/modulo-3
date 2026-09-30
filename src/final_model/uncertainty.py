@@ -1,6 +1,6 @@
 """Per-prediction dispersion ranges for the stratified rate table (#177, Artifact 8).
 
-Resamples whole municipalities (never individual rows) from the July development data, refits the
+Resamples whole municipalities (never individual rows) from the fit-month development data, refits the
 stratified rate table on each draw, and reports the 5th and 95th percentile of every stratum rate
 as a *model dispersion range*.
 

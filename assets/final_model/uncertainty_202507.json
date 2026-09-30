@@ -2,6 +2,7 @@
   "artifact": "prediction_dispersion_ranges",
   "issue": 177,
   "reference_month": "202507",
+  "reference_month_iso": "2025-07",
   "label": "model_dispersion_range",
   "terminology": "dispersion range, not a confidence interval",
   "seed": 42,
