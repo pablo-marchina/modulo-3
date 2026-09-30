@@ -45,7 +45,7 @@
       1.2481031650854773e-07,
       0.48241679937358517,
       0.5175832006264148,
-      10.293994587680796
+      8.684556675246695
     ],
     "scale": [
       5.48362511029685,
@@ -72,39 +72,39 @@
   "k_selection": {
     "scope": "development_only_and_support_filtered",
     "support_filter": {
-      "threshold": 5000,
+      "threshold": 1000,
       "unit": "QT_BENEFICIARIO_ATIVO",
       "n_fit_municipalities": 52
     },
     "candidates": [
       {
         "k": 3,
-        "inertia": 628.9119973217471,
+        "inertia": 628.9119973217469,
         "silhouette": 0.2178466567903334
       },
       {
         "k": 4,
-        "inertia": 567.0304396456831,
+        "inertia": 567.030439645683,
         "silhouette": 0.21329315987600458
       },
       {
         "k": 5,
         "inertia": 522.8374062245366,
-        "silhouette": 0.17893687261002034
+        "silhouette": 0.1789368726100204
       },
       {
         "k": 6,
-        "inertia": 485.7178951198544,
-        "silhouette": 0.1874037074931459
+        "inertia": 485.71789511985446,
+        "silhouette": 0.18740370749314586
       },
       {
         "k": 7,
         "inertia": 436.43536742463897,
-        "silhouette": 0.17324731118616968
+        "silhouette": 0.1732473111861697
       },
       {
         "k": 8,
-        "inertia": 402.8807724968093,
+        "inertia": 402.8807724968092,
         "silhouette": 0.15653403669018584
       }
     ],
@@ -114,22 +114,22 @@
   },
   "k_selection_scope": "development_only_and_support_filtered",
   "k_selection_sensitivity": {
-    "note": "Only the k-selection silhouettes are recomputed for the alternative support thresholds; the final model and every label use MIN_FIT_EXPOSURE (5000 active links) alone.",
+    "note": "Only the k-selection silhouettes are recomputed for the alternative support thresholds; the final model and every label use MIN_FIT_EXPOSURE = 1000 active beneficiaries (de-duplicated across the five service rows) alone.",
     "thresholds": [
       {
-        "threshold": 1000,
+        "threshold": 200,
         "n_fit_municipalities": 142,
         "chosen_k": 3,
-        "silhouette": 0.1831039071700468
+        "silhouette": 0.18310390717004685
       },
       {
-        "threshold": 5000,
+        "threshold": 1000,
         "n_fit_municipalities": 52,
         "chosen_k": 3,
         "silhouette": 0.2178466567903334
       },
       {
-        "threshold": 10000,
+        "threshold": 2000,
         "n_fit_municipalities": 38,
         "chosen_k": 4,
         "silhouette": 0.231989233548367
@@ -137,7 +137,7 @@
     ]
   },
   "final_fit_scope": "development_only_and_support_filtered",
-  "fit_support_threshold": 5000,
+  "fit_support_threshold": 1000,
   "fit_support_unit": "QT_BENEFICIARIO_ATIVO",
   "n_fit_municipalities": 52,
   "n_dev_municipalities": 357,
@@ -165,13 +165,14 @@
     "constant_share_tolerance": 1e-09,
     "mix_degenerate": true,
     "n_municipalities": 450,
-    "note": "per-service exposure share is constant at 1/5 across all 450 municipalities, so the service axis carries no between-municipality signal"
+    "note": "per-service exposure share is constant at 1/5 across all 450 municipalities, so the service axis carries no between-municipality signal",
+    "sharing_rationale": "Exposure is shared rather than apportioned by design: the data carries no service-specific population at risk -- there is no eligibility or biomarker information attributing beneficiaries to a particular service -- so nothing supports splitting a municipality's active beneficiaries across the five services, and apportioning by each service's share of claims was rejected because it would make the denominator depend on the numerator. Exposure is therefore one value per (municipality, age bucket, SEXO) cell, reused verbatim by all five service rows, so the measured per-service exposure share is exactly 0.2 for every service in all 450 municipalities. The rule that follows is that exposure must never be summed across services -- that counts each link five times -- and the module enforces it: `_cell_exposure()` de-duplicates to one value per cell before any municipality sum, and raises if a cell's exposure is ever non-constant."
   },
   "overall": {
     "n_municipalities": 450,
-    "total_exposure": 10082385.0,
+    "total_exposure": 2016477.0,
     "exposure_share": 1.0,
-    "median_exposure": 687.5,
+    "median_exposure": 137.5,
     "volume_breast_imaging": 23803.0,
     "volume_biopsy_diagnostic": 66.0,
     "volume_radiotherapy": 80.0,
@@ -201,9 +202,9 @@
     {
       "segment_label": "S1",
       "n_municipalities": 144,
-      "total_exposure": 7669785.0,
+      "total_exposure": 1533957.0,
       "exposure_share": 0.7607113793016236,
-      "median_exposure": 950.0,
+      "median_exposure": 190.0,
       "volume_breast_imaging": 19162.0,
       "volume_biopsy_diagnostic": 63.0,
       "volume_radiotherapy": 76.0,
@@ -239,7 +240,7 @@
           }
         },
         {
-          "text": "Its municipalities hold 7,669,785 active beneficiary links, 76.1% of the July 2025 total.",
+          "text": "Its municipalities hold 1,533,957 active beneficiaries (de-duplicated across the five service rows), 76.1% of the July 2025 total.",
           "check": {
             "metric": "exposure_share",
             "group": "S1",
@@ -260,7 +261,7 @@
           }
         },
         {
-          "text": "Against the benchmark, the segment under-predicts demand by 0.16 events per 1,000 links (overall 0.17).",
+          "text": "Against the benchmark, the segment under-predicts demand by 0.16 events per 1,000 active beneficiaries (overall 0.17).",
           "check": {
             "metric": "mean_gap",
             "group": "S1",
@@ -308,9 +309,9 @@
     {
       "segment_label": "S2",
       "n_municipalities": 264,
-      "total_exposure": 1619980.0,
+      "total_exposure": 323996.0,
       "exposure_share": 0.16067428490381988,
-      "median_exposure": 482.5,
+      "median_exposure": 96.5,
       "volume_breast_imaging": 2586.0,
       "volume_biopsy_diagnostic": 2.0000000000000004,
       "volume_radiotherapy": 3.0,
@@ -346,7 +347,7 @@
           }
         },
         {
-          "text": "Its municipalities hold 1,619,980 active beneficiary links, 16.1% of the July 2025 total.",
+          "text": "Its municipalities hold 323,996 active beneficiaries (de-duplicated across the five service rows), 16.1% of the July 2025 total.",
           "check": {
             "metric": "exposure_share",
             "group": "S2",
@@ -367,7 +368,7 @@
           }
         },
         {
-          "text": "Against the benchmark, the segment over-predicts demand by 1.63 events per 1,000 links (overall 0.17).",
+          "text": "Against the benchmark, the segment over-predicts demand by 1.63 events per 1,000 active beneficiaries (overall 0.17).",
           "check": {
             "metric": "mean_gap",
             "group": "S2",
@@ -415,9 +416,9 @@
     {
       "segment_label": "S3",
       "n_municipalities": 42,
-      "total_exposure": 792620.0,
+      "total_exposure": 158524.0,
       "exposure_share": 0.07861433579455654,
-      "median_exposure": 1287.5,
+      "median_exposure": 257.5,
       "volume_breast_imaging": 2055.0,
       "volume_biopsy_diagnostic": 1.0,
       "volume_radiotherapy": 1.0,
@@ -453,7 +454,7 @@
           }
         },
         {
-          "text": "Its municipalities hold 792,620 active beneficiary links, 7.9% of the July 2025 total.",
+          "text": "Its municipalities hold 158,524 active beneficiaries (de-duplicated across the five service rows), 7.9% of the July 2025 total.",
           "check": {
             "metric": "exposure_share",
             "group": "S3",
@@ -474,7 +475,7 @@
           }
         },
         {
-          "text": "Against the benchmark, the segment over-predicts demand by 0.43 events per 1,000 links (overall 0.17).",
+          "text": "Against the benchmark, the segment over-predicts demand by 0.43 events per 1,000 active beneficiaries (overall 0.17).",
           "check": {
             "metric": "mean_gap",
             "group": "S3",

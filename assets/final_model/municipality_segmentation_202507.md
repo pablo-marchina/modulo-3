@@ -15,7 +15,7 @@
 
 The 357/93 split is structural.
 
-- Fit set = the 52 development municipalities whose total `QT_BENEFICIARIO_ATIVO` reaches `5000`.
+- Fit set = the 52 development municipalities whose de-duplicated total `QT_BENEFICIARIO_ATIVO` reaches `1000` active beneficiaries (de-duplicated across the five service rows).
 - The `StandardScaler`, the k search and the final KMeans centroids are fitted on that fit set alone.
 - All 450 municipalities are then transformed with the fit-set scaler and assigned with `.predict()`; every municipality gets a label.
 - No sealed municipality enters the fit set: the module asserts the fit set is a subset of the development ids, is non-empty and at least 30 strong, and is disjoint from the sealed ids.
@@ -46,19 +46,21 @@ sex_share_Masculino
 log_exposure
 ```
 
-Each feature aggregates the row-level July dataset by municipality (`CD_MUNICIPIO_BENEFICIARIO`), weighting every quantity by `QT_BENEFICIARIO_ATIVO` (`QT` below):
+Each feature aggregates the row-level July dataset by municipality (`CD_MUNICIPIO_BENEFICIARIO`). `QT` below is `QT_BENEFICIARIO_ATIVO`; the five service `category` rows of one age bucket x SEXO cell share a single `QT` value, so municipality-level sums de-duplicate to one value per cell:
 
 - `obs_rate_<service>` = `1000 * sum(claim_count) / sum(QT)` over the municipality's rows for that service.
 - `pred_rate_<service>` = `sum(benchmark_rate * QT) / sum(QT)`, the exposure-weighted benchmark rate the stratified-rate benchmark predicts for the municipality's rows.
-- `age_share_<bucket>` = `sum(QT in bucket) / sum(QT)`.
-- `sex_share_<level>` = `sum(QT in level) / sum(QT)`.
-- `log_exposure` = `log(sum(QT))`, the municipality's total exposure on a log scale.
+- `age_share_<bucket>` = de-duplicated `sum(QT in bucket) / sum(QT)`.
+- `sex_share_<level>` = de-duplicated `sum(QT in level) / sum(QT)`.
+- `log_exposure` = `log(sum(QT))` over de-duplicated cells, the municipality's true total exposure on a log scale.
 
 A segment's service rate pools its members the same way: the sum over member rows of `rate * QT` divided by the summed `QT`.
 
 ### Why the segments do not differ by service mix
 
 July V2 shares one exposure value across the five `category` rows of each municipality x age bucket x SEXO cell: `notebooks/2_data_pipeline.ipynb` builds the domain by cross join (`exposure_base.merge(services, how="cross")`), copying each cell's exposure into all five category rows instead of apportioning it. `documents/evidence_framework_4_4.md` records that the same value is the `sample_weight` of every fit and metric, and `notebooks/7_model_comparison.ipynb` gives the reason: the same beneficiaries are the population at risk for each category.
+
+Exposure is shared rather than apportioned by design: the data carries no service-specific population at risk -- there is no eligibility or biomarker information attributing beneficiaries to a particular service -- so nothing supports splitting a municipality's active beneficiaries across the five services, and apportioning by each service's share of claims was rejected because it would make the denominator depend on the numerator. Exposure is therefore one value per (municipality, age bucket, SEXO) cell, reused verbatim by all five service rows, so the measured per-service exposure share is exactly 0.2 for every service in all 450 municipalities. The rule that follows is that exposure must never be summed across services -- that counts each link five times -- and the module enforces it: `_cell_exposure()` de-duplicates to one value per cell before any municipality sum, and raises if a cell's exposure is ever non-constant.
 
 Measured on this run, every service holds 0.2000 of its municipality's exposure in all 450 municipalities (min 0.2000, max 0.2000, std 0.00e+00), so the five `obs_rate_*` and the five `pred_rate_*` features share one denominator and differ only by numerator; between-municipality variation in service mix is zero by construction.
 
@@ -83,13 +85,13 @@ The tie-break is "highest silhouette; ties resolved toward the smaller k". Chose
 
 ### Support-filter sensitivity note
 
-Only the k-selection silhouettes are recomputed for the alternative support thresholds; the final model and every label use MIN_FIT_EXPOSURE (5000 active links) alone.
+Only the k-selection silhouettes are recomputed for the alternative support thresholds; the final model and every label use MIN_FIT_EXPOSURE = 1000 active beneficiaries (de-duplicated across the five service rows) alone.
 
 | threshold | fit municipalities | chosen k | silhouette |
 |---:|---:|---:|---:|
-| 1,000 | 142 | 3 | 0.1831 |
-| 5,000 | 52 | 3 | 0.2178 |
-| 10,000 | 38 | 4 | 0.2320 |
+| 200 | 142 | 3 | 0.1831 |
+| 1,000 | 52 | 3 | 0.2178 |
+| 2,000 | 38 | 4 | 0.2320 |
 
 ## 5. Segments
 
@@ -99,29 +101,29 @@ Each segment below is described by the clauses that are re-derived from the stat
 
 **Group description in business terms:** S1 is a high-activity group, mostly breast_imaging (98% of its observed volume).
 
-S1 covers 144 municipalities, 76.1% of the 450 in scope. Its municipalities hold 7,669,785 active beneficiary links, 76.1% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 19,162 and 179 observed claims. Against the benchmark, the segment under-predicts demand by 0.16 events per 1,000 links (overall 0.17). Most exposure sits in the <40 age bucket, 60.9% of the segment. Women account for 52.1% of its exposure.
+S1 covers 144 municipalities, 76.1% of the 450 in scope. Its municipalities hold 1,533,957 active beneficiaries (de-duplicated across the five service rows), 76.1% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 19,162 and 179 observed claims. Against the benchmark, the segment under-predicts demand by 0.16 events per 1,000 active beneficiaries (overall 0.17). Most exposure sits in the <40 age bucket, 60.9% of the segment. Women account for 52.1% of its exposure.
 
 ### S2
 
 **Group description in business terms:** S2 is a low-activity group, mostly breast_imaging (99% of its observed volume).
 
-S2 covers 264 municipalities, 16.1% of the 450 in scope. Its municipalities hold 1,619,980 active beneficiary links, 16.1% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,586 and 9 observed claims. Against the benchmark, the segment over-predicts demand by 1.63 events per 1,000 links (overall 0.17). Most exposure sits in the <40 age bucket, 71.8% of the segment. Women account for 42.1% of its exposure.
+S2 covers 264 municipalities, 16.1% of the 450 in scope. Its municipalities hold 323,996 active beneficiaries (de-duplicated across the five service rows), 16.1% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,586 and 9 observed claims. Against the benchmark, the segment over-predicts demand by 1.63 events per 1,000 active beneficiaries (overall 0.17). Most exposure sits in the <40 age bucket, 71.8% of the segment. Women account for 42.1% of its exposure.
 
 ### S3
 
 **Group description in business terms:** S3 is a high-activity group, mostly breast_imaging (98% of its observed volume).
 
-S3 covers 42 municipalities, 7.9% of the 450 in scope. Its municipalities hold 792,620 active beneficiary links, 7.9% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,055 and 33 observed claims. Against the benchmark, the segment over-predicts demand by 0.43 events per 1,000 links (overall 0.17). Most exposure sits in the <40 age bucket, 60.8% of the segment. Women account for 53.1% of its exposure.
+S3 covers 42 municipalities, 7.9% of the 450 in scope. Its municipalities hold 158,524 active beneficiaries (de-duplicated across the five service rows), 7.9% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,055 and 33 observed claims. Against the benchmark, the segment over-predicts demand by 0.43 events per 1,000 active beneficiaries (overall 0.17). Most exposure sits in the <40 age bucket, 60.8% of the segment. Women account for 53.1% of its exposure.
 
 ### Segment stats
 
 | segment | municipalities | exposure share | total exposure | median exposure | mean gap | dominant age bucket | female share |
 |---|---:|---:|---:|---:|---:|---|---:|
-| S1 | 144 | 76.07% | 7,669,785 | 950 | +0.1639 | <40 | 52.06% |
-| S2 | 264 | 16.07% | 1,619,980 | 482 | -1.6276 | <40 | 42.10% |
-| S3 | 42 | 7.86% | 792,620 | 1,288 | -0.4280 | <40 | 53.11% |
+| S1 | 144 | 76.07% | 1,533,957 | 190 | +0.1639 | <40 | 52.06% |
+| S2 | 264 | 16.07% | 323,996 | 96 | -1.6276 | <40 | 42.10% |
+| S3 | 42 | 7.86% | 158,524 | 258 | -0.4280 | <40 | 53.11% |
 
-Per-service exposure-weighted observed rate, predicted rate and gap (events per 1,000 active links):
+Per-service exposure-weighted observed rate, predicted rate and gap (events per 1,000 active beneficiaries):
 
 | segment | service | observed rate | predicted rate | gap |
 |---|---|---:|---:|---:|
@@ -170,14 +172,14 @@ Internal guarantees behind the checklist above, not the card's criteria.
 
 | Invariant | Evidence |
 |---|---|
-| Fit set is the development municipalities with total QT_BENEFICIARIO_ATIVO >= MIN_FIT_EXPOSURE = 5000. | 52 of 357 development municipalities clear the threshold. |
+| Fit set is the development municipalities with de-duplicated total QT_BENEFICIARIO_ATIVO >= MIN_FIT_EXPOSURE = 1000. | 52 of 357 development municipalities clear the threshold. |
 | The StandardScaler, the k search and the final KMeans are fitted on the fit set only. | `k_selection_scope` = `final_fit_scope` = `development_only_and_support_filtered`; `n_fit_municipalities` = 52 in the JSON. |
 | The fit set is non-empty and at least MIN_FIT_MUNICIPALITIES = 30. | `select_fit_municipalities` asserts n_fit = 52 >= 30. |
 | No sealed holdout municipality enters the fit set. | The fit set is asserted to be a subset of the development ids and disjoint from the sealed ids before any fit. |
 | All 450 municipalities are labelled by assignment with the fit-set scaler and centroids. | municipality_segment_labels_202507.csv holds 450 rows and 450 unique municipality codes. |
 | k is re-picked on the fit set by max silhouette, ties to the smaller k. | Chosen k = 3 (silhouette 0.2178); tie-break = highest silhouette; ties resolved toward the smaller k. |
-| The JSON records the support threshold, its unit and the fit-set size. | `fit_support_threshold` = 5000, `fit_support_unit` = `QT_BENEFICIARIO_ATIVO`, `n_fit_municipalities` = 52. |
-| A sensitivity note reports the chosen k and silhouette for the 1,000 / 5,000 / 10,000 thresholds. | `k_selection_sensitivity.thresholds` in the JSON: 1,000 -> k=3 (0.1831); 5,000 -> k=3 (0.2178); 10,000 -> k=4 (0.2320). |
+| The JSON records the support threshold, its unit and the fit-set size. | `fit_support_threshold` = 1000, `fit_support_unit` = `QT_BENEFICIARIO_ATIVO`, `n_fit_municipalities` = 52. |
+| A sensitivity note reports the chosen k and silhouette for the 200 / 1,000 / 2,000 thresholds. | `k_selection_sensitivity.thresholds` in the JSON: 200 -> k=3 (0.1831); 1,000 -> k=3 (0.2178); 2,000 -> k=4 (0.2320). |
 | The report is generated by the module and its per-segment sentences are machine-checked. | 21 clause checks are re-derived from the stats table and verified on every run; a mismatch raises and the artifact is not written. |
 | The figure is written to a git-trackable PNG path (not a `*.csv`). | `assets/final_model/figures/municipality_segmentation_202507.png` at dpi 150 with `bbox_inches="tight"`. |
 | The segmentation is reproducible from a pixi task. | `pixi run segment-municipalities` rewrites the JSON, the CSV, this report and the figure in one deterministic pass. |

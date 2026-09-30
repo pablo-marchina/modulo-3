@@ -7,9 +7,9 @@ supplies the per-row predicted rate for the observed-versus-predicted gap in eac
 
 The sealed holdout boundary is structural: the benchmark is fitted on development rows only, and
 the StandardScaler, the k search and the final KMeans are fitted on the support-filtered fit set
-(development municipalities whose total exposure clears `MIN_FIT_EXPOSURE`) only. All 450
-municipalities are then transformed and predicted with those frozen fit-set quantities, so every
-one gets a label while none of them influences a fitted value. The numbers this module writes
+(development municipalities whose de-duplicated total exposure clears `MIN_FIT_EXPOSURE`) only. All
+450 municipalities are then transformed and predicted with those frozen fit-set quantities, so
+every one gets a label while none of them influences a fitted value. The numbers this module writes
 carry `k_selection_scope` and `final_fit_scope` set to `development_only_and_support_filtered` so
 a reader can check that claim against the artifact.
 """
@@ -72,25 +72,51 @@ K_RANGE = range(3, 9)
 KMEANS_N_INIT = 10
 TIE_BREAK_RULE = "highest silhouette; ties resolved toward the smaller k"
 
-# Below this total active-beneficiary exposure a municipality's observed per-service rate is a
-# small-count ratio (a handful of events over a few hundred links), so its silhouette would let
-# sampling noise define the segments instead of a real service pattern. These municipalities are
-# kept out of every fitted quantity -- the StandardScaler, the k search and the final KMeans --
-# but are still assigned a label by prediction.
-MIN_FIT_EXPOSURE = 5_000
+# Below this de-duplicated total active-beneficiary exposure a municipality's observed per-service
+# rate is a small-count ratio (a handful of events over a few hundred true beneficiaries), so its
+# silhouette would let sampling noise define the segments instead of a real service pattern. The
+# threshold is in true units -- one exposure value per (municipality, age bucket, SEXO) cell, not
+# the fivefold sum over the service rows -- so it is 1/5 of the former raw-row cutoff. These
+# municipalities are kept out of every fitted quantity -- the StandardScaler, the k search and the
+# final KMeans -- but are still assigned a label by prediction.
+MIN_FIT_EXPOSURE = 1_000
 # A support threshold that leaves fewer municipalities than this is a misconfiguration, not a
 # result; KMeans needs at least as many points as clusters, and a smaller fit set cannot support
 # a stable 3-way split, so the module refuses it rather than degenerate silently.
 MIN_FIT_MUNICIPALITIES = 30
-# Alternative support thresholds scored in the k-selection sensitivity note. Only the k-selection
-# silhouettes are recomputed per threshold; the final model and every label use MIN_FIT_EXPOSURE.
-SENSITIVITY_THRESHOLDS = (1_000, 5_000, 10_000)
+# Alternative support thresholds scored in the k-selection sensitivity note, in the same
+# de-duplicated units. Each is 1/5 of the former raw-row cutoff, so they select the identical fit
+# sets. Only the k-selection silhouettes are recomputed per threshold; the final model and every
+# label use MIN_FIT_EXPOSURE.
+SENSITIVITY_THRESHOLDS = (200, 1_000, 2_000)
 # Tolerance for calling the per-service exposure share constant. July V2 copies one cell exposure
 # into all five category rows, so the share is exactly 1/5; the guard measures it rather than
 # asserting it, and the selfcheck feeds a frame with a real mix and expects the flag to flip.
 SERVICE_SHARE_ATOL = 1e-9
 
 FIT_SCOPE = "development_only_and_support_filtered"
+
+# July V2 copies one cell's exposure into all five `category` rows, so any municipality-level sum
+# over raw rows counts each beneficiary five times. Municipality exposure is reported in true units
+# -- one value per (municipality, age bucket, SEXO) cell, summed -- and this phrase keeps the report
+# and the per-segment sentences on that unit.
+EXPOSURE_UNIT = "active beneficiaries (de-duplicated across the five service rows)"
+
+# The design rationale for the shared exposure, reused verbatim by the report subsection and the
+# `service_axis` JSON block so the two cannot drift.
+SERVICE_SHARING_RATIONALE = (
+    "Exposure is shared rather than apportioned by design: the data carries no service-specific "
+    "population at risk -- there is no eligibility or biomarker information attributing "
+    "beneficiaries to a particular service -- so nothing supports splitting a municipality's active "
+    "beneficiaries across the five services, and apportioning by each service's share of claims was "
+    "rejected because it would make the denominator depend on the numerator. Exposure is therefore "
+    "one value per (municipality, age bucket, SEXO) cell, reused verbatim by all five service rows, "
+    "so the measured per-service exposure share is exactly 0.2 for every service in all 450 "
+    "municipalities. The rule that follows is that exposure must never be summed across services -- "
+    "that counts each link five times -- and the module enforces it: `_cell_exposure()` "
+    "de-duplicates to one value per cell before any municipality sum, and raises if a cell's "
+    "exposure is ever non-constant."
+)
 
 N_MUNICIPALITIES = 450
 N_DEV_MUNICIPALITIES = 357
@@ -104,7 +130,7 @@ SEALED_HOLDOUT_POLICY = (
 
 SENSITIVITY_NOTE = (
     "Only the k-selection silhouettes are recomputed for the alternative support thresholds; the "
-    "final model and every label use MIN_FIT_EXPOSURE (5000 active links) alone."
+    f"final model and every label use MIN_FIT_EXPOSURE = {MIN_FIT_EXPOSURE} {EXPOSURE_UNIT} alone."
 )
 
 
@@ -153,6 +179,26 @@ def _feature_columns(
     ]
 
 
+def _cell_exposure(full_df, group_col, age_col, sex_col, exposure_col):
+    """One exposure value per (municipality, age bucket, SEXO) cell, after a constancy check.
+
+    WHY: July V2 copies one cell's exposure into all five service `category` rows, so summing raw
+    rows counts every beneficiary link five times. Collapsing to the cell's single value first keeps
+    municipality totals in true units. The constancy check means a future dataset that apportions
+    exposure per category raises here instead of silently shifting the scale by the number of
+    categories.
+    """
+    cell = full_df.groupby([group_col, age_col, sex_col], observed=True)[exposure_col]
+    distinct = cell.nunique()
+    if (distinct > 1).any():
+        offending = list(distinct.index[distinct > 1][:5])
+        raise ValueError(
+            f"{int((distinct > 1).sum())} exposure cell(s) carry more than one value: "
+            f"{offending}"
+        )
+    return cell.first()
+
+
 def build_municipality_features(
     full_df,
     benchmark_table,
@@ -174,9 +220,9 @@ def build_municipality_features(
     `obs_rate_<service>` is the municipality's exposure-weighted observed rate in that service
     (`1000 * sum(claim_count) / sum(exposure)`), `pred_rate_<service>` is its exposure-weighted
     benchmark rate, the share columns are exposure shares, and `log_exposure` is the log of the
-    municipality's total exposure. Every municipality in the July data serves all five services,
-    so the per-service rates have no zero denominator; a frame that breaks that raises rather than
-    emitting NaN.
+    municipality's de-duplicated total exposure (one value per age bucket x SEXO cell). Every
+    municipality in the July data serves all five services, so the per-service rates have no zero
+    denominator; a frame that breaks that raises rather than emitting NaN.
     """
     if stratum_keys is None:
         stratum_keys = evaluation_module.BENCHMARK_STRATUM_KEYS
@@ -215,7 +261,11 @@ def build_municipality_features(
             "a municipality is missing one of the five services; the rate is undefined"
         )
 
-    total_exposure = frame.groupby(group_col, observed=True)[exposure_col].sum()
+    # Municipality exposure is de-duplicated to one value per age bucket x SEXO cell before any
+    # municipality-level sum; the age/sex shares below use the same frame so their numerator and
+    # denominator stay on one scale.
+    cells = _cell_exposure(frame, group_col, age_col, sex_col, exposure_col)
+    total_exposure = cells.groupby(group_col, observed=True).sum()
 
     obs_rates = (1000.0 * claims / service_exposure).rename(
         columns={service: f"obs_rate_{service}" for service in services}
@@ -226,7 +276,7 @@ def build_municipality_features(
     # A municipality that never shows an age bucket or a sex still has that share equal to zero;
     # unstack leaves those absent combinations NaN, and reindex(fill_value=) does not backfill NaN.
     age_share = (
-        frame.groupby([group_col, age_col], observed=True)[exposure_col]
+        cells.groupby([group_col, age_col], observed=True)
         .sum()
         .unstack(age_col)
         .reindex(columns=list(age_buckets))
@@ -235,7 +285,7 @@ def build_municipality_features(
     )
     age_share.columns = [f"age_share_{bucket}" for bucket in age_buckets]
     sex_share = (
-        frame.groupby([group_col, sex_col], observed=True)[exposure_col]
+        cells.groupby([group_col, sex_col], observed=True)
         .sum()
         .unstack(sex_col)
         .reindex(columns=list(sexo_levels))
@@ -278,10 +328,19 @@ def transform_features(scaler, X):
 
 
 def municipality_exposure(
-    full_df, group_col=GROUP_COLUMN, exposure_col=EXPOSURE_COLUMN
+    full_df,
+    group_col=GROUP_COLUMN,
+    age_col=AGE_COLUMN,
+    sex_col=SEX_COLUMN,
+    exposure_col=EXPOSURE_COLUMN,
 ):
-    """Per-municipality total active-beneficiary exposure, the fit-support and weighting quantity."""
-    return full_df.groupby(group_col, observed=True)[exposure_col].sum()
+    """Per-municipality de-duplicated exposure, the fit-support and weighting quantity.
+
+    The value is in true units: one exposure per (municipality, age bucket, SEXO) cell, then summed
+    by municipality, so the five service-category rows of a cell are counted once, not five times.
+    """
+    cells = _cell_exposure(full_df, group_col, age_col, sex_col, exposure_col)
+    return cells.groupby(group_col, observed=True).sum()
 
 
 def select_fit_municipalities(
@@ -291,7 +350,7 @@ def select_fit_municipalities(
     threshold=MIN_FIT_EXPOSURE,
     min_size=MIN_FIT_MUNICIPALITIES,
 ):
-    """Development municipalities whose total exposure clears the fit-support threshold.
+    """Development municipalities whose de-duplicated total exposure clears the fit-support threshold.
 
     WHY: below the threshold a municipality's observed service rates are small-count ratios, so
     letting them fit would define segments out of sampling noise. Every returned id is asserted to
@@ -749,8 +808,8 @@ def describe_segment(row, overall, services=SERVICES):
         },
         {
             "text": (
-                f"Its municipalities hold {float(row['total_exposure']):,.0f} active beneficiary "
-                f"links, {exposure_share:.1%} of the July 2025 total."
+                f"Its municipalities hold {float(row['total_exposure']):,.0f} {EXPOSURE_UNIT}, "
+                f"{exposure_share:.1%} of the July 2025 total."
             ),
             "check": {
                 "metric": "exposure_share",
@@ -774,7 +833,7 @@ def describe_segment(row, overall, services=SERVICES):
         {
             "text": (
                 f"Against the benchmark, the segment {direction} demand by {abs(gap):.2f} events "
-                f"per 1,000 links (overall {abs(float(overall['mean_gap'])):.2f})."
+                f"per 1,000 active beneficiaries (overall {abs(float(overall['mean_gap'])):.2f})."
             ),
             "check": {
                 "metric": "mean_gap",
@@ -952,7 +1011,10 @@ def write_outputs(
         "n_fit_municipalities": int(len(fit_municipalities)),
         "n_dev_municipalities": N_DEV_MUNICIPALITIES,
         "n_municipalities": N_MUNICIPALITIES,
-        "service_axis": service_axis,
+        "service_axis": {
+            **service_axis,
+            "sharing_rationale": SERVICE_SHARING_RATIONALE,
+        },
         "overall": overall.to_dict(),
         "segments": segments,
     }
@@ -1071,8 +1133,8 @@ def write_report(
     ]
     invariant_rows = [
         [
-            f"Fit set is the development municipalities with total {EXPOSURE_COLUMN} >= "
-            f"MIN_FIT_EXPOSURE = {MIN_FIT_EXPOSURE}.",
+            f"Fit set is the development municipalities with de-duplicated total {EXPOSURE_COLUMN} "
+            f">= MIN_FIT_EXPOSURE = {MIN_FIT_EXPOSURE}.",
             f"{n_fit} of {N_DEV_MUNICIPALITIES} development municipalities clear the threshold.",
         ],
         [
@@ -1105,8 +1167,9 @@ def write_report(
             f"`{EXPOSURE_COLUMN}`, `n_fit_municipalities` = {n_fit}.",
         ],
         [
-            "A sensitivity note reports the chosen k and silhouette for the 1,000 / 5,000 / 10,000 "
-            "thresholds.",
+            "A sensitivity note reports the chosen k and silhouette for the "
+            + " / ".join(f"{int(threshold):,}" for threshold in SENSITIVITY_THRESHOLDS)
+            + " thresholds.",
             "`k_selection_sensitivity.thresholds` in the JSON: "
             + "; ".join(
                 f"{int(record['threshold']):,} -> k={int(record['chosen_k'])} "
@@ -1217,6 +1280,8 @@ def write_report(
         "`notebooks/7_model_comparison.ipynb` gives the reason: the same beneficiaries are the "
         "population at risk for each category.",
         "",
+        SERVICE_SHARING_RATIONALE,
+        "",
         constancy,
         "",
         f"Claims are concentrated in `{dominant_service}` ({dominant_share:.1%} of all July "
@@ -1264,8 +1329,8 @@ def write_report(
         "",
         f"The {N_DEV_MUNICIPALITIES}/{N_SEALED_MUNICIPALITIES} split is structural.",
         "",
-        f"- Fit set = the {n_fit} development municipalities whose total `{EXPOSURE_COLUMN}` "
-        f"reaches `{MIN_FIT_EXPOSURE}`.",
+        f"- Fit set = the {n_fit} development municipalities whose de-duplicated total "
+        f"`{EXPOSURE_COLUMN}` reaches `{MIN_FIT_EXPOSURE}` {EXPOSURE_UNIT}.",
         "- The `StandardScaler`, the k search and the final KMeans centroids are fitted on that "
         "fit set alone.",
         f"- All {n_total} municipalities are then transformed with the fit-set scaler and assigned "
@@ -1283,16 +1348,18 @@ def write_report(
         "```",
         "",
         "Each feature aggregates the row-level July dataset by municipality "
-        f"(`{GROUP_COLUMN}`), weighting every quantity by `{EXPOSURE_COLUMN}` "
-        f"(`QT` below):",
+        f"(`{GROUP_COLUMN}`). `QT` below is `{EXPOSURE_COLUMN}`; the five service `category` rows "
+        "of one age bucket x SEXO cell share a single `QT` value, so municipality-level sums "
+        "de-duplicate to one value per cell:",
         "",
         "- `obs_rate_<service>` = `1000 * sum(claim_count) / sum(QT)` over the municipality's rows "
         "for that service.",
         "- `pred_rate_<service>` = `sum(benchmark_rate * QT) / sum(QT)`, the exposure-weighted "
         "benchmark rate the stratified-rate benchmark predicts for the municipality's rows.",
-        "- `age_share_<bucket>` = `sum(QT in bucket) / sum(QT)`.",
-        "- `sex_share_<level>` = `sum(QT in level) / sum(QT)`.",
-        "- `log_exposure` = `log(sum(QT))`, the municipality's total exposure on a log scale.",
+        "- `age_share_<bucket>` = de-duplicated `sum(QT in bucket) / sum(QT)`.",
+        "- `sex_share_<level>` = de-duplicated `sum(QT in level) / sum(QT)`.",
+        "- `log_exposure` = `log(sum(QT))` over de-duplicated cells, the municipality's true total "
+        "exposure on a log scale.",
         "",
         "A segment's service rate pools its members the same way: the sum over member rows of "
         "`rate * QT` divided by the summed `QT`.",
@@ -1368,7 +1435,7 @@ def write_report(
             ),
             "",
             "Per-service exposure-weighted observed rate, predicted rate and gap "
-            "(events per 1,000 active links):",
+            "(events per 1,000 active beneficiaries):",
             "",
             _markdown_table(
                 ["segment", "service", "observed rate", "predicted rate", "gap"],
@@ -1448,7 +1515,7 @@ def plot_segmentation(
     )
     left.axvline(k_star, color="#c0392b", linestyle="--", alpha=0.5)
     left.annotate(
-        f"chosen k = {k_star}\nfit support >= {threshold:,} active links",
+        f"chosen k = {k_star}\nfit support >= {threshold:,} active beneficiaries",
         xy=(k_star, chosen_sil),
         xytext=(k_star + 0.4, chosen_sil + 0.02 * (abs(chosen_sil) + 1.0)),
         arrowprops={"arrowstyle": "->", "color": "#c0392b"},
@@ -1587,8 +1654,8 @@ def main(argv=None):
     )
 
     print(
-        f"Fit set ({EXPOSURE_COLUMN} >= {MIN_FIT_EXPOSURE}): {len(fit_ids)} development "
-        "municipalities"
+        f"Fit set (de-duplicated {EXPOSURE_COLUMN} >= {MIN_FIT_EXPOSURE}): {len(fit_ids)} "
+        "development municipalities"
     )
     print("KMeans silhouette by k (support-filtered development fit set):")
     print(km_scores.to_string(index=False, float_format=lambda value: f"{value:.4f}"))
@@ -1624,10 +1691,12 @@ def _selfcheck() -> None:
     rows = []
     for position, municipality in enumerate(municipality_ids):
         split = DEVELOPMENT_SPLIT if position < n_dev else SEALED_SPLIT
-        for state_position, service in enumerate(SERVICES):
-            for bucket in AGE_BUCKETS:
-                for level in SEXO_LEVELS:
-                    exposure = int(rng.integers(10, 5000))
+        for bucket in AGE_BUCKETS:
+            for level in SEXO_LEVELS:
+                # One exposure per (municipality, age bucket, SEXO) cell, shared across the five
+                # service rows: the July V2 shape, which `_cell_exposure` de-duplicates.
+                exposure = int(rng.integers(10, 5000))
+                for state_position, service in enumerate(SERVICES):
                     baseline = 2.0 + state_position * 0.5 + len(bucket) * 0.1
                     rows.append(
                         {
@@ -1672,10 +1741,20 @@ def _selfcheck() -> None:
     assert features.shape == (n_municipalities, 19), features.shape
     assert not features.isna().any().any()
     assert list(features.columns) == _feature_columns()
-    assert np.allclose(
-        np.exp(features["log_exposure"]),
-        frame.groupby(GROUP_COLUMN, observed=True)[EXPOSURE_COLUMN].sum().sort_index(),
+    # Regression: municipality exposure is the sum of one value per (municipality, age, SEXO) cell,
+    # NOT the 5x raw-row sum that a plain `groupby(municipality).sum()` yields on the July V2
+    # shared-exposure shape.
+    cells = frame.groupby([GROUP_COLUMN, AGE_COLUMN, SEX_COLUMN], observed=True)[
+        EXPOSURE_COLUMN
+    ].first()
+    dedup_exposure = cells.groupby(GROUP_COLUMN, observed=True).sum().sort_index()
+    raw_exposure = (
+        frame.groupby(GROUP_COLUMN, observed=True)[EXPOSURE_COLUMN].sum().sort_index()
     )
+    assert np.allclose(municipality_exposure(frame).sort_index(), dedup_exposure)
+    assert np.allclose(raw_exposure, len(SERVICES) * dedup_exposure)
+    assert not np.allclose(raw_exposure, dedup_exposure)
+    assert np.allclose(np.exp(features["log_exposure"]), dedup_exposure)
     assert np.allclose(
         features["sex_share_Feminino"] + features["sex_share_Masculino"], 1.0
     )
@@ -1788,30 +1867,37 @@ def _selfcheck() -> None:
             "verify_descriptions accepted a clause that contradicts the stats"
         )
 
-    # The service-axis guard reports a real mix here (the synthetic frame gives each service its
-    # own exposure) and flips to the degenerate branch once one cell exposure is copied across
-    # services, the July V2 cross-join shape.
-    mixed_axis = service_axis_diagnostics(frame, services=SERVICES)
-    assert mixed_axis["mix_degenerate"] is False
-    assert (
-        mixed_axis["max_exposure_share_deviation"]
-        > mixed_axis["constant_share_tolerance"]
-    )
-    assert np.isclose(sum(mixed_axis["per_service_claim_share"].values()), 1.0)
-    shared = frame.copy()
-    cell = [GROUP_COLUMN, AGE_COLUMN, SEX_COLUMN]
-    shared[EXPOSURE_COLUMN] = (
-        shared.sort_values(CATEGORY_COLUMN)
-        .groupby(cell, observed=True)[EXPOSURE_COLUMN]
-        .transform("first")
-    )
-    shared_axis = service_axis_diagnostics(shared, services=SERVICES)
+    # The base frame is the July V2 cross-join shape: one exposure per cell shared across the five
+    # service rows, so the service-axis guard reports the degenerate (no-mix) branch.
+    shared_axis = service_axis_diagnostics(frame, services=SERVICES)
     assert shared_axis["mix_degenerate"] is True
     assert (
         shared_axis["max_exposure_share_deviation"]
         <= shared_axis["constant_share_tolerance"]
     )
     assert np.isclose(shared_axis["expected_constant_share"], 1.0 / len(SERVICES))
+
+    # Perturbing one service's exposure breaks the shared denominator: the guard must report a real
+    # mix, and `_cell_exposure`'s constancy check must reject the non-uniform frame rather than let
+    # it silently shift the scale.
+    mixed = frame.copy()
+    perturbed = mixed[CATEGORY_COLUMN] == SERVICES[2]
+    mixed.loc[perturbed, EXPOSURE_COLUMN] = mixed.loc[perturbed, EXPOSURE_COLUMN] * 3
+    mixed_axis = service_axis_diagnostics(mixed, services=SERVICES)
+    assert mixed_axis["mix_degenerate"] is False
+    assert (
+        mixed_axis["max_exposure_share_deviation"]
+        > mixed_axis["constant_share_tolerance"]
+    )
+    assert np.isclose(sum(mixed_axis["per_service_claim_share"].values()), 1.0)
+    try:
+        municipality_exposure(mixed)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(
+            "municipality_exposure accepted a frame with non-uniform cell exposure"
+        )
 
     print("segmentation self-check OK")
 
