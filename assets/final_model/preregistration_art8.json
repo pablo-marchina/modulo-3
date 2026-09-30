@@ -1,0 +1,156 @@
+{
+  "artifact": "preregistration_art8",
+  "issue": "#188",
+  "purpose": "Fixes, before any month other than July 2025 is scored, how the Artifact 8 final model is chosen. The commit time of this file is the evidence that it predates the test.",
+  "status": "frozen at commit; any change after the first Aug-Dec 2025 score is a protocol deviation and must be reported as one",
+  "months_scored_before_this_file": [
+    "202507 (development only, Artifact 7)"
+  ],
+  "why_out_of_time": "The sealed municipality holdout was consumed in Artifact 7 (lock exists), so it cannot choose the final model. Aug-Dec 2025 of the same ANS source is the fresh test.",
+  "art7_inputs": {
+    "decision_rule_preholdout_202507.json": {
+      "path": "assets/model_comparison/results/decision_rule_preholdout_202507.json",
+      "sha256_lf": "9489255e04d40721fa302fb32b94e0ef9415d13908f4600df63880132a2a0c65"
+    },
+    "rf_frozen_config.json": {
+      "path": "assets/model_comparison/results/rf_frozen_config.json",
+      "sha256_lf": "d08f427aa6d60348fea4474fcdfd4aacddcdad4a9a9b24bf441b53826d1b87e4"
+    },
+    "sealed_holdout_lock_202507.json": {
+      "path": "assets/model_comparison/results/sealed_holdout_lock_202507.json",
+      "sha256_lf": "b338f5af61af7c5614b828cbfe3a024048fb9e87cdc117616ef3be472c0c44fc"
+    }
+  },
+  "fit_scope": {
+    "reference_month": "202507",
+    "rows": "split == development (357 municipalities, 15,835 rows), exactly as in Artifact 7",
+    "sealed_rows_used_in_fit": false,
+    "refit": "each candidate is fit once on these rows and frozen; nothing is refit or tuned on Aug-Dec 2025"
+  },
+  "test_scope": {
+    "months": [
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512"
+    ],
+    "scored": "once, by scripts/evaluate_out_of_time_once.py, which writes assets/final_model/out_of_time_lock_2025.json and refuses to run again once it exists",
+    "primary_population": "all municipalities in the North Region, pooled over the test months",
+    "secondary_populations": [
+      "development municipalities only",
+      "sealed-municipality subset only (93 municipalities)"
+    ],
+    "month_gate": "a month whose ANS files fail the completeness check is blocked and dropped, never zero-filled; see decision_rule.blocked_months"
+  },
+  "features": [
+    "SG_UF_BENEFICIARIO",
+    "category",
+    "age_bucket",
+    "SEXO"
+  ],
+  "target": "rate_per_1000",
+  "exposure": "QT_BENEFICIARIO_ATIVO",
+  "candidates": {
+    "benchmark": {
+      "name": "stratified_rate_benchmark",
+      "description": "exposure-weighted mean rate_per_1000 per state x service x age bucket x sex stratum; unseen strata use the unweighted mean of the table's stratum rates (Artifact 7 fallback)"
+    },
+    "frozen_artifact7_configs": {
+      "poisson_regression": {
+        "alpha": 0.0001
+      },
+      "decision_tree": {
+        "max_depth": 8,
+        "min_samples_leaf": 20
+      },
+      "random_forest": {
+        "max_depth": null,
+        "min_samples_leaf": 20
+      },
+      "hgb_poisson": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31
+      },
+      "gradient_boosting": {
+        "learning_rate": 0.05,
+        "max_depth": 3
+      }
+    },
+    "fixed_settings": {
+      "poisson_regression": {
+        "max_iter": 300
+      },
+      "decision_tree": {
+        "random_state": 42
+      },
+      "random_forest": {
+        "n_estimators": 300,
+        "random_state": 42,
+        "n_jobs": 1
+      },
+      "hgb_poisson": {
+        "loss": "poisson",
+        "max_iter": 200,
+        "early_stopping": true,
+        "random_state": 42
+      },
+      "gradient_boosting": {
+        "n_estimators": 200,
+        "random_state": 42
+      }
+    },
+    "automl_slot": {
+      "source": "assets/final_model/automl_search_202507.json",
+      "rule": "filled only from best_model of this file as it stands at the end of Day 3 (2026-09-30); the file is then frozen and its sha256 is written to the out-of-time lock; refit through best_model.refit_code with fitted_params kept exactly as saved (including early_stopping and validation_fraction)",
+      "development_score_known_at_registration": 1.053839632596727,
+      "disclosure": "the AutoML development score was known when this file was written"
+    }
+  },
+  "metrics": {
+    "primary": "exposure_weighted_mae",
+    "secondary": [
+      "event_count_mae",
+      "poisson_deviance"
+    ],
+    "reported_not_deciding": [
+      "per service",
+      "per month",
+      "dispersion range",
+      "calibration by state"
+    ],
+    "decision_uses": "primary only"
+  },
+  "decision_rule": {
+    "reference": "the stratified rate table",
+    "margin": {
+      "value": 0.040714056953725236,
+      "unit": "exposure-weighted MAE on rate_per_1000",
+      "formula": "near_tie_std_fraction x benchmark_development_cv_mae_std",
+      "near_tie_std_fraction": 0.1,
+      "benchmark_development_cv_mae_std": 0.4071405695372523,
+      "source": "assets/model_comparison/results/decision_rule_preholdout_202507.json",
+      "justification": "reuses Artifact 7's near-tie convention (0.1 fold standard deviations), which was written before the sealed holdout and before any AutoML result. The value was fixed here knowing the AutoML development gain (0.0485) exceeds it; the fraction was not tuned."
+    },
+    "conditions_for_a_challenger_to_replace_the_table": [
+      "pooled Aug-Dec primary metric on the primary population is lower than the table's by MORE than the margin",
+      "it has a lower primary metric than the table in at least 4 of the 5 test months (in ceil(0.8 x n) of n available months, n >= 3)"
+    ],
+    "month_win": "the challenger's exposure-weighted MAE for that month is strictly lower than the table's for that month",
+    "several_challengers": "among challengers meeting both conditions, the one with the lowest pooled metric is chosen; ties go to the simpler model in the order rate table, decision tree, poisson regression, random forest, hgb_poisson, gradient_boosting, automl",
+    "otherwise": "the stratified rate table is the final model",
+    "blocked_months": "if fewer than 3 test months pass the completeness gate, no challenger can replace the table",
+    "applied": "exactly once, mechanically; no other criterion, and no re-run"
+  },
+  "operational_policy": {
+    "evaluated_model": "the model selected above stays frozen as fit on July development rows; its out-of-time metrics are the reported evidence",
+    "operational_model": "the selected estimator is refit on all 2025 months and all municipalities as a new version (prediction_origin OPERATIONAL) to produce the prediction base and the dashboard",
+    "reporting": "operational metrics are in-sample and are never quoted as independent evidence"
+  },
+  "not_claimed": [
+    "a stable seasonal law (one year only)",
+    "generalization beyond the North Region or beyond ANS TISS data",
+    "patients (the target is a claims-based utilization proxy)",
+    "any statement about months after December 2025"
+  ]
+}
