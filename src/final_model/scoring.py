@@ -35,7 +35,8 @@ RATE_SCALE = eb.RATE_SCALE
 EVIDENCE_TYPES = ("OBSERVED", "OBSERVED_DERIVED", "MODEL_PREDICTED", "POST_STRATIFIED", "SCENARIO_ALLOCATED")
 PREDICTION_ORIGINS = ("OOF_DEVELOPMENT", "SEALED_HOLDOUT", "OUT_OF_TIME", "OPERATIONAL")
 
-# fallback_level values: the row's stratum was seen in training, or the table's mean rate was used.
+# fallback_level values, defined here: the row's stratum was seen in training, or the table's mean
+# rate was used. The dashboard and any other consumer align to these strings, not the other way round.
 FALLBACK_STRATUM = "stratum"
 FALLBACK_TABLE_MEAN = "table_mean"
 
@@ -58,7 +59,7 @@ class RateTable:
 
     rates: pd.Series  # benchmark_rate per stratum, indexed by STRATUM_KEYS
     support: pd.DataFrame  # n_rows and exposure per stratum, same index
-    fallback_rate: float  # ART 7 fallback: unweighted mean of the table's stratum rates
+    fallback_rate: float  # ART 7 fallback: unweighted mean of the table's stratum rates; predict checks it
     model_version: str
     operational: bool  # True: fit on all rows including sealed ones (dashboard/prediction base only)
 
@@ -98,10 +99,12 @@ def predict(df: pd.DataFrame, model: RateTable, prediction_origin: str, evidence
     if missing:
         raise KeyError(f"predict: missing columns {missing}")
 
-    keys = pd.MultiIndex.from_frame(df[STRATUM_KEYS])
+    keys = pd.MultiIndex.from_frame(df[STRATUM_KEYS]) if len(STRATUM_KEYS) > 1 else df[STRATUM_KEYS[0]]
     # The rate (and the ART 7 table-mean fallback) comes from the benchmark itself, not a copy.
     rate = eb.predict_stratified_rate_benchmark(model.rates, df, stratum_keys=STRATUM_KEYS)
     unseen = ~keys.isin(model.rates.index)
+    if unseen.any() and not np.allclose(rate[unseen], model.fallback_rate):
+        raise ValueError("unseen strata did not get the table mean recorded at fit time; the benchmark fallback changed")
     support = model.support.reindex(keys)
 
     return pd.DataFrame(
