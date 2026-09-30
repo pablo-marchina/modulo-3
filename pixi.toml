@@ -21,6 +21,9 @@ evaluate-sealed-holdout = "python scripts/evaluate_sealed_holdout_once.py"
 # Artifact 8 (#176): automatic wider model search on the July development data. Deterministic
 # (fixed seed, time budget and trial cap); writes assets/final_model/automl_search_202507.{json,md}.
 automl-search = "python scripts/run_automl_search_202507.py"
+# Artifact 8 (#178): descriptive municipality segmentation on the July development fit set.
+# Regenerates the JSON, the per-municipality label CSV, the markdown report and the figure.
+segment-municipalities = "python src/final_model/segmentation.py"
 # Release freeze (#164): run once on the submitted commit, after the final notebook run is committed.
 # It fits nothing; it checks the dataset lock and the clean run and writes the release manifest.
 freeze-art7-release = "python scripts/freeze_art7_release_package.py"

@@ -1,0 +1,523 @@
+{
+  "artifact": "municipality_segmentation",
+  "issue": "#178",
+  "reference_month": "202507",
+  "method": "unsupervised KMeans on support-filtered development municipality features",
+  "sealed_holdout_policy": "The sealed holdout municipalities never influence any fitted quantity: the benchmark, the KMeans models and the StandardScaler are fitted on the support-filtered development fit set only, and the sealed rows are only transformed and predicted with those frozen values.",
+  "feature_columns": [
+    "obs_rate_breast_imaging",
+    "obs_rate_biopsy_diagnostic",
+    "obs_rate_radiotherapy",
+    "obs_rate_hormonal_targeted_therapy",
+    "obs_rate_other_procedural",
+    "pred_rate_breast_imaging",
+    "pred_rate_biopsy_diagnostic",
+    "pred_rate_radiotherapy",
+    "pred_rate_hormonal_targeted_therapy",
+    "pred_rate_other_procedural",
+    "age_share_<40",
+    "age_share_40-49",
+    "age_share_50-59",
+    "age_share_60-69",
+    "age_share_70+",
+    "age_share_Unknown",
+    "sex_share_Feminino",
+    "sex_share_Masculino",
+    "log_exposure"
+  ],
+  "scaler": {
+    "mean": [
+      10.334855233804525,
+      0.02165215921362862,
+      0.013650943323722277,
+      0.08404238001454732,
+      0.05041429601291281,
+      12.676192387886612,
+      0.03499198936281613,
+      0.031310579385728135,
+      0.1381002339814838,
+      0.018554230181290945,
+      0.6473446360279839,
+      0.1710160180349914,
+      0.08991117014460484,
+      0.053817092796814195,
+      0.037910958185289285,
+      1.2481031650854773e-07,
+      0.48241679937358517,
+      0.5175832006264148,
+      10.293994587680796
+    ],
+    "scale": [
+      5.48362511029685,
+      0.06831031321886587,
+      0.043734411774358675,
+      0.18072716884867554,
+      0.22940215547556742,
+      3.446646295988897,
+      0.03367183683860112,
+      0.0219467722792008,
+      0.08885576271823671,
+      0.017255182337027795,
+      0.06526344687418766,
+      0.016559873297451094,
+      0.02267091341512806,
+      0.025518429613554407,
+      0.02394787959377806,
+      7.131898892679711e-07,
+      0.059736749136525956,
+      0.05973674913652597,
+      1.530236116971553
+    ]
+  },
+  "k_selection": {
+    "scope": "development_only_and_support_filtered",
+    "support_filter": {
+      "threshold": 5000,
+      "unit": "QT_BENEFICIARIO_ATIVO",
+      "n_fit_municipalities": 52
+    },
+    "candidates": [
+      {
+        "k": 3,
+        "inertia": 628.9119973217471,
+        "silhouette": 0.2178466567903334
+      },
+      {
+        "k": 4,
+        "inertia": 567.0304396456831,
+        "silhouette": 0.21329315987600458
+      },
+      {
+        "k": 5,
+        "inertia": 522.8374062245366,
+        "silhouette": 0.17893687261002034
+      },
+      {
+        "k": 6,
+        "inertia": 485.7178951198544,
+        "silhouette": 0.1874037074931459
+      },
+      {
+        "k": 7,
+        "inertia": 436.43536742463897,
+        "silhouette": 0.17324731118616968
+      },
+      {
+        "k": 8,
+        "inertia": 402.8807724968093,
+        "silhouette": 0.15653403669018584
+      }
+    ],
+    "chosen_k": 3,
+    "tie_break": "highest silhouette; ties resolved toward the smaller k",
+    "n_dev_municipalities": 357
+  },
+  "k_selection_scope": "development_only_and_support_filtered",
+  "k_selection_sensitivity": {
+    "note": "Only the k-selection silhouettes are recomputed for the alternative support thresholds; the final model and every label use MIN_FIT_EXPOSURE (5000 active links) alone.",
+    "thresholds": [
+      {
+        "threshold": 1000,
+        "n_fit_municipalities": 142,
+        "chosen_k": 3,
+        "silhouette": 0.1831039071700468
+      },
+      {
+        "threshold": 5000,
+        "n_fit_municipalities": 52,
+        "chosen_k": 3,
+        "silhouette": 0.2178466567903334
+      },
+      {
+        "threshold": 10000,
+        "n_fit_municipalities": 38,
+        "chosen_k": 4,
+        "silhouette": 0.231989233548367
+      }
+    ]
+  },
+  "final_fit_scope": "development_only_and_support_filtered",
+  "fit_support_threshold": 5000,
+  "fit_support_unit": "QT_BENEFICIARIO_ATIVO",
+  "n_fit_municipalities": 52,
+  "n_dev_municipalities": 357,
+  "n_municipalities": 450,
+  "service_axis": {
+    "per_service_exposure_share": {
+      "breast_imaging": 0.2,
+      "biopsy_diagnostic": 0.2,
+      "radiotherapy": 0.2,
+      "hormonal_targeted_therapy": 0.2,
+      "other_procedural": 0.2
+    },
+    "per_service_claim_share": {
+      "breast_imaging": 0.9839203042328042,
+      "biopsy_diagnostic": 0.002728174603174603,
+      "radiotherapy": 0.0033068783068783067,
+      "hormonal_targeted_therapy": 0.009135251322751323,
+      "other_procedural": 0.0009093915343915343
+    },
+    "exposure_share_min": 0.2,
+    "exposure_share_max": 0.2,
+    "exposure_share_std_across_municipalities": 0.0,
+    "expected_constant_share": 0.2,
+    "max_exposure_share_deviation": 0.0,
+    "constant_share_tolerance": 1e-09,
+    "mix_degenerate": true,
+    "n_municipalities": 450,
+    "note": "per-service exposure share is constant at 1/5 across all 450 municipalities, so the service axis carries no between-municipality signal"
+  },
+  "overall": {
+    "n_municipalities": 450,
+    "total_exposure": 10082385.0,
+    "exposure_share": 1.0,
+    "median_exposure": 687.5,
+    "volume_breast_imaging": 23803.0,
+    "volume_biopsy_diagnostic": 66.0,
+    "volume_radiotherapy": 80.0,
+    "volume_hormonal_targeted_therapy": 221.0,
+    "volume_other_procedural": 22.0,
+    "observed_rate_breast_imaging": 11.804250680766506,
+    "observed_rate_biopsy_diagnostic": 0.03273035100325965,
+    "observed_rate_radiotherapy": 0.039673152731223814,
+    "observed_rate_hormonal_targeted_therapy": 0.10959708442000578,
+    "observed_rate_other_procedural": 0.010910117001086548,
+    "predicted_rate_breast_imaging": 11.974765791835797,
+    "predicted_rate_biopsy_diagnostic": 0.03321095013181238,
+    "predicted_rate_radiotherapy": 0.04032133172066042,
+    "predicted_rate_hormonal_targeted_therapy": 0.10876179431315275,
+    "predicted_rate_other_procedural": 0.01047355121711446,
+    "gap_breast_imaging": -0.17051511106929063,
+    "gap_biopsy_diagnostic": -0.0004805991285527361,
+    "gap_radiotherapy": -0.0006481789894366083,
+    "gap_hormonal_targeted_therapy": 0.0008352901068530288,
+    "gap_other_procedural": 0.0004365657839720885,
+    "mean_gap": -0.16776870697268115,
+    "dominant_age_bucket": "<40",
+    "dominant_age_share": 0.626509997386531,
+    "female_share": 0.5054131537329709
+  },
+  "segments": [
+    {
+      "segment_label": "S1",
+      "n_municipalities": 144,
+      "total_exposure": 7669785.0,
+      "exposure_share": 0.7607113793016236,
+      "median_exposure": 950.0,
+      "volume_breast_imaging": 19162.0,
+      "volume_biopsy_diagnostic": 63.0,
+      "volume_radiotherapy": 76.0,
+      "volume_hormonal_targeted_therapy": 179.0,
+      "volume_other_procedural": 14.0,
+      "observed_rate_breast_imaging": 12.491875587125323,
+      "observed_rate_biopsy_diagnostic": 0.041070251643299,
+      "observed_rate_radiotherapy": 0.04954506547445593,
+      "observed_rate_hormonal_targeted_therapy": 0.11669166736746858,
+      "observed_rate_other_procedural": 0.009126722587399777,
+      "predicted_rate_breast_imaging": 12.325314143810663,
+      "predicted_rate_biopsy_diagnostic": 0.03433539554215721,
+      "predicted_rate_radiotherapy": 0.046775716141068444,
+      "predicted_rate_hormonal_targeted_therapy": 0.10422661781239259,
+      "predicted_rate_other_procedural": 0.007620074261032668,
+      "gap_breast_imaging": 0.16656144331465939,
+      "gap_biopsy_diagnostic": 0.006734856101141787,
+      "gap_radiotherapy": 0.0027693493333874886,
+      "gap_hormonal_targeted_therapy": 0.012465049555075991,
+      "gap_other_procedural": 0.0015066483263671089,
+      "mean_gap": 0.16387285730102288,
+      "dominant_age_bucket": "<40",
+      "dominant_age_share": 0.6090803066839553,
+      "female_share": 0.5205882563852833,
+      "description": [
+        {
+          "text": "S1 covers 144 municipalities, 76.1% of the 450 in scope.",
+          "check": {
+            "metric": "n_municipalities",
+            "group": "S1",
+            "operator": "==",
+            "expected": 144
+          }
+        },
+        {
+          "text": "Its municipalities hold 7,669,785 active beneficiary links, 76.1% of the July 2025 total.",
+          "check": {
+            "metric": "exposure_share",
+            "group": "S1",
+            "operator": "==",
+            "expected": 0.7607113793016236
+          }
+        },
+        {
+          "text": "The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 19,162 and 179 observed claims.",
+          "check": {
+            "metric": "volume_top2",
+            "group": "S1",
+            "operator": "==",
+            "expected": [
+              "breast_imaging",
+              "hormonal_targeted_therapy"
+            ]
+          }
+        },
+        {
+          "text": "Against the benchmark, the segment under-predicts demand by 0.16 events per 1,000 links (overall 0.17).",
+          "check": {
+            "metric": "mean_gap",
+            "group": "S1",
+            "operator": ">",
+            "expected": 0.0,
+            "magnitude": 0.16387285730102288
+          }
+        },
+        {
+          "text": "Most exposure sits in the <40 age bucket, 60.9% of the segment.",
+          "check": {
+            "metric": "dominant_age",
+            "group": "S1",
+            "operator": "==",
+            "expected": {
+              "bucket": "<40",
+              "share": 0.6090803066839553
+            }
+          }
+        },
+        {
+          "text": "Women account for 52.1% of its exposure.",
+          "check": {
+            "metric": "female_share",
+            "group": "S1",
+            "operator": "==",
+            "expected": 0.5205882563852833
+          }
+        },
+        {
+          "text": "S1 is a high-activity group, mostly breast_imaging (98% of its observed volume).",
+          "check": {
+            "metric": "business_profile",
+            "group": "S1",
+            "operator": "==",
+            "expected": {
+              "activity": "high",
+              "dominant_service": "breast_imaging",
+              "dominant_share": 0.9829691187031907
+            }
+          }
+        }
+      ]
+    },
+    {
+      "segment_label": "S2",
+      "n_municipalities": 264,
+      "total_exposure": 1619980.0,
+      "exposure_share": 0.16067428490381988,
+      "median_exposure": 482.5,
+      "volume_breast_imaging": 2586.0,
+      "volume_biopsy_diagnostic": 2.0000000000000004,
+      "volume_radiotherapy": 3.0,
+      "volume_hormonal_targeted_therapy": 9.0,
+      "volume_other_procedural": 0.0,
+      "observed_rate_breast_imaging": 7.9815800195064135,
+      "observed_rate_biopsy_diagnostic": 0.006172915715008828,
+      "observed_rate_radiotherapy": 0.009259373572513241,
+      "observed_rate_hormonal_targeted_therapy": 0.027778120717539722,
+      "observed_rate_other_procedural": 0.0,
+      "predicted_rate_breast_imaging": 9.617810014393791,
+      "predicted_rate_biopsy_diagnostic": 0.04412703610550933,
+      "predicted_rate_radiotherapy": 0.029447643304897957,
+      "predicted_rate_hormonal_targeted_therapy": 0.06750059924451081,
+      "predicted_rate_other_procedural": 0.008047118082869247,
+      "gap_breast_imaging": -1.636229994887378,
+      "gap_biopsy_diagnostic": -0.0379541203905005,
+      "gap_radiotherapy": -0.020188269732384717,
+      "gap_hormonal_targeted_therapy": -0.03972247852697108,
+      "gap_other_procedural": -0.008047118082869247,
+      "mean_gap": -1.6276095162059538,
+      "dominant_age_bucket": "<40",
+      "dominant_age_share": 0.7180675070062593,
+      "female_share": 0.4210175434264621,
+      "description": [
+        {
+          "text": "S2 covers 264 municipalities, 16.1% of the 450 in scope.",
+          "check": {
+            "metric": "n_municipalities",
+            "group": "S2",
+            "operator": "==",
+            "expected": 264
+          }
+        },
+        {
+          "text": "Its municipalities hold 1,619,980 active beneficiary links, 16.1% of the July 2025 total.",
+          "check": {
+            "metric": "exposure_share",
+            "group": "S2",
+            "operator": "==",
+            "expected": 0.16067428490381988
+          }
+        },
+        {
+          "text": "The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,586 and 9 observed claims.",
+          "check": {
+            "metric": "volume_top2",
+            "group": "S2",
+            "operator": "==",
+            "expected": [
+              "breast_imaging",
+              "hormonal_targeted_therapy"
+            ]
+          }
+        },
+        {
+          "text": "Against the benchmark, the segment over-predicts demand by 1.63 events per 1,000 links (overall 0.17).",
+          "check": {
+            "metric": "mean_gap",
+            "group": "S2",
+            "operator": "<",
+            "expected": 0.0,
+            "magnitude": 1.6276095162059538
+          }
+        },
+        {
+          "text": "Most exposure sits in the <40 age bucket, 71.8% of the segment.",
+          "check": {
+            "metric": "dominant_age",
+            "group": "S2",
+            "operator": "==",
+            "expected": {
+              "bucket": "<40",
+              "share": 0.7180675070062593
+            }
+          }
+        },
+        {
+          "text": "Women account for 42.1% of its exposure.",
+          "check": {
+            "metric": "female_share",
+            "group": "S2",
+            "operator": "==",
+            "expected": 0.4210175434264621
+          }
+        },
+        {
+          "text": "S2 is a low-activity group, mostly breast_imaging (99% of its observed volume).",
+          "check": {
+            "metric": "business_profile",
+            "group": "S2",
+            "operator": "==",
+            "expected": {
+              "activity": "low",
+              "dominant_service": "breast_imaging",
+              "dominant_share": 0.9946153846153846
+            }
+          }
+        }
+      ]
+    },
+    {
+      "segment_label": "S3",
+      "n_municipalities": 42,
+      "total_exposure": 792620.0,
+      "exposure_share": 0.07861433579455654,
+      "median_exposure": 1287.5,
+      "volume_breast_imaging": 2055.0,
+      "volume_biopsy_diagnostic": 1.0,
+      "volume_radiotherapy": 1.0,
+      "volume_hormonal_targeted_therapy": 33.0,
+      "volume_other_procedural": 8.0,
+      "observed_rate_breast_imaging": 12.963336781812218,
+      "observed_rate_biopsy_diagnostic": 0.006308193081173828,
+      "observed_rate_radiotherapy": 0.006308193081173828,
+      "observed_rate_hormonal_targeted_therapy": 0.20817037167873634,
+      "observed_rate_other_procedural": 0.050465544649390626,
+      "predicted_rate_breast_imaging": 13.399901075564365,
+      "predicted_rate_biopsy_diagnostic": 1.964093288841231e-05,
+      "predicted_rate_radiotherapy": 8.946392510610283e-05,
+      "predicted_rate_hormonal_targeted_therapy": 0.236977256306518,
+      "predicted_rate_other_procedural": 0.04304442743070526,
+      "gap_breast_imaging": -0.4365642937521468,
+      "gap_biopsy_diagnostic": 0.006288552148285416,
+      "gap_radiotherapy": 0.006218729156067726,
+      "gap_hormonal_targeted_therapy": -0.028806884627781665,
+      "gap_other_procedural": 0.007421117218685366,
+      "mean_gap": -0.4280354502546828,
+      "dominant_age_bucket": "<40",
+      "dominant_age_share": 0.6080404229012641,
+      "female_share": 0.5310615427316999,
+      "description": [
+        {
+          "text": "S3 covers 42 municipalities, 7.9% of the 450 in scope.",
+          "check": {
+            "metric": "n_municipalities",
+            "group": "S3",
+            "operator": "==",
+            "expected": 42
+          }
+        },
+        {
+          "text": "Its municipalities hold 792,620 active beneficiary links, 7.9% of the July 2025 total.",
+          "check": {
+            "metric": "exposure_share",
+            "group": "S3",
+            "operator": "==",
+            "expected": 0.07861433579455654
+          }
+        },
+        {
+          "text": "The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,055 and 33 observed claims.",
+          "check": {
+            "metric": "volume_top2",
+            "group": "S3",
+            "operator": "==",
+            "expected": [
+              "breast_imaging",
+              "hormonal_targeted_therapy"
+            ]
+          }
+        },
+        {
+          "text": "Against the benchmark, the segment over-predicts demand by 0.43 events per 1,000 links (overall 0.17).",
+          "check": {
+            "metric": "mean_gap",
+            "group": "S3",
+            "operator": "<",
+            "expected": 0.0,
+            "magnitude": 0.4280354502546828
+          }
+        },
+        {
+          "text": "Most exposure sits in the <40 age bucket, 60.8% of the segment.",
+          "check": {
+            "metric": "dominant_age",
+            "group": "S3",
+            "operator": "==",
+            "expected": {
+              "bucket": "<40",
+              "share": 0.6080404229012641
+            }
+          }
+        },
+        {
+          "text": "Women account for 53.1% of its exposure.",
+          "check": {
+            "metric": "female_share",
+            "group": "S3",
+            "operator": "==",
+            "expected": 0.5310615427316999
+          }
+        },
+        {
+          "text": "S3 is a high-activity group, mostly breast_imaging (98% of its observed volume).",
+          "check": {
+            "metric": "business_profile",
+            "group": "S3",
+            "operator": "==",
+            "expected": {
+              "activity": "high",
+              "dominant_service": "breast_imaging",
+              "dominant_share": 0.9795042897998093
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
