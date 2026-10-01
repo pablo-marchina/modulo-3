@@ -13,10 +13,39 @@ no-private-drive-links:
   script:
     - python scripts/check_private_links.py
 
+no-committed-secrets:
+  extends: .python
+  script:
+    - python scripts/check_no_secrets.py
+
+dashboard-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-dashboard
+    paths:
+      - .pixi
+  script:
+    - pixi run -e dashboard dashboard-test
+  rules:
+    - changes:
+        - dashboard/**
+        - pixi.toml
+        - pixi.lock
+        - assets/model_comparison/results/**
+
 qa-harness-selftest:
   extends: .python
   script:
     - python src/qa/artifact7_qa.py --selftest
+
+# Artifact 8 harness. Stdlib-only and data-free by design, so it runs on the
+# same bare image as the guards above: the checks it exercises are seeded
+# samples, not the git-ignored project data.
+artifact-8-qa-selftest:
+  extends: .python
+  script:
+    - python src/qa/artifact8_qa.py --selftest
 
 # Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
 # Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name
