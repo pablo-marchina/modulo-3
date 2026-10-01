@@ -78,9 +78,9 @@ def score_operational(frame):
             predicted_rate_per_1000=predict_stratified_rate_benchmark(table, frame)
         )
 
-    model = fit_rate_table(frame)
-    scored = predict(frame, model)
-    return frame.assign(predicted_rate_per_1000=scored["predicted_rate_per_1000"])
+    model = fit_rate_table(frame, model_version=MODEL_VERSION, operational=True)
+    scored = predict(frame, model, prediction_origin="OPERATIONAL")
+    return frame.assign(predicted_rate_per_1000=scored["predicted_rate_per_1000"].to_numpy())
 
 
 def rows_from_frame(frame) -> list[dict]:

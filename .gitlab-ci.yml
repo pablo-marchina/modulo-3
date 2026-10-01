@@ -54,3 +54,11 @@ qa-harness-selftest:
   extends: .python
   script:
     - python src/qa/artifact7_qa.py --selftest
+
+# Artifact 8 harness. Stdlib-only and data-free by design, so it runs on the
+# same bare image as the guards above: the checks it exercises are seeded
+# samples, not the git-ignored project data.
+artifact-8-qa-selftest:
+  extends: .python
+  script:
+    - python src/qa/artifact8_qa.py --selftest
