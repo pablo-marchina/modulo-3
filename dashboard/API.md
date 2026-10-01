@@ -258,17 +258,31 @@ distinguishable from a slice that legitimately has no rows. More than 200 filter
 {
   "available": true,
   "gate": { "status": "WARN", "available": true,
-            "reason": "1 of 11 served strata rest on fewer than 30 census members, covering 0.0% of the served exposure" },
-  "total": 46865, "limit": 200, "offset": 0,
+            "reason": "2787 of 3976 served strata rest on fewer than 30 census members, covering 1.1% of the served exposure" },
+  "counted_services": ["biopsy_diagnostic", "breast_imaging", "hormonal_targeted_therapy",
+                       "other_procedural", "radiotherapy"],
+  "operator_scope": "AGGREGATE",
+  "plan_scope": "AGGREGATE",
+  "coverage": { "rule": "DROP", "modelled_strata": 3976, "uncovered_strata": 0, "dropped_rows": 0 },
+  "total": 616950, "limit": 200, "offset": 0,
   "rows": [
     { "period_code": "202507", "cd_municipio": "130260", "sg_uf": "PA", "nm_municipio": "Belem",
-      "cd_operadora": "OP001", "cd_plano": "PL0001", "modalidade": "Ambulatorial",
-      "category": "biopsy_diagnostic", "sexo": "F", "age_bucket": "40-49",
-      "exposure": 1073.2, "predicted_expected_events": 4.18,
-      "evidence_type": "POST_STRATIFIED", "support_n": 62719, "support_level": "ADEQUATE" }
+      "cd_operadora": "000582", "cd_plano": "436525019", "modalidade": "Ambulatorial",
+      "category": "biopsy_diagnostic", "sexo": "Feminino", "age_bucket": "40-49",
+      "exposure": 1.0, "predicted_expected_events": 0.000219,
+      "evidence_type": "POST_STRATIFIED", "model_version": "202507",
+      "support_n": 35049, "support_level": "ADEQUATE" }
   ]
 }
 ```
+
+`counted_services` names the basket the figures cover: all five when no `service` was requested,
+otherwise exactly the subset. Without it a client cannot label a figure, and "total" is ambiguous
+between one service and all five.
+
+`operator_scope` and `plan_scope` are `AGGREGATE` when the filter was absent and `SELECTED` when
+values were given, so a client can tell a basket-wide figure from a single operator's without
+inferring it from the row count.
 
 `exposure` and `predicted_expected_events` are the cell's values multiplied by the plan's
 `share`, so they are the figures attributable to that plan rather than a second, plan-wide
@@ -278,6 +292,36 @@ estimate. Rates stay on the profile and are not restated per plan: with a mean s
 `support_n` and `support_level` travel with every row so a client can badge individual rows
 without re-deriving the slice. `total` is the post-stratified row count for the slice, not the
 number of profiles behind it.
+
+`model_version` is the model card behind the profile, so every value is traceable to the model
+that produced it.
+
+### Coverage rule
+
+The census does not line up with the modelled strata one-to-one, so a rule is required rather
+than left to the implementation. The rule is **DROP**: a stratum the census does not cover has no
+share to distribute, so it is left out of the expansion instead of being back-filled with a
+municipality-level or national share. A fabricated share would be indistinguishable from a
+measured one in the response, and the whole point of carrying `support_n` per row is that a
+reader can see how thin the evidence is. Dropping keeps every served row traceable to a census
+count.
+
+The alternative, BLOCK, was rejected: the real census covers every modelled stratum once
+`FAIXA_ETARIA` is mapped onto the V2 buckets, so a block would be a rule that never fires and
+would still need a fallback for a future month.
+
+`coverage` reports the rule's effect rather than merely applying it, so a partial month is
+visible instead of silently shorter:
+
+| Field | Meaning |
+|---|---|
+| `rule` | the rule in force, currently `DROP` |
+| `modelled_strata` | distinct (municipality, sex, age bucket) cells in the slice |
+| `uncovered_strata` | of those, how many have no census mix |
+| `dropped_rows` | modelled cells removed by the rule |
+
+`dropped_rows` counts modelled cells lost: an uncovered stratum has no plans in the mix, so no
+post-stratified row could have been built from it even in principle.
 
 ### `GET /segments`
 

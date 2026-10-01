@@ -37,8 +37,24 @@ class PlanCityOut(BaseModel):
     exposure: float
     predicted_expected_events: float
     evidence_type: str
+    model_version: str | None = None
     support_n: int
     support_level: str
+
+
+class CoverageOut(BaseModel):
+    """What the census coverage rule did to a slice.
+
+    Reported rather than merely applied, so a partial month is visible as a shorter response
+    instead of a silently thinner one. ``dropped_rows`` counts modelled cells removed by the
+    rule: an uncovered stratum has no plans in the mix, so no post-stratified row could have
+    been built from it.
+    """
+
+    rule: str
+    modelled_strata: int
+    uncovered_strata: int
+    dropped_rows: int
 
 
 class PlansOut(BaseModel):
@@ -46,10 +62,22 @@ class PlansOut(BaseModel):
 
     ``BLOCK`` is reported as ``available: false`` with no ``rows`` rather than as a refusal
     status code, so a client can render the layer's state and the reason in one response.
+
+    ``counted_services`` names the basket the figures cover: all five when no ``service`` was
+    requested, otherwise exactly the subset. Without it a client cannot label a total, and the
+    figure is ambiguous between "one service" and "all of them".
+
+    ``operator_scope`` and ``plan_scope`` are ``AGGREGATE`` when the filter was absent and
+    ``SELECTED`` when values were given, so a client can tell a basket-wide figure from a
+    single operator's without inferring it from the row count.
     """
 
     available: bool
     gate: LayerGateOut
+    counted_services: list[str]
+    operator_scope: str
+    plan_scope: str
+    coverage: CoverageOut
     total: int
     limit: int
     offset: int

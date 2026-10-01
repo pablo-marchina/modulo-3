@@ -18,7 +18,7 @@ from .. import domain, planstrat
 from ..deps import DbSession
 from ..gates import BLOCKED, evaluate_plans_gate
 from ..models import Period, PlanMix, Potential
-from ..schemas import PlanCityOut, PlansOut
+from ..schemas import CoverageOut, PlanCityOut, PlansOut
 
 router = APIRouter(tags=["plans"])
 
@@ -27,7 +27,7 @@ def _cell_conditions(
     period_code: str | None,
     uf: str | None,
     municipality: list[str] | None,
-    service: str | None,
+    service: list[str] | None,
     age: str | None,
     sex: str | None,
 ) -> list:
@@ -44,8 +44,8 @@ def _cell_conditions(
         conditions.append(Potential.sg_uf == uf)
     if municipality:
         conditions.append(Potential.cd_municipio.in_(municipality))
-    if service is not None:
-        conditions.append(Potential.category == service)
+    if service:
+        conditions.append(Potential.category.in_(service))
     if age is not None:
         conditions.append(Potential.age_bucket == age)
     if sex is not None:
@@ -125,7 +125,7 @@ def list_plans(
     period: str | None = Query(default=None),
     uf: str | None = Query(default=None),
     municipality: list[str] | None = Query(default=None),
-    service: str | None = Query(default=None),
+    service: list[str] | None = Query(default=None),
     age: str | None = Query(default=None),
     sex: str | None = Query(default=None),
     cd_operadora: list[str] | None = Query(default=None),
@@ -135,6 +135,7 @@ def list_plans(
 ) -> PlansOut:
     for name, values in (
         ("municipality", municipality),
+        ("service", service),
         ("cd_operadora", cd_operadora),
         ("cd_plano", cd_plano),
     ):
@@ -173,10 +174,31 @@ def list_plans(
         mix_loaded=mix_loaded,
     )
 
+    counted_services = list(service) if service else list(domain.SERVICES)
+    operator_scope = "SELECTED" if cd_operadora else "AGGREGATE"
+    plan_scope = "SELECTED" if cd_plano else "AGGREGATE"
+
+    # Cell filters only: the coverage rule is about strata, not about which plans are shown.
+    coverage_cell_conditions = [
+        condition for condition in cell_conditions if condition is not None
+    ]
+    modelled_strata, uncovered_strata, dropped_rows = db.execute(
+        planstrat.coverage_query(planstrat.mix_period_id(period_code), coverage_cell_conditions)
+    ).one()
+
     if gate.status == BLOCKED:
         return PlansOut(
             available=False,
             gate=gate.as_dict(),
+            counted_services=counted_services,
+            operator_scope=operator_scope,
+            plan_scope=plan_scope,
+            coverage=CoverageOut(
+                rule=planstrat.UNCOVERED_STRATUM_RULE,
+                modelled_strata=int(modelled_strata),
+                uncovered_strata=int(uncovered_strata),
+                dropped_rows=int(dropped_rows),
+            ),
             total=0,
             limit=limit,
             offset=offset,
@@ -191,13 +213,14 @@ def list_plans(
         .where(*cell_conditions, *mix_conditions)
     ).scalar_one()
 
-    support_table, support_n, _ = planstrat.support_columns()
+    support_table, support_n_column, _ = planstrat.support_columns()
     statement = (
         select(
             Period.period_code,
             Potential.cd_municipio,
             Potential.sg_uf,
             Potential.nm_municipio,
+            Potential.model_version,
             PlanMix.cd_operadora,
             PlanMix.cd_plano,
             PlanMix.modalidade,
@@ -208,7 +231,7 @@ def list_plans(
             (Potential.predicted_expected_events * PlanMix.share)
             .cast(Float)
             .label("predicted_expected_events"),
-            support_n,
+            support_n_column,
         )
         .join(PlanMix, planstrat.profile_join())
         .join(Period, Potential.period_id == Period.id)
@@ -254,6 +277,7 @@ def list_plans(
                     float(record.predicted_expected_events or 0.0), 6
                 ),
                 evidence_type="POST_STRATIFIED",
+                model_version=record.model_version,
                 support_n=support_n,
                 support_level=domain.support_level(support_n),
             )
@@ -262,6 +286,15 @@ def list_plans(
     return PlansOut(
         available=True,
         gate=gate.as_dict(),
+        counted_services=counted_services,
+        operator_scope=operator_scope,
+        plan_scope=plan_scope,
+        coverage=CoverageOut(
+            rule=planstrat.UNCOVERED_STRATUM_RULE,
+            modelled_strata=int(modelled_strata),
+            uncovered_strata=int(uncovered_strata),
+            dropped_rows=int(dropped_rows),
+        ),
         total=int(total),
         limit=limit,
         offset=offset,

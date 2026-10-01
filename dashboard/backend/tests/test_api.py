@@ -407,6 +407,153 @@ def test_plans_rejects_bad_limit(client):
     assert client.get("/plans", params={"offset": -1}).status_code == 422
 
 
+def test_plans_no_service_names_every_service_as_counted(client):
+    """AC: with no service the response is the all-services total and says so.
+
+    Without ``counted_services`` a client cannot label the figure, and "total" is ambiguous
+    between one service and all five.
+    """
+    body = client.get("/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}).json()
+    assert body["counted_services"] == list(domain.SERVICES)
+    assert {row["category"] for row in body["rows"]} == set(domain.SERVICES)
+
+
+def test_plans_subset_names_exactly_the_counted_services(client):
+    """AC: a subset selection is the sum over that subset, and the response names it."""
+    subset = ["biopsy_diagnostic", "radiotherapy"]
+    body = client.get(
+        "/plans",
+        params={
+            "municipality": AMPLE_MUNICIPALITY,
+            "service": subset,
+            "limit": 5000,
+        },
+    ).json()
+    assert body["counted_services"] == subset
+    assert {row["category"] for row in body["rows"]} == set(subset)
+
+
+def test_plans_single_service_matches_its_own_row(client):
+    """AC: a single-service request equals that service's own row.
+
+    The single-service selection is the degenerate subset, so its rows must be exactly the
+    all-services response restricted to that category.
+    """
+    all_services = client.get(
+        "/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()["rows"]
+    one = client.get(
+        "/plans",
+        params={"municipality": AMPLE_MUNICIPALITY, "service": "biopsy_diagnostic", "limit": 5000},
+    ).json()["rows"]
+
+    expected = [
+        (r["cd_operadora"], r["cd_plano"], r["sexo"], r["age_bucket"])
+        for r in all_services
+        if r["category"] == "biopsy_diagnostic"
+    ]
+    got = [(r["cd_operadora"], r["cd_plano"], r["sexo"], r["age_bucket"]) for r in one]
+    assert sorted(got) == sorted(expected)
+
+
+def test_plans_exposure_counted_once_not_summed_over_services(client):
+    """AC: exposure in a basket response equals the exposure of any single service.
+
+    V2 repeats the same cell exposure across the five service rows, so summing exposure over a
+    basket inflates it fivefold. Each row carries the cell's share for its plan, and the five
+    service rows of one profile must report the same exposure, not five times it.
+    """
+    rows = client.get(
+        "/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()["rows"]
+    profiles = {}
+    for row in rows:
+        profiles.setdefault((row["cd_operadora"], row["cd_plano"], row["sexo"], row["age_bucket"]), {})[
+            row["category"]
+        ] = row["exposure"]
+
+    assert profiles, "fixture must produce post-stratified rows"
+    for profile, per_category in profiles.items():
+        values = set(per_category.values())
+        # Every service in the basket reports the same exposure for this profile: counted once.
+        assert len(values) == 1, f"exposure differs across services for {profile}: {per_category}"
+
+
+def test_plans_scope_fields_distinguish_aggregate_from_selected(client):
+    """AC: the response says whether operator and plan are a selection or an aggregate."""
+    rows = client.get("/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5}).json()
+    assert rows["operator_scope"] == "AGGREGATE"
+    assert rows["plan_scope"] == "AGGREGATE"
+
+    selected = client.get(
+        "/plans",
+        params={"municipality": AMPLE_MUNICIPALITY, "cd_operadora": "OP001", "limit": 5},
+    ).json()
+    assert selected["operator_scope"] == "SELECTED"
+    assert selected["plan_scope"] == "AGGREGATE"
+    assert {r["cd_operadora"] for r in selected["rows"]} == {"OP001"}
+
+
+def test_plans_reports_uncovered_strata_effect(client):
+    """DoD: the uncovered-strata rule is implemented and its effect is reported.
+
+    The rule is DROP, so a stratum the census does not cover is left out of the expansion. The
+    response states the rule and how many strata and cells it removed, so a partial month is
+    visible rather than silently short.
+    """
+    body = client.get("/plans", params={"period": "202507", "limit": 1}).json()
+    coverage = body["coverage"]
+    assert coverage["rule"] == "DROP"
+    assert coverage["modelled_strata"] > 0
+    # The synthetic fixture declares two municipalities with no census mix at all, so the
+    # whole-period slice legitimately drops their strata. The point of the assertion is that
+    # the rule is visible, not that the number is zero.
+    assert coverage["uncovered_strata"] == 24
+    assert coverage["dropped_rows"] == 24 * len(domain.SERVICES)
+
+
+def test_plans_coverage_counts_a_stratum_the_census_misses(client, session_factory):
+    """A stratum with no census rows is dropped, and the response says it was."""
+    session = session_factory()
+    try:
+        # A modelled cell in a stratum the mix does not cover: no PlanMix rows carry its key.
+        session.add(
+            Potential(
+                period_id=session.execute(
+                    select(Period.id).where(Period.period_code == "202507")
+                ).scalar_one(),
+                cd_municipio=THIN_MUNICIPALITY,
+                sg_uf="AC",
+                category=domain.SERVICES[0],
+                age_bucket="80+",
+                sexo="Feminino",
+                exposure=500,
+                claim_count=1,
+            )
+        )
+        session.commit()
+    finally:
+        session.close()
+
+    body = client.get(
+        "/plans", params={"municipality": THIN_MUNICIPALITY, "age_bucket": "80+", "limit": 5000}
+    ).json()
+    coverage = body["coverage"]
+    assert coverage["uncovered_strata"] == 1
+    assert coverage["dropped_rows"] == 1
+    # The modelled cell produced no row: the rule dropped it.
+    assert all(row["age_bucket"] != "80+" for row in body["rows"])
+
+
+def test_plans_rows_carry_evidence_and_model_version(client):
+    """AC: every returned value carries POST_STRATIFIED and a model_version."""
+    body = client.get("/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 20}).json()
+    assert body["rows"]
+    for row in body["rows"]:
+        assert row["evidence_type"] == "POST_STRATIFIED"
+        assert row["model_version"], f"row missing model_version: {row}"
+
+
 def test_plans_gate_counts_thin_strata_as_a_number(client, session_factory):
     """The reported thin count must be an integer count, not a collapsed boolean.
 
