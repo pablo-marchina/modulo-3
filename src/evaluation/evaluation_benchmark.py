@@ -268,7 +268,7 @@ def predict_stratified_rate_benchmark(lookup_table, df, stratum_keys=BENCHMARK_S
     return preds
 
 
-def grouped_oof_evaluation(fit_predict, y, groups, exposure, n_splits=N_SPLITS, split=None):
+def grouped_oof_evaluation(fit_predict, y, groups, exposure, n_splits=N_SPLITS, split=None, splitter=None):
     """Score any model out of fold under the shared municipality-GroupKFold protocol.
 
     `fit_predict(train_idx, val_idx)` fits on the training positions only and returns
@@ -281,6 +281,11 @@ def grouped_oof_evaluation(fit_predict, y, groups, exposure, n_splits=N_SPLITS, 
     tuning framework's column names (cv_train_mae, cv_test_mae, cv_mae_std) and adds the OOF
     secondary metrics and the train-validation gap, so every model in the comparison can be
     reported with the same metrics under the same folds.
+
+    `splitter` is an optional scikit-learn group splitter (for example `GroupKFold(shuffle=True,
+    random_state=seed)` for repeated folds); its `split(y, y, groups)` replaces the default
+    `GroupKFold(n_splits)` and `n_splits` is then taken from it. Every guard here (the sealed-holdout
+    check and the municipality-overlap check) applies to whatever folds it produces.
     """
     y = np.asarray(y, dtype=float)
     groups = np.asarray(groups)
@@ -294,6 +299,10 @@ def grouped_oof_evaluation(fit_predict, y, groups, exposure, n_splits=N_SPLITS, 
                 f"grouped_oof_evaluation received {leaked} sealed_holdout row(s); "
                 "out-of-fold evidence is development-only."
             )
+    if splitter is None:
+        splitter = GroupKFold(n_splits=n_splits)
+    else:
+        n_splits = splitter.get_n_splits()
     n_groups = pd.Series(groups).nunique()
     if n_groups < n_splits:
         raise ValueError(
@@ -302,9 +311,7 @@ def grouped_oof_evaluation(fit_predict, y, groups, exposure, n_splits=N_SPLITS, 
         )
 
     fold_rows = []
-    for fold_idx, (train_idx, val_idx) in enumerate(
-        GroupKFold(n_splits=n_splits).split(y, y, groups)
-    ):
+    for fold_idx, (train_idx, val_idx) in enumerate(splitter.split(y, y, groups)):
         overlap = set(groups[train_idx]) & set(groups[val_idx])
         if overlap:
             raise ValueError(
@@ -340,7 +347,7 @@ def grouped_oof_evaluation(fit_predict, y, groups, exposure, n_splits=N_SPLITS, 
 
 
 def estimator_oof_evaluation(make_estimator, X, y, groups, exposure, n_splits=N_SPLITS,
-                             split=None):
+                             split=None, splitter=None):
     """grouped_oof_evaluation for a scikit-learn estimator, fit exactly the way the tuning
     runner fits it (exposure as `sample_weight`, rows taken by position from `X`), so a frozen
     configuration re-scored here reproduces the runner's own cv_test_mae and also gets the OOF
@@ -354,7 +361,7 @@ def estimator_oof_evaluation(make_estimator, X, y, groups, exposure, n_splits=N_
         model.fit(take[train_idx], y_arr[train_idx], sample_weight=w[train_idx])
         return model.predict(take[train_idx]), model.predict(take[val_idx])
 
-    return grouped_oof_evaluation(fit_predict, y_arr, groups, w, n_splits=n_splits, split=split)
+    return grouped_oof_evaluation(fit_predict, y_arr, groups, w, n_splits=n_splits, split=split, splitter=splitter)
 
 
 def run_grouped_benchmark(
@@ -365,6 +372,7 @@ def run_grouped_benchmark(
     split_col=SPLIT_COLUMN,
     stratum_keys=BENCHMARK_STRATUM_KEYS,
     n_splits=N_SPLITS,
+    splitter=None,
 ):
     """Score the stratified-rate benchmark under the same municipality-GroupKFold protocol the
     tuning framework uses for every ML candidate, so "beat the floor" compares like for like.
@@ -388,7 +396,7 @@ def run_grouped_benchmark(
 
     fold_level, summary = grouped_oof_evaluation(
         fit_predict, df[rate_col], df[group_col], df[exposure_col], n_splits=n_splits,
-        split=df[split_col] if split_col in df.columns else None,
+        split=df[split_col] if split_col in df.columns else None, splitter=splitter,
     )
     return fold_level, {"model": "stratified_rate_benchmark", **summary}
 
