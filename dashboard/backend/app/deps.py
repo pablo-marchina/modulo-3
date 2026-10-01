@@ -23,4 +23,9 @@ def require_api_key(x_api_key: Annotated[str | None, Header()] = None) -> None:
 
 
 def require_gate() -> GateStatus:
+    """The release gate, for the modelled layers that have no data-quality dimension.
+
+    ``/plans`` does not use this. It reports ``BLOCK`` inside its own envelope rather than
+    raising, so a client renders the layer's state and reason from a single response.
+    """
     return require_open_gate()

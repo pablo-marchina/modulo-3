@@ -1,18 +1,19 @@
 import csv
 import io
+from datetime import date
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from app import art7, domain, gates
+from app import art7, domain, gates, planstrat
 from app.config import Settings
 from app.confidentiality import (
     PartnerConfidentialError,
     assert_public_columns,
     assert_public_path,
 )
-from app.models import Potential
+from app.models import Period, PlanMix, Potential
 from app.seed import load_fixture, load_model_cards, load_model_cards_bundled
 
 TOTAL_ROWS = len(domain.NORTH_STATES) * 2 * len(domain.SERVICES) * len(domain.AGE_BUCKET_ORDER) * len(domain.SEXES)
@@ -32,7 +33,9 @@ def test_meta_exposes_dimensions(client):
     assert body["ufs"] == list(domain.NORTH_STATES)
     assert body["evidence_types"] == list(domain.EVIDENCE_TYPES)
     assert list(body["prediction_origins"]) == list(domain.PREDICTION_ORIGINS)
-    assert "gate" in body and "open" in body["gate"]
+    assert body["operators"] and body["plans"]
+    assert body["gates"]["plans"]["status"] in domain.GATE_STATUSES
+    assert body["gates"]["plans"]["available"] is True
 
 
 def test_potential_returns_fixture_rows(client):
@@ -172,28 +175,338 @@ def test_rankings_rejects_bad_level(client):
     assert client.get("/rankings", params={"level": "galaxy"}).status_code == 400
 
 
-def test_plans_gated_when_evidence_missing(client, monkeypatch, tmp_path):
-    monkeypatch.setattr(art7, "results_dir", lambda: tmp_path)
-    monkeypatch.setattr(art7, "BUNDLED_GATE_SNAPSHOT", tmp_path / "missing.json")
-    response = client.get("/plans")
-    assert response.status_code == 409
-    body = response.json()
-    assert body["gate"]["open"] is False
-    assert body["detail"] == "plans are gated"
+# The fixture gives 900001-900004 ample support in every stratum, alternates thin and ample
+# for 900005 onward, and leaves 906001/906002 with no mix at all.
+AMPLE_MUNICIPALITY = "900001"
+THIN_MUNICIPALITY = "902001"
+NO_MIX_MUNICIPALITY = "906002"
 
 
 def test_gate_falls_back_to_bundled_snapshot(monkeypatch, tmp_path):
     monkeypatch.setattr(art7, "results_dir", lambda: tmp_path)
     status = gates.evaluate_release_gate()
-    assert status.open is True
+    assert status.status == "PASS"
     assert status.reason
 
 
-def test_plans_served_when_gate_open(client):
+def test_release_gate_blocks_when_evidence_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr(art7, "results_dir", lambda: tmp_path)
+    monkeypatch.setattr(art7, "BUNDLED_GATE_SNAPSHOT", tmp_path / "missing.json")
+    status = gates.evaluate_release_gate()
+    assert status.status == "BLOCK"
+    assert status.open is False
+
+
+def test_plans_blocks_when_release_evidence_missing(client, monkeypatch, tmp_path):
+    """A closed release gate refuses the layer, inside the envelope rather than as a 409."""
+    monkeypatch.setattr(art7, "results_dir", lambda: tmp_path)
+    monkeypatch.setattr(art7, "BUNDLED_GATE_SNAPSHOT", tmp_path / "missing.json")
     response = client.get("/plans")
     assert response.status_code == 200
-    rows = response.json()
-    assert rows and rows[0]["rank"] == 1
+    body = response.json()
+    assert body["available"] is False
+    assert body["gate"]["status"] == "BLOCK"
+    assert body["gate"]["reason"]
+    assert body["rows"] == []
+
+
+def test_plans_serves_post_stratified_rows(client):
+    response = client.get("/plans", params={"municipality": AMPLE_MUNICIPALITY})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["available"] is True
+    assert body["rows"]
+    row = body["rows"][0]
+    assert row["cd_municipio"] == AMPLE_MUNICIPALITY
+    assert row["cd_operadora"] and row["cd_plano"]
+    assert row["category"] and row["sexo"] and row["age_bucket"]
+    assert row["evidence_type"] == "POST_STRATIFIED"
+
+
+def test_plans_gate_passes_on_ample_support(client):
+    body = client.get("/plans", params={"municipality": AMPLE_MUNICIPALITY}).json()
+    assert body["gate"]["status"] == "PASS"
+    assert all(row["support_level"] == "ADEQUATE" for row in body["rows"])
+
+
+def test_plans_gate_warns_on_thin_support(client):
+    body = client.get("/plans", params={"municipality": THIN_MUNICIPALITY, "limit": 5000}).json()
+    assert body["gate"]["status"] == "WARN"
+    assert "census members" in body["gate"]["reason"]
+    assert any(row["support_level"] == "THIN" for row in body["rows"])
+
+
+def test_plans_gate_is_graded_per_slice(client):
+    """The same period grades differently once the slice narrows to a covered municipality."""
+    whole = client.get("/plans", params={"limit": 1}).json()
+    ample = client.get("/plans", params={"municipality": AMPLE_MUNICIPALITY}).json()
+    assert whole["available"] is True
+    assert ample["gate"]["status"] == "PASS"
+    assert whole["gate"]["status"] in {"WARN", "PASS"}
+
+
+def test_plans_blocks_when_slice_has_no_mix(client):
+    body = client.get("/plans", params={"municipality": NO_MIX_MUNICIPALITY}).json()
+    assert body["available"] is False
+    assert body["gate"]["status"] == "BLOCK"
+    assert "no plan mix" in body["gate"]["reason"] or "no census stratum" in body["gate"]["reason"]
+
+
+def test_plans_shares_sum_to_one_per_stratum(client, session_factory):
+    """A stratum's plans must add back to the modelled cell, not invent or lose exposure.
+
+    This is the post-stratification invariant: splitting a cell across plans is a partition, so
+    the parts sum to the whole and the row count matches the plans present in the mix.
+    """
+    rows = client.get(
+        "/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()["rows"]
+    cells = _group(rows, ("category", "sexo", "age_bucket"))
+    assert cells
+    session = session_factory()
+    try:
+        for cell in cells.values():
+            modelled = session.execute(
+                select(Potential.exposure).where(
+                    Potential.cd_municipio == AMPLE_MUNICIPALITY,
+                    Potential.category == cell[0]["category"],
+                    Potential.sexo == cell[0]["sexo"],
+                    Potential.age_bucket == cell[0]["age_bucket"],
+                )
+            ).scalar_one()
+            assert abs(sum(r["exposure"] for r in cell) - modelled) < 0.01
+    finally:
+        session.close()
+
+
+def test_plans_expected_events_split_like_exposure(client, session_factory):
+    """Expected events partition the same way exposure does, since both scale by the share."""
+    rows = client.get(
+        "/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()["rows"]
+    cells = _group(rows, ("category", "sexo", "age_bucket"))
+    assert cells
+    session = session_factory()
+    try:
+        for cell in cells.values():
+            modelled = session.execute(
+                select(Potential.predicted_expected_events).where(
+                    Potential.cd_municipio == AMPLE_MUNICIPALITY,
+                    Potential.category == cell[0]["category"],
+                    Potential.sexo == cell[0]["sexo"],
+                    Potential.age_bucket == cell[0]["age_bucket"],
+                )
+            ).scalar_one()
+            served = sum(r["predicted_expected_events"] for r in cell)
+            assert abs(served - modelled) < 1e-3
+    finally:
+        session.close()
+
+
+def test_plans_filters_by_operator_and_plan(client):
+    body = client.get(
+        "/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()
+    operator = body["rows"][0]["cd_operadora"]
+    plan = body["rows"][0]["cd_plano"]
+    filtered = client.get(
+        "/plans",
+        params={"municipality": AMPLE_MUNICIPALITY, "cd_operadora": operator, "limit": 5000},
+    ).json()
+    assert filtered["rows"]
+    assert {row["cd_operadora"] for row in filtered["rows"]} == {operator}
+    by_plan = client.get(
+        "/plans",
+        params={"municipality": AMPLE_MUNICIPALITY, "cd_plano": plan, "limit": 5000},
+    ).json()
+    assert {row["cd_plano"] for row in by_plan["rows"]} == {plan}
+
+
+def test_plans_operator_and_plan_filters_compose(client):
+    body = client.get(
+        "/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()
+    operator = body["rows"][0]["cd_operadora"]
+    plan = body["rows"][0]["cd_plano"]
+    both = client.get(
+        "/plans",
+        params={
+            "municipality": AMPLE_MUNICIPALITY,
+            "cd_operadora": operator,
+            "cd_plano": plan,
+            "limit": 5000,
+        },
+    ).json()
+    assert both["rows"]
+    assert {row["cd_operadora"] for row in both["rows"]} == {operator}
+    assert {row["cd_plano"] for row in both["rows"]} == {plan}
+
+
+def test_plans_rejects_unknown_operator_or_plan(client):
+    for params in ({"cd_operadora": "NOPE"}, {"cd_plano": "NOPE"}):
+        response = client.get("/plans", params=params)
+        assert response.status_code == 422
+        assert "NOPE" in response.text
+
+
+def test_plans_rejects_too_many_filter_values(client):
+    values = [f"v{i}" for i in range(domain.MAX_PLANS_FILTER_VALUES + 1)]
+    response = client.get("/plans", params=[("cd_operadora", v) for v in values])
+    assert response.status_code == 422
+
+
+def test_plans_paginates(client):
+    first = client.get("/plans", params={"limit": 5, "offset": 0}).json()
+    second = client.get("/plans", params={"limit": 5, "offset": 5}).json()
+    assert len(first["rows"]) == 5
+    assert first["total"] > 5
+    assert first["offset"] == 0 and second["offset"] == 5
+    assert [r["cd_plano"] for r in first["rows"]] != [r["cd_plano"] for r in second["rows"]]
+
+
+def test_plans_total_matches_unpaged_filtered_count(client):
+    body = client.get("/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 1}).json()
+    full = client.get(
+        "/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()
+    assert body["total"] == full["total"]
+    assert len(full["rows"]) == body["total"]
+
+
+def test_plans_orders_deterministically(client):
+    rows = client.get(
+        "/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()["rows"]
+    keys = [
+        (r["cd_municipio"], r["category"], r["age_bucket"], r["sexo"], r["cd_operadora"], r["cd_plano"])
+        for r in rows
+    ]
+    assert keys == sorted(keys)
+
+
+def test_plans_filters_by_profile(client):
+    rows = client.get(
+        "/plans",
+        params={
+            "municipality": AMPLE_MUNICIPALITY,
+            "service": "breast_imaging",
+            "age": "40-49",
+            "sex": "Feminino",
+            "limit": 5000,
+        },
+    ).json()["rows"]
+    assert rows
+    assert {row["category"] for row in rows} == {"breast_imaging"}
+    assert {row["age_bucket"] for row in rows} == {"40-49"}
+    assert {row["sexo"] for row in rows} == {"Feminino"}
+
+
+def test_plans_rejects_bad_limit(client):
+    assert client.get("/plans", params={"limit": 0}).status_code == 422
+    assert client.get("/plans", params={"limit": domain.MAX_PLANS_LIMIT + 1}).status_code == 422
+    assert client.get("/plans", params={"offset": -1}).status_code == 422
+
+
+def test_plans_gate_counts_thin_strata_as_a_number(client, session_factory):
+    """The reported thin count must be an integer count, not a collapsed boolean.
+
+    `thin` is a boolean expression, so a `sum()` over it without a cast inherits the boolean
+    type and returns 1 for "at least one". That turned 2,787 thin strata into "1 of 3,976"
+    and made every real period look almost entirely well supported.
+    """
+    session = session_factory()
+    try:
+        support, _, thin = planstrat.support_columns()
+        expected = session.execute(
+            select(func.count()).select_from(support).where(thin)
+        ).scalar_one()
+        _strata, thin_strata, _served, _thin_exposure = session.execute(
+            planstrat.support_summary_query(planstrat.mix_period_id("202507"))
+        ).one()
+    finally:
+        session.close()
+
+    assert expected > 1, "fixture must contain more than one thin stratum to be a regression"
+    assert thin_strata == expected
+
+    reason = client.get("/plans", params={"limit": 1}).json()["gate"]["reason"]
+    reported = int(reason.split(" of ")[0].removeprefix("1 of ").split()[0])
+    assert reported == expected
+
+
+def test_plans_unfiltered_is_pinned_to_one_period(client, session_factory):
+    """Without a period filter the join must not reach across every loaded month.
+
+    A second period carries its own cells and mix, so a cross-period total would be roughly
+    double the pinned one and the gate would describe a period nobody asked about.
+    """
+    session = session_factory()
+    try:
+        period = Period(
+            period_code="202412",
+            label="December 2024 (synthetic)",
+            reference_month=date(2024, 12, 1),
+            source="synthetic",
+            is_current=False,
+        )
+        session.add(period)
+        session.flush()
+        for category in domain.SERVICES:
+            session.add(
+                Potential(
+                    period_id=period.id,
+                    cd_municipio=AMPLE_MUNICIPALITY,
+                    sg_uf="AC",
+                    category=category,
+                    age_bucket="40-49",
+                    sexo="Feminino",
+                    exposure=1000,
+                    claim_count=5,
+                    predicted_expected_events=2.0,
+                )
+            )
+        session.add(
+            PlanMix(
+                period_id=period.id,
+                cd_municipio=AMPLE_MUNICIPALITY,
+                sg_uf="AC",
+                sexo="Feminino",
+                age_bucket="40-49",
+                cd_operadora="OP001",
+                cd_plano="PL0001",
+                modalidade="Ambulatorial",
+                beneficiarios=400,
+                share=1.0,
+            )
+        )
+        session.commit()
+    finally:
+        session.close()
+
+    # 202507 is still the latest period holding a mix, so it stays the default.
+    pinned = client.get("/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}).json()
+    assert {row["period_code"] for row in pinned["rows"]} == {"202507"}
+    assert pinned["total"] == len(client.get(
+        "/plans", params={"period": "202507", "municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()["rows"])
+
+    explicit = client.get("/plans", params={"period": "202412", "limit": 5000}).json()
+    assert {row["period_code"] for row in explicit["rows"]} == {"202412"}
+    assert explicit["total"] == len(domain.SERVICES)
+
+
+def test_meta_gate_matches_plans_gate(client):
+    meta_gate = client.get("/meta").json()["gates"]["plans"]
+    plans_gate = client.get("/plans", params={"limit": 1}).json()["gate"]
+    assert meta_gate["status"] == plans_gate["status"]
+
+
+def _group(rows, keys):
+    """Group rows by the given fields, preserving order."""
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(tuple(row[k] for k in keys), []).append(row)
+    return grouped
 
 
 def test_segments(client):

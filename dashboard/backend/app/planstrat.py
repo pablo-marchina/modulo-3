@@ -1,0 +1,143 @@
+"""Profile-level joins between modelled cells and the public plan mix.
+
+``Potential`` holds one row per (municipality, service, age bucket, sex) profile and
+``PlanMix`` holds one row per (municipality, sex, age bucket, operator, plan). Joining the two
+on the profile is what turns modelled cells into plan rows.
+
+The mix is service independent by construction, which is why ``category`` is absent from the
+join: that is what expands a period's modelled cells into the plan grain instead of needing a
+separate table per service.
+
+The census is an exact 1/5 uniform subsample of the V2 population, so a plan's share of its
+stratum is proportionally exact. What varies is how many census members back that stratum, so
+the stratum's support travels with each row and drives the gate.
+
+Support is aggregated in its own subquery rather than as a correlated scalar. A correlated
+subquery would be auto-correlated to the outer ``plan_mix`` once that table is in the query's
+FROM, silently returning one plan's count instead of the stratum's.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import Float, Integer, and_, cast, func, select
+
+from . import domain
+from .models import Period, PlanMix, Potential
+
+STRATUM_KEYS = ("cd_municipio", "sexo", "age_bucket")
+
+
+def profile_join():
+    """The join condition that expands modelled cells into plan rows."""
+    return and_(
+        PlanMix.period_id == Potential.period_id,
+        PlanMix.cd_municipio == Potential.cd_municipio,
+        PlanMix.sexo == Potential.sexo,
+        PlanMix.age_bucket == Potential.age_bucket,
+    )
+
+
+def stratum_support_table():
+    """One row per (period, municipality, sex, age bucket) with its census support.
+
+    A stratum's support is the whole profile's member count, never an individual plan's. That
+    is what makes the figure meaningful: a plan with 4 members in a stratum of 600 is well
+    supported, and the same 4 in a stratum of 5 is not.
+    """
+    return (
+        select(
+            PlanMix.period_id.label("period_id"),
+            PlanMix.cd_municipio.label("cd_municipio"),
+            PlanMix.sexo.label("sexo"),
+            PlanMix.age_bucket.label("age_bucket"),
+            func.sum(PlanMix.beneficiarios).label("support_n"),
+        )
+        .group_by(
+            PlanMix.period_id,
+            PlanMix.cd_municipio,
+            PlanMix.sexo,
+            PlanMix.age_bucket,
+        )
+        .subquery()
+    )
+
+
+def support_columns():
+    """``support_n`` and ``thin``, ready to select from a joined support table."""
+    support = stratum_support_table()
+    return (
+        support,
+        support.c.support_n.label("support_n"),
+        (support.c.support_n < domain.MIN_CENSUS_SUPPORT).label("thin"),
+    )
+
+
+def mix_period_id(period_code: str | None):
+    """A predicate restricting a query to one period, or every period when absent.
+
+    Always a predicate on :class:`Period`, so callers must keep ``Period`` in the FROM even
+    when a period code was given. Comparing ``PlanMix.period_id`` to a period code instead
+    would be satisfied by any row and would silently scan the wrong period.
+    """
+    if period_code is None:
+        return Period.id.is_not(None)
+    return Period.period_code == period_code
+
+
+def support_summary_query(period_condition, extra_cell_conditions=(), extra_mix_conditions=()):
+    """Grade the census support behind one slice.
+
+    Returns distinct strata, thin strata, total served exposure and the exposure sitting in
+    thin strata. Strata come from the mix, so the figures describe what a reader would
+    actually be shown, and only strata that have a mix can be served at all. Exposure is the
+    modelled cell's V2 exposure, which the V2 table repeats across services, so ``max`` over
+    the profile's rows is the cell's exposure.
+    """
+    support, support_n, thin = support_columns()
+
+    # The slice is the same join the rows come from, reduced to one entry per profile. Driving
+    # it from the join rather than from the mix alone is what makes a cell filter effective: a
+    # municipality with no mix contributes no rows, so it is absent here and the slice is empty.
+    stratum = (
+        select(
+            Potential.cd_municipio.label("cd_municipio"),
+            Potential.sexo.label("sexo"),
+            Potential.age_bucket.label("age_bucket"),
+            func.max(support_n).label("support_n"),
+            func.max(thin).label("thin"),
+            func.max(Potential.exposure).label("exposure"),
+        )
+        .join(PlanMix, profile_join())
+        .join(Period, Potential.period_id == Period.id)
+        .join(
+            support,
+            and_(
+                support.c.period_id == PlanMix.period_id,
+                support.c.cd_municipio == PlanMix.cd_municipio,
+                support.c.sexo == PlanMix.sexo,
+                support.c.age_bucket == PlanMix.age_bucket,
+            ),
+        )
+        .where(period_condition, *extra_cell_conditions, *extra_mix_conditions)
+        .group_by(Potential.cd_municipio, Potential.sexo, Potential.age_bucket)
+        .subquery()
+    )
+    return db_counts(stratum)
+
+
+def db_counts(stratum):
+    """Roll a stratum subquery up into the four figures the gate reasons about.
+
+    The sums are cast explicitly. ``thin`` is a boolean expression, so without a cast the sum
+    inherits the boolean type and collapses to a single flag: 2,787 thin strata would be
+    reported as ``True``. Exposure is cast to float for the same reason, since the underlying
+    column is an integer count and the gate states a share of it.
+    """
+    thin = cast(stratum.c.thin, Integer)
+    exposure = cast(stratum.c.exposure, Float)
+    return select(
+        func.count(),
+        func.coalesce(func.sum(thin), 0),
+        func.coalesce(func.sum(exposure), 0.0),
+        func.coalesce(func.sum(exposure * thin), 0.0),
+    ).select_from(stratum)

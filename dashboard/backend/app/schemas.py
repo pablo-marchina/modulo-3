@@ -1,12 +1,59 @@
 from datetime import date
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
-class GateOut(BaseModel):
-    open: bool
+class LayerGateOut(BaseModel):
+    """Whether a data layer can be shown, and why not when it cannot."""
+
+    status: str
+    available: bool
     reason: str
-    provisional: bool = True
+
+
+class LayerGatesOut(BaseModel):
+    plans: LayerGateOut
+
+
+class PlanCityOut(BaseModel):
+    """One plan's share of a municipality profile, post-stratified from the census.
+
+    ``exposure`` and ``predicted_expected_events`` are the modelled values multiplied by the
+    plan's census share, so both are estimates and are labelled ``POST_STRATIFIED``. The rate
+    is not in this shape: plan behaviour is not modeled, so every plan carries the same rate
+    for a given profile and only the counts are split.
+    """
+
+    period_code: str
+    cd_municipio: str
+    sg_uf: str
+    nm_municipio: str | None
+    cd_operadora: str
+    cd_plano: str
+    modalidade: str | None
+    category: str
+    sexo: str
+    age_bucket: str
+    exposure: float
+    predicted_expected_events: float
+    evidence_type: str
+    support_n: int
+    support_level: str
+
+
+class PlansOut(BaseModel):
+    """The plans layer envelope.
+
+    ``BLOCK`` is reported as ``available: false`` with no ``rows`` rather than as a refusal
+    status code, so a client can render the layer's state and the reason in one response.
+    """
+
+    available: bool
+    gate: LayerGateOut
+    total: int
+    limit: int
+    offset: int
+    rows: list[PlanCityOut] = Field(default_factory=list)
 
 
 class PeriodOut(BaseModel):
@@ -49,7 +96,9 @@ class MetaOut(BaseModel):
     evidence_types: list[str]
     prediction_origins: list[str]
     models: list[str]
-    gate: GateOut
+    operators: list[str]
+    plans: list[str]
+    gates: LayerGatesOut
 
 
 class PotentialOut(BaseModel):
@@ -101,19 +150,6 @@ class SegmentOut(BaseModel):
     cluster_label: str
     feature_vector: dict
     exposure: int
-
-
-class PlanCityOut(BaseModel):
-    period_code: str
-    cd_municipio: str
-    sg_uf: str
-    nm_municipio: str | None
-    tier: str
-    score: float
-    rank: int
-    recommended_service: str | None
-    rationale: str | None
-    model_id: str | None
 
 
 class DatasetCreated(BaseModel):

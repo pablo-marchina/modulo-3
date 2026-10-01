@@ -1,40 +1,269 @@
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+"""``GET /plans``: the post-stratified treatment basket.
 
-from ..deps import DbSession, require_gate
-from ..gates import GateStatus
-from ..models import Period, PlanCity
-from ..schemas import PlanCityOut
+A modelled cell is a (municipality, service, age bucket, sex) profile. The public beneficiary
+census splits the people in such a profile across operators and plans. This endpoint joins the
+two on the profile and multiplies the modelled counts by each plan's census share, so a reader
+can ask which plans sit behind a municipality's potential without any plan-level behaviour
+being claimed: the rate belongs to the profile, only the counts are split.
+
+The join itself lives in :mod:`app.planstrat`. The gate is graded per request over the slice
+actually being served rather than once per period, so narrowing to a well-covered municipality
+can turn a ``WARN`` into a ``PASS``. See :mod:`app.gates`.
+"""
+
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import Float, and_, func, select
+
+from .. import domain, planstrat
+from ..deps import DbSession
+from ..gates import BLOCKED, evaluate_plans_gate
+from ..models import Period, PlanMix, Potential
+from ..schemas import PlanCityOut, PlansOut
 
 router = APIRouter(tags=["plans"])
 
 
-@router.get("/plans", response_model=list[PlanCityOut])
-def list_plans(
-    db: DbSession,
-    gate: GateStatus = Depends(require_gate),
-    period: str | None = Query(default=None),
-) -> list[PlanCityOut]:
-    statement = (
-        select(PlanCity, Period.period_code)
-        .join(Period, PlanCity.period_id == Period.id)
-        .order_by(PlanCity.rank)
-    )
+def _cell_conditions(
+    period_code: str | None,
+    uf: str | None,
+    municipality: list[str] | None,
+    service: str | None,
+    age: str | None,
+    sex: str | None,
+) -> list:
+    """Filters that select modelled cells.
+
+    ``period_code`` is the resolved period, not the raw query param, so an unfiltered request
+    is still pinned to one period. Leaving it open would let the profile join reach across every
+    loaded month and report a total and a gate for a period the caller never asked about.
+    """
+    conditions = []
+    if period_code is not None:
+        conditions.append(Period.period_code == period_code)
+    if uf is not None:
+        conditions.append(Potential.sg_uf == uf)
+    if municipality:
+        conditions.append(Potential.cd_municipio.in_(municipality))
+    if service is not None:
+        conditions.append(Potential.category == service)
+    if age is not None:
+        conditions.append(Potential.age_bucket == age)
+    if sex is not None:
+        conditions.append(Potential.sexo == sex)
+    return conditions
+
+
+def _mix_conditions(cd_operadora: list[str] | None, cd_plano: list[str] | None) -> list:
+    """Filters that select plans inside a stratum."""
+    conditions = []
+    if cd_operadora:
+        conditions.append(PlanMix.cd_operadora.in_(cd_operadora))
+    if cd_plano:
+        conditions.append(PlanMix.cd_plano.in_(cd_plano))
+    return conditions
+
+
+def _resolve_period(db: DbSession, period: str | None) -> tuple[bool, str | None]:
+    """Whether a plan mix is loaded, and for which period.
+
+    Resolved from the mix alone, before the profile join, because a period with no mix cannot
+    produce plan rows however many modelled cells it has. This is what turns a period that was
+    never loaded with census data into ``BLOCK`` rather than a silently empty basket.
+    """
+    statement = select(Period.period_code).join(PlanMix, PlanMix.period_id == Period.id)
     if period is not None:
         statement = statement.where(Period.period_code == period)
+    else:
+        statement = statement.order_by(Period.period_code.desc()).limit(1)
+    codes = list(db.execute(statement).scalars())
+    if not codes:
+        return False, period
+    return True, codes[0]
 
-    return [
-        PlanCityOut(
-            period_code=period_code,
-            cd_municipio=row.cd_municipio,
-            sg_uf=row.sg_uf,
-            nm_municipio=row.nm_municipio,
-            tier=row.tier,
-            score=row.score,
-            rank=row.rank,
-            recommended_service=row.recommended_service,
-            rationale=row.rationale,
-            model_id=row.model_id,
+
+def _reject_unknown(
+    db: DbSession,
+    period: str | None,
+    cd_operadora: list[str] | None,
+    cd_plano: list[str] | None,
+) -> None:
+    """Fail a filter naming an operator or plan the period does not have.
+
+    ``422`` is used because the value is well formed but not part of this period's domain,
+    which is the same distinction the CSV upload draws for an unknown category or age bucket.
+    """
+    checks = (
+        ("cd_operadora", cd_operadora, PlanMix.cd_operadora),
+        ("cd_plano", cd_plano, PlanMix.cd_plano),
+    )
+    for name, values, column in checks:
+        if not values:
+            continue
+        conditions = [column.in_(values)]
+        if period is not None:
+            conditions.append(Period.period_code == period)
+        known = set(
+            db.execute(
+                select(column)
+                .select_from(PlanMix)
+                .join(Period, PlanMix.period_id == Period.id)
+                .where(*conditions)
+                .distinct()
+            ).scalars()
         )
-        for row, period_code in db.execute(statement).all()
-    ]
+        unknown = sorted(set(values) - known)
+        if unknown:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                f"unknown {name} for this period: {', '.join(unknown)}",
+            )
+
+
+@router.get("/plans", response_model=PlansOut)
+def list_plans(
+    db: DbSession,
+    period: str | None = Query(default=None),
+    uf: str | None = Query(default=None),
+    municipality: list[str] | None = Query(default=None),
+    service: str | None = Query(default=None),
+    age: str | None = Query(default=None),
+    sex: str | None = Query(default=None),
+    cd_operadora: list[str] | None = Query(default=None),
+    cd_plano: list[str] | None = Query(default=None),
+    limit: int = Query(default=domain.DEFAULT_PLANS_LIMIT, ge=1, le=domain.MAX_PLANS_LIMIT),
+    offset: int = Query(default=0, ge=0),
+) -> PlansOut:
+    for name, values in (
+        ("municipality", municipality),
+        ("cd_operadora", cd_operadora),
+        ("cd_plano", cd_plano),
+    ):
+        if values and len(values) > domain.MAX_PLANS_FILTER_VALUES:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                f"at most {domain.MAX_PLANS_FILTER_VALUES} {name} values are accepted",
+            )
+
+    mix_loaded, period_code = _resolve_period(db, period)
+
+    # An operator or plan the period has never seen is a client error, not an empty result:
+    # a typo would otherwise look like a plan that covers nobody. Checked against the resolved
+    # period so the same identifier is accepted or rejected consistently with the rows.
+    _reject_unknown(db, period_code, cd_operadora, cd_plano)
+
+    cell_conditions = _cell_conditions(period_code, uf, municipality, service, age, sex)
+    mix_conditions = _mix_conditions(cd_operadora, cd_plano)
+
+    if mix_loaded:
+        strata, thin_strata, served_exposure, thin_exposure = db.execute(
+            planstrat.support_summary_query(
+                planstrat.mix_period_id(period_code), cell_conditions, mix_conditions
+            )
+        ).one()
+    else:
+        strata = thin_strata = 0
+        served_exposure = thin_exposure = 0.0
+
+    gate = evaluate_plans_gate(
+        strata=int(strata),
+        thin_strata=int(thin_strata),
+        thin_exposure=float(thin_exposure),
+        served_exposure=float(served_exposure),
+        period_code=period_code,
+        mix_loaded=mix_loaded,
+    )
+
+    if gate.status == BLOCKED:
+        return PlansOut(
+            available=False,
+            gate=gate.as_dict(),
+            total=0,
+            limit=limit,
+            offset=offset,
+            rows=[],
+        )
+
+    total = db.execute(
+        select(func.count())
+        .select_from(Potential)
+        .join(PlanMix, planstrat.profile_join())
+        .join(Period, Potential.period_id == Period.id)
+        .where(*cell_conditions, *mix_conditions)
+    ).scalar_one()
+
+    support_table, support_n, _ = planstrat.support_columns()
+    statement = (
+        select(
+            Period.period_code,
+            Potential.cd_municipio,
+            Potential.sg_uf,
+            Potential.nm_municipio,
+            PlanMix.cd_operadora,
+            PlanMix.cd_plano,
+            PlanMix.modalidade,
+            Potential.category,
+            Potential.sexo,
+            Potential.age_bucket,
+            (Potential.exposure * PlanMix.share).cast(Float).label("exposure"),
+            (Potential.predicted_expected_events * PlanMix.share)
+            .cast(Float)
+            .label("predicted_expected_events"),
+            support_n,
+        )
+        .join(PlanMix, planstrat.profile_join())
+        .join(Period, Potential.period_id == Period.id)
+        .join(
+            support_table,
+            and_(
+                support_table.c.period_id == PlanMix.period_id,
+                support_table.c.cd_municipio == PlanMix.cd_municipio,
+                support_table.c.sexo == PlanMix.sexo,
+                support_table.c.age_bucket == PlanMix.age_bucket,
+            ),
+        )
+        .where(*cell_conditions, *mix_conditions)
+        .order_by(
+            Potential.cd_municipio,
+            Potential.category,
+            Potential.age_bucket,
+            Potential.sexo,
+            PlanMix.cd_operadora,
+            PlanMix.cd_plano,
+        )
+        .limit(limit)
+        .offset(offset)
+    )
+
+    rows = []
+    for record in db.execute(statement).all():
+        support_n = int(record.support_n or 0)
+        rows.append(
+            PlanCityOut(
+                period_code=record.period_code,
+                cd_municipio=record.cd_municipio,
+                sg_uf=record.sg_uf,
+                nm_municipio=record.nm_municipio,
+                cd_operadora=record.cd_operadora,
+                cd_plano=record.cd_plano,
+                modalidade=record.modalidade,
+                category=record.category,
+                sexo=record.sexo,
+                age_bucket=record.age_bucket,
+                exposure=round(float(record.exposure), 6),
+                predicted_expected_events=round(
+                    float(record.predicted_expected_events or 0.0), 6
+                ),
+                evidence_type="POST_STRATIFIED",
+                support_n=support_n,
+                support_level=domain.support_level(support_n),
+            )
+        )
+
+    return PlansOut(
+        available=True,
+        gate=gate.as_dict(),
+        total=int(total),
+        limit=limit,
+        offset=offset,
+        rows=rows,
+    )
