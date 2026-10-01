@@ -1,7 +1,7 @@
 """Overfitting diagnostics for the Artifact 8 candidates, on the July 2025 development rows only.
 
 #194: the train vs validation gap per fold. #195: repeated municipality-grouped folds (5 seeds x 5 folds)
-and the spread of the validation score across them. The candidates are the stratified rate table and the
+and the spread of the validation score across them. #196: a learning curve by number of training municipalities. The candidates are the stratified rate table and the
 five frozen Artifact 7 configurations, read through `config.py`. Folds are the Artifact 7
 municipality `GroupKFold`; the metric is the exposure-weighted MAE on `rate_per_1000`. The gap is
 validation minus training, so a positive gap means the candidate fits its training municipalities
@@ -40,6 +40,9 @@ ESTIMATOR_CLASSES = {
     "gradient_boosting": GradientBoostingRegressor,
 }
 SEEDS = (0, 1, 2, 3, 4)
+LC_FRACTIONS = (0.1, 0.25, 0.5, 0.75, 1.0)
+LC_SEEDS = (0, 1, 2)
+LC_COLUMNS = ["candidate", "fold", "seed", "fraction", "n_train_municipalities", "n_train_rows", "n_val_rows", "val_mae"]
 REPEATED_COLUMNS = ["candidate", "seed", "fold", "n_val_rows", "n_val_municipalities", "val_mae"]
 GAP_COLUMNS = ["candidate", "fold", "n_val_rows", "n_val_municipalities", "train_mae", "val_mae", "gap"]
 
@@ -179,6 +182,57 @@ def repeated_fold_summary(folds: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
     return summary, seed_means
 
 
+def learning_curve(dev: pd.DataFrame, repo: Path = config.REPO_ROOT, fractions=LC_FRACTIONS, seeds=LC_SEEDS) -> pd.DataFrame:
+    """Validation exposure-weighted MAE against the number of training municipalities.
+
+    The folds are the Artifact 7 municipality `GroupKFold` and the validation municipalities of a fold
+    are the same at every training size. Within a fold, each seed draws one random order of that fold's
+    training municipalities; a training size is the first `fraction` of that order, so smaller sets are
+    nested inside larger ones. Returns one row per candidate, fold, seed and fraction. Fractions that
+    leave fewer than one municipality still keep one. The sealed rows are never read.
+    """
+    dev = dev.reset_index(drop=True)
+    groups = dev[config.GROUP_COLUMN].to_numpy()
+    y = dev[config.TARGET_COLUMN].to_numpy(float)
+    w = dev[config.EXPOSURE_COLUMN].to_numpy(float)
+    X = encode_features(dev)
+    frozen = config.load_frozen_candidates(repo)
+
+    rows = []
+    for fold, (train_idx, val_idx) in enumerate(GroupKFold(n_splits=eb.N_SPLITS).split(y, y, groups)):
+        train_municipalities = pd.unique(groups[train_idx])
+        for seed in seeds:
+            order = np.random.default_rng(1000 * seed + fold).permutation(train_municipalities)
+            for fraction in fractions:
+                keep = order[: max(1, int(round(fraction * len(order))))]
+                sub_idx = train_idx[np.isin(groups[train_idx], keep)]
+                base = {"fold": fold, "seed": seed, "fraction": fraction, "n_train_municipalities": len(keep),
+                        "n_train_rows": len(sub_idx), "n_val_rows": len(val_idx)}
+                table = eb.fit_stratified_rate_benchmark(dev.iloc[sub_idx], split_col=config.SPLIT_COLUMN)
+                pred = eb.predict_stratified_rate_benchmark(table, dev.iloc[val_idx])
+                rows.append({**base, "candidate": config.BENCHMARK,
+                             "val_mae": eb.exposure_weighted_mae(y[val_idx], pred, w[val_idx])})
+                for name, params in frozen.items():
+                    model = make_estimator(name, params)
+                    model.fit(X.iloc[sub_idx], y[sub_idx], sample_weight=w[sub_idx])
+                    rows.append({**base, "candidate": name,
+                                 "val_mae": eb.exposure_weighted_mae(y[val_idx], model.predict(X.iloc[val_idx]), w[val_idx])})
+    return pd.DataFrame(rows)[LC_COLUMNS]
+
+
+def learning_curve_summary(curve: pd.DataFrame) -> pd.DataFrame:
+    """Mean and standard deviation (ddof=0) of the validation score per candidate and training size."""
+    if not np.isfinite(curve["val_mae"]).all():
+        raise ValueError("non-finite validation scores; refusing to summarise them")
+    grouped = curve.groupby(["candidate", "fraction"], sort=False)
+    return grouped.agg(
+        n_train_municipalities=("n_train_municipalities", "mean"),
+        n_scores=("val_mae", "count"),
+        mean=("val_mae", "mean"),
+        std=("val_mae", lambda v: v.std(ddof=0)),
+    ).reset_index()
+
+
 def _selfcheck() -> None:
     """Checks on synthetic data only: `python src/final_model/overfitting.py --selfcheck`."""
     rng = np.random.default_rng(0)
@@ -244,6 +298,22 @@ def _selfcheck() -> None:
     assert (summary["n_scores"] == 2 * eb.N_SPLITS).all()
     direct = rep[(rep["candidate"] == config.BENCHMARK) & (rep["seed"] == 0)]["val_mae"].mean()
     assert np.isclose(seed_means[(seed_means["candidate"] == config.BENCHMARK) & (seed_means["seed"] == 0)]["seed_mean_val_mae"].iloc[0], direct)
+    # Learning curve: same validation rows at every size, nested training sets, independent recomputation.
+    lc = learning_curve(dev, fractions=(0.2, 1.0), seeds=(0,))
+    assert len(lc) == 6 * eb.N_SPLITS * 2, len(lc)
+    per_fold = lc.groupby(["candidate", "fold", "seed"])["n_val_rows"].nunique()
+    assert (per_fold == 1).all(), "validation rows must be the same at every training size"
+    assert (lc.groupby(["candidate", "fold", "seed"])["n_train_rows"].apply(lambda v: v.is_monotonic_increasing)).all()
+    tr0, va0 = next(iter(GroupKFold(n_splits=eb.N_SPLITS).split(y, y, groups_arr)))
+    order = np.random.default_rng(0).permutation(pd.unique(groups_arr[tr0]))
+    sub = tr0[np.isin(groups_arr[tr0], order[: max(1, int(round(0.2 * len(order))))])]
+    weighted = pd.DataFrame({"key": key, "num": w * y, "den": w}).iloc[sub].groupby("key").sum()
+    rate_sub = weighted["num"] / weighted["den"]
+    pred_va = key.iloc[va0].map(rate_sub).fillna(rate_sub.mean()).to_numpy()
+    hand = float(np.sum(w[va0] * np.abs(y[va0] - pred_va)) / np.sum(w[va0]))
+    got = lc[(lc["candidate"] == config.BENCHMARK) & (lc["fold"] == 0) & (lc["fraction"] == 0.2)]["val_mae"].iloc[0]
+    assert np.isclose(got, hand), (got, hand)
+    assert (learning_curve_summary(lc)["n_scores"] == eb.N_SPLITS).all()
     print("overfitting self-check OK")
 
 
