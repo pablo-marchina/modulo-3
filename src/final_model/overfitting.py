@@ -111,7 +111,9 @@ def repeated_grouped_folds(dev: pd.DataFrame, repo: Path = config.REPO_ROOT, see
     For each seed, municipalities are shuffled into `N_SPLITS` folds (`GroupKFold(shuffle=True,
     random_state=seed)`), so a municipality is never on both sides of a fold and, within a seed, every
     municipality is validated exactly once. Returns one row per candidate, seed and fold
-    (6 x 5 x 5 = 150 rows). Seeds are fixed, so a rerun gives identical numbers.
+    (6 x 5 x 5 = 150 rows). Seeds are fixed, so a rerun on the same environment (same scipy,
+    scikit-learn and BLAS builds) gives identical numbers. Poisson Regression is the one candidate whose
+    scores can differ between environments; it is not a thread-count effect.
 
     Fold balance, and a deliberate method change. The shuffled `GroupKFold` splits the unique
     municipalities with `np.array_split`, so folds are balanced by municipality count (72, 72, 71, 71,
@@ -155,7 +157,9 @@ def repeated_fold_summary(folds: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
     description of the seeds that were run, not an estimate for other seeds, and it is about 12% smaller
     than the sample standard deviation; `std_of_seed_means_ddof1` reports that one as well.
     """
-    counts = folds.groupby("candidate", sort=False).size()
+    if not np.isfinite(folds["val_mae"]).all():
+        raise ValueError("non-finite validation scores; refusing to summarise them")
+    counts = folds.groupby("candidate", sort=False).count()["val_mae"]
     expected = {config.BENCHMARK, *config.ART7_FROZEN_KEY_ORDER}
     if set(counts.index) != expected:
         raise ValueError(f"expected the six candidates {sorted(expected)}, got {sorted(counts.index)}")
@@ -164,7 +168,7 @@ def repeated_fold_summary(folds: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
     seed_means = folds.groupby(["candidate", "seed"], sort=False)["val_mae"].mean().rename("seed_mean_val_mae").reset_index()
     by_candidate = folds.groupby("candidate", sort=False)["val_mae"]
     summary = pd.DataFrame({
-        "n_scores": by_candidate.size(),
+        "n_scores": by_candidate.count(),
         "mean": by_candidate.mean(),
         "std": by_candidate.std(ddof=0),
         "min": by_candidate.min(),
