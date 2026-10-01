@@ -32,6 +32,10 @@ test-final-model = "python -m unittest discover -s tests -p test_scoring_contrac
 freeze-art7-release = "python scripts/freeze_art7_release_package.py"
 check-art7-release = "python scripts/freeze_art7_release_package.py --check"
 
+# Artifact 8 per-prediction dispersion ranges (#177): municipality-level bootstrap of the rate
+# table, 200 draws with a fixed seed, plus the out-of-fold coverage report.
+uncertainty-202507 = "python scripts/run_uncertainty_202507.py"
+
 # H2 / regional-comparison reproduction. Notebook 1 refreshes CONS only when the ANS remote
 # validators changed; notebooks 2 and 5 then regenerate the comparison and hypothesis outputs.
 refresh-project-raw = "jupyter nbconvert --to notebook --execute --inplace notebooks/1_data_download.ipynb --ExecutePreprocessor.timeout=-1"

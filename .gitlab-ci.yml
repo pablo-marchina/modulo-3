@@ -60,3 +60,14 @@ final-model-tests:
       - .pixi
   script:
     - pixi run test-final-model
+
+# Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
+# Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name
+# conflict on merge. scipy + scikit-learn are needed because uncertainty.py imports
+# evaluation_benchmark.
+final-model-uncertainty-tests:
+  stage: check
+  image: python:3.12-slim
+  script:
+    - pip install --quiet "numpy>=2.5.2,<3" "pandas>=3.0.5,<4" "scipy>=1.18,<2" "scikit-learn>=1.9.0,<2"
+    - python src/final_model/uncertainty.py
