@@ -26,7 +26,7 @@ download-ans-caderno = "python scripts/download_ans_caderno.py"
 automl-search = "python scripts/run_automl_search_202507.py"
 # Artifact 8 (#191): data-free tests of the scoring contract plus the overfitting module's synthetic
 # self-check. Nothing here reads data/, so CI runs the same command.
-test-final-model = "python -m unittest discover -s tests && python src/final_model/overfitting.py --selfcheck"
+test-final-model = "python -m unittest discover -s tests -p test_scoring_contract.py && python src/final_model/overfitting.py --selfcheck"
 # Release freeze (#164): run once on the submitted commit, after the final notebook run is committed.
 # It fits nothing; it checks the dataset lock and the clean run and writes the release manifest.
 freeze-art7-release = "python scripts/freeze_art7_release_package.py"

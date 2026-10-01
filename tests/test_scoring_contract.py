@@ -75,6 +75,22 @@ class ScoringContractTests(unittest.TestCase):
         row = self.train.iloc[0]
         np.testing.assert_allclose(out["predicted_rate_per_1000"].iloc[0], rate.loc[tuple(row[KEYS])])
 
+    def test_seen_stratum_reports_its_training_support(self):
+        out = self.predict(self.train)
+        first = self.train.iloc[0]
+        same = self.train[(self.train[KEYS] == first[KEYS]).all(axis=1)]
+        self.assertEqual(len(same), 3)  # one row per fixture municipality
+        self.assertEqual(out["training_support_n"].iloc[0], len(same))
+        np.testing.assert_allclose(out["training_support_exposure"].iloc[0], same[EXPOSURE].sum())
+        self.assertTrue((out["training_support_n"] > 0).all())
+
+    def test_labels_land_in_the_output_columns(self):
+        out = scoring.predict(self.train.head(2), self.model, "SEALED_HOLDOUT", evidence_type="POST_STRATIFIED")
+        self.assertEqual(set(out["model_version"]), {"test"})
+        self.assertEqual(set(out["evidence_type"]), {"POST_STRATIFIED"})
+        self.assertEqual(set(out["prediction_origin"]), {"SEALED_HOLDOUT"})
+        self.assertEqual(set(self.predict(self.train.head(2))["evidence_type"]), {"MODEL_PREDICTED"})
+
     def test_unseen_stratum_gets_the_table_mean_and_is_flagged(self):
         frame = self.train.head(2).copy()
         frame.loc[frame.index[0], "SEXO"] = "Desconhecido"
@@ -106,7 +122,7 @@ class ScoringContractTests(unittest.TestCase):
                 self.predict(frame)
 
     def test_negative_or_non_finite_rates_raise_and_are_never_clipped(self):
-        for bad in (-1.0, np.nan):
+        for bad in (-1.0, np.nan, np.inf):
             broken = dataclasses.replace(self.model, rates=self.model.rates * 0 + bad)
             with self.subTest(rate=bad), self.assertRaises(ValueError):
                 scoring.predict(self.train.head(2), broken, "OOF_DEVELOPMENT")
