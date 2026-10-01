@@ -39,6 +39,7 @@ Out of time, by month: 202508 0.4558, 202509 0.5373, 202510 0.4957, 202511 0.777
 
 - The Aug-Oct sensitivity analysis selects `stratified_rate_benchmark` as well. That window was chosen after the November and December volume drop was seen, so this is not independent confirmation.
 - The volume diagnostic flags 17 state-months below 0.8 of their Aug-Oct average.
+- The local 18,005-series classical benchmark is recorded in `assets/final_model/classical_benchmark_18005.{json,md}`. Its strongest course-official candidate is `AGTabularWeighted::temporal_full::LightGBM_r42`, but that benchmark is model-discovery evidence rather than the Artifact 8 production decision: it does not replace the pre-registered out-of-time lock, operational scoring path, operational rate table, or dashboard prediction-base contract.
 
 ## Limitations
 
@@ -46,6 +47,7 @@ Out of time, by month: 202508 0.4558, 202509 0.5373, 202510 0.4957, 202511 0.777
 - November and December 2025 look partly incomplete: the all-states claim volume is 0.787 and 0.6521 of the Aug-Oct average. They stay in the registered decision and in the operational fit; the Aug-Oct sensitivity analysis, which was chosen after that drop was seen, selects the same model and is not independent confirmation.
 - One year of one source (ANS TISS): no stable seasonal law is claimed, and nothing beyond the North Region or beyond December 2025.
 - No tuned or automatic challenger beat the transparent rate table, so the estimate is a lookup of observed rates by state, service, age bucket and sex.
+- The 18,005-series benchmark strengthens the next-challenger discussion, but it does not yet supply a committed production scorer or decision record that can replace the current Artifact 8 model in this delivery.
 
 ## Reproduce
 
