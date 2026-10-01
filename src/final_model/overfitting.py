@@ -112,36 +112,35 @@ def repeated_grouped_folds(dev: pd.DataFrame, repo: Path = config.REPO_ROOT, see
     random_state=seed)`), so a municipality is never on both sides of a fold and, within a seed, every
     municipality is validated exactly once. Returns one row per candidate, seed and fold
     (6 x 5 x 5 = 150 rows). Seeds are fixed, so a rerun gives identical numbers.
+
+    Fold balance, and a deliberate method change. The shuffled `GroupKFold` splits the unique
+    municipalities with `np.array_split`, so folds are balanced by municipality count (72, 72, 71, 71,
+    71) and their row counts vary (about 3,080 to 3,295). The Artifact 7 protocol uses the non-shuffled
+    `GroupKFold`, which balances folds by number of rows. So these scores are on different splits and
+    are not directly comparable to the 1.102 baseline. The card asked each seed to permute the
+    municipality labels instead; that was replaced on purpose, because the non-shuffled `GroupKFold`
+    sorts municipalities by size with stable ties, so permuting the labels would barely change its
+    split. The shuffled splitter is what actually varies the folds between seeds.
     """
     dev = dev.reset_index(drop=True)
-    groups = dev[config.GROUP_COLUMN].to_numpy()
-    y = dev[config.TARGET_COLUMN].to_numpy(float)
-    w = dev[config.EXPOSURE_COLUMN].to_numpy(float)
+    groups, exposure = dev[config.GROUP_COLUMN], dev[config.EXPOSURE_COLUMN]
+    y, split = dev[config.TARGET_COLUMN], dev[config.SPLIT_COLUMN]
     X = encode_features(dev)
     frozen = config.load_frozen_candidates(repo)
 
-    rows = []
+    parts = []
     for seed in seeds:
+        # The shared evaluation module scores every fold, so its sealed-holdout and municipality-overlap
+        # guards apply to the shuffled folds too.
         splitter = GroupKFold(n_splits=eb.N_SPLITS, shuffle=True, random_state=seed)
-        for fold, (train_idx, val_idx) in enumerate(splitter.split(y, y, groups)):
-            if set(groups[train_idx]) & set(groups[val_idx]):
-                raise ValueError(f"seed {seed} fold {fold}: a municipality is on both sides of the split")
-            base = {
-                "seed": seed,
-                "fold": fold,
-                "n_val_rows": len(val_idx),
-                "n_val_municipalities": int(pd.Series(groups[val_idx]).nunique()),
-            }
-            table = eb.fit_stratified_rate_benchmark(dev.iloc[train_idx], split_col=config.SPLIT_COLUMN)
-            pred = eb.predict_stratified_rate_benchmark(table, dev.iloc[val_idx])
-            rows.append({**base, "candidate": config.BENCHMARK,
-                         "val_mae": eb.exposure_weighted_mae(y[val_idx], pred, w[val_idx])})
-            for name, params in frozen.items():
-                model = make_estimator(name, params)
-                model.fit(X.iloc[train_idx], y[train_idx], sample_weight=w[train_idx])
-                rows.append({**base, "candidate": name,
-                             "val_mae": eb.exposure_weighted_mae(y[val_idx], model.predict(X.iloc[val_idx]), w[val_idx])})
-    return pd.DataFrame(rows)[REPEATED_COLUMNS]
+        folds, _ = eb.run_grouped_benchmark(dev, splitter=splitter)
+        parts.append(folds.assign(candidate=config.BENCHMARK, seed=seed))
+        for name, params in frozen.items():
+            folds, _ = eb.estimator_oof_evaluation(
+                lambda n=name, p=params: make_estimator(n, p), X, y, groups, exposure, split=split, splitter=splitter
+            )
+            parts.append(folds.assign(candidate=name, seed=seed))
+    return pd.concat(parts, ignore_index=True)[REPEATED_COLUMNS]
 
 
 def repeated_fold_summary(folds: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -150,7 +149,18 @@ def repeated_fold_summary(folds: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
     Returns (summary, seed_means). `summary` has the mean, standard deviation, minimum and maximum over
     all folds and seeds (25 scores per candidate) and the standard deviation of the per-seed means.
     `seed_means` is the mean over each seed's five folds.
+
+    Convention: `std` and `std_of_seed_means` are population standard deviations (`ddof=0`), the same
+    convention as `cv_mae_std` in the Artifact 7 evaluation module. With only five seeds this is a
+    description of the seeds that were run, not an estimate for other seeds, and it is about 12% smaller
+    than the sample standard deviation; `std_of_seed_means_ddof1` reports that one as well.
     """
+    counts = folds.groupby("candidate", sort=False).size()
+    expected = {config.BENCHMARK, *config.ART7_FROZEN_KEY_ORDER}
+    if set(counts.index) != expected:
+        raise ValueError(f"expected the six candidates {sorted(expected)}, got {sorted(counts.index)}")
+    if counts.nunique() != 1:
+        raise ValueError(f"candidates have different numbers of scores: {counts.to_dict()}")
     seed_means = folds.groupby(["candidate", "seed"], sort=False)["val_mae"].mean().rename("seed_mean_val_mae").reset_index()
     by_candidate = folds.groupby("candidate", sort=False)["val_mae"]
     summary = pd.DataFrame({
@@ -160,15 +170,13 @@ def repeated_fold_summary(folds: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
         "min": by_candidate.min(),
         "max": by_candidate.max(),
         "std_of_seed_means": seed_means.groupby("candidate", sort=False)["seed_mean_val_mae"].std(ddof=0),
+        "std_of_seed_means_ddof1": seed_means.groupby("candidate", sort=False)["seed_mean_val_mae"].std(ddof=1),
     })
     return summary, seed_means
 
 
 def _selfcheck() -> None:
     """Checks on synthetic data only: `python src/final_model/overfitting.py --selfcheck`."""
-    import numpy as np
-    from sklearn.model_selection import GroupKFold
-
     rng = np.random.default_rng(0)
     municipalities = [f"m{i:02d}" for i in range(30)]
     strata = pd.MultiIndex.from_product(
