@@ -26,3 +26,7 @@ assets/model_comparison/figures/_smoke/
 __pycache__/
 .qa_run/
 assets/model_comparison/figures/_archive/
+
+# Artifact 8 (#177): row-level bootstrap draws (~200). Reproducible from the seed;
+# explicitly ignored so the "Git-ignored" claim is intentional, never committed.
+outputs/uncertainty/

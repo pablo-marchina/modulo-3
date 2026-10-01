@@ -67,8 +67,19 @@ POINT_COLUMN = "oof_predicted_rate_per_1000"
 DISPERSION_LABEL = "model_dispersion_range"
 STRATUM_LEVEL = "stratum"
 OVERALL_FALLBACK = "overall_fallback"
+INSUFFICIENT_SUPPORT = "insufficient_support"
 
 EXPOSURE_BAND_COLUMN = "exposure_band"
+
+# Support threshold: a stratum needs at least this many municipalities before its range reads as
+# real evidence. Strata below it are flagged ``insufficient_support`` (they keep a numeric range so
+# they stay visible, but are dropped from the real-evidence aggregates) instead of silently taking
+# the overall-mean fallback.
+MIN_MUNICIPALITIES_FOR_SUPPORT = 3
+
+# Frozen exposure cuts: the 20/40/60/80-percentile edges of the July development exposure table,
+# with an open top band (``63+``). Frozen so the bands do not change shape with the reference month.
+EXPOSURE_BAND_EDGES = (1, 3, 7, 17, 63, float("inf"))
 
 
 @dataclass(frozen=True)
@@ -95,7 +106,27 @@ def _municipality_positions(df, group_col=GROUP_COLUMN):
     ``groupby.indices`` returns positions into the frame (not labels), which is exactly what the
     bootstrap needs to duplicate a whole drawn municipality.
     """
-    return {key: np.asarray(pos) for key, pos in df.groupby(group_col, observed=True).indices.items()}
+    return {
+        key: np.asarray(pos)
+        for key, pos in df.groupby(group_col, observed=True).indices.items()
+    }
+
+
+def stratum_support(df, stratum_keys=None, group_col=GROUP_COLUMN):
+    """Number of distinct municipalities behind each stratum.
+
+    Returns a DataFrame indexed by ``stratum_keys`` with a single ``n_municipalities`` column: a
+    stratum fed by one or two municipalities cannot support a reliable range however many draws
+    produced it. Reused by the per-stratum ranges and by the coverage attachment.
+    """
+    if stratum_keys is None:
+        stratum_keys = BENCHMARK_STRATUM_KEYS
+    support = (
+        df.groupby(stratum_keys, observed=True)[group_col]
+        .nunique()
+        .rename("n_municipalities")
+    )
+    return support.to_frame()
 
 
 def resample_municipalities(municipality_ids, rng):
@@ -138,7 +169,9 @@ def draw_rate_tables(
     positions = _municipality_positions(dev_df, group_col)
     municipality_ids = np.array(list(positions.keys()))
     if len(municipality_ids) < 2:
-        raise ValueError("draw_rate_tables needs at least 2 municipalities to resample.")
+        raise ValueError(
+            "draw_rate_tables needs at least 2 municipalities to resample."
+        )
 
     rng = np.random.default_rng(seed)
     frames = []
@@ -176,7 +209,9 @@ def dispersion_ranges_from_draws(
     if stratum_keys is None:
         stratum_keys = BENCHMARK_STRATUM_KEYS
     grouped = draws.groupby(stratum_keys, observed=True)[rate_col]
-    quantiles = grouped.quantile([lower_percentile / 100.0, upper_percentile / 100.0]).unstack()
+    quantiles = grouped.quantile(
+        [lower_percentile / 100.0, upper_percentile / 100.0]
+    ).unstack()
     quantiles.columns = [LOW_COLUMN, HIGH_COLUMN]
     quantiles["n_draws_present"] = grouped.size()
     return quantiles
@@ -222,8 +257,11 @@ def per_stratum_dispersion_range(
         split_col=split_col,
     )
     ranges = dispersion_ranges_from_draws(
-        draws, stratum_keys=stratum_keys, rate_col=rate_col,
+        draws,
+        stratum_keys=stratum_keys,
+        rate_col=rate_col,
     )
+    ranges = ranges.join(stratum_support(dev_df, stratum_keys, group_col))
     fallback_low, fallback_high = overall_fallback_range(draws, rate_col=rate_col)
     return DispersionRanges(
         draws=draws,
@@ -237,11 +275,23 @@ def per_stratum_dispersion_range(
     )
 
 
-def attach_dispersion_range(df, dispersion, stratum_keys=None):
+def attach_dispersion_range(df, dispersion, stratum_keys=None, support=None):
     """Add the dispersion range columns to every row of ``df``.
 
-    A row whose stratum no draw produced gets the overall fallback range and
-    ``dispersion_status == "overall_fallback"``; otherwise ``dispersion_status == "stratum"``.
+    Status is one of:
+
+    - ``insufficient_support``: the stratum is fed by too few municipalities for its range to be
+      read as real evidence. It still gets a numeric low/high (the draws' range when one exists,
+      else the overall fallback numbers), so it stays visible instead of being silently replaced
+      by the overall mean.
+    - ``overall_fallback``: no draw produced the stratum at all; low/high are the overall-mean
+      range and the status names itself.
+    - ``stratum``: a range built from a well-supported stratum.
+
+    ``support`` (the ``stratum_support`` frame for the whole development set) decides the thin flag
+    when supplied; otherwise the municipality counts carried on ``dispersion.ranges`` are used. A
+    low draw count only ever accompanies a stratum that is thin on municipalities anyway, so the
+    status rests on the municipality count alone.
     """
     if stratum_keys is None:
         stratum_keys = BENCHMARK_STRATUM_KEYS
@@ -251,13 +301,25 @@ def attach_dispersion_range(df, dispersion, stratum_keys=None):
         if len(stratum_keys) > 1
         else df[stratum_keys[0]]
     )
-    low = ranges[LOW_COLUMN].reindex(keys).to_numpy(dtype=float)
-    high = ranges[HIGH_COLUMN].reindex(keys).to_numpy(dtype=float)
-    status = np.where(np.isnan(low), OVERALL_FALLBACK, STRATUM_LEVEL)
-    low = np.where(np.isnan(low), dispersion.fallback_low, low)
-    high = np.where(np.isnan(high), dispersion.fallback_high, high)
+    low_raw = ranges[LOW_COLUMN].reindex(keys).to_numpy(dtype=float)
+    high_raw = ranges[HIGH_COLUMN].reindex(keys).to_numpy(dtype=float)
+    if support is not None:
+        n_munis = support["n_municipalities"].reindex(keys).to_numpy(dtype=float)
+    elif "n_municipalities" in ranges.columns:
+        n_munis = ranges["n_municipalities"].reindex(keys).to_numpy(dtype=float)
+    else:
+        n_munis = np.full(len(df), np.nan)
+    no_range = np.isnan(low_raw)
+    thin = n_munis <= MIN_MUNICIPALITIES_FOR_SUPPORT - 1
+    status = np.where(
+        thin,
+        INSUFFICIENT_SUPPORT,
+        np.where(no_range, OVERALL_FALLBACK, STRATUM_LEVEL),
+    )
+    low = np.where(no_range, dispersion.fallback_low, low_raw)
+    high = np.where(no_range, dispersion.fallback_high, high_raw)
 
-    out = df.copy()
+    out = df.copy(deep=False)
     out[LOW_COLUMN] = low
     out[HIGH_COLUMN] = high
     out[STATUS_COLUMN] = status
@@ -294,6 +356,10 @@ def oof_dispersion_coverage(
                 "measured on development rows only."
             )
 
+    # Support is measured over the whole development set: a stratum's reliability is a property of
+    # how many municipalities feed it, not of which fold a particular held-out row lands in.
+    support = stratum_support(dev_df, stratum_keys, group_col)
+
     y = dev_df[rate_col]
     groups = dev_df[group_col]
     frames = []
@@ -302,45 +368,104 @@ def oof_dispersion_coverage(
     ):
         train = dev_df.iloc[train_idx]
         table = fit_stratified_rate_benchmark(
-            train, stratum_keys=stratum_keys, rate_col=rate_col,
-            exposure_col=exposure_col, split_col=split_col,
+            train,
+            stratum_keys=stratum_keys,
+            rate_col=rate_col,
+            exposure_col=exposure_col,
+            split_col=split_col,
         )
         dispersion = per_stratum_dispersion_range(
-            train, n_draws=n_draws, seed=seed, stratum_keys=stratum_keys,
-            group_col=group_col, rate_col=rate_col, exposure_col=exposure_col,
+            train,
+            n_draws=n_draws,
+            seed=seed,
+            stratum_keys=stratum_keys,
+            group_col=group_col,
+            rate_col=rate_col,
+            exposure_col=exposure_col,
             split_col=split_col,
         )
         val = dev_df.iloc[val_idx].copy()
         val[POINT_COLUMN] = predict_stratified_rate_benchmark(
-            table, val, stratum_keys=stratum_keys,
+            table,
+            val,
+            stratum_keys=stratum_keys,
         )
         val["fold"] = fold_idx
-        frames.append(attach_dispersion_range(val, dispersion, stratum_keys=stratum_keys))
+        frames.append(
+            attach_dispersion_range(
+                val,
+                dispersion,
+                stratum_keys=stratum_keys,
+                support=support,
+            )
+        )
 
     oof = pd.concat(frames, ignore_index=True)
-    oof[COVERED_COLUMN] = (oof[rate_col] >= oof[LOW_COLUMN]) & (oof[rate_col] <= oof[HIGH_COLUMN])
+    oof[COVERED_COLUMN] = (oof[rate_col] >= oof[LOW_COLUMN]) & (
+        oof[rate_col] <= oof[HIGH_COLUMN]
+    )
     return oof
 
 
 def with_exposure_bands(
     oof,
-    n_bands=5,
+    edges=EXPOSURE_BAND_EDGES,
     exposure_col=EXPOSURE_COLUMN,
     band_col=EXPOSURE_BAND_COLUMN,
 ):
-    """Attach an ordered exposure-size band (quantiles of the exposure) to each row."""
+    """Attach a fixed-edge exposure-size band to each row.
+
+    The edges are frozen module constants (the 20/40/60/80-percentile cuts of the July development
+    exposure table, with an open top band) rather than per-run quantiles, so the bands keep their
+    meaning when the reference month changes.
+    """
     out = oof.copy()
-    out[band_col] = pd.qcut(oof[exposure_col], q=n_bands, duplicates="drop")
+    out[band_col] = pd.cut(oof[exposure_col], bins=edges, include_lowest=True)
     return out
 
 
 def _interval_label(interval):
-    """Readable label for a qcut interval, e.g. "(3.0, 10.0]" becomes "3 - 10"."""
+    """Exact label for a fixed-edge interval: "(3.0, 17.0]" is "3 - 17" and "(63, inf]" is "63+"."""
     if not isinstance(interval, pd.Interval):
         return str(interval)
-    left = int(np.ceil(interval.left))
-    right = int(np.floor(interval.right))
-    return f"{left} - {right}"
+    # ``pd.cut(..., include_lowest=True)`` nudges the lowest edge just below its true value (1
+    # becomes 0.999); the frozen edges are integers, so rounding to two decimals recovers them.
+    left = f"{round(float(interval.left), 2):g}"
+    if np.isfinite(interval.right):
+        return f"{left} - {round(float(interval.right), 2):g}"
+    return f"{left}+"
+
+
+def _coverage_metrics(covered, weight, width):
+    """Coverage numbers for one set of rows, shared by the grouped and overall tables.
+
+    The ``*_positive_width`` fields restrict to rows whose range has strictly positive width. A
+    degenerate ``[0, 0]`` range covers its row for free whenever the row's rate is 0, so the
+    unconditional coverage overstates how much evidence the range carries; a group with no
+    positive-width row gets ``NaN`` there instead of an undefined average.
+    """
+    positive = width > 0
+    n_positive = int(positive.sum())
+    total_weight = float(weight.sum())
+    return {
+        "n_rows": int(len(covered)),
+        "total_exposure": total_weight,
+        "n_covered": int(covered.sum()),
+        "row_coverage": float(covered.mean()),
+        "exposure_weighted_coverage": float(np.average(covered, weights=weight)),
+        "mean_range_width_per_1000": float(width.mean()),
+        "median_range_width_per_1000": float(np.median(width)),
+        "share_zero_width": float((width == 0).mean()),
+        "n_rows_positive_width": n_positive,
+        "row_coverage_positive_width": (
+            float(covered[positive].mean()) if n_positive else float("nan")
+        ),
+        "exposure_weighted_coverage_positive_width": (
+            float(np.average(covered[positive], weights=weight[positive]))
+            if n_positive and weight[positive].sum() > 0
+            else float("nan")
+        ),
+    }
 
 
 def coverage_table(
@@ -355,46 +480,39 @@ def coverage_table(
     """Coverage of the dispersion range within groups: rows, exposure and interval width."""
     rows = []
     for name, group in oof.groupby(group_col, observed=True):
-        weight = group[exposure_col].to_numpy(dtype=float)
-        covered = group[covered_col].to_numpy(dtype=float)
-        width = (group[high_col] - group[low_col]).to_numpy(dtype=float)
-        rows.append({
-            label or group_col: (
-                _interval_label(name) if isinstance(name, pd.Interval) else str(name)
-            ),
-            "n_rows": int(len(group)),
-            "total_exposure": float(weight.sum()),
-            "n_covered": int(covered.sum()),
-            "row_coverage": float(covered.mean()),
-            "exposure_weighted_coverage": float(np.average(covered, weights=weight)),
-            "mean_range_width_per_1000": float(width.mean()),
-            "median_range_width_per_1000": float(np.median(width)),
-            "share_zero_width": float((width == 0).mean()),
-        })
+        rows.append(
+            {
+                label or group_col: (
+                    _interval_label(name)
+                    if isinstance(name, pd.Interval)
+                    else str(name)
+                ),
+                **_coverage_metrics(
+                    group[covered_col].to_numpy(dtype=float),
+                    group[exposure_col].to_numpy(dtype=float),
+                    (group[high_col] - group[low_col]).to_numpy(dtype=float),
+                ),
+            }
+        )
     return pd.DataFrame(rows)
 
 
 def overall_coverage(
     oof,
+    scope="all development rows",
     exposure_col=EXPOSURE_COLUMN,
     covered_col=COVERED_COLUMN,
     low_col=LOW_COLUMN,
     high_col=HIGH_COLUMN,
 ):
     """Coverage over every row of ``oof`` at once (not grouped by a key)."""
-    weight = oof[exposure_col].to_numpy(dtype=float)
-    covered = oof[covered_col].to_numpy(dtype=float)
-    width = (oof[high_col] - oof[low_col]).to_numpy(dtype=float)
     return {
-        "scope": "all development rows",
-        "n_rows": int(len(oof)),
-        "total_exposure": float(weight.sum()),
-        "n_covered": int(covered.sum()),
-        "row_coverage": float(covered.mean()),
-        "exposure_weighted_coverage": float(np.average(covered, weights=weight)),
-        "mean_range_width_per_1000": float(width.mean()),
-        "median_range_width_per_1000": float(np.median(width)),
-        "share_zero_width": float((width == 0).mean()),
+        "scope": scope,
+        **_coverage_metrics(
+            oof[covered_col].to_numpy(dtype=float),
+            oof[exposure_col].to_numpy(dtype=float),
+            (oof[high_col] - oof[low_col]).to_numpy(dtype=float),
+        ),
     }
 
 
@@ -406,15 +524,19 @@ def _selfcheck() -> None:
     for municipality in range(n_municipalities):
         for _ in range(12):
             exposure = int(rng.integers(5, 4000))
-            rows.append({
-                GROUP_COLUMN: str(municipality),
-                "SG_UF_BENEFICIARIO": rng.choice(["AC", "AM", "PA"]),
-                "category": rng.choice(["breast_imaging", "radiotherapy", "biopsy_diagnostic"]),
-                "age_bucket": rng.choice(["<40", "40-49", "50-59", "60-69"]),
-                "SEXO": rng.choice(["Feminino", "Masculino"]),
-                EXPOSURE_COLUMN: exposure,
-                SPLIT_COLUMN: "development",
-            })
+            rows.append(
+                {
+                    GROUP_COLUMN: str(municipality),
+                    "SG_UF_BENEFICIARIO": rng.choice(["AC", "AM", "PA"]),
+                    "category": rng.choice(
+                        ["breast_imaging", "radiotherapy", "biopsy_diagnostic"]
+                    ),
+                    "age_bucket": rng.choice(["<40", "40-49", "50-59", "60-69"]),
+                    "SEXO": rng.choice(["Feminino", "Masculino"]),
+                    EXPOSURE_COLUMN: exposure,
+                    SPLIT_COLUMN: "development",
+                }
+            )
     df = pd.DataFrame(rows)
     df[RATE_COLUMN] = rng.gamma(2.0, 3.0, len(df))
 
@@ -427,23 +549,64 @@ def _selfcheck() -> None:
     attached = attach_dispersion_range(df, dispersion)
     assert attached[LOW_COLUMN].le(attached[HIGH_COLUMN]).all()
     assert attached[LOW_COLUMN].notna().all() and attached[HIGH_COLUMN].notna().all()
-    assert set(attached[STATUS_COLUMN].unique()) <= {STRATUM_LEVEL, OVERALL_FALLBACK}
+    assert set(attached[STATUS_COLUMN].unique()) <= {
+        STRATUM_LEVEL,
+        OVERALL_FALLBACK,
+        INSUFFICIENT_SUPPORT,
+    }
+
+    # A stratum backed by a single municipality is flagged instead of silently falling back, but
+    # keeps a numeric range (the draws that produced it, or the overall fallback when none did).
+    thin_rows = []
+    for municipality, sexo in (("m1", "Feminino"), ("m2", "Masculino")):
+        for exposure, rate in ((100, 0.0), (200, 1.0), (300, 2.0)):
+            thin_rows.append(
+                {
+                    GROUP_COLUMN: municipality,
+                    "SG_UF_BENEFICIARIO": "ZZ",
+                    "category": "breast_imaging",
+                    "age_bucket": "<40",
+                    "SEXO": sexo,
+                    EXPOSURE_COLUMN: exposure,
+                    SPLIT_COLUMN: "development",
+                    RATE_COLUMN: rate,
+                }
+            )
+    thin_df = pd.DataFrame(thin_rows)
+    thin_dispersion = per_stratum_dispersion_range(thin_df, n_draws=25, seed=7)
+    thin_attached = attach_dispersion_range(thin_df, thin_dispersion)
+    assert (thin_attached[STATUS_COLUMN] == INSUFFICIENT_SUPPORT).all()
+    assert thin_attached[LOW_COLUMN].notna().all()
+    assert thin_attached[HIGH_COLUMN].notna().all()
+    assert thin_attached[LOW_COLUMN].le(thin_attached[HIGH_COLUMN]).all()
 
     oof = oof_dispersion_coverage(df, n_draws=25, seed=7)
     assert len(oof) == len(df)
     assert oof[COVERED_COLUMN].dtype == bool
     assert oof[LOW_COLUMN].le(oof[HIGH_COLUMN]).all()
     assert oof[POINT_COLUMN].notna().all()
+    assert set(oof[STATUS_COLUMN].unique()) <= {
+        STRATUM_LEVEL,
+        OVERALL_FALLBACK,
+        INSUFFICIENT_SUPPORT,
+    }
 
-    banded = with_exposure_bands(oof, n_bands=4)
+    banded = with_exposure_bands(oof)
     table = coverage_table(banded, EXPOSURE_BAND_COLUMN, label="exposure_band")
     assert table["row_coverage"].between(0, 1).all()
     assert table["n_rows"].sum() == len(df)
+    assert table["n_rows_positive_width"].le(table["n_rows"]).all()
+    assert table["row_coverage_positive_width"].dropna().between(0, 1).all()
 
     overall = overall_coverage(oof)
     assert overall["n_rows"] == len(df)
     assert 0.0 <= overall["row_coverage"] <= 1.0
     assert 0.0 <= overall["share_zero_width"] <= 1.0
+    assert 0.0 <= overall["row_coverage_positive_width"] <= 1.0
+    assert np.isclose(
+        overall["share_zero_width"],
+        1 - overall["n_rows_positive_width"] / overall["n_rows"],
+    )
 
     # The resample must be by municipality: a draw with a duplicate municipality adds all of its
     # rows. Two draws with the same seed must be identical (the seed is the reproducibility knob).
