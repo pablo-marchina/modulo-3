@@ -33,6 +33,7 @@ pixi run -e dashboard dashboard-dev       # uvicorn --reload on 127.0.0.1:8000
 pixi run -e dashboard dashboard-test      # pytest, in-memory SQLite
 pixi run -e dashboard dashboard-bundle-art7    # refresh the committed Artifact 7 snapshot
 pixi run -e dashboard-load dashboard-load-neon # load the real scored rows
+pixi run -e dashboard-load dashboard-upload-month path/to/month.csv # load one new month
 ```
 
 The ART-7 inputs (gate status and model cards) are read live from `ART7_RESULTS_DIR`, which
@@ -60,11 +61,13 @@ app/
   deps.py             session dependency, API-key and gate dependencies
   gates.py            release/holdout gate
   confidentiality.py  PARTNER_CONFIDENTIAL guard
+  ingest.py           shared validate/score/write for a new month (endpoint and CLI)
   seed.py             loads real model cards + synthetic fixture
   routers/            meta, potential, rankings, plans, segments, model, datasets
   fixtures/           synthetic_202507.json (+ builder)
   data/               committed Artifact 7 snapshot (gate + model cards)
-load_neon.py          one-off loader of the scored rows into Neon
+load_neon.py          one-off loader of the canonical July rows into Neon
+upload_month.py       CLI to load one new reference month (shares app/ingest.py)
 alembic/              migrations
 scripts/              bundle_art7_inputs.py
 tests/                pytest suite, one test per acceptance criterion
