@@ -5,7 +5,8 @@ import { useFilters } from "@/components/filters/filters-context";
 import { MeasureValue } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section, WireframeBlock } from "@/components/layout/wireframe";
 import { QueryState } from "@/components/query-state";
-import { usePotential } from "@/lib/api/hooks";
+import { usePotential, useResolvedFilters } from "@/lib/api/hooks";
+import { expectedEventsMeasure, exposureMeasure, observedRateMeasure, predictedRateMeasure } from "@/lib/api/measures";
 import type { PotentialRow } from "@/lib/api/types";
 import { BADGE_OF, serviceLabel, sexLabel } from "@/lib/domain";
 
@@ -40,27 +41,27 @@ function SampleTable({ rows }: { rows: PotentialRow[] }) {
           {rows.slice(0, SAMPLE_SIZE).map((row) => (
             <tr key={`${row.cd_municipio}-${row.category}-${row.age_bucket}-${row.sexo}`}>
               <td className="px-3 py-2">
-                {row.nm_municipio} <span className="text-slate-500">({row.sg_uf})</span>
+                {row.nm_municipio ?? row.cd_municipio} <span className="text-slate-500">({row.sg_uf})</span>
               </td>
               <td className="px-3 py-2">{serviceLabel(row.category)}</td>
               <td className="px-3 py-2">{row.age_bucket}</td>
               <td className="px-3 py-2">{sexLabel(row.sexo)}</td>
               <td className="px-3 py-2">
-                <MeasureValue measure={row.exposure} digits={0} compact />
+                <MeasureValue measure={exposureMeasure(row.exposure)} digits={0} compact />
               </td>
               {showObserved && (
                 <td className="px-3 py-2">
-                  <MeasureValue measure={row.observed_rate_per_1000} compact />
+                  <MeasureValue measure={observedRateMeasure(row)} compact />
                 </td>
               )}
               {showPredicted && (
                 <td className="px-3 py-2">
-                  <MeasureValue measure={row.predicted_rate_per_1000} compact />
+                  <MeasureValue measure={predictedRateMeasure(row)} compact />
                 </td>
               )}
               {showPredicted && (
                 <td className="px-3 py-2">
-                  <MeasureValue measure={row.predicted_expected_events} compact />
+                  <MeasureValue measure={expectedEventsMeasure(row)} compact />
                 </td>
               )}
             </tr>
@@ -72,8 +73,9 @@ function SampleTable({ rows }: { rows: PotentialRow[] }) {
 }
 
 export function MunicipalitiesView() {
-  const { filters } = useFilters();
-  const potential = usePotential(filters);
+  const { filters: selected } = useFilters();
+  const { filters, ready } = useResolvedFilters(selected);
+  const potential = usePotential(filters, ready);
 
   return (
     <>

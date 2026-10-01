@@ -2,7 +2,7 @@
 
 Web interface of the Care Potential Dashboard. It lets a non-technical user explore the estimated claims-based utilization of breast cancer care services in the North region of Brazil, by municipality, service, age and sex, together with the model behind the estimates.
 
-The app currently runs on a synthetic data source that covers the full data domain. The views are wireframes: they show where each filter, tile, chart and table will sit and which endpoint of the dashboard API feeds it.
+The app currently runs on a synthetic data source that follows the dashboard API contract and covers the full data domain. The Overview is a working view: its summary tiles respond to every filter. The other views are still wireframes that show where each filter, tile, chart and table will sit and which endpoint of the dashboard API feeds it.
 
 ## Stack
 
@@ -52,20 +52,40 @@ src/
     layout/             app shell, page header, wireframe blocks, unavailable notice
     views/              one component per view
     query-state.tsx     loading and error states of a query
+    stat-tile.tsx       summary tile with loading and empty states
   lib/
     domain.ts           data domain and evidence types
+    overview.ts         overview summary calculation
     api/
-      types.ts          data shapes used by the views
+      types.ts          response shapes of the dashboard API
+      measures.ts       values paired with their evidence type
       source.ts         data source interface used by every view
       mock.ts           synthetic data source
       hooks.ts          TanStack Query hooks
+      fixtures/         model cards copied from the backend snapshot
 ```
 
 ## Data layer
 
 Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`, which read from the data source in `src/lib/api/source.ts`. The current source is the synthetic one in `mock.ts`. Connecting the frontend to the dashboard API means adding an HTTP implementation of the same interface; the views do not change.
 
-The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, the model always predicts a positive rate, and beneficiary exposure depends on municipality, age and sex but not on the service. Municipality codes and names are synthetic. The model comparison figures are the frozen results of the model comparison in `assets/model_comparison/results/`.
+- `src/lib/api/types.ts` mirrors the response schemas of `dashboard/API.md` field by field.
+- `src/lib/api/measures.ts` pairs each value with its evidence type for display, using the `observed_evidence_type` and `predicted_evidence_type` the backend sends with each row.
+- `useResolvedFilters` resolves the reference period: the period selected in the filter bar, or the current period from `/meta` when none is selected. Queries wait for it, so a view never mixes several months.
+- When the plans layer is closed, the backend answers `/plans` with 409 and the gate. The data source turns that into `{ available: false, gate }`, which the view shows as a notice.
+
+The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, the model always predicts a positive rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
+
+## Overview summary
+
+The summary tiles are computed in `src/lib/overview.ts` from the cells that match the filters:
+
+- **Beneficiary exposure** counts each municipality, age and sex once. Summing the service rows would count the same beneficiaries once per service.
+- **Expected events** adds the predicted expected events of every cell. Without a service filter, the total is labeled service-event equivalents.
+- **Model version** lists the model versions recorded on the rows in the selection.
+- **Plans by city layer** shows the gate from `/meta`, its reason, and whether the check behind it is provisional.
+
+A selection with no data shows an empty state instead of a zero.
 
 ## Rules the interface follows
 

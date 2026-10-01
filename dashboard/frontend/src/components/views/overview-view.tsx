@@ -1,14 +1,183 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { FilterBar } from "@/components/filters/filter-bar";
-import { EvidenceBadge, EvidenceLegend } from "@/components/evidence/evidence-badge";
+import { useFilters } from "@/components/filters/filters-context";
+import { EvidenceBadge, EvidenceLegend, MeasureValue } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section, WireframeBlock } from "@/components/layout/wireframe";
-import { QueryState } from "@/components/query-state";
-import { useMeta } from "@/lib/api/hooks";
+import { StatTile, TileEmpty, TileSkeleton } from "@/components/stat-tile";
+import { useMeta, useModels, usePotential, useResolvedFilters } from "@/lib/api/hooks";
+import { exposureMeasure } from "@/lib/api/measures";
+import type { Filters, Meta } from "@/lib/api/types";
+import { summarizeOverview } from "@/lib/overview";
+import {
+  BADGE_OF,
+  CROSS_SERVICE_UNIT,
+  UF_NAMES,
+  serviceLabel,
+  sexLabel,
+  type EvidenceType,
+  type Uf,
+} from "@/lib/domain";
+
+/** True when the "Values shown" filter hides values of this evidence type. */
+function hiddenByEvidenceFilter(filters: Filters, type: EvidenceType): boolean {
+  return filters.evidence_type !== undefined && BADGE_OF[filters.evidence_type] !== BADGE_OF[type];
+}
+
+function selectionSummary(filters: Filters, meta: Meta): string {
+  const period = meta.periods.find((item) => item.period_code === filters.period);
+  return [
+    period?.label ?? filters.period,
+    filters.uf ? (UF_NAMES[filters.uf as Uf] ?? filters.uf) : "All North states",
+    filters.service ? serviceLabel(filters.service) : "All services",
+    filters.age ? `Age ${filters.age}` : "All ages",
+    filters.sex ? sexLabel(filters.sex) : "Both sexes",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function HiddenValue() {
+  return <TileEmpty>Hidden by the &quot;Values shown&quot; filter.</TileEmpty>;
+}
+
+function SummaryTiles() {
+  const { filters: selected } = useFilters();
+  const meta = useMeta();
+  const { filters, ready } = useResolvedFilters(selected);
+  const potential = usePotential(filters, ready);
+  const models = useModels();
+
+  const loading = potential.isPending;
+  const summary = potential.data ? summarizeOverview(potential.data) : null;
+  const period = meta.data?.periods.find((item) => item.period_code === filters.period);
+  const gate = meta.data?.gate;
+  const modelNames = (summary?.modelIds ?? []).map(
+    (id) => models.data?.find((card) => card.model_id === id)?.display_name ?? id,
+  );
+
+  const dataTile = (content: ReactNode) => {
+    if (loading) return <TileSkeleton />;
+    if (!summary) return <TileEmpty />;
+    return content;
+  };
+
+  if (potential.isError) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-col gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <span>Could not load the summary for this selection.</span>
+        <button
+          type="button"
+          onClick={() => potential.refetch()}
+          className="self-start rounded-md border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100 sm:self-auto"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {meta.data && (
+        <p className="text-sm text-slate-600">
+          <span className="font-medium text-slate-700">Selection:</span> {selectionSummary(filters, meta.data)}
+        </p>
+      )}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <StatTile
+          label="Beneficiary exposure"
+          muted={hiddenByEvidenceFilter(selected, "OBSERVED")}
+          caption="Active beneficiaries in the selection, counted once per municipality, age and sex."
+        >
+          {hiddenByEvidenceFilter(selected, "OBSERVED") ? (
+            <HiddenValue />
+          ) : (
+            dataTile(
+              <span className="text-2xl font-semibold">
+                <MeasureValue measure={exposureMeasure(summary?.exposure ?? null)} digits={0} />
+              </span>,
+            )
+          )}
+        </StatTile>
+
+        <StatTile
+          label="Expected events"
+          muted={hiddenByEvidenceFilter(selected, "MODEL_PREDICTED")}
+          caption={
+            filters.service
+              ? `Predicted ${serviceLabel(filters.service).toLowerCase()} events for the selection.`
+              : `Sum across services, in ${CROSS_SERVICE_UNIT}. Events are not distinct people.`
+          }
+        >
+          {hiddenByEvidenceFilter(selected, "MODEL_PREDICTED") ? (
+            <HiddenValue />
+          ) : (
+            dataTile(
+              <span className="text-2xl font-semibold">
+                <MeasureValue
+                  measure={{
+                    value: summary?.expectedEvents ?? null,
+                    evidence_type: summary?.expectedEventsEvidence ?? "MODEL_PREDICTED",
+                  }}
+                  digits={1}
+                />
+              </span>,
+            )
+          )}
+        </StatTile>
+
+        <StatTile
+          label="Reference period"
+          caption={period?.is_current ? "Most recent period loaded." : "Earlier period selected in the filters."}
+        >
+          {period ? <p className="text-2xl font-semibold">{period.label}</p> : <TileSkeleton />}
+        </StatTile>
+
+        <StatTile label="Model version" caption={modelNames.length ? modelNames.join(", ") : undefined}>
+          {dataTile(
+            <p className="break-all font-mono text-lg font-semibold">
+              {summary?.modelVersions.length ? summary.modelVersions.join(", ") : "Not recorded"}
+            </p>,
+          )}
+        </StatTile>
+
+        <StatTile
+          label="Plans by city layer"
+          caption={gate ? gate.reason : undefined}
+        >
+          {gate ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`rounded px-2 py-0.5 text-sm font-semibold ${
+                  gate.open ? "bg-teal-50 text-teal-800" : "bg-amber-50 text-amber-900"
+                }`}
+              >
+                {gate.open ? "Available" : "Unavailable"}
+              </span>
+              {gate.provisional && (
+                <span
+                  title="The check behind this layer will be replaced by the plan data check."
+                  className="rounded border border-slate-200 px-1.5 py-px text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500"
+                >
+                  Provisional
+                </span>
+              )}
+            </div>
+          ) : (
+            <TileSkeleton />
+          )}
+        </StatTile>
+      </div>
+    </div>
+  );
+}
 
 export function OverviewView() {
-  const meta = useMeta();
-
   return (
     <>
       <PageHeader
@@ -18,29 +187,7 @@ export function OverviewView() {
       <FilterBar />
 
       <Section title="Summary">
-        <QueryState query={meta} label="summary">
-          {(data) => (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-              <WireframeBlock kind="tile" title="Beneficiary exposure" source="/potential">
-                <EvidenceBadge type="OBSERVED" />
-              </WireframeBlock>
-              <WireframeBlock kind="tile" title="Expected events" source="/potential">
-                <EvidenceBadge type="MODEL_PREDICTED" />
-              </WireframeBlock>
-              <WireframeBlock kind="tile" title="Reference period" source="/meta">
-                <p className="text-sm text-slate-800">
-                  {data.periods.find((period) => period.is_current)?.label ?? "n/a"}
-                </p>
-              </WireframeBlock>
-              <WireframeBlock kind="tile" title="Model version" source="/meta">
-                <p className="break-all font-mono text-xs text-slate-800">{data.model_version}</p>
-              </WireframeBlock>
-              <WireframeBlock kind="tile" title="Data layers" source="/meta">
-                <p className="text-sm text-slate-800">Plans by city: {data.gates.plans.status}</p>
-              </WireframeBlock>
-            </div>
-          )}
-        </QueryState>
+        <SummaryTiles />
       </Section>
 
       <Section title="Distribution">
@@ -48,9 +195,11 @@ export function OverviewView() {
           <WireframeBlock
             kind="chart"
             title="Expected events by service"
-            description="Bars per service. The total across services is labeled service-event equivalents."
+            description={`Bars per service. The total across services is labeled ${CROSS_SERVICE_UNIT}.`}
             source="/potential"
-          />
+          >
+            <EvidenceBadge type="MODEL_PREDICTED" />
+          </WireframeBlock>
           <WireframeBlock
             kind="chart"
             title="Predicted rate per 1,000 by age and sex"

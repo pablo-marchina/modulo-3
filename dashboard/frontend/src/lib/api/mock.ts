@@ -1,19 +1,22 @@
 /**
  * Deterministic synthetic data used until the frontend is connected to the backend.
  *
- * It covers the full data domain (seven states, five services, six age buckets, both
- * sexes) and keeps the shape of the real modeling table: most cells have zero observed
- * claims, while the model always predicts a positive rate. Municipality codes and names
- * are synthetic. The model metrics come from the frozen model comparison
- * (assets/model_comparison/results/unified_development_model_comparison_202507.json and
- * sealed_holdout_lock_202507.json).
+ * Responses follow the dashboard API contract (dashboard/API.md) field by field. The data
+ * covers the full domain (seven states, five services, six age buckets, both sexes, two
+ * reference months) and keeps the shape of the real modeling table: most cells have zero
+ * observed claims, the model always predicts a positive rate, and the beneficiary exposure of
+ * a municipality, age and sex is repeated in each of its service rows. Municipality codes and
+ * names are synthetic. Model cards are the frozen model comparison results, copied from the
+ * backend's bundled snapshot.
  */
 
-import { AGE_BUCKETS, SERVICES, SEXES, UFS, EVIDENCE_TYPES } from "@/lib/domain";
+import { AGE_BUCKETS, EVIDENCE_TYPES, PREDICTION_ORIGINS, SERVICES, SEXES, UFS } from "@/lib/domain";
+import modelCards from "./fixtures/model-cards.json";
 import type {
   Filters,
   Meta,
   ModelCard,
+  Period,
   PlansResponse,
   PotentialRow,
   RankingParams,
@@ -21,17 +24,25 @@ import type {
   Segment,
 } from "./types";
 
-const PERIOD = "202507";
-const MODEL_VERSION = "rate_table_202507";
+const PERIODS: Period[] = [
+  { period_code: "202506", label: "June 2025", reference_month: "2025-06-01", source: "synthetic", is_current: false },
+  { period_code: "202507", label: "July 2025", reference_month: "2025-07-01", source: "synthetic", is_current: true },
+];
+const CURRENT_PERIOD = "202507";
+const MODEL_ID = "stratified_rate_benchmark";
+const MODEL_VERSION = "202507";
 const MUNICIPALITIES_PER_UF = 3;
+/** The last municipality of each state stands in for the sealed holdout. */
+const SEALED_SLOT = MUNICIPALITIES_PER_UF;
 
-type Municipality = { cd_municipio: string; sg_uf: string; nm_municipio: string };
+type Municipality = { cd_municipio: string; sg_uf: string; nm_municipio: string; sealed: boolean };
 
 const MUNICIPALITIES: Municipality[] = UFS.flatMap((uf, ufIndex) =>
   Array.from({ length: MUNICIPALITIES_PER_UF }, (_, index) => ({
     cd_municipio: `9${String(ufIndex + 1).padStart(2, "0")}${String(index + 1).padStart(3, "0")}`,
     sg_uf: uf,
     nm_municipio: `Synthetic municipality ${uf}-${index + 1}`,
+    sealed: index + 1 === SEALED_SLOT,
   })),
 );
 
@@ -62,44 +73,56 @@ function unit(seed: string): number {
   return ((hash >>> 0) % 100000) / 100000;
 }
 
-function round(value: number, digits = 4): number {
+function round(value: number, digits = 6): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
 }
 
 function buildPotential(): PotentialRow[] {
   const rows: PotentialRow[] = [];
-  for (const municipality of MUNICIPALITIES) {
-    for (const service of SERVICES) {
+  for (const period of PERIODS) {
+    for (const municipality of MUNICIPALITIES) {
       for (const age of AGE_BUCKETS) {
         for (const sex of SEXES) {
-          const key = `${municipality.cd_municipio}|${service}|${age}|${sex}`;
-          const sexFactor = sex === "Feminino" ? 1 : 0.02;
-          // Beneficiary exposure depends on municipality, age and sex, not on the service.
+          // Exposure belongs to the (municipality, age, sex) cell and is shared by every service.
           const exposure =
-            20 + Math.floor(unit(`${municipality.cd_municipio}|${age}|${sex}|exposure`) * 2400);
-          const predictedRate =
-            SERVICE_BASE_RATE[service] * AGE_FACTOR[age] * sexFactor * (0.8 + unit(`${key}|rate`) * 0.4);
-          const expected = (predictedRate / 1000) * exposure;
-          // Most cells stay at zero claims, as in the real table.
-          const claims = unit(`${key}|claims`) < 0.9 ? 0 : Math.max(1, Math.round(expected * 3));
-          rows.push({
-            period_code: PERIOD,
-            ...municipality,
-            category: service,
-            age_bucket: age,
-            sexo: sex,
-            exposure: { value: exposure, evidence_type: "OBSERVED" },
-            claim_count: { value: claims, evidence_type: "OBSERVED" },
-            observed_rate_per_1000: {
-              value: round((claims / exposure) * 1000),
-              evidence_type: "OBSERVED_DERIVED",
-            },
-            predicted_rate_per_1000: { value: round(predictedRate), evidence_type: "MODEL_PREDICTED" },
-            predicted_expected_events: { value: round(expected), evidence_type: "MODEL_PREDICTED" },
-            prediction_origin: "OPERATIONAL",
-            model_version: MODEL_VERSION,
-          });
+            20 + Math.floor(unit(`${period.period_code}|${municipality.cd_municipio}|${age}|${sex}|exposure`) * 2400);
+          for (const service of SERVICES) {
+            const key = `${municipality.cd_municipio}|${service}|${age}|${sex}`;
+            const sexFactor = sex === "Feminino" ? 1 : 0.02;
+            const predictedRate = round(
+              SERVICE_BASE_RATE[service] * AGE_FACTOR[age] * sexFactor * (0.8 + unit(`${key}|rate`) * 0.4),
+            );
+            const expected = round((predictedRate / 1000) * exposure);
+            // Most cells stay at zero claims, as in the real table.
+            const claims =
+              unit(`${period.period_code}|${key}|claims`) < 0.9 ? 0 : Math.max(1, Math.round(expected * 3));
+            rows.push({
+              period_code: period.period_code,
+              cd_municipio: municipality.cd_municipio,
+              sg_uf: municipality.sg_uf,
+              nm_municipio: municipality.nm_municipio,
+              category: service,
+              age_bucket: age,
+              sexo: sex,
+              exposure,
+              claim_count: claims,
+              observed_rate_per_1000: round((claims / exposure) * 1000),
+              predicted_rate_per_1000: predictedRate,
+              predicted_expected_events: expected,
+              observed_evidence_type: "OBSERVED",
+              predicted_evidence_type: "MODEL_PREDICTED",
+              prediction_origin: municipality.sealed ? "SEALED_HOLDOUT" : "OOF_DEVELOPMENT",
+              model_id: MODEL_ID,
+              model_version: MODEL_VERSION,
+              training_support_n: 20 + Math.floor(unit(`${key}|support`) * 40),
+              training_support_exposure: exposure * 3,
+              fallback_level: null,
+              out_of_support_flag: false,
+              dispersion_low: round(predictedRate * 0.8),
+              dispersion_high: round(predictedRate * 1.2),
+            });
+          }
         }
       }
     }
@@ -109,38 +132,19 @@ function buildPotential(): PotentialRow[] {
 
 const POTENTIAL = buildPotential();
 
-const MODEL_CARDS: ModelCard[] = [
-  ["stratified_rate_benchmark", "Stratified rate table", "benchmark", 1.1023, 0.4071, 0.8088],
-  ["hgb_poisson", "Histogram gradient boosting (Poisson)", "candidate", 1.107, 0.4373, 0.8319],
-  ["poisson_regression", "Poisson regression", "candidate", 1.1385, 0.3694, 0.7725],
-  ["decision_tree", "Decision tree", "candidate", 1.2541, 0.557, 0.954],
-  ["random_forest", "Random forest", "candidate", 1.3503, 0.3865, 0.8306],
-  ["gradient_boosting", "Gradient boosting", "candidate", 1.5407, 0.3355, 0.9901],
-].map(([model_id, display_name, role, dev, std, sealed]) => ({
-  model_id: model_id as string,
-  display_name: display_name as string,
-  role: role as ModelCard["role"],
-  development_exposure_weighted_mae: dev as number,
-  development_mae_std: std as number,
-  sealed_exposure_weighted_mae: sealed as number,
-  recommended: model_id === "stratified_rate_benchmark",
-}));
-
 const META: Meta = {
-  periods: [{ period_code: PERIOD, label: "July 2025", reference_month: "2025-07-01", is_current: true }],
-  ufs: [...UFS],
+  periods: PERIODS,
   services: [...SERVICES],
+  ufs: [...UFS],
   age_buckets: [...AGE_BUCKETS],
   sexes: [...SEXES],
   evidence_types: [...EVIDENCE_TYPES],
-  model_version: MODEL_VERSION,
-  gates: {
-    plans: {
-      status: "BLOCK",
-      available: false,
-      reason:
-        "Plan identifiers in the beneficiary census could not be matched to the network data with enough coverage.",
-    },
+  prediction_origins: [...PREDICTION_ORIGINS],
+  models: (modelCards as ModelCard[]).map((card) => card.model_id).sort(),
+  gate: {
+    open: false,
+    reason: "The plan data check has not passed for this period.",
+    provisional: true,
   },
 };
 
@@ -162,59 +166,81 @@ function matches(row: PotentialRow, filters: Filters): boolean {
 }
 
 function paretoFlags(rows: RankingRow[]): void {
+  const rate = (row: RankingRow) => row.observed_rate_per_1000 ?? 0;
   for (const candidate of rows) {
-    candidate.pareto = !rows.some((other) => {
-      if (other === candidate) return false;
-      const rate = (row: RankingRow) => row.predicted_rate_per_1000.value ?? 0;
-      const exposure = (row: RankingRow) => row.exposure.value ?? 0;
-      return (
+    candidate.pareto = !rows.some(
+      (other) =>
+        other !== candidate &&
         rate(other) >= rate(candidate) &&
-        exposure(other) >= exposure(candidate) &&
-        (rate(other) > rate(candidate) || exposure(other) > exposure(candidate))
-      );
-    });
+        other.exposure >= candidate.exposure &&
+        (rate(other) > rate(candidate) || other.exposure > candidate.exposure),
+    );
   }
 }
 
+/** Same aggregation as the backend: exposure once per (municipality, age, sex), ranked by expected events. */
 function buildRankings(params: RankingParams): RankingRow[] {
-  const period = params.period ?? PERIOD;
-  const groups = new Map<string, { sg_uf: string; municipality?: Municipality; exposure: number; expected: number }>();
+  const period = params.period ?? CURRENT_PERIOD;
+  type Group = {
+    sg_uf: string;
+    municipality: Municipality | null;
+    exposureByUnit: Map<string, number>;
+    claims: number;
+    predictedSum: number;
+    predictedExposure: number;
+  };
+  const groups = new Map<string, Group>();
+
   for (const row of POTENTIAL) {
     if (row.period_code !== period) continue;
     if (params.service && row.category !== params.service) continue;
     const key = params.level === "city" ? row.cd_municipio : row.sg_uf;
-    const group = groups.get(key) ?? {
-      sg_uf: row.sg_uf,
-      municipality:
-        params.level === "city"
-          ? { cd_municipio: row.cd_municipio, sg_uf: row.sg_uf, nm_municipio: row.nm_municipio }
-          : undefined,
-      exposure: 0,
-      expected: 0,
-    };
-    // Exposure is counted once per municipality, age and sex, not once per service.
-    if (params.service || row.category === SERVICES[0]) group.exposure += row.exposure.value ?? 0;
-    group.expected += row.predicted_expected_events.value ?? 0;
-    groups.set(key, group);
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        sg_uf: row.sg_uf,
+        municipality:
+          params.level === "city"
+            ? (MUNICIPALITIES.find((municipality) => municipality.cd_municipio === row.cd_municipio) ?? null)
+            : null,
+        exposureByUnit: new Map(),
+        claims: 0,
+        predictedSum: 0,
+        predictedExposure: 0,
+      };
+      groups.set(key, group);
+    }
+    const unitKey = `${row.cd_municipio}|${row.age_bucket}|${row.sexo}`;
+    group.exposureByUnit.set(unitKey, Math.max(group.exposureByUnit.get(unitKey) ?? 0, row.exposure));
+    group.claims += row.claim_count;
+    if (row.predicted_rate_per_1000 !== null) {
+      group.predictedSum += row.predicted_rate_per_1000 * row.exposure;
+      group.predictedExposure += row.exposure;
+    }
   }
 
-  const rows: RankingRow[] = [...groups.values()].map((group) => ({
-    rank: 0,
-    level: params.level,
-    sg_uf: group.sg_uf,
-    cd_municipio: group.municipality?.cd_municipio ?? null,
-    nm_municipio: group.municipality?.nm_municipio ?? null,
-    service: params.service ?? null,
-    exposure: { value: group.exposure, evidence_type: "OBSERVED" },
-    predicted_rate_per_1000: {
-      value: group.exposure ? round((group.expected / group.exposure) * 1000) : null,
-      evidence_type: "MODEL_PREDICTED",
-    },
-    predicted_expected_events: { value: round(group.expected, 2), evidence_type: "MODEL_PREDICTED" },
-    pareto: false,
-  }));
+  const rows: RankingRow[] = [];
+  for (const group of groups.values()) {
+    let exposure = 0;
+    for (const value of group.exposureByUnit.values()) exposure += value;
+    if (!exposure) continue;
+    rows.push({
+      level: params.level,
+      sg_uf: group.sg_uf,
+      cd_municipio: group.municipality?.cd_municipio ?? null,
+      nm_municipio: group.municipality?.nm_municipio ?? null,
+      service: params.service ?? null,
+      measure: params.service ? "service_expected_events" : "service_event_equivalents",
+      exposure,
+      observed_rate_per_1000: (group.claims / exposure) * 1000,
+      predicted_rate_per_1000: group.predictedExposure ? group.predictedSum / group.predictedExposure : null,
+      expected_events: group.predictedSum / 1000,
+      rank: 0,
+      pareto: false,
+    });
+  }
 
-  rows.sort((a, b) => (b.predicted_expected_events.value ?? 0) - (a.predicted_expected_events.value ?? 0));
+  rows.sort((a, b) => b.expected_events - a.expected_events);
   rows.forEach((row, index) => {
     row.rank = index + 1;
   });
@@ -226,30 +252,31 @@ function buildRankings(params: RankingParams): RankingRow[] {
 
 const CLUSTER_LABELS = ["Low utilization", "Moderate utilization", "High utilization"];
 
-function buildSegments(): Segment[] {
+function buildSegments(period: string): Segment[] {
   return MUNICIPALITIES.map((municipality) => {
     const clusterId = Math.floor(unit(`${municipality.cd_municipio}|cluster`) * CLUSTER_LABELS.length);
     const exposure = POTENTIAL.filter(
-      (row) => row.cd_municipio === municipality.cd_municipio && row.category === SERVICES[0],
-    ).reduce((total, row) => total + (row.exposure.value ?? 0), 0);
+      (row) =>
+        row.period_code === period && row.cd_municipio === municipality.cd_municipio && row.category === SERVICES[0],
+    ).reduce((total, row) => total + row.exposure, 0);
     return {
-      period_code: PERIOD,
+      period_code: period,
       cd_municipio: municipality.cd_municipio,
       sg_uf: municipality.sg_uf,
       cluster_id: clusterId,
       cluster_label: CLUSTER_LABELS[clusterId],
-      exposure: { value: exposure, evidence_type: "OBSERVED" },
+      feature_vector: { cluster_index: clusterId },
+      exposure,
     };
   });
 }
-
-const SEGMENTS = buildSegments();
 
 export const mockSource = {
   getMeta: () => respond(META),
   getPotential: (filters: Filters) => respond(POTENTIAL.filter((row) => matches(row, filters))),
   getRankings: (params: RankingParams) => respond(buildRankings(params)),
-  getPlans: (): Promise<PlansResponse> => respond({ available: false, gate: META.gates.plans }),
-  getSegments: () => respond(SEGMENTS),
-  getModels: () => respond(MODEL_CARDS),
+  getPlans: (): Promise<PlansResponse> =>
+    respond(META.gate.open ? { available: true, rows: [] } : { available: false, gate: META.gate }),
+  getSegments: (period?: string) => respond(buildSegments(period ?? CURRENT_PERIOD)),
+  getModels: () => respond(modelCards as ModelCard[]),
 };

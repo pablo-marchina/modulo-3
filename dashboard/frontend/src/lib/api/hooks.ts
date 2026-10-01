@@ -17,6 +17,18 @@ export function useMeta() {
   return useQuery({ queryKey: queryKeys.meta, queryFn: () => dataSource.getMeta() });
 }
 
+/**
+ * The filters with the reference period resolved: the selected period, or the current one
+ * from the metadata when none is selected. `ready` is false until the metadata has loaded,
+ * so views never query every period at once by accident.
+ */
+export function useResolvedFilters(filters: Filters): { filters: Filters; ready: boolean } {
+  const meta = useMeta();
+  const current = meta.data?.periods.find((period) => period.is_current)?.period_code;
+  const period = filters.period ?? current;
+  return { filters: { ...filters, period }, ready: period !== undefined };
+}
+
 export function usePotential(filters: Filters, enabled = true) {
   return useQuery({
     queryKey: queryKeys.potential(filters),
@@ -25,12 +37,16 @@ export function usePotential(filters: Filters, enabled = true) {
   });
 }
 
-export function useRankings(params: RankingParams) {
-  return useQuery({ queryKey: queryKeys.rankings(params), queryFn: () => dataSource.getRankings(params) });
+export function useRankings(params: RankingParams, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.rankings(params),
+    queryFn: () => dataSource.getRankings(params),
+    enabled,
+  });
 }
 
-export function usePlans(period?: string) {
-  return useQuery({ queryKey: queryKeys.plans(period), queryFn: () => dataSource.getPlans(period) });
+export function usePlans(period?: string, enabled = true) {
+  return useQuery({ queryKey: queryKeys.plans(period), queryFn: () => dataSource.getPlans(period), enabled });
 }
 
 export function useSegments(period?: string) {
