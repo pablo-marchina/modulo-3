@@ -18,9 +18,6 @@ reproduce-art7-cached-lock = "python scripts/reproduce_art7_unified_comparison.p
 # One-shot sealed-holdout evaluation (#163): the ONLY path that scores the sealed rows. It is
 # deliberately outside reproduce-art7 and refuses to run again once the lock exists.
 evaluate-sealed-holdout = "python scripts/evaluate_sealed_holdout_once.py"
-# Per-service breakdown of the frozen development evidence, plus the event/service overlap audit.
-# Development-only: it re-scores out of fold and never touches the sealed holdout.
-metrics-by-service = "python src/final_model/metrics_by_service.py"
 # Release freeze (#164): run once on the submitted commit, after the final notebook run is committed.
 # It fits nothing; it checks the dataset lock and the clean run and writes the release manifest.
 freeze-art7-release = "python scripts/freeze_art7_release_package.py"
@@ -34,6 +31,10 @@ reproduce-hypotheses = "jupyter nbconvert --to notebook --execute --inplace note
 sync-h2-docs = "python scripts/sync_h2_region_comparison_202507.py"
 reproduce-h2 = "python scripts/reproduce_h2_region_comparison_202507.py"
 reproduce-h2-cached = "python scripts/reproduce_h2_region_comparison_202507.py --skip-download"
+
+# Per-service breakdown of the frozen development evidence, plus the event/service overlap audit.
+# Development-only: it re-scores out of fold and never touches the sealed holdout.
+metrics-by-service = "python src/final_model/metrics_by_service.py"
 
 [dependencies]
 pandas = ">=3.0.5,<4"

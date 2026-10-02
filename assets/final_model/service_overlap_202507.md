@@ -16,6 +16,8 @@
 
 At the raw source-category grain, before the pipeline collapses categories into the five model services, 6 events fall into more than one of the 7 source categories (biomarkers_lab, biopsy_diagnostic, hormonal_targeted_therapy, radiotherapy, reconstruction, screening_imaging, surgery_therapeutic).
 
+The service map also knows these source categories, which carry no claims in this snapshot and so contribute nothing to any service's event count: `systemic_treatment`. The map is deliberately a superset of any single month, so this is expected; it is recorded here so a category that disappears cannot shrink a service's counts unremarked.
+
 ## Per service
 
 `shared_events` is how many of that service's events are also counted under another service; it is the portion of the service's volume a per-service metric cannot treat as exclusively its own.
@@ -32,9 +34,9 @@ These counts are over the whole claims table, so they are larger than the develo
 
 ## Verdict
 
-5 events (0.02% of 25,967) are counted under more than one service, and no event falls into more than two. The overlap is confined to biopsy_diagnostic, breast_imaging; every event in hormonal_targeted_therapy, other_procedural, radiotherapy belongs to that service alone.
+5 events (0.02% of 25,967) are counted under more than one service, and no event falls into more than 2. The overlap is confined to biopsy_diagnostic, breast_imaging; every event in hormonal_targeted_therapy, other_procedural, radiotherapy belongs to that service alone.
 
-For the comparison this audit exists to protect — imaging against the therapy services (hormonal_targeted_therapy, radiotherapy) — double counting is therefore ruled out: no therapy event is shared with another service, so nothing in the therapy metrics is inflated by an event counted elsewhere.
+For the comparison this audit exists to protect, imaging against the therapy services (hormonal_targeted_therapy, radiotherapy), double counting is therefore ruled out: no therapy event is shared with another service, so nothing in the therapy metrics is inflated by an event counted elsewhere.
 
 In proportion to each service's own volume the overlap falls on `biopsy_diagnostic` (6.67% of its events), `breast_imaging` (0.02% of its events). Read those services' per-service metrics with that share in mind; the rest are unaffected.
 

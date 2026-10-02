@@ -20,7 +20,8 @@ Two questions, one script.
 
 Nothing here refits, retunes or redefines anything. The frozen configurations are read from the
 immutable pre-holdout decision-rule artifact, the metrics come from `compute_metrics` and the
-folds from `grouped_oof_evaluation` in `notebooks/evaluation_benchmark.py`, both used unchanged.
+folds from `grouped_oof_evaluation` in `src/evaluation/evaluation_benchmark.py`, both used
+unchanged.
 Scoring is development-only; `grouped_oof_evaluation` is handed the split labels so a sealed row
 would raise before a single fit.
 
@@ -128,19 +129,40 @@ def assert_linear_algebra_available() -> None:
         ) from exc
 
 
+EVALUATION_MODULE_REL = "src/evaluation/evaluation_benchmark.py"
+# Where the module lived before it was moved under src/. Named only to diagnose a stale tree:
+# it is never imported from here.
+LEGACY_EVALUATION_MODULE_REL = "notebooks/evaluation_benchmark.py"
+
+
 def load_evaluation_module(repo: Path):
-    """Import notebooks/evaluation_benchmark.py as a module, the way every other caller does."""
-    path = repo / "notebooks" / "evaluation_benchmark.py"
+    """Import the shared evaluation module, from the same path every other caller uses."""
+    path = repo / EVALUATION_MODULE_REL
     if not path.exists():
-        raise SystemExit(f"Shared evaluation module is missing ({path}).")
+        hint = ""
+        if (repo / LEGACY_EVALUATION_MODULE_REL).exists():
+            hint = (
+                f"\nFound it at the pre-move location ({LEGACY_EVALUATION_MODULE_REL}) instead, so "
+                "this working tree predates the move of the shared evaluation module under src/. "
+                "Merge the current develop into this branch and re-run; this script deliberately "
+                "imports only the canonical path, as every other caller does."
+            )
+        raise SystemExit(f"Shared evaluation module is missing ({path}).{hint}")
     spec = importlib.util.spec_from_file_location("evaluation_benchmark", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def verify_service_mapping(dev: pd.DataFrame, claims: pd.DataFrame) -> None:
-    """Refuse to report if the local service map no longer matches either source table."""
+def verify_service_mapping(dev: pd.DataFrame, claims: pd.DataFrame) -> list[str]:
+    """Refuse to report if the local service map no longer matches either source table.
+
+    Returns the source categories the map knows about that carry no claims in this snapshot.
+    Those are reported rather than raised: the map is deliberately a superset of what any one
+    month contains (`systemic_treatment` has no rows here), so an absent category is normal.
+    Reporting it is still necessary, because a category that silently disappears would shrink a
+    service's event count with nothing in the output to say so.
+    """
     dataset_services = sorted(dev[SERVICE_COLUMN].dropna().unique())
     if dataset_services != MODEL_SERVICE_CATEGORIES:
         raise SystemExit(
@@ -149,12 +171,24 @@ def verify_service_mapping(dev: pd.DataFrame, claims: pd.DataFrame) -> None:
             f"  expected: {MODEL_SERVICE_CATEGORIES}\n"
             "Re-read CATEGORY_GROUP_MAP in 2_data_pipeline.ipynb cell 52 before reporting."
         )
-    unmapped = sorted(set(claims[SERVICE_COLUMN].dropna().unique()) - set(CATEGORY_GROUP_MAP))
+    present = set(claims[SERVICE_COLUMN].dropna().unique())
+    unmapped = sorted(present - set(CATEGORY_GROUP_MAP))
     if unmapped:
         raise SystemExit(
             f"Raw claims carry categories this script cannot collapse to a service: {unmapped}. "
             "Update CATEGORY_GROUP_MAP together with the pipeline cell it mirrors."
         )
+    # Every model service must still be reachable from a category that actually has claims,
+    # otherwise a service's rows are all structural zeros and the metric for it is vacuous.
+    reachable = {CATEGORY_GROUP_MAP[c] for c in present}
+    unreachable = sorted(set(MODEL_SERVICE_CATEGORIES) - reachable)
+    if unreachable:
+        raise SystemExit(
+            f"These model services have no source category with claims in this snapshot: "
+            f"{unreachable}. Their per-service metrics would score an all-zero target, so the "
+            "comparison would be meaningless; check the claims extract before reporting."
+        )
+    return sorted(set(CATEGORY_GROUP_MAP) - present)
 
 
 def collect_oof(eb, fit_predict, y, groups, exposure, split):
@@ -297,7 +331,7 @@ def service_records(eb, dev: pd.DataFrame, oof, model: str, role: str, params: d
     return records
 
 
-def overlap_audit(claims: pd.DataFrame) -> dict:
+def overlap_audit(claims: pd.DataFrame, absent_categories: list[str]) -> dict:
     """Count events that fall into more than one service in the raw claims table.
 
     The canonical pipeline counts distinct events per (municipality, service, age, sex) cell, so
@@ -359,18 +393,31 @@ def overlap_audit(claims: pd.DataFrame) -> dict:
             "categories": sorted(claims[SERVICE_COLUMN].dropna().unique()),
             "events_in_more_than_one_category": int((raw_per_event > 1).sum()),
             "max_categories_per_event": int(raw_per_event.max()) if n_events else 0,
+            "mapped_categories_absent_from_claims": absent_categories,
         },
         "by_service": by_service.to_dict(orient="records"),
         "combinations": combinations.to_dict(orient="records"),
     }
 
 
-def reproduction_check(summaries: dict, rule: dict, manifest: dict) -> list[dict]:
+def reproduction_check(
+    summaries: dict, rule: dict, manifest: dict, pooled: dict[str, float]
+) -> list[dict]:
     """Compare each model's recomputed fold-mean primary metric to its frozen development value.
 
     This is the guard that the frozen configurations really are unchanged. The per-service split
     is only meaningful if the aggregate it decomposes still reproduces the number the model
     comparison froze.
+
+    Two different statistics appear here on purpose, and the table keeps them side by side so
+    they cannot be mistaken for each other. `recomputed_cv_test_mae` is the mean over the five
+    folds of each fold's validation exposure-weighted MAE, which is what the model comparison
+    froze as `cv_test_mae` and what `frozen_cv_test_mae` is compared against.
+    `pooled_oof_exposure_weighted_mae` is the same metric computed once over all development rows
+    at their own exposures, which is the `ALL_SERVICES` row of the per-service table and the only
+    aggregate the per-service rows decompose. The fold mean weights each fold equally however
+    much exposure it holds, so the two values differ by construction; neither is a recomputation
+    of the other.
     """
     frozen = dict(rule["development_cv_test_mae"])
     frozen[BENCHMARK_MODEL] = rule["benchmark_development_cv_test_mae"]
@@ -389,6 +436,8 @@ def reproduction_check(summaries: dict, rule: dict, manifest: dict) -> list[dict
             "abs_delta": abs(observed - expected),
             "tolerance": tolerance,
             "within_tolerance": bool(abs(observed - expected) <= tolerance),
+            # Reported, never compared: a different statistic, not a candidate reproduction.
+            "pooled_oof_exposure_weighted_mae": float(pooled[model]),
         })
 
     drifted = [r for r in rows if not r["within_tolerance"]]
@@ -486,12 +535,36 @@ def build_interpretation(table: pd.DataFrame, overlap: dict) -> dict:
     }
 
 
+def _json_safe(value):
+    """Convert a NumPy scalar to its Python equivalent, at full precision."""
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, np.floating):
+        return float(value)
+    if isinstance(value, np.bool_):
+        return bool(value)
+    return value
+
+
+def _check_for(checks: list[dict], model: str) -> dict:
+    """The reproduction-check row for one model, by name rather than by position."""
+    for row in checks:
+        if row["model"] == model:
+            return row
+    raise KeyError(f"No reproduction-check row for {model}.")
+
+
 def write_metrics_outputs(
     out_dir: Path, table: pd.DataFrame, dev: pd.DataFrame, frame: pd.DataFrame,
     frozen_configs: dict, checks: list[dict], interpretation: dict, overlap: dict,
 ) -> tuple[Path, Path]:
     """Write the per-service table as .md and .json from one set of records, so they cannot disagree."""
-    records = json.loads(table.to_json(orient="records"))
+    # Not table.to_json: it defaults to double_precision=10 and would silently round every
+    # metric, leaving the records a shade off the same values written elsewhere in this payload.
+    records = [
+        {key: _json_safe(value) for key, value in row.items()}
+        for row in table.to_dict(orient="records")
+    ]
     payload = {
         "artifact": "metrics_by_service",
         "reference_month": REFERENCE_MONTH,
@@ -501,10 +574,20 @@ def write_metrics_outputs(
             "GroupKFold(n_splits=5) on development rows only, then scored per service with "
             "compute_metrics"
         ),
-        "evaluation_module": "notebooks/evaluation_benchmark.py",
+        "evaluation_module": EVALUATION_MODULE_REL,
         "primary_metric": "exposure_weighted_mae",
         "secondary_metrics": ["event_count_mae", "poisson_deviance"],
         "legacy_v1_metrics": ["mae", "rmse", "r2"],
+        "aggregate_statistic": {
+            "all_services_row": "pooled out-of-fold: the metric computed once over every "
+                                "development row at its own exposure",
+            "frozen_headline": "fold mean (cv_test_mae): the mean over the five folds of each "
+                               "fold's own validation score, weighting folds equally",
+            "interchangeable": False,
+            "note": "The two differ by construction. Only the fold mean reproduces the frozen "
+                    "model comparison; only the pooled value is exact against the per-service "
+                    "decomposition. Both are in frozen_metric_reproduction_check.",
+        },
         "validation_protocol": "municipality GroupKFold(n_splits=5) on development only",
         "data_scope": "development_only",
         "sealed_holdout_used": False,
@@ -552,16 +635,30 @@ def write_metrics_outputs(
         "read, predicted on or scored here; `grouped_oof_evaluation` is handed the split labels "
         "and raises on a sealed row.",
         "",
-        f"> `{ALL_SERVICES_LABEL}` is the aggregate over all five services, i.e. the grain every "
-        "previously reported headline metric used. Each service row is the same model, the same "
-        "folds and the same out-of-fold predictions, restricted to that service's rows.",
+        f"> `{ALL_SERVICES_LABEL}` is the aggregate the per-service rows decompose: the primary "
+        "metric computed once over every development row at its own exposure (a pooled "
+        "out-of-fold score). Each service row is the same model, the same folds and the same "
+        "out-of-fold predictions, restricted to that service's rows.",
+        "",
+        f"> **`{ALL_SERVICES_LABEL}` is not the frozen `cv_test_mae` headline, and the two are "
+        "not interchangeable.** The frozen headline is the mean over the five folds of each "
+        "fold's own validation score, which weights every fold equally however much exposure it "
+        "holds; the pooled score weights every row by its exposure once. Both are reported in the "
+        "check below (for the benchmark: "
+        f"{_check_for(checks, BENCHMARK_MODEL)['pooled_oof_exposure_weighted_mae']:.4f} pooled "
+        f"against {_check_for(checks, BENCHMARK_MODEL)['frozen_cv_test_mae']:.4f} frozen). Only "
+        "the fold mean is a reproduction of "
+        "the frozen number; the pooled value is a different statistic of the same predictions, "
+        "and it is the one the per-service decomposition is arithmetically exact against.",
         "",
         "## Frozen metric reproduction check",
         "",
-        "The aggregate has to still reproduce the frozen development comparison, otherwise the "
+        "The fold mean has to still reproduce the frozen development comparison, otherwise the "
         "per-service split below is decomposing something other than the frozen configurations. "
         "`recomputed_cv_test_mae` is the mean across folds of the validation primary metric, the "
-        "same statistic the model comparison froze.",
+        "same statistic the model comparison froze, and `abs_delta`/`tolerance` apply to that "
+        "comparison alone. `pooled_oof_exposure_weighted_mae` is listed beside it for reference "
+        "only and is never compared to the frozen value.",
         "",
         check_table.to_markdown(index=False, floatfmt=".6f"),
         "",
@@ -641,14 +738,14 @@ def build_interpretation_markdown(interpretation: dict, overlap: dict) -> str:
         "The two readings below point in opposite directions, and both are needed to answer the "
         "question, so both are reported.",
         "",
-        "### Reading 1 — absolute error: the aggregate flatters imaging",
+        "### Reading 1, absolute error: the aggregate flatters imaging",
         "",
         f"`{interpretation['imaging_service']}` carries "
         f"{interpretation['imaging_event_share_pct']:.2f}% of all observed development events "
         f"while holding only {interpretation['imaging_exposure_share_pct']:.2f}% of the exposure. "
         + (
-            "Exposure is spread exactly evenly across the five services by construction — the "
-            "modeling grain crosses every municipality-age-sex cell with every service — so each "
+            "Exposure is spread exactly evenly across the five services by construction (the "
+            "modeling grain crosses every municipality-age-sex cell with every service), so each "
             "service contributes the same weight to the aggregate and the aggregate primary "
             "metric is simply the mean of the five per-service values. "
             if interpretation["exposure_is_uniform_across_services"] else ""
@@ -659,7 +756,7 @@ def build_interpretation_markdown(interpretation: dict, overlap: dict) -> str:
         f"number down by a factor of {min(dilution):.1f}x-{max(dilution):.1f}x. The reported "
         "aggregate is not what the model achieves on the service that has the events.",
         "",
-        "### Reading 2 — error relative to the service's own rate: therapy is the weak side",
+        "### Reading 2, error relative to the service's own rate: therapy is the weak side",
         "",
         "An absolute error on a rate rewards a service for being rare: four of the five services "
         "average well under one event per 1,000 links, so predicting near zero is almost right "
@@ -676,7 +773,7 @@ def build_interpretation_markdown(interpretation: dict, overlap: dict) -> str:
         )
         + (
             "Both therapy services score worse than imaging under all "
-            f"{len(per_model)} estimators, so the aggregate does mask weaker therapy estimates — "
+            f"{len(per_model)} estimators, so the aggregate does mask weaker therapy estimates, "
             "which is exactly what this breakdown was built to test."
             if relative_hit
             else "The pattern is not uniform across models; read the table row by row."
@@ -751,6 +848,20 @@ def write_overlap_output(out_dir: Path, overlap: dict) -> Path:
         f"more than one of the {len(overlap['raw_category_grain']['categories'])} source "
         f"categories ({', '.join(overlap['raw_category_grain']['categories'])}).",
         "",
+        (
+            "Every source category the service map knows about carries claims in this snapshot."
+            if not overlap["raw_category_grain"]["mapped_categories_absent_from_claims"]
+            else "The service map also knows these source categories, which carry no claims in "
+                 "this snapshot and so contribute nothing to any service's event count: "
+                 + ", ".join(
+                     f"`{c}`"
+                     for c in overlap["raw_category_grain"]["mapped_categories_absent_from_claims"]
+                 )
+                 + ". The map is deliberately a superset of any single month, so this is expected; "
+                 "it is recorded here so a category that disappears cannot shrink a service's "
+                 "counts unremarked."
+        ),
+        "",
         "## Per service",
         "",
         "`shared_events` is how many of that service's events are also counted under another "
@@ -775,15 +886,16 @@ def write_overlap_output(out_dir: Path, overlap: dict) -> Path:
             else "\n\n".join([
                 f"{n_multi:,} events ({overlap['events_in_more_than_one_service_pct']:.2f}% of "
                 f"{overlap['distinct_events']:,}) are counted under more than one service, and no "
-                "event falls into more than two. The overlap is confined to "
+                f"event falls into more than {overlap['max_services_per_event']}. The overlap is "
+                "confined to "
                 f"{', '.join(sorted(affected))}"
                 + (
                     f"; every event in {', '.join(sorted(unaffected))} belongs to that service "
                     "alone."
                     if unaffected else "."
                 ),
-                "For the comparison this audit exists to protect — imaging against the therapy "
-                f"services ({', '.join(THERAPY_SERVICES)}) — double counting is therefore ruled "
+                "For the comparison this audit exists to protect, imaging against the therapy "
+                f"services ({', '.join(THERAPY_SERVICES)}), double counting is therefore ruled "
                 "out: "
                 + (
                     "no therapy event is shared with another service, so nothing in the therapy "
@@ -863,7 +975,7 @@ def main() -> int:
     if dev.empty:
         raise SystemExit("The canonical dataset has no development rows.")
     claims = pd.read_csv(claims_path, dtype={EVENT_COLUMN: str}, low_memory=False)
-    verify_service_mapping(dev, claims)
+    absent_categories = verify_service_mapping(dev, claims)
 
     print(f"Development scope: {len(dev):,} of {len(frame):,} rows across "
           f"{dev[GROUP_COLUMN].nunique():,} municipalities "
@@ -890,8 +1002,12 @@ def main() -> int:
         all_records.extend(service_records(eb, dev, oof, model, role, params))
 
     table = pd.DataFrame(all_records)
-    checks = reproduction_check(summaries, rule, manifest)
-    overlap = overlap_audit(claims)
+    pooled = {
+        r["model"]: r["exposure_weighted_mae"]
+        for r in all_records if r["service"] == ALL_SERVICES_LABEL
+    }
+    checks = reproduction_check(summaries, rule, manifest, pooled)
+    overlap = overlap_audit(claims, absent_categories)
     interpretation = build_interpretation(table, overlap)
 
     md_path, json_path = write_metrics_outputs(

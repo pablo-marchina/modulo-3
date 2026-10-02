@@ -4,20 +4,22 @@
 
 > Scope: development rows only (15,835 of 19,880 rows, 357 municipalities). The sealed municipality holdout is not read, predicted on or scored here; `grouped_oof_evaluation` is handed the split labels and raises on a sealed row.
 
-> `ALL_SERVICES` is the aggregate over all five services, i.e. the grain every previously reported headline metric used. Each service row is the same model, the same folds and the same out-of-fold predictions, restricted to that service's rows.
+> `ALL_SERVICES` is the aggregate the per-service rows decompose: the primary metric computed once over every development row at its own exposure (a pooled out-of-fold score). Each service row is the same model, the same folds and the same out-of-fold predictions, restricted to that service's rows.
+
+> **`ALL_SERVICES` is not the frozen `cv_test_mae` headline, and the two are not interchangeable.** The frozen headline is the mean over the five folds of each fold's own validation score, which weights every fold equally however much exposure it holds; the pooled score weights every row by its exposure once. Both are reported in the check below (for the benchmark: 0.9093 pooled against 1.1023 frozen). Only the fold mean is a reproduction of the frozen number; the pooled value is a different statistic of the same predictions, and it is the one the per-service decomposition is arithmetically exact against.
 
 ## Frozen metric reproduction check
 
-The aggregate has to still reproduce the frozen development comparison, otherwise the per-service split below is decomposing something other than the frozen configurations. `recomputed_cv_test_mae` is the mean across folds of the validation primary metric, the same statistic the model comparison froze.
+The fold mean has to still reproduce the frozen development comparison, otherwise the per-service split below is decomposing something other than the frozen configurations. `recomputed_cv_test_mae` is the mean across folds of the validation primary metric, the same statistic the model comparison froze, and `abs_delta`/`tolerance` apply to that comparison alone. `pooled_oof_exposure_weighted_mae` is listed beside it for reference only and is never compared to the frozen value.
 
-| model                     |   frozen_cv_test_mae |   recomputed_cv_test_mae |   abs_delta |   tolerance | within_tolerance   |
-|:--------------------------|---------------------:|-------------------------:|------------:|------------:|:-------------------|
-| stratified_rate_benchmark |             1.102317 |                 1.102317 |    0.000000 |    0.005000 | True               |
-| poisson_regression        |             1.138803 |                 1.140783 |    0.001980 |    0.005000 | True               |
-| decision_tree             |             1.254089 |                 1.254089 |    0.000000 |    0.005000 | True               |
-| random_forest             |             1.350290 |                 1.350290 |    0.000000 |    0.005000 | True               |
-| hgb_poisson               |             1.107021 |                 1.107021 |    0.000000 |    0.005000 | True               |
-| gradient_boosting         |             1.540741 |                 1.540741 |    0.000000 |    0.005000 | True               |
+| model                     |   frozen_cv_test_mae |   recomputed_cv_test_mae |   abs_delta |   tolerance | within_tolerance   |   pooled_oof_exposure_weighted_mae |
+|:--------------------------|---------------------:|-------------------------:|------------:|------------:|:-------------------|-----------------------------------:|
+| stratified_rate_benchmark |             1.102317 |                 1.102317 |    0.000000 |    0.005000 | True               |                           0.909276 |
+| poisson_regression        |             1.138803 |                 1.140783 |    0.001980 |    0.005000 | True               |                           0.981365 |
+| decision_tree             |             1.254089 |                 1.254089 |    0.000000 |    0.005000 | True               |                           1.258224 |
+| random_forest             |             1.350290 |                 1.350290 |    0.000000 |    0.005000 | True               |                           1.301465 |
+| hgb_poisson               |             1.107021 |                 1.107021 |    0.000000 |    0.005000 | True               |                           0.968388 |
+| gradient_boosting         |             1.540741 |                 1.540741 |    0.000000 |    0.005000 | True               |                           1.420240 |
 
 ## Per-service metrics
 
@@ -70,15 +72,15 @@ Three derived columns make the aggregate readable. `exposure_share` is the servi
 
 The two readings below point in opposite directions, and both are needed to answer the question, so both are reported.
 
-### Reading 1 — absolute error: the aggregate flatters imaging
+### Reading 1, absolute error: the aggregate flatters imaging
 
-`breast_imaging` carries 98.40% of all observed development events while holding only 20.00% of the exposure. Exposure is spread exactly evenly across the five services by construction — the modeling grain crosses every municipality-age-sex cell with every service — so each service contributes the same weight to the aggregate and the aggregate primary metric is simply the mean of the five per-service values. Imaging therefore dominates the aggregate through event volume alone: it accounts for 85.2%-95.5% of every model's aggregate primary metric, while being averaged with four near-zero-rate services that pull the headline number down by a factor of 4.3x-4.8x. The reported aggregate is not what the model achieves on the service that has the events.
+`breast_imaging` carries 98.40% of all observed development events while holding only 20.00% of the exposure. Exposure is spread exactly evenly across the five services by construction (the modeling grain crosses every municipality-age-sex cell with every service), so each service contributes the same weight to the aggregate and the aggregate primary metric is simply the mean of the five per-service values. Imaging therefore dominates the aggregate through event volume alone: it accounts for 85.2%-95.5% of every model's aggregate primary metric, while being averaged with four near-zero-rate services that pull the headline number down by a factor of 4.3x-4.8x. The reported aggregate is not what the model achieves on the service that has the events.
 
-### Reading 2 — error relative to the service's own rate: therapy is the weak side
+### Reading 2, error relative to the service's own rate: therapy is the weak side
 
 An absolute error on a rate rewards a service for being rare: four of the five services average well under one event per 1,000 links, so predicting near zero is almost right whatever the model does. `mae_to_observed_rate` removes that advantage by dividing each service's error by its own observed rate. Below 1 the typical error is smaller than the quantity being estimated; above 1 the error is larger than the signal.
 
-On that reading imaging is the *best*-estimated service, and the worst is one of: other_procedural. The services whose error exceeds their own rate under at least one model are: biopsy_diagnostic, hormonal_targeted_therapy, other_procedural, radiotherapy. Both therapy services score worse than imaging under all 6 estimators, so the aggregate does mask weaker therapy estimates — which is exactly what this breakdown was built to test.
+On that reading imaging is the *best*-estimated service, and the worst is one of: other_procedural. The services whose error exceeds their own rate under at least one model are: biopsy_diagnostic, hormonal_targeted_therapy, other_procedural, radiotherapy. Both therapy services score worse than imaging under all 6 estimators, so the aggregate does mask weaker therapy estimates, which is exactly what this breakdown was built to test.
 
 ### Double counting
 
