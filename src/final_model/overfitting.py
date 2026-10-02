@@ -182,6 +182,16 @@ def repeated_fold_summary(folds: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
     return summary, seed_means
 
 
+def training_municipalities(fold_municipalities, fraction: float, seed: int, fold: int):
+    """The training municipalities kept at `fraction` for one fold and seed.
+
+    One random order per (fold, seed); a size is the first `fraction` of it, so smaller sets are nested
+    inside larger ones. At least one municipality is always kept.
+    """
+    order = np.random.default_rng(1000 * seed + fold).permutation(fold_municipalities)
+    return order[: max(1, int(round(fraction * len(order))))]
+
+
 def learning_curve(dev: pd.DataFrame, repo: Path = config.REPO_ROOT, fractions=LC_FRACTIONS, seeds=LC_SEEDS) -> pd.DataFrame:
     """Validation exposure-weighted MAE against the number of training municipalities.
 
@@ -189,8 +199,16 @@ def learning_curve(dev: pd.DataFrame, repo: Path = config.REPO_ROOT, fractions=L
     are the same at every training size. Within a fold, each seed draws one random order of that fold's
     training municipalities; a training size is the first `fraction` of that order, so smaller sets are
     nested inside larger ones. Returns one row per candidate, fold, seed and fraction. Fractions that
-    leave fewer than one municipality still keep one. The sealed rows are never read.
+    leave fewer than one municipality still keep one.
+
+    Seeds change only which training municipalities are drawn; the validation rows are fixed. At
+    `fraction >= 1` every training municipality is used whatever the seed, so that size is computed once
+    per fold, with the first seed, and carries no subsampling noise (5 scores per candidate, one per fold,
+    against 15 at the other sizes). `dev` must be development-only: the function raises otherwise, and the
+    sealed rows are never read.
     """
+    if (dev[config.SPLIT_COLUMN] != "development").any():
+        raise ValueError("learning_curve received non-development rows; filter to development-only first")
     dev = dev.reset_index(drop=True)
     groups = dev[config.GROUP_COLUMN].to_numpy()
     y = dev[config.TARGET_COLUMN].to_numpy(float)
@@ -202,9 +220,10 @@ def learning_curve(dev: pd.DataFrame, repo: Path = config.REPO_ROOT, fractions=L
     for fold, (train_idx, val_idx) in enumerate(GroupKFold(n_splits=eb.N_SPLITS).split(y, y, groups)):
         train_municipalities = pd.unique(groups[train_idx])
         for seed in seeds:
-            order = np.random.default_rng(1000 * seed + fold).permutation(train_municipalities)
             for fraction in fractions:
-                keep = order[: max(1, int(round(fraction * len(order))))]
+                if fraction >= 1.0 and seed != seeds[0]:
+                    continue  # every training municipality is used: the seed changes nothing
+                keep = training_municipalities(train_municipalities, fraction, seed, fold)
                 sub_idx = train_idx[np.isin(groups[train_idx], keep)]
                 base = {"fold": fold, "seed": seed, "fraction": fraction, "n_train_municipalities": len(keep),
                         "n_train_rows": len(sub_idx), "n_val_rows": len(val_idx)}
@@ -221,9 +240,19 @@ def learning_curve(dev: pd.DataFrame, repo: Path = config.REPO_ROOT, fractions=L
 
 
 def learning_curve_summary(curve: pd.DataFrame) -> pd.DataFrame:
-    """Mean and standard deviation (ddof=0) of the validation score per candidate and training size."""
+    """Mean and standard deviation (ddof=0) of the validation score per candidate and training size.
+
+    Like `repeated_fold_summary`, it refuses non-finite scores, a candidate set other than the six
+    candidates, and unequal numbers of scores across candidates at any size.
+    """
     if not np.isfinite(curve["val_mae"]).all():
         raise ValueError("non-finite validation scores; refusing to summarise them")
+    expected = {config.BENCHMARK, *config.ART7_FROZEN_KEY_ORDER}
+    if set(curve["candidate"]) != expected:
+        raise ValueError(f"expected the six candidates {sorted(expected)}, got {sorted(set(curve['candidate']))}")
+    counts = curve.groupby(["fraction", "candidate"]).size().groupby("fraction").nunique()
+    if (counts != 1).any():
+        raise ValueError(f"candidates have different numbers of scores at sizes {counts[counts != 1].index.tolist()}")
     grouped = curve.groupby(["candidate", "fraction"], sort=False)
     return grouped.agg(
         n_train_municipalities=("n_train_municipalities", "mean"),
@@ -304,16 +333,35 @@ def _selfcheck() -> None:
     per_fold = lc.groupby(["candidate", "fold", "seed"])["n_val_rows"].nunique()
     assert (per_fold == 1).all(), "validation rows must be the same at every training size"
     assert (lc.groupby(["candidate", "fold", "seed"])["n_train_rows"].apply(lambda v: v.is_monotonic_increasing)).all()
+    pool = np.array([f"m{i:02d}" for i in range(24)])
+    for fold in range(2):
+        small = set(training_municipalities(pool, 0.25, 0, fold))
+        mid = set(training_municipalities(pool, 0.5, 0, fold))
+        assert small <= mid <= set(training_municipalities(pool, 1.0, 0, fold)), "subsets must be nested"
+    two_seeds = learning_curve(dev, fractions=(0.2, 1.0), seeds=(0, 1))
+    counts_by_size = two_seeds[two_seeds["candidate"] == config.BENCHMARK].groupby("fraction").size()
+    assert counts_by_size[1.0] == eb.N_SPLITS and counts_by_size[0.2] == 2 * eb.N_SPLITS, counts_by_size.to_dict()
+    try:
+        learning_curve(pd.concat([dev, dev.head(3).assign(**{config.SPLIT_COLUMN: "sealed_holdout"})], ignore_index=True), fractions=(1.0,), seeds=(0,))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("learning_curve must refuse non-development rows")
+    try:
+        learning_curve_summary(lc[lc["candidate"] != config.BENCHMARK])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("learning_curve_summary must refuse a missing candidate")
     tr0, va0 = next(iter(GroupKFold(n_splits=eb.N_SPLITS).split(y, y, groups_arr)))
-    order = np.random.default_rng(0).permutation(pd.unique(groups_arr[tr0]))
-    sub = tr0[np.isin(groups_arr[tr0], order[: max(1, int(round(0.2 * len(order))))])]
+    sub = tr0[np.isin(groups_arr[tr0], training_municipalities(pd.unique(groups_arr[tr0]), 0.2, 0, 0))]
     weighted = pd.DataFrame({"key": key, "num": w * y, "den": w}).iloc[sub].groupby("key").sum()
     rate_sub = weighted["num"] / weighted["den"]
     pred_va = key.iloc[va0].map(rate_sub).fillna(rate_sub.mean()).to_numpy()
     hand = float(np.sum(w[va0] * np.abs(y[va0] - pred_va)) / np.sum(w[va0]))
     got = lc[(lc["candidate"] == config.BENCHMARK) & (lc["fold"] == 0) & (lc["fraction"] == 0.2)]["val_mae"].iloc[0]
     assert np.isclose(got, hand), (got, hand)
-    assert (learning_curve_summary(lc)["n_scores"] == eb.N_SPLITS).all()
+    assert (learning_curve_summary(lc)["n_scores"] == eb.N_SPLITS).all()  # one seed in this check
     print("overfitting self-check OK")
 
 
