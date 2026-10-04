@@ -8,7 +8,15 @@ from sqlalchemy.pool import StaticPool
 
 from app.db import Base
 from app.ingest import MUNICIPIO as MUNICIPIO_COL
-from app.ingest import IngestError, ingest_csv, read_frame, validate_frame
+from app.ingest import (
+    IngestError,
+    fit_model,
+    ingest_csv,
+    load_training_frame,
+    read_frame,
+    score_frame,
+    validate_frame,
+)
 from app.models import Period, Potential
 from app.seed import seed_database
 
@@ -105,8 +113,8 @@ def test_http_and_cli_produce_the_same_period(client, session_factory):
     assert http_rows == cli_rows
 
 
-def test_upload_scores_with_the_scoring_module(client, session_factory):
-    from final_model.scoring import fit_rate_table, predict
+def test_upload_scores_with_a_model_fit_before_the_month(client, session_factory):
+    from final_model.scoring import predict
 
     data = _csv(TWO_ROWS)
     assert client.post(
@@ -114,19 +122,93 @@ def test_upload_scores_with_the_scoring_module(client, session_factory):
         files={"file": ("m.csv", data, "text/csv")}, data={"source": "ans"},
     ).status_code == 201
 
-    scoring = _scoring_frame(read_frame(data))
-    model = fit_rate_table(scoring, model_version="rate_table", operational=True)
-    expected = [
-        round(float(value), 6)
-        for value in predict(scoring, model, prediction_origin="OPERATIONAL")["predicted_rate_per_1000"]
-    ]
-
     session = session_factory()
     try:
+        model = fit_model(session, "202508", "202507")
+        scoring = _scoring_frame(read_frame(data))
+        expected = [
+            round(float(value), 6)
+            for value in predict(scoring, model, prediction_origin="OUT_OF_TIME")[
+                "predicted_rate_per_1000"
+            ]
+        ]
         stored = [row[7] for row in _period_rows(session, "202508")]
     finally:
         session.close()
     assert stored == expected
+
+
+def test_predictions_do_not_depend_on_the_uploaded_months_own_claims():
+    # the model that scores the month is fit before it, so the month's own claims cannot drive
+    # its predictions: doubling every claim must not change the predicted rate
+    base = _csv([_row(municipio="900001", claim=3), _row(municipio="900002", claim=6)])
+    doubled = _csv([_row(municipio="900001", claim=6), _row(municipio="900002", claim=12)])
+
+    def stored_predictions(data):
+        session = _fresh_session()
+        try:
+            ingest_csv(session, data)
+            return [(row[0], row[7]) for row in _period_rows(session, "202508")]
+        finally:
+            session.close()
+
+    assert stored_predictions(base) == stored_predictions(doubled)
+
+
+def test_unseen_stratum_falls_back_to_the_table_mean():
+    import pandas as pd
+
+    train = pd.DataFrame(
+        [
+            {"SG_UF_BENEFICIARIO": "AC", "category": "breast_imaging", "age_bucket": "40-49",
+             "SEXO": "Feminino", "QT_BENEFICIARIO_ATIVO": 100.0, "rate_per_1000": 10.0,
+             "split": "development"},
+            {"SG_UF_BENEFICIARIO": "AC", "category": "breast_imaging", "age_bucket": "40-49",
+             "SEXO": "Feminino", "QT_BENEFICIARIO_ATIVO": 300.0, "rate_per_1000": 30.0,
+             "split": "development"},
+        ]
+    )
+    from final_model.scoring import fit_rate_table
+
+    model = fit_rate_table(train, model_version="202507", operational=False)
+    unseen = pd.DataFrame(
+        [{"SG_UF_BENEFICIARIO": "TO", "category": "radiotherapy", "age_bucket": "70+",
+          "SEXO": "Masculino", "QT_BENEFICIARIO_ATIVO": 100.0, "claim_count": 0,
+          "rate_per_1000": 0.0}]
+    )
+    scored = score_frame(unseen.copy(), model, "OUT_OF_TIME")
+    assert scored["fallback_level"].iloc[0] == "table_mean"
+    assert bool(scored["out_of_support_flag"].iloc[0]) is True
+    assert scored["predicted_rate_per_1000"].iloc[0] == pytest.approx(model.fallback_rate)
+
+
+def test_training_frame_excludes_sealed_holdout(session_factory):
+    session = session_factory()
+    try:
+        period = session.execute(
+            select(Period).where(Period.period_code == "202507")
+        ).scalar_one()
+        session.add(
+            Potential(
+                period_id=period.id, cd_municipio="999999", sg_uf="AC",
+                category="breast_imaging", age_bucket="40-49", sexo="Feminino",
+                exposure=10, claim_count=1, observed_rate_per_1000=100.0,
+                split="sealed_holdout",
+            )
+        )
+        session.commit()
+        frame = load_training_frame(session, "202508")
+    finally:
+        session.close()
+    assert "sealed_holdout" not in set(frame["split"])
+
+
+def test_default_model_version_matches_the_fit_month():
+    from final_model.config import FIT_MONTH
+
+    from app.ingest import DEFAULT_MODEL_VERSION
+
+    assert DEFAULT_MODEL_VERSION == FIT_MONTH
 
 
 def _expect_error(data: bytes) -> IngestError:
@@ -148,6 +230,12 @@ def test_leading_zeros_in_the_municipality_are_preserved():
     frame, period_code = validate_frame(read_frame(_csv([_row(municipio="0900001")])))
     assert frame[MUNICIPIO_COL].tolist() == ["0900001"]
     assert period_code == "202508"
+
+
+@pytest.mark.parametrize("bad", ["abc", "", "1", "12ab34"])
+def test_invalid_municipality_code_is_rejected(bad):
+    joined = "\n".join(_expect_error(_csv([_row(municipio=bad)])).errors)
+    assert MUNICIPIO_COL in joined
 
 
 def test_fractional_or_negative_counts_are_rejected():

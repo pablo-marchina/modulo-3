@@ -8,13 +8,16 @@ cannot drift. The CSV is the V2 modeling shape plus a ``reference_month`` column
     (optional: nm_municipio, rate_per_link)
 
 Validated: the required columns are present; the file holds one ``reference_month``; exposure is
-non-negative; services, age buckets, sexes and states are in the known domain; there are no
-duplicate (municipality, service, age bucket, sex) keys; and no ``PARTNER_CONFIDENTIAL`` column
-is present. Errors name the column, the row and the rule.
+non-negative; services, age buckets, sexes and states are in the known domain; municipality codes
+are numeric; there are no duplicate (municipality, service, age bucket, sex) keys; and no
+``PARTNER_CONFIDENTIAL`` column is present. Errors name the column, the row and the rule.
 
-The scored rows come from ``src/final_model/scoring.py`` (the operational fit), never a
-reimplementation. ``prediction_origin`` defaults from the month itself: a month inside the
-out-of-time test window is scored ``OUT_OF_TIME``, anything else ``OPERATIONAL``.
+The scored rows come from ``src/final_model/scoring.py``, never a reimplementation, and the model
+is fit on the periods *before* the uploaded month (the base rows already stored, or the July V2 file
+when the data files are present). The uploaded month is only ever scored by a model that never saw
+it, so ``OUT_OF_TIME`` means what it says. ``prediction_origin`` defaults from the month itself via
+``final_model.config.TEST_MONTHS``: a month inside the pre-registered out-of-time test window is
+scored ``OUT_OF_TIME``, anything else ``OPERATIONAL``.
 """
 
 from __future__ import annotations
@@ -42,13 +45,25 @@ MONTH = "reference_month"
 NAME = "nm_municipio"
 SPLIT = "split"
 SEALED = "sealed_holdout"
+MUNICIPIO_PATTERN = r"^\d{6,7}$"
 
 REQUIRED_COLUMNS = (MUNICIPIO, STATE, "category", "age_bucket", "SEXO", EXPOSURE, CLAIM, RATE, MONTH)
 OPTIONAL_COLUMNS = (NAME, "rate_per_link")
 DEFAULT_MODEL_ID = "stratified_rate_benchmark"
-DEFAULT_MODEL_VERSION = "rate_table"
+
+# The model version names the period the rate table was fit on. FIT_MONTH is the single source of
+# truth in src/final_model/config.py; fall back to the same value if the repository's src/ is absent.
+try:
+    from final_model.config import FIT_MONTH as DEFAULT_MODEL_VERSION
+except Exception:  # pragma: no cover - only when a deployment ships the dashboard without src/
+    DEFAULT_MODEL_VERSION = "202507"
 
 RATE_SCALE = 1000.0
+
+MONTH_NAMES = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
 
 
 class IngestError(ValueError):
@@ -78,7 +93,15 @@ def normalize_month(value) -> str:
 
 
 def month_label(period_code: str) -> str:
-    return date(int(period_code[:4]), int(period_code[4:]), 1).strftime("%B %Y")
+    # explicit names, not strftime("%B"), so the label does not depend on the system locale
+    return f"{MONTH_NAMES[int(period_code[4:]) - 1]} {period_code[:4]}"
+
+
+def default_prediction_origin(period_code: str) -> str:
+    """The origin a month gets when the caller does not name one."""
+    from final_model.config import TEST_MONTHS
+
+    return "OUT_OF_TIME" if period_code in TEST_MONTHS else "OPERATIONAL"
 
 
 def read_frame(data: bytes):
@@ -114,6 +137,14 @@ def validate_frame(frame) -> tuple[object, str]:
         assert_public_columns(frame.columns)
     except PartnerConfidentialError as error:
         errors.append(str(error))
+
+    codes = frame[MUNICIPIO].astype("string")
+    invalid_code = (codes.isna() | ~codes.str.fullmatch(MUNICIPIO_PATTERN)).astype(bool)
+    if invalid_code.any():
+        bad = sorted(set(frame.loc[invalid_code, MUNICIPIO].astype(str)))
+        errors.append(
+            f"{MUNICIPIO} must be a 6 or 7 digit code at {_row_numbers(invalid_code)}: {bad[:6]}"
+        )
 
     try:
         months = frame[MONTH].map(lambda value: normalize_month(value))
@@ -187,16 +218,89 @@ def validate_frame(frame) -> tuple[object, str]:
     return frame, period_code
 
 
-def score_frame(frame, model_version: str, prediction_origin: str):
+TRAINING_COLUMNS = (STATE, "category", "age_bucket", "SEXO", EXPOSURE, RATE, SPLIT)
+
+
+def _read_base_file():
+    """The July V2 table as a training frame, or None when the data files are absent."""
+    import pandas as pd
+
+    from final_model.config import FIT_MONTH
+
+    path = _REPO_ROOT / "data" / "interim" / f"modeling_dataset_v2_{FIT_MONTH}.csv"
+    if not path.exists():
+        return None
+    frame = pd.read_csv(path, dtype={MUNICIPIO: "string"})
+    frame = frame[frame[SPLIT].astype(str) != SEALED]
+    return frame[list(TRAINING_COLUMNS)].copy()
+
+
+def _query_training_rows(session, before):
+    from sqlalchemy import select
+
+    from .models import Period, Potential
+
+    query = (
+        select(
+            Potential.sg_uf.label(STATE),
+            Potential.category.label("category"),
+            Potential.age_bucket.label("age_bucket"),
+            Potential.sexo.label("SEXO"),
+            Potential.exposure.label(EXPOSURE),
+            Potential.observed_rate_per_1000.label(RATE),
+            Potential.split.label(SPLIT),
+        )
+        .join(Period, Potential.period_id == Period.id)
+        .where(Potential.split != SEALED)
+    )
+    if before is not None:
+        query = query.where(Period.reference_month < before)
+    return session.execute(query).all()
+
+
+def load_training_frame(session, before_period_code: str):
+    """The development rows used to fit the model for ``before_period_code``, ready to fit.
+
+    Sealed-holdout rows are excluded: a model that scores a month must not have seen the holdout.
+    Periods strictly before the uploaded month are preferred. When none exist (a month earlier than
+    every stored period), the stored base rows are used as-is, and only then the July V2 file, when
+    the data files are present. The uploaded month is never part of this frame: it is fit before the
+    period is written.
+    """
+    import pandas as pd
+
+    before = date(int(before_period_code[:4]), int(before_period_code[4:]), 1)
+    rows = _query_training_rows(session, before) or _query_training_rows(session, None)
+    if rows:
+        return pd.DataFrame(rows, columns=list(TRAINING_COLUMNS))
+
+    frame = _read_base_file()
+    if frame is None or len(frame) == 0:
+        raise IngestError(
+            [f"no base period before {before_period_code} to fit the scoring model on"]
+        )
+    return frame
+
+
+def fit_model(session, before_period_code: str, model_version: str):
+    from final_model.scoring import fit_rate_table
+
+    training = load_training_frame(session, before_period_code)
+    try:
+        return fit_rate_table(training, model_version=model_version, operational=False)
+    except Exception as error:  # noqa: BLE001 - the scoring contract raises its own checks
+        raise IngestError([f"scoring failed: {error}"]) from error
+
+
+def score_frame(frame, model, prediction_origin: str):
     import numpy as np
 
-    from final_model.scoring import fit_rate_table, predict
+    from final_model.scoring import predict
 
     scoring_frame = frame.copy()
     scoring_frame[EXPOSURE] = frame[EXPOSURE].to_numpy(dtype=float)
     scoring_frame[RATE] = frame[RATE].to_numpy(dtype=float)
     try:
-        model = fit_rate_table(scoring_frame, model_version=model_version, operational=True)
         scored = predict(scoring_frame, model, prediction_origin=prediction_origin)
     except Exception as error:  # noqa: BLE001 - the scoring contract raises its own checks
         raise IngestError([f"scoring failed: {error}"]) from error
@@ -270,13 +374,14 @@ def ingest_csv(
         raise PeriodExistsError(period_code)
 
     if prediction_origin is None:
-        prediction_origin = domain.default_prediction_origin(period_code)
+        prediction_origin = default_prediction_origin(period_code)
     if prediction_origin not in domain.PREDICTION_ORIGINS:
         raise IngestError(
             [f"prediction_origin must be one of {domain.PREDICTION_ORIGINS}, got {prediction_origin!r}"]
         )
 
-    scored = score_frame(frame, model_version, prediction_origin)
+    model = fit_model(session, period_code, model_version)
+    scored = score_frame(frame, model, prediction_origin)
     rows = build_rows(scored, source=source)
 
     seed_model_cards(session)

@@ -16,7 +16,7 @@ SOURCES = ("ans", "synthetic")
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_api_key)],
 )
-async def create_dataset(
+def create_dataset(
     db: DbSession,
     file: UploadFile = File(...),
     label: str | None = Form(default=None),
@@ -35,7 +35,9 @@ async def create_dataset(
             f"prediction_origin must be one of {domain.PREDICTION_ORIGINS}",
         )
 
-    data = await file.read()
+    # a plain def: FastAPI runs it in the threadpool, so the pandas fit and the write do not block
+    # the event loop while the upload is being processed
+    data = file.file.read()
     try:
         period_code, rows_ingested = ingest_csv(
             db,

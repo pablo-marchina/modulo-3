@@ -12,8 +12,9 @@ rows are scored by a rate table fit on the development municipalities only
 out-of-support flag). The load is idempotent by delete-and-reinsert per period, so a re-run leaves
 one copy.
 
-The served request path must not import pandas or scikit-learn, so those imports are lazy and
-live only inside :func:`read_frame` and :func:`score_operational`.
+The loader runs in the ``dashboard-load`` environment; pandas and scikit-learn are imported lazily
+inside :func:`read_frame` and :func:`score_operational`. The served request path now scores uploads
+too, so the ``dashboard`` environment also carries pandas and scikit-learn.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from sqlalchemy import delete, select, update
 from app.confidentiality import assert_public_columns, assert_public_path
 from app.config import get_settings
 from app.db import Base, get_engine, get_session_factory
+from app.ingest import month_label
 from app.models import Period, Potential, Segment
 from app.seed import seed_model_cards
 
@@ -195,7 +197,7 @@ def load_into(
     if period is None:
         period = Period(
             period_code=period_code,
-            label=f"{reference_month:%B %Y}",
+            label=month_label(period_code),
             reference_month=reference_month,
             source=source,
             is_current=True,

@@ -22,14 +22,8 @@ PREDICTION_ORIGINS = (
     "OPERATIONAL",
 )
 
-# The out-of-time test months (#188/#198). A month inside this window is scored out of time
-# unless the caller overrides it; anything else is operational.
-OUT_OF_TIME_MONTHS = ("202508", "202509", "202510", "202511", "202512")
-
-
-def default_prediction_origin(period_code: str) -> str:
-    """The origin a month gets when the caller does not name one."""
-    return "OUT_OF_TIME" if period_code in OUT_OF_TIME_MONTHS else "OPERATIONAL"
+# The out-of-time test window lives in src/final_model/config.py (TEST_MONTHS), the pre-registered
+# source of truth, and is read by app/ingest.py so the two cannot drift.
 
 GATE_STATUSES = ("PASS", "WARN", "BLOCK")
 

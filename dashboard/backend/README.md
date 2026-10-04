@@ -10,10 +10,13 @@ The backend runs in its own pixi environment, so the notebook environment is unt
 pixi install -e dashboard
 ```
 
-The served `dashboard` environment is minimal: FastAPI, uvicorn, pydantic, pydantic-settings,
-SQLAlchemy, psycopg, Alembic, pytest and httpx, defined under `[feature.dashboard]`. It opts
-out of the notebook stack with `no-default-feature`, so pandas and scikit-learn stay out of a
-serverless bundle. The heavier `dashboard-load` environment carries the one-off loader.
+The served `dashboard` environment carries FastAPI, uvicorn, pydantic, pydantic-settings,
+SQLAlchemy, psycopg, Alembic, pytest and httpx, defined under `[feature.dashboard]`, plus the
+scoring stack (`pandas`, `numpy`, `scipy`, `scikit-learn`, `python-multipart`) because
+`POST /datasets` scores the uploaded month on the request path. It opts out of the notebook
+stack with `no-default-feature`. A dashboard-only deployment must also ship `src/final_model`
+and `src/evaluation`. The `dashboard-load` environment is the same feature, used for the one-off
+loader.
 
 ## Configuration
 
