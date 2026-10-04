@@ -47,6 +47,20 @@ artifact-8-qa-selftest:
   script:
     - python src/qa/artifact8_qa.py --selftest
 
+# Artifact 8 final model (#191). Data-free: the scoring tests build a synthetic fixture and the
+# overfitting module has a synthetic self-check. It runs the pixi task, so the interpreter (Python 3.14)
+# and the package versions are the ones pixi.lock pins, the same task a developer runs locally. The first
+# run installs the whole default environment (AutoML and boosting libraries included); .pixi is cached.
+final-model-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-final-model
+
 # Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
 # Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name
 # conflict on merge. scipy + scikit-learn are needed because uncertainty.py imports
