@@ -34,6 +34,22 @@ dashboard-tests:
         - pixi.lock
         - assets/model_comparison/results/**
 
+dashboard-load-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-dashboard
+    paths:
+      - .pixi
+  script:
+    - pixi run -e dashboard-load dashboard-load-test
+  rules:
+    - changes:
+        - dashboard/**
+        - pixi.toml
+        - pixi.lock
+        - src/evaluation/**
+
 qa-harness-selftest:
   extends: .python
   script:

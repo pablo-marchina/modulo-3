@@ -89,6 +89,7 @@ PYTHONNOUSERSITE = "1"
 # ART-8 dashboard backend (#185). Kept in its own feature so the notebook environment
 # stays untouched: the `default` environment below does not pull these dependencies.
 [feature.dashboard.dependencies]
+python = ">=3.14"
 fastapi = ">=0.115,<1"
 uvicorn = ">=0.30,<1"
 pydantic = ">=2.7,<3"
@@ -100,6 +101,7 @@ pytest = ">=8,<9"
 httpx = ">=0.27,<1"
 
 [feature.dashboard.activation.env]
+PYTHONNOUSERSITE = "1"
 PYTHONPATH = "dashboard/backend"
 
 [feature.dashboard.tasks]
@@ -108,7 +110,10 @@ dashboard-migrate = "alembic -c dashboard/backend/alembic.ini upgrade head"
 dashboard-seed = "python -m app.seed"
 dashboard-test = "python -m pytest dashboard/backend/tests"
 dashboard-bundle-art7 = "python dashboard/backend/scripts/bundle_art7_inputs.py"
+dashboard-load-neon = "python dashboard/backend/load_neon.py"
+dashboard-load-test = "python -m pytest dashboard/backend/tests/test_load_neon.py"
 
 [environments]
 default = { features = [], solve-group = "default" }
-dashboard = { features = ["dashboard"], solve-group = "default" }
+dashboard = { features = ["dashboard"], solve-group = "default", no-default-feature = true }
+dashboard-load = { features = ["dashboard"], solve-group = "default" }

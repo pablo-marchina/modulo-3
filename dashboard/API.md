@@ -13,9 +13,11 @@ and `sealed_holdout_lock_202507.json`). Tables `potential`, `segments` and `plan
 seeded from synthetic data (`dashboard/backend/app/fixtures/synthetic_202507.json`), clearly
 labelled `"synthetic": true`. That synthetic data will be replaced by the real model outputs.
 
-The real `potential` grain mirrors the canonical V2 table
-(`data/interim/modeling_dataset_v2_202507.csv`): one row per
-(municipality x service category x age bucket x sex).
+In production, `potential` is loaded from the canonical V2 table
+(`data/interim/modeling_dataset_v2_202507.csv`) by `dashboard/backend/load_neon.py`
+(`pixi run -e dashboard-load dashboard-load-neon`), one row per
+(municipality x service category x age bucket x sex). The loader scores every row with the
+operational benchmark and marks sealed-holdout rows with `prediction_origin`.
 
 The Artifact 7 inputs are read live from `ART7_RESULTS_DIR` when that directory contains the
 frozen comparison and holdout lock (default: the repository's `assets/model_comparison/results/`).
@@ -316,7 +318,13 @@ pixi run -e dashboard dashboard-seed      # load model cards and the synthetic f
 pixi run -e dashboard dashboard-dev       # uvicorn on http://127.0.0.1:8000
 pixi run -e dashboard dashboard-test      # pytest against in-memory SQLite
 pixi run -e dashboard dashboard-bundle-art7    # refresh the committed Artifact 7 snapshot
+pixi run -e dashboard-load dashboard-load-neon # load the real scored rows
 ```
+
+The `dashboard` environment is deliberately minimal (FastAPI, SQLAlchemy, psycopg, pydantic) so
+a deployed serverless function stays light; `pandas` and `scikit-learn` live only in the
+`dashboard-load` environment, which the one-off loader needs. The served request path never
+imports them.
 
 With no `DATABASE_URL`, the app uses a local SQLite file and seeds itself on startup, so the
 frontend has a working API with the synthetic fixture out of the box. Outside `local`/`test`,
