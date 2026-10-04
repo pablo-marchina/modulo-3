@@ -1,0 +1,91 @@
+import type { Measure } from "@/lib/api/types";
+import {
+  BADGE_DESCRIPTIONS,
+  BADGE_LABELS,
+  BADGE_OF,
+  type Badge,
+  type EvidenceType,
+} from "@/lib/domain";
+
+const BADGE_STYLES: Record<Badge, string> = {
+  observed: "border-sky-200 bg-sky-50 text-sky-800",
+  predicted: "border-violet-200 bg-violet-50 text-violet-800",
+  post_stratified: "border-amber-200 bg-amber-50 text-amber-900",
+  scenario: "border-rose-200 bg-rose-50 text-rose-800",
+};
+
+const BADGE_MARKS: Record<Badge, string> = {
+  observed: "O",
+  predicted: "P",
+  post_stratified: "PS",
+  scenario: "S",
+};
+
+/** Shows how a value was obtained. Attach one to every number on screen. */
+export function EvidenceBadge({ type, compact = false }: { type: EvidenceType; compact?: boolean }) {
+  const badge = BADGE_OF[type];
+  return (
+    <span
+      title={`${BADGE_LABELS[badge]}: ${BADGE_DESCRIPTIONS[badge]}`}
+      className={`inline-flex shrink-0 items-center rounded border px-1.5 py-px text-[0.65rem] font-semibold uppercase tracking-wide ${BADGE_STYLES[badge]}`}
+    >
+      {compact ? (
+        <>
+          <span aria-hidden="true">{BADGE_MARKS[badge]}</span>
+          <span className="sr-only">{BADGE_LABELS[badge]}</span>
+        </>
+      ) : (
+        BADGE_LABELS[badge]
+      )}
+    </span>
+  );
+}
+
+export function formatNumber(value: number | null, digits = 2): string {
+  if (value === null) return "n/a";
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
+}
+
+/** A number together with its evidence badge. */
+export function MeasureValue({
+  measure,
+  digits = 2,
+  unit,
+  compact = false,
+}: {
+  measure: Measure;
+  digits?: number;
+  unit?: string;
+  compact?: boolean;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 tabular-nums">
+      <span>
+        {formatNumber(measure.value, digits)}
+        {unit && measure.value !== null ? <span className="text-slate-500"> {unit}</span> : null}
+      </span>
+      <EvidenceBadge type={measure.evidence_type} compact={compact} />
+    </span>
+  );
+}
+
+const LEGEND_TYPES: EvidenceType[] = ["OBSERVED", "MODEL_PREDICTED", "POST_STRATIFIED", "SCENARIO_ALLOCATED"];
+
+/** Explains the four badges. */
+export function EvidenceLegend() {
+  return (
+    <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {LEGEND_TYPES.map((type) => {
+        const badge = BADGE_OF[type];
+        return (
+          <div key={badge} className="flex flex-col gap-1">
+            <dt>
+              <EvidenceBadge type={type} />
+            </dt>
+            <dd className="text-sm text-slate-600">{BADGE_DESCRIPTIONS[badge]}</dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}

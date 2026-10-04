@@ -13,7 +13,61 @@ no-private-drive-links:
   script:
     - python scripts/check_private_links.py
 
+no-committed-secrets:
+  extends: .python
+  script:
+    - python scripts/check_no_secrets.py
+
+dashboard-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-dashboard
+    paths:
+      - .pixi
+  script:
+    - pixi run -e dashboard dashboard-test
+  rules:
+    - changes:
+        - dashboard/**
+        - pixi.toml
+        - pixi.lock
+        - assets/model_comparison/results/**
+
 qa-harness-selftest:
   extends: .python
   script:
     - python src/qa/artifact7_qa.py --selftest
+
+# Artifact 8 harness. Stdlib-only and data-free by design, so it runs on the
+# same bare image as the guards above: the checks it exercises are seeded
+# samples, not the git-ignored project data.
+artifact-8-qa-selftest:
+  extends: .python
+  script:
+    - python src/qa/artifact8_qa.py --selftest
+
+# Artifact 8 final model (#191). Data-free: the scoring tests build a synthetic fixture and the
+# overfitting module has a synthetic self-check. It runs the pixi task, so the interpreter (Python 3.14)
+# and the package versions are the ones pixi.lock pins, the same task a developer runs locally. The first
+# run installs the whole default environment (AutoML and boosting libraries included); .pixi is cached.
+final-model-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-final-model
+
+# Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
+# Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name
+# conflict on merge. scipy + scikit-learn are needed because uncertainty.py imports
+# evaluation_benchmark.
+final-model-uncertainty-tests:
+  stage: check
+  image: python:3.12-slim
+  script:
+    - pip install --quiet "numpy>=2.5.2,<3" "pandas>=3.0.5,<4" "scipy>=1.18,<2" "scikit-learn>=1.9.0,<2"
+    - python src/final_model/uncertainty.py
