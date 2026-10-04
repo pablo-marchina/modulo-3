@@ -358,7 +358,34 @@ def validate_rebaseline_source_snapshot(ns: dict, manifest: dict) -> None:
         )
 
 
-def execute_historical_cells(repo: Path, manifest: dict) -> None:
+def _run_historical_cell(nb: dict, idx: int, ns: dict) -> None:
+    source = "".join(nb["cells"][idx].get("source", []))
+    if not source.strip():
+        raise RuntimeError(f"Historical generator cell {idx} is empty")
+    print(f"\n[execute] historical cell {idx}")
+    exec(compile(source, f"{NOTEBOOK_PATH}::cell_{idx}", "exec"), ns, ns)
+
+
+def execute_historical_cells(
+    repo: Path,
+    manifest: dict,
+    *,
+    reference_month: str | None = None,
+    ans_dir: Path | None = None,
+    interim_dir: Path | None = None,
+    validate_snapshot: bool = True,
+) -> None:
+    """Run the frozen generator cells, optionally for a month other than the locked July one.
+
+    The defaults reproduce the accepted July 202507 artifact byte for byte. The keyword
+    overrides let part 2 of the 2025 panel rebuild use the same recipe on another month:
+    cell 2 (which defines the pipeline constants) runs first, then `REFERENCE_MONTH`,
+    `ANS_DIR` and `INTERIM_DIR` are replaced before cells 13..52 run. `validate_snapshot`
+    checks the ANS source observations the rebaseline was reviewed against; that contract
+    only holds for July, so pass `False` for any other month. `interim_dir` is created if
+    it does not exist, so a caller can write the month's tables into its own directory and
+    never touch the locked `data/interim/` files.
+    """
     nb = historical_notebook(repo)
     ns: dict = {
         "__name__": "__canonical_v2_rebuild__",
@@ -368,26 +395,29 @@ def execute_historical_cells(repo: Path, manifest: dict) -> None:
     old_cwd = Path.cwd()
     try:
         os.chdir(notebook_dir)
+        # Cell 2 defines ANS_DIR, INTERIM_DIR and REFERENCE_MONTH. Run it first, then apply
+        # the per-month overrides; a default call keeps cell 2's own constants untouched.
+        _run_historical_cell(nb, CELLS[0], ns)
+        if reference_month is not None:
+            ns["REFERENCE_MONTH"] = reference_month
+        if ans_dir is not None:
+            ns["ANS_DIR"] = Path(ans_dir)
+        if interim_dir is not None:
+            ns["INTERIM_DIR"] = Path(interim_dir)
+            ns["INTERIM_DIR"].mkdir(parents=True, exist_ok=True)
+
         # Cell 18 builds the claims dataframe in memory; cell 23 persists the exact
         # analysis-ready claims CSV required by 7_model_comparison.ipynb. Cell 50 then
         # materializes beneficiary exposure + the legacy beneficiary-links aggregate.
         # Check the reviewed rebaseline source observations before cell 52 is allowed
         # to overwrite the canonical modeling dataset.
-        for idx in CELLS[:-1]:
-            source = "".join(nb["cells"][idx].get("source", []))
-            if not source.strip():
-                raise RuntimeError(f"Historical generator cell {idx} is empty")
-            print(f"\n[execute] historical cell {idx}")
-            exec(compile(source, f"{NOTEBOOK_PATH}::cell_{idx}", "exec"), ns, ns)
+        for idx in CELLS[1:-1]:
+            _run_historical_cell(nb, idx, ns)
 
-        validate_rebaseline_source_snapshot(ns, manifest)
+        if validate_snapshot:
+            validate_rebaseline_source_snapshot(ns, manifest)
 
-        idx = 52
-        source = "".join(nb["cells"][idx].get("source", []))
-        if not source.strip():
-            raise RuntimeError(f"Historical generator cell {idx} is empty")
-        print(f"\n[execute] historical cell {idx}")
-        exec(compile(source, f"{NOTEBOOK_PATH}::cell_{idx}", "exec"), ns, ns)
+        _run_historical_cell(nb, CELLS[-1], ns)
     finally:
         os.chdir(old_cwd)
 
