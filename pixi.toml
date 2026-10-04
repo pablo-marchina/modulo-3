@@ -18,6 +18,16 @@ reproduce-art7-cached-lock = "python scripts/reproduce_art7_unified_comparison.p
 # One-shot sealed-holdout evaluation (#163): the ONLY path that scores the sealed rows. It is
 # deliberately outside reproduce-art7 and refuses to run again once the lock exists.
 evaluate-sealed-holdout = "python scripts/evaluate_sealed_holdout_once.py"
+
+
+# Per-service breakdown of the frozen development evidence, plus the event/service overlap audit.
+# Development-only: it re-scores out of fold and never touches the sealed holdout.
+metrics-by-service = "python src/final_model/metrics_by_service.py"
+
+# Artifact 8 (#176): automatic wider model search on the July development data. Deterministic
+# (fixed seed, time budget and trial cap); writes assets/final_model/automl_search_202507.{json,md}.
+automl-search = "python scripts/run_automl_search_202507.py"
+
 # Release freeze (#164): run once on the submitted commit, after the final notebook run is committed.
 # It fits nothing; it checks the dataset lock and the clean run and writes the release manifest.
 freeze-art7-release = "python scripts/freeze_art7_release_package.py"
@@ -50,6 +60,10 @@ tabulate = ">=0.9.0,<0.10"
 python-dotenv = ">=1.0.1,<2"
 pip = ">=26.2.1,<27"
 python = ">=3.14"
+flaml = ">=2.7.0,<3"
+xgboost = ">=3.4.2,<4"
+lightgbm = ">=4.7.0,<5"
+catboost = ">=1.2.10,<2"
 
 [activation.env]
 PYTHONNOUSERSITE = "1"

@@ -971,7 +971,7 @@ The second baseline (the first being Regression) is a single `DecisionTreeRegres
 
 ### 4.4. Model Comparison
 
-This section compares a transparent stratified-rate benchmark with five tuned candidate models on the canonical V2 modeling table, in which each row is one beneficiary municipality, service category, age bucket, and sex, its exposure is the number of active beneficiary links of that cell, and its utilization proxy is the number of observed health-care events. Every number in the section comes from `notebooks/7_model_comparison.ipynb` [38] and the shared evaluation module `notebooks/evaluation_benchmark.py` [39], executed on the accepted 19,880-row snapshot for July 2025. Before any model is fit, the notebook checks that snapshot against its committed lock (row counts per split, column order, and SHA-256) and stops if they differ. Subsections 4.4.1 and 4.4.2 fix how models are scored and validated; the subsections after them report the candidates, their tuning, the comparative results, and the explainability evidence.
+This section compares a transparent stratified-rate benchmark with five tuned candidate models on the canonical V2 modeling table, in which each row is one beneficiary municipality, service category, age bucket, and sex, its exposure is the number of active beneficiary links of that cell, and its utilization proxy is the number of observed health-care events. Every number in the section comes from `notebooks/7_model_comparison.ipynb` [38] and the shared evaluation module `src/evaluation/evaluation_benchmark.py` [39], executed on the accepted 19,880-row snapshot for July 2025. Before any model is fit, the notebook checks that snapshot against its committed lock (row counts per split, column order, and SHA-256) and stops if they differ. Subsections 4.4.1 and 4.4.2 fix how models are scored and validated; the subsections after them report the candidates, their tuning, the comparative results, and the explainability evidence.
 
 > Definitions used in this section (utilization proxy, exposure, valid zeros, model selection, partner-facing limitations) and the criterion-to-evidence map are frozen in [evidence_framework_4_4.md](evidence_framework_4_4.md). Reference them there instead of redefining them here.
 
@@ -1265,7 +1265,7 @@ People affected, and ethics. The people most affected by the model's decisions a
 36. T24 G03. Hypothesis Formulation: Breast Cancer Demand (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/5_hypotheses.ipynb.
 37. Efron B, Tibshirani RJ. An Introduction to the Bootstrap. New York: Chapman and Hall; 1993.
 38. T24 G03. Model Comparison: Artifact 7 Reproducible Evaluation [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/7_model_comparison.ipynb.
-39. T24 G03. Shared V2 Evaluation Module [Python module]. São Paulo: Inteli; 2026. Available from: notebooks/evaluation_benchmark.py.
+39. T24 G03. Shared V2 Evaluation Module [Python module]. São Paulo: Inteli; 2026. Available from: src/evaluation/evaluation_benchmark.py.
 40. Willmott CJ, Matsuura K. Advantages of the mean absolute error (MAE) over the root mean square error (RMSE) in assessing average model performance. Clim Res. 2005;30(1):79-82. doi:10.3354/cr030079.
 41. McCullagh P, Nelder JA. Generalized Linear Models. 2nd ed. London: Chapman and Hall; 1989.
 42. Draper NR, Smith H. Applied Regression Analysis. 3rd ed. New York: Wiley; 1998.

@@ -62,7 +62,7 @@ FACTORIES = {
 def load_evaluation_module(repo: Path):
     import importlib.util
 
-    path = repo / "notebooks" / "evaluation_benchmark.py"
+    path = repo / "src" / "evaluation" / "evaluation_benchmark.py"
     spec = importlib.util.spec_from_file_location("evaluation_benchmark", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
