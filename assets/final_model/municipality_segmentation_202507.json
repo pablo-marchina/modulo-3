@@ -79,12 +79,12 @@
     "candidates": [
       {
         "k": 3,
-        "inertia": 628.9119973217469,
+        "inertia": 628.9119973217471,
         "silhouette": 0.2178466567903334
       },
       {
         "k": 4,
-        "inertia": 567.030439645683,
+        "inertia": 567.0304396456833,
         "silhouette": 0.21329315987600458
       },
       {
@@ -94,17 +94,17 @@
       },
       {
         "k": 6,
-        "inertia": 485.71789511985446,
+        "inertia": 485.7178951198544,
         "silhouette": 0.18740370749314586
       },
       {
         "k": 7,
-        "inertia": 436.43536742463897,
+        "inertia": 436.4353674246388,
         "silhouette": 0.1732473111861697
       },
       {
         "k": 8,
-        "inertia": 402.8807724968092,
+        "inertia": 402.88077249680913,
         "silhouette": 0.15653403669018584
       }
     ],
@@ -261,7 +261,7 @@
           }
         },
         {
-          "text": "Against the benchmark, the segment under-predicts demand by 0.16 events per 1,000 active beneficiaries (overall 0.17).",
+          "text": "Against the benchmark, the segment under-predicts demand by 0.16 events per 1,000 active beneficiaries (overall -0.17).",
           "check": {
             "metric": "mean_gap",
             "group": "S1",
@@ -368,7 +368,7 @@
           }
         },
         {
-          "text": "Against the benchmark, the segment over-predicts demand by 1.63 events per 1,000 active beneficiaries (overall 0.17).",
+          "text": "Against the benchmark, the segment over-predicts demand by 1.63 events per 1,000 active beneficiaries (overall -0.17).",
           "check": {
             "metric": "mean_gap",
             "group": "S2",
@@ -475,7 +475,7 @@
           }
         },
         {
-          "text": "Against the benchmark, the segment over-predicts demand by 0.43 events per 1,000 active beneficiaries (overall 0.17).",
+          "text": "Against the benchmark, the segment over-predicts demand by 0.43 events per 1,000 active beneficiaries (overall -0.17).",
           "check": {
             "metric": "mean_gap",
             "group": "S3",

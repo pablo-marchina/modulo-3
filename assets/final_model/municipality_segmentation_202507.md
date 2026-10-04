@@ -101,19 +101,19 @@ Each segment below is described by the clauses that are re-derived from the stat
 
 **Group description in business terms:** S1 is a high-activity group, mostly breast_imaging (98% of its observed volume).
 
-S1 covers 144 municipalities, 76.1% of the 450 in scope. Its municipalities hold 1,533,957 active beneficiaries (de-duplicated across the five service rows), 76.1% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 19,162 and 179 observed claims. Against the benchmark, the segment under-predicts demand by 0.16 events per 1,000 active beneficiaries (overall 0.17). Most exposure sits in the <40 age bucket, 60.9% of the segment. Women account for 52.1% of its exposure.
+S1 covers 144 municipalities, 76.1% of the 450 in scope. Its municipalities hold 1,533,957 active beneficiaries (de-duplicated across the five service rows), 76.1% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 19,162 and 179 observed claims. Against the benchmark, the segment under-predicts demand by 0.16 events per 1,000 active beneficiaries (overall -0.17). Most exposure sits in the <40 age bucket, 60.9% of the segment. Women account for 52.1% of its exposure.
 
 ### S2
 
 **Group description in business terms:** S2 is a low-activity group, mostly breast_imaging (99% of its observed volume).
 
-S2 covers 264 municipalities, 16.1% of the 450 in scope. Its municipalities hold 323,996 active beneficiaries (de-duplicated across the five service rows), 16.1% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,586 and 9 observed claims. Against the benchmark, the segment over-predicts demand by 1.63 events per 1,000 active beneficiaries (overall 0.17). Most exposure sits in the <40 age bucket, 71.8% of the segment. Women account for 42.1% of its exposure.
+S2 covers 264 municipalities, 16.1% of the 450 in scope. Its municipalities hold 323,996 active beneficiaries (de-duplicated across the five service rows), 16.1% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,586 and 9 observed claims. Against the benchmark, the segment over-predicts demand by 1.63 events per 1,000 active beneficiaries (overall -0.17). Most exposure sits in the <40 age bucket, 71.8% of the segment. Women account for 42.1% of its exposure.
 
 ### S3
 
 **Group description in business terms:** S3 is a high-activity group, mostly breast_imaging (98% of its observed volume).
 
-S3 covers 42 municipalities, 7.9% of the 450 in scope. Its municipalities hold 158,524 active beneficiaries (de-duplicated across the five service rows), 7.9% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,055 and 33 observed claims. Against the benchmark, the segment over-predicts demand by 0.43 events per 1,000 active beneficiaries (overall 0.17). Most exposure sits in the <40 age bucket, 60.8% of the segment. Women account for 53.1% of its exposure.
+S3 covers 42 municipalities, 7.9% of the 450 in scope. Its municipalities hold 158,524 active beneficiaries (de-duplicated across the five service rows), 7.9% of the July 2025 total. The two highest-volume services are breast_imaging and hormonal_targeted_therapy, at 2,055 and 33 observed claims. Against the benchmark, the segment over-predicts demand by 0.43 events per 1,000 active beneficiaries (overall -0.17). Most exposure sits in the <40 age bucket, 60.8% of the segment. Women account for 53.1% of its exposure.
 
 ### Segment stats
 
@@ -145,13 +145,13 @@ Per-service exposure-weighted observed rate, predicted rate and gap (events per 
 
 ## 6. Labels and regeneration
 
-`municipality_segment_labels_202507.csv` has 450 rows with columns `CD_MUNICIPIO_BENEFICIARIO`, `SG_UF_BENEFICIARIO`, `split`, `segment_label`. The CSV is git-ignored by repository policy (`.gitignore` carries `*.csv`), so it is not committed; regenerate it with:
+`municipality_segment_labels_202507.csv` has 450 rows with columns `CD_MUNICIPIO_BENEFICIARIO`, `SG_UF_BENEFICIARIO`, `split`, `segment_label`. The CSV is the downstream join table and is git-ignored by repository policy (`.gitignore` carries `*.csv`); the committed, inspectable twin is `municipality_segment_labels_202507.json`, the same rows in the same order. Regenerate both with:
 
 ```bash
 pixi run segment-municipalities
 ```
 
-which rewrites the CSV, the JSON (`municipality_segmentation_202507.json`), this report and the figure (`municipality_segmentation_202507.png`) in one deterministic pass (seed 42).
+which rewrites the CSV, the labels JSON twin (`municipality_segment_labels_202507.json`), the segmentation JSON (`municipality_segmentation_202507.json`), this report and the figure (`municipality_segmentation_202507.png`) in one deterministic pass (seed 42).
 
 ## 7. Definition of done and acceptance criteria
 
@@ -160,11 +160,11 @@ The issue #178 card's own checklist, each item with this run's evidence.
 | Type | Criterion | Evidence |
 |---|---|---|
 | DoD | Every municipality, including the ones kept aside for later testing, has a group label. | `municipality_segment_labels_202507.csv` has 450 rows and 450 unique municipality codes -- all 450 in scope, 357 development + 93 sealed -- and every row carries a non-empty `segment_label`. |
-| DoD | A report and chart are saved, with a plain description of each group. | This report (`municipality_segmentation_202507.md`) and the chart `assets/final_model/figures/municipality_segmentation_202507.png` are written by the module; each segment gets a plain business line plus 21 machine-checked description clauses. |
+| DoD | A report and chart are saved, with a plain description of each group. | This report (`municipality_segmentation_202507.md`) and the chart `assets/final_model/figures/municipality_segmentation_202507.png` are written by the module; each segment gets a plain business line plus 21 description clauses re-derived from the same stats row. |
 | DoD | The chosen number of groups, and how it was chosen, is written down clearly. | Chosen k = 3, picked by maximum silhouette on the support-filtered fit set (section 4, silhouette 0.2178); tie-break = highest silhouette; ties resolved toward the smaller k. |
 | AC | The number of groups is chosen using only the training municipalities. | Silhouette is scored on the 52 development municipalities that clear the support filter (`k_selection_scope` = `development_only_and_support_filtered`); no sealed municipality enters the k search. |
-| AC | The plain description of each group actually matches what the numbers show for that group. | All 21 clause checks are re-derived from the stats table on every run; a mismatch raises and the artifacts are not written, so no description sentence can drift from the numbers. |
-| AC | The output is a single, simple label per municipality, ready to be added to other tables. | `municipality_segment_labels_202507.csv` has exactly one `segment_label` column (values S1, S2, S3) keyed by `CD_MUNICIPIO_BENEFICIARIO`. |
+| AC | The plain description of each group actually matches what the numbers show for that group. | All 21 clause checks are re-derived from the same stats row that produced the sentence, so a mismatch raises and the artifacts are not written. This catches format/refactor drift -- it is a self-consistency check of that row, not an independent check of `_segment_record`. |
+| AC | The output is a single, simple label per municipality, ready to be added to other tables. | `municipality_segment_labels_202507.csv` has exactly one `segment_label` column (values S1, S2, S3) keyed by `CD_MUNICIPIO_BENEFICIARIO`; downstream tables join on its `CD_MUNICIPIO_BENEFICIARIO`/`segment_label` columns. `municipality_segment_labels_202507.json` is the committed, inspectable evidence for this AC. |
 
 ### Engineering invariants (supporting evidence)
 
@@ -180,6 +180,6 @@ Internal guarantees behind the checklist above, not the card's criteria.
 | k is re-picked on the fit set by max silhouette, ties to the smaller k. | Chosen k = 3 (silhouette 0.2178); tie-break = highest silhouette; ties resolved toward the smaller k. |
 | The JSON records the support threshold, its unit and the fit-set size. | `fit_support_threshold` = 1000, `fit_support_unit` = `QT_BENEFICIARIO_ATIVO`, `n_fit_municipalities` = 52. |
 | A sensitivity note reports the chosen k and silhouette for the 200 / 1,000 / 2,000 thresholds. | `k_selection_sensitivity.thresholds` in the JSON: 200 -> k=3 (0.1831); 1,000 -> k=3 (0.2178); 2,000 -> k=4 (0.2320). |
-| The report is generated by the module and its per-segment sentences are machine-checked. | 21 clause checks are re-derived from the stats table and verified on every run; a mismatch raises and the artifact is not written. |
+| The report is generated by the module and its per-segment sentences are re-derived from the stats table. | 21 clause checks are re-derived from the same stats row `describe_segment` built them from and verified on every run; a mismatch raises and the artifact is not written. They catch format/refactor drift, not a bug inside `_segment_record` that corrupts the row both sides read. |
 | The figure is written to a git-trackable PNG path (not a `*.csv`). | `assets/final_model/figures/municipality_segmentation_202507.png` at dpi 150 with `bbox_inches="tight"`. |
 | The segmentation is reproducible from a pixi task. | `pixi run segment-municipalities` rewrites the JSON, the CSV, this report and the figure in one deterministic pass. |

@@ -19,13 +19,30 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
+import tempfile
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
-from sklearn.cluster import KMeans
-from sklearn.metrics import silhouette_score
-from sklearn.preprocessing import StandardScaler
+# Byte-reproducible artifacts: KMeans sums squared distances in an OpenMP-parallel reduction, and the
+# reduction order (so the last bits of `inertia_`) depends on the thread count. Pin every numeric
+# backend to one thread before numpy/scikit-learn import, so repeated runs write byte-identical JSON.
+for _thread_variable in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ[_thread_variable] = "1"
+del _thread_variable
+
+# The thread pins above must run before the numeric libraries load, so these imports deliberately
+# follow executable code (ruff's E402 is suppressed, matching the repo's other deferred imports).
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from sklearn.cluster import KMeans  # noqa: E402
+from sklearn.metrics import silhouette_score  # noqa: E402
+from sklearn.preprocessing import StandardScaler  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -36,6 +53,11 @@ SEGMENTATION_JSON_PATH = Path(
 )
 SEGMENT_LABELS_PATH = Path(
     f"assets/final_model/municipality_segment_labels_{REFERENCE_MONTH}.csv"
+)
+# The CSV twin above is blocked by the `*.csv` ignore rule, so this JSON is the committed,
+# inspectable labels artifact for AC3, written from the same frame in the same row order.
+SEGMENT_LABELS_JSON_PATH = Path(
+    f"assets/final_model/municipality_segment_labels_{REFERENCE_MONTH}.json"
 )
 SEGMENTATION_REPORT_PATH = Path(
     f"assets/final_model/municipality_segmentation_{REFERENCE_MONTH}.md"
@@ -118,6 +140,7 @@ SERVICE_SHARING_RATIONALE = (
     "exposure is ever non-constant."
 )
 
+# Frozen July 2025 split counts; update all three together for another reference month.
 N_MUNICIPALITIES = 450
 N_DEV_MUNICIPALITIES = 357
 N_SEALED_MUNICIPALITIES = 93
@@ -833,7 +856,7 @@ def describe_segment(row, overall, services=SERVICES):
         {
             "text": (
                 f"Against the benchmark, the segment {direction} demand by {abs(gap):.2f} events "
-                f"per 1,000 active beneficiaries (overall {abs(float(overall['mean_gap'])):.2f})."
+                f"per 1,000 active beneficiaries (overall {float(overall['mean_gap']):+.2f})."
             ),
             "check": {
                 "metric": "mean_gap",
@@ -955,6 +978,35 @@ def _json_default(value):
     raise TypeError(f"object of type {type(value).__name__} is not JSON serializable")
 
 
+LABEL_COLUMNS = (GROUP_COLUMN, STATE_COLUMN, SPLIT_COLUMN, "segment_label")
+
+
+def _label_frame(labels, municipality_attributes):
+    """The per-municipality label table, columns pinned and in the frame's natural row order."""
+    frame = labels.to_frame().join(municipality_attributes).reset_index()
+    return frame[[*LABEL_COLUMNS]]
+
+
+def write_label_outputs(label_frame, labels_path, labels_json_path):
+    """Write the label table as the downstream CSV plus the committed JSON twin.
+
+    The CSV is the join table other tables read; `*.csv` is git-ignored, so the JSON is the
+    committed, inspectable twin for AC3. Both carry the same rows in the same order, keyed by
+    `CD_MUNICIPIO_BENEFICIARIO` and `segment_label`.
+    """
+    labels_path.parent.mkdir(parents=True, exist_ok=True)
+    label_frame.to_csv(labels_path, index=False)
+    labels_json_path.parent.mkdir(parents=True, exist_ok=True)
+    labels_json_path.write_text(
+        json.dumps(
+            label_frame.to_dict(orient="records"), indent=2, default=_json_default
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return labels_path, labels_json_path
+
+
 def write_outputs(
     repo_root,
     feature_columns,
@@ -970,7 +1022,7 @@ def write_outputs(
     sensitivity,
     service_axis,
 ):
-    """Write the segmentation JSON and the per-municipality label CSV, and return their paths."""
+    """Write the segmentation JSON and the per-municipality label CSV + JSON twin, and return their paths."""
     segments = []
     for label in stats.index:
         segments.append(
@@ -1025,14 +1077,13 @@ def write_outputs(
         json.dumps(payload, indent=2, default=_json_default) + "\n", encoding="utf-8"
     )
 
-    label_frame = labels.to_frame().join(municipality_attributes).reset_index()
-    label_frame = label_frame[
-        [GROUP_COLUMN, STATE_COLUMN, SPLIT_COLUMN, "segment_label"]
-    ]
-    labels_path = repo_root / SEGMENT_LABELS_PATH
-    labels_path.parent.mkdir(parents=True, exist_ok=True)
-    label_frame.to_csv(labels_path, index=False)
-    return json_path, labels_path
+    label_frame = _label_frame(labels, municipality_attributes)
+    labels_path, labels_json_path = write_label_outputs(
+        label_frame,
+        repo_root / SEGMENT_LABELS_PATH,
+        repo_root / SEGMENT_LABELS_JSON_PATH,
+    )
+    return json_path, labels_path, labels_json_path
 
 
 def _markdown_table(headers, rows, right_align=None):
@@ -1081,14 +1132,16 @@ def write_report(
     service_axis,
     json_path,
     labels_path,
+    labels_json_path,
     figure_path,
     services=SERVICES,
 ):
     """Write the generated markdown report and return its path.
 
-    Every number is interpolated from the run that also writes the JSON, CSV and figure, and the
-    per-segment sentences are the clauses already verified against the stats table, so no prose
-    here can drift from the artifact.
+    Every number is interpolated from the run that also writes the JSON, CSV and figure. The
+    per-segment sentences are the clauses whose checks `verify_descriptions` re-derives from the
+    same stats row `describe_segment` built them from, so those checks catch format and refactor
+    drift in that row -- they do not independently verify `_segment_record`.
     """
     n_fit = int(len(fit_municipalities))
     n_total = int(overall["n_municipalities"])
@@ -1180,9 +1233,11 @@ def write_report(
         ],
         [
             "The report is generated by the module and its per-segment sentences are "
-            "machine-checked.",
-            f"{n_clause_checks} clause checks are re-derived from the stats table and verified on "
-            f"every run; a mismatch raises and the artifact is not written.",
+            "re-derived from the stats table.",
+            f"{n_clause_checks} clause checks are re-derived from the same stats row "
+            "`describe_segment` built them from and verified on every run; a mismatch raises and "
+            "the artifact is not written. They catch format/refactor drift, not a bug inside "
+            "`_segment_record` that corrupts the row both sides read.",
         ],
         [
             "The figure is written to a git-trackable PNG path (not a `*.csv`).",
@@ -1209,7 +1264,7 @@ def write_report(
             f"This report (`{SEGMENTATION_REPORT_PATH.name}`) and the chart "
             f"`{figure_path.relative_to(repo_root)}` are written by the module; each segment gets a "
             "plain business line plus "
-            f"{n_clause_checks} machine-checked description clauses.",
+            f"{n_clause_checks} description clauses re-derived from the same stats row.",
         ],
         [
             "DoD",
@@ -1228,16 +1283,19 @@ def write_report(
             "AC",
             "The plain description of each group actually matches what the numbers show for that "
             "group.",
-            f"All {n_clause_checks} clause checks are re-derived from the stats table on every run; "
-            "a mismatch raises and the artifacts are not written, so no description sentence can "
-            "drift from the numbers.",
+            f"All {n_clause_checks} clause checks are re-derived from the same stats row that "
+            "produced the sentence, so a mismatch raises and the artifacts are not written. This "
+            "catches format/refactor drift -- it is a self-consistency check of that row, not an "
+            "independent check of `_segment_record`.",
         ],
         [
             "AC",
             "The output is a single, simple label per municipality, ready to be added to other "
             "tables.",
             f"`{labels_path.name}` has exactly one `segment_label` column (values {label_values}) "
-            f"keyed by `{GROUP_COLUMN}`.",
+            f"keyed by `{GROUP_COLUMN}`; downstream tables join on its "
+            f"`{GROUP_COLUMN}`/`segment_label` columns. `{labels_json_path.name}` is the committed, "
+            "inspectable evidence for this AC.",
         ],
     ]
 
@@ -1446,15 +1504,17 @@ def write_report(
             "## 6. Labels and regeneration",
             "",
             f"`{labels_path.name}` has {n_labels} rows with columns "
-            f"`{GROUP_COLUMN}`, `{STATE_COLUMN}`, `{SPLIT_COLUMN}`, `segment_label`. The CSV is "
-            "git-ignored by repository policy (`.gitignore` carries `*.csv`), so it is not "
-            "committed; regenerate it with:",
+            f"`{GROUP_COLUMN}`, `{STATE_COLUMN}`, `{SPLIT_COLUMN}`, `segment_label`. The CSV is the "
+            "downstream join table and is git-ignored by repository policy (`.gitignore` carries "
+            f"`*.csv`); the committed, inspectable twin is `{labels_json_path.name}`, the same rows "
+            "in the same order. Regenerate both with:",
             "",
             "```bash",
             "pixi run segment-municipalities",
             "```",
             "",
-            "which rewrites the CSV, the JSON "
+            "which rewrites the CSV, the labels JSON twin "
+            f"(`{labels_json_path.name}`), the segmentation JSON "
             f"(`{json_path.name}`), this report and the figure (`{figure_path.name}`) in one "
             f"deterministic pass (seed {RANDOM_STATE}).",
             "",
@@ -1612,7 +1672,7 @@ def main(argv=None):
         [STATE_COLUMN, SPLIT_COLUMN]
     ].first()
     split_counts = attributes[SPLIT_COLUMN].value_counts().to_dict()
-    json_path, labels_path = write_outputs(
+    json_path, labels_path, labels_json_path = write_outputs(
         repo,
         list(features.columns),
         scaler,
@@ -1642,6 +1702,7 @@ def main(argv=None):
         service_axis,
         json_path,
         labels_path,
+        labels_json_path,
         repo / SEGMENTATION_FIGURE_PATH,
     )
     figure_path = plot_segmentation(
@@ -1675,6 +1736,7 @@ def main(argv=None):
         print()
     print(f"  segmentation -> {json_path.relative_to(repo)}")
     print(f"  labels       -> {labels_path.relative_to(repo)}")
+    print(f"  labels json  -> {labels_json_path.relative_to(repo)}")
     print(f"  report       -> {report_path.relative_to(repo)}")
     print(f"  figure       -> {figure_path.relative_to(repo)}")
     return 0
@@ -1898,6 +1960,21 @@ def _selfcheck() -> None:
         raise AssertionError(
             "municipality_exposure accepted a frame with non-uniform cell exposure"
         )
+
+    # The labels are written twice from one frame: a git-ignored CSV (the downstream join table) and
+    # the committed JSON twin. Assert the two serializations carry the same municipality-to-label map.
+    label_attributes = frame.groupby(GROUP_COLUMN, observed=True)[
+        [STATE_COLUMN, SPLIT_COLUMN]
+    ].first()
+    label_frame = _label_frame(labels, label_attributes)
+    assert len(label_frame) == n_municipalities
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        csv_path = Path(tmp_dir) / "labels.csv"
+        labels_json_path = Path(tmp_dir) / "labels.json"
+        write_label_outputs(label_frame, csv_path, labels_json_path)
+        csv_records = pd.read_csv(csv_path, dtype=str).to_dict(orient="records")
+        json_records = json.loads(labels_json_path.read_text(encoding="utf-8"))
+    assert json_records == csv_records, "labels JSON twin disagrees with the CSV"
 
     print("segmentation self-check OK")
 
