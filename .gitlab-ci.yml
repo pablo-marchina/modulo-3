@@ -61,6 +61,19 @@ final-model-tests:
   script:
     - pixi run test-final-model
 
+# Artifact 8 municipality segmentation (#178). Data-free: `--selfcheck` exercises the synthetic
+# fixtures only and never reads the git-ignored project data. It runs on the same pinned pixi image
+# and `pixi-default` cache as `final-model-tests`, so the interpreter and package versions match.
+final-model-segmentation-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run python src/final_model/segmentation.py --selfcheck
+
 # Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
 # Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name
 # conflict on merge. scipy + scikit-learn are needed because uncertainty.py imports
