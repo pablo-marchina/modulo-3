@@ -1,6 +1,6 @@
 # Predictive Model of Potential Patient Demand: Documentation - Inteli
 
-## Pathways
+## Pathways - Group 03
 Anna Castellini, Leonardo Blagevitch, Guilherme Nunes, Maria Clara Bosschart, Matheus Almeida, Oscar Luiggi, Pablo Marchina e Victoria Garcia.
 
 ## Table of Contents
