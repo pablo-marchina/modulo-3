@@ -9,7 +9,10 @@ seven North-region states and each month of 2025 it needs four TISS submissions
 Only the raw zips are canonical. They are written under the Git-ignored tree
 `data/raw/ans/panel_2025/` and are never extracted unless `--extract` is passed.
 The July locked inputs used by Artifact 7 live elsewhere under `data/raw/ans/`;
-the destination guard here structurally forbids writing outside `panel_2025/`.
+every write is kept inside the resolved panel directory, so those locked paths
+are never touched. The default directory is `data/raw/ans/panel_2025/`; passing
+`--dest` may redirect the whole panel elsewhere (e.g. a sandbox), in which case
+nothing under `data/raw/ans/` is written at all.
 
 Usage
     pixi run build-panel-2025                 # download + validate the full panel
