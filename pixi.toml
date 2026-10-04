@@ -32,6 +32,8 @@ check-art7-release = "python scripts/freeze_art7_release_package.py --check"
 # Artifact 8 per-prediction dispersion ranges (#177): municipality-level bootstrap of the rate
 # table, 200 draws with a fixed seed, plus the out-of-fold coverage report.
 uncertainty-202507 = "python scripts/run_uncertainty_202507.py"
+# Artifact 8 (#196): overfitting diagnostics report and its two figures (about 10 minutes).
+overfitting-diagnostics = "python scripts/run_overfitting_diagnostics_202507.py"
 
 # H2 / regional-comparison reproduction. Notebook 1 refreshes CONS only when the ANS remote
 # validators changed; notebooks 2 and 5 then regenerate the comparison and hypothesis outputs.
