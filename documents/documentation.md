@@ -1,4 +1,4 @@
-# Predictive Model Documentation - Inteli
+# Predictive Model of Potential Patient Demand: Documentation - Inteli
 
 ## Pathways
 Anna Castellini, Leonardo Blagevitch, Guilherme Nunes, Maria Clara Bosschart, Matheus Almeida, Oscar Luiggi, Pablo Marchina e Victoria Garcia.
