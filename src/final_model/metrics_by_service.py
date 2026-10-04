@@ -438,6 +438,9 @@ def reproduction_check(
             "within_tolerance": bool(abs(observed - expected) <= tolerance),
             # Reported, never compared: a different statistic, not a candidate reproduction.
             "pooled_oof_exposure_weighted_mae": float(pooled[model]),
+            # True where the dataset manifest records a cross-platform spread for this model, so
+            # a reader comparing these numbers across machines knows which rows may not match.
+            "platform_sensitive": model in tolerances,
         })
 
     drifted = [r for r in rows if not r["within_tolerance"]]
@@ -554,9 +557,45 @@ def _check_for(checks: list[dict], model: str) -> dict:
     raise KeyError(f"No reproduction-check row for {model}.")
 
 
+def platform_sensitivity(manifest: dict) -> dict:
+    """Describe which models' numbers are not expected to match digit for digit elsewhere.
+
+    The dataset manifest records a measured cross-platform spread for specific models. That
+    spread is a property of the solver, not of this script: an iterative optimiser's result
+    tracks the platform's linear-algebra library and the number of threads it is allowed, so a
+    re-run on another machine, or on this one with a different thread count, lands a little way
+    off. Naming the affected models in the artifact itself is the durable answer, because
+    re-running would only substitute one machine's value for another's.
+    """
+    tolerances = manifest.get("cross_platform_metric_tolerance", {})
+    affected = sorted(tolerances)
+    return {
+        "models": affected,
+        "source": "cross_platform_metric_tolerance in the dataset manifest",
+        "applies_to": (
+            "every metric for these models, including the per-service rows and the pooled "
+            "ALL_SERVICES row, not only the cv_test_mae the manifest tolerances are stated for"
+        ),
+        "cause": {
+            model: tolerances[model].get("reason", "") for model in affected
+        },
+        "tolerances": {
+            model: float(tolerances[model].get("absolute_tolerance", DEFAULT_METRIC_TOLERANCE))
+            for model in affected
+        },
+        "note": (
+            "A fresh run on a different machine may differ within the stated tolerance for these "
+            "models and should reproduce every other model byte for byte. Such a difference is "
+            "expected and is not evidence that the frozen configurations changed; the "
+            "frozen_metric_reproduction_check is the test that would catch that."
+        ),
+    }
+
+
 def write_metrics_outputs(
     out_dir: Path, table: pd.DataFrame, dev: pd.DataFrame, frame: pd.DataFrame,
     frozen_configs: dict, checks: list[dict], interpretation: dict, overlap: dict,
+    sensitivity: dict,
 ) -> tuple[Path, Path]:
     """Write the per-service table as .md and .json from one set of records, so they cannot disagree."""
     # Not table.to_json: it defaults to double_precision=10 and would silently round every
@@ -604,6 +643,7 @@ def write_metrics_outputs(
             "sealed_holdout_rows": int((frame[SPLIT_COLUMN] != DEVELOPMENT_SCOPE).sum()),
         },
         "frozen_metric_reproduction_check": checks,
+        "platform_sensitivity": sensitivity,
         "interpretation": interpretation,
         "service_overlap_summary": {
             "distinct_events": overlap["distinct_events"],
@@ -661,6 +701,30 @@ def write_metrics_outputs(
         "only and is never compared to the frozen value.",
         "",
         check_table.to_markdown(index=False, floatfmt=".6f"),
+        "",
+        (
+            "All six models should reproduce byte for byte on a re-run."
+            if not sensitivity["models"] else
+            "**Reproducing this table elsewhere.** "
+            + ", ".join(f"`{m}`" for m in sensitivity["models"])
+            + (" is" if len(sensitivity["models"]) == 1 else " are")
+            + " solved by an iterative optimiser, so "
+            + ("its" if len(sensitivity["models"]) == 1 else "their")
+            + " result tracks the platform's linear-algebra library and the number of threads it "
+            "is allowed. The dataset manifest records a measured cross-platform spread for "
+            + ("this model" if len(sensitivity["models"]) == 1 else "these models")
+            + " ("
+            + ", ".join(f"{m}: +/-{t}" for m, t in sensitivity["tolerances"].items())
+            + "), and that spread reaches every number in this report for "
+            + ("that model" if len(sensitivity["models"]) == 1 else "those models")
+            + ", the per-service rows and the pooled aggregate included, not just the "
+            "`cv_test_mae` the tolerance is stated against. A fresh run on another machine may "
+            "therefore differ in the last few digits for "
+            + ("that model" if len(sensitivity["models"]) == 1 else "those models")
+            + " while reproducing every other model exactly. That is expected and is not "
+            "evidence that the frozen configurations moved; the check above is what would catch "
+            "that, and it is evaluated against the manifest's own tolerance."
+        ),
         "",
         "## Per-service metrics",
         "",
@@ -1007,11 +1071,13 @@ def main() -> int:
         for r in all_records if r["service"] == ALL_SERVICES_LABEL
     }
     checks = reproduction_check(summaries, rule, manifest, pooled)
+    sensitivity = platform_sensitivity(manifest)
     overlap = overlap_audit(claims, absent_categories)
     interpretation = build_interpretation(table, overlap)
 
     md_path, json_path = write_metrics_outputs(
-        out_dir, table, dev, frame, frozen_configs, checks, interpretation, overlap
+        out_dir, table, dev, frame, frozen_configs, checks, interpretation, overlap,
+        sensitivity,
     )
     overlap_path = write_overlap_output(out_dir, overlap)
 

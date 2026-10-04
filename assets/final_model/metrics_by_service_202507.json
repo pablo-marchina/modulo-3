@@ -69,7 +69,8 @@
       "abs_delta": 0.0,
       "tolerance": 0.005,
       "within_tolerance": true,
-      "pooled_oof_exposure_weighted_mae": 0.9092758772745533
+      "pooled_oof_exposure_weighted_mae": 0.9092758772745533,
+      "platform_sensitive": false
     },
     {
       "model": "poisson_regression",
@@ -78,7 +79,8 @@
       "abs_delta": 0.001980052097064089,
       "tolerance": 0.005,
       "within_tolerance": true,
-      "pooled_oof_exposure_weighted_mae": 0.9813646986063843
+      "pooled_oof_exposure_weighted_mae": 0.9813646986063843,
+      "platform_sensitive": true
     },
     {
       "model": "decision_tree",
@@ -87,7 +89,8 @@
       "abs_delta": 2.220446049250313e-16,
       "tolerance": 0.005,
       "within_tolerance": true,
-      "pooled_oof_exposure_weighted_mae": 1.2582238379418436
+      "pooled_oof_exposure_weighted_mae": 1.2582238379418436,
+      "platform_sensitive": false
     },
     {
       "model": "random_forest",
@@ -96,7 +99,8 @@
       "abs_delta": 0.0,
       "tolerance": 0.005,
       "within_tolerance": true,
-      "pooled_oof_exposure_weighted_mae": 1.3014647526447871
+      "pooled_oof_exposure_weighted_mae": 1.3014647526447871,
+      "platform_sensitive": false
     },
     {
       "model": "hgb_poisson",
@@ -105,7 +109,8 @@
       "abs_delta": 0.0,
       "tolerance": 0.005,
       "within_tolerance": true,
-      "pooled_oof_exposure_weighted_mae": 0.9683882272135914
+      "pooled_oof_exposure_weighted_mae": 0.9683882272135914,
+      "platform_sensitive": false
     },
     {
       "model": "gradient_boosting",
@@ -114,9 +119,24 @@
       "abs_delta": 0.0,
       "tolerance": 0.005,
       "within_tolerance": true,
-      "pooled_oof_exposure_weighted_mae": 1.420239649439662
+      "pooled_oof_exposure_weighted_mae": 1.420239649439662,
+      "platform_sensitive": false
     }
   ],
+  "platform_sensitivity": {
+    "models": [
+      "poisson_regression"
+    ],
+    "source": "cross_platform_metric_tolerance in the dataset manifest",
+    "applies_to": "every metric for these models, including the per-service rows and the pooled ALL_SERVICES row, not only the cv_test_mae the manifest tolerances are stated for",
+    "cause": {
+      "poisson_regression": "Independent locked-pixi runs on the same LF-hashed 19,880-row dataset differed by up to 0.0040 MAE. The solver is iterative, so its result tracks the platform's linear-algebra library and the number of threads it uses; changing only the thread count on one machine reproduces a spread of about the same size. The tolerance is for reproducibility QA only and does not alter model selection or reported metrics."
+    },
+    "tolerances": {
+      "poisson_regression": 0.005
+    },
+    "note": "A fresh run on a different machine may differ within the stated tolerance for these models and should reproduce every other model byte for byte. Such a difference is expected and is not evidence that the frozen configurations changed; the frozen_metric_reproduction_check is the test that would catch that."
+  },
   "interpretation": {
     "imaging_service": "breast_imaging",
     "therapy_services": [

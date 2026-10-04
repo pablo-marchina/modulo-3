@@ -12,14 +12,16 @@
 
 The fold mean has to still reproduce the frozen development comparison, otherwise the per-service split below is decomposing something other than the frozen configurations. `recomputed_cv_test_mae` is the mean across folds of the validation primary metric, the same statistic the model comparison froze, and `abs_delta`/`tolerance` apply to that comparison alone. `pooled_oof_exposure_weighted_mae` is listed beside it for reference only and is never compared to the frozen value.
 
-| model                     |   frozen_cv_test_mae |   recomputed_cv_test_mae |   abs_delta |   tolerance | within_tolerance   |   pooled_oof_exposure_weighted_mae |
-|:--------------------------|---------------------:|-------------------------:|------------:|------------:|:-------------------|-----------------------------------:|
-| stratified_rate_benchmark |             1.102317 |                 1.102317 |    0.000000 |    0.005000 | True               |                           0.909276 |
-| poisson_regression        |             1.138803 |                 1.140783 |    0.001980 |    0.005000 | True               |                           0.981365 |
-| decision_tree             |             1.254089 |                 1.254089 |    0.000000 |    0.005000 | True               |                           1.258224 |
-| random_forest             |             1.350290 |                 1.350290 |    0.000000 |    0.005000 | True               |                           1.301465 |
-| hgb_poisson               |             1.107021 |                 1.107021 |    0.000000 |    0.005000 | True               |                           0.968388 |
-| gradient_boosting         |             1.540741 |                 1.540741 |    0.000000 |    0.005000 | True               |                           1.420240 |
+| model                     |   frozen_cv_test_mae |   recomputed_cv_test_mae |   abs_delta |   tolerance | within_tolerance   |   pooled_oof_exposure_weighted_mae | platform_sensitive   |
+|:--------------------------|---------------------:|-------------------------:|------------:|------------:|:-------------------|-----------------------------------:|:---------------------|
+| stratified_rate_benchmark |             1.102317 |                 1.102317 |    0.000000 |    0.005000 | True               |                           0.909276 | False                |
+| poisson_regression        |             1.138803 |                 1.140783 |    0.001980 |    0.005000 | True               |                           0.981365 | True                 |
+| decision_tree             |             1.254089 |                 1.254089 |    0.000000 |    0.005000 | True               |                           1.258224 | False                |
+| random_forest             |             1.350290 |                 1.350290 |    0.000000 |    0.005000 | True               |                           1.301465 | False                |
+| hgb_poisson               |             1.107021 |                 1.107021 |    0.000000 |    0.005000 | True               |                           0.968388 | False                |
+| gradient_boosting         |             1.540741 |                 1.540741 |    0.000000 |    0.005000 | True               |                           1.420240 | False                |
+
+**Reproducing this table elsewhere.** `poisson_regression` is solved by an iterative optimiser, so its result tracks the platform's linear-algebra library and the number of threads it is allowed. The dataset manifest records a measured cross-platform spread for this model (poisson_regression: +/-0.005), and that spread reaches every number in this report for that model, the per-service rows and the pooled aggregate included, not just the `cv_test_mae` the tolerance is stated against. A fresh run on another machine may therefore differ in the last few digits for that model while reproducing every other model exactly. That is expected and is not evidence that the frozen configurations moved; the check above is what would catch that, and it is evaluated against the manifest's own tolerance.
 
 ## Per-service metrics
 
