@@ -28,6 +28,9 @@ metrics-by-service = "python src/final_model/metrics_by_service.py"
 # Artifact 8 (#176): automatic wider model search on the July development data. Deterministic
 # (fixed seed, time budget and trial cap); writes assets/final_model/automl_search_202507.{json,md}.
 automl-search = "python scripts/run_automl_search_202507.py"
+# Artifact 8 (#178): descriptive municipality segmentation on the July development fit set.
+# Regenerates the JSON, the per-municipality label CSV, the markdown report and the figure.
+segment-municipalities = "python src/final_model/segmentation.py"
 
 
 # Artifact 8 QA (#197): fetch the external ANS reference the QA harness cross-validates against.

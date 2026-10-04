@@ -1,0 +1,2702 @@
+[
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110001",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110002",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110003",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110004",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110005",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110006",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110007",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110008",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110009",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110010",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110011",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110012",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110013",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110014",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110015",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110018",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110020",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110025",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110026",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110028",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110029",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110030",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110032",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110033",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110034",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110037",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110040",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110045",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110050",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110060",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110070",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110080",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110090",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110092",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110094",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110100",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110110",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110120",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110130",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110140",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110143",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110145",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110146",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110147",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110148",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110149",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110150",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110155",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110160",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110170",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110175",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "110180",
+    "SG_UF_BENEFICIARIO": "RO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120001",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120005",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120010",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120013",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120017",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120020",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120025",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120030",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120032",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120033",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120034",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120035",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120038",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120039",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120040",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120042",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120043",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120045",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120050",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120060",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120070",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "120080",
+    "SG_UF_BENEFICIARIO": "AC",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130002",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130006",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130008",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130010",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130014",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130020",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130030",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130040",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130050",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130060",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130063",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130068",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130070",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130080",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130083",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130090",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130100",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130110",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130115",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130120",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130130",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130140",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130150",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130160",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130165",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130170",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130180",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130185",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130190",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130195",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130200",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130210",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130220",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130230",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130240",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130250",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130255",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130260",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130270",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130280",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130290",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130300",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130310",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130320",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130330",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130340",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130350",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130353",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130356",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130360",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130370",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130380",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130390",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130395",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130400",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130406",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130410",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130420",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130423",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130426",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130430",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "130440",
+    "SG_UF_BENEFICIARIO": "AM",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140002",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140005",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140010",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140015",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140017",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140020",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140023",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140028",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140030",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140040",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140045",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140047",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140050",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140060",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "140070",
+    "SG_UF_BENEFICIARIO": "RR",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150010",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150013",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150020",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150030",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150034",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150040",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150050",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150060",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150070",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150080",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150085",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150090",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150095",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150100",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150110",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150120",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150125",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150130",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150140",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150145",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150150",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150157",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150160",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150170",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150172",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150175",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150178",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150180",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150190",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150195",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150200",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150210",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150215",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150220",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150230",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150240",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150250",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150260",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150270",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150275",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150276",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150277",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150280",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150285",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150290",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150293",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150295",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150300",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150304",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150307",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150309",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150310",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150320",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150330",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150340",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150345",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150350",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150360",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150370",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150375",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150380",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150390",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150400",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150405",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150410",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150420",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150430",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150440",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150442",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150445",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150450",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150460",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150470",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150475",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150480",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150490",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150495",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150497",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150500",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150503",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150506",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150510",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150520",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150530",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150540",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150543",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150548",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150549",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150550",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150553",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150555",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150560",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150563",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150565",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150570",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150580",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150590",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150600",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150610",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150611",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150613",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150616",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150618",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150619",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150620",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150630",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150635",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150640",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150650",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150655",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150658",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150660",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150670",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150680",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150690",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150700",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150710",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150715",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150720",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150730",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150740",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150745",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150746",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150747",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150750",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150760",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150770",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150775",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150780",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150790",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150795",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150796",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150797",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150800",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150803",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150805",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150808",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150810",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150812",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150815",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150820",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150830",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150835",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "150840",
+    "SG_UF_BENEFICIARIO": "PA",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160005",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160010",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160015",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160020",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160021",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160023",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160025",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160027",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160030",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160040",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160050",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160053",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160055",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160060",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160070",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "160080",
+    "SG_UF_BENEFICIARIO": "AP",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170025",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170030",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170035",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170040",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170070",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170100",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170105",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170110",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170130",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170190",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170200",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170210",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170215",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170220",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170230",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170240",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170255",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170270",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170290",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170300",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170305",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170307",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170310",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170320",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170330",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170360",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170370",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170380",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170382",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170384",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170386",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170388",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170389",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170390",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170410",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170460",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170510",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170550",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170555",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170560",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170600",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170610",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170625",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170650",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170700",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170710",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170720",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170730",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170740",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170755",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170765",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170770",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170820",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170825",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170830",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170900",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170930",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170950",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "170980",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171050",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171070",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171090",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171110",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171150",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171180",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171190",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171195",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171200",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171215",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171240",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171245",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171250",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171270",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171280",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171320",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171330",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171360",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171370",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171380",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171395",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171420",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171430",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171488",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171500",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171510",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171515",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171525",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171550",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171570",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171575",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171610",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171620",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171630",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171650",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171660",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171665",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171670",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171700",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171720",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171750",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171780",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171790",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171800",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171820",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171830",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171840",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171845",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171850",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171855",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171865",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171870",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171875",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171880",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171884",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171886",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171888",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171889",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171890",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "171900",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172000",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172010",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172015",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172020",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172025",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172030",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172049",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172065",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172080",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172085",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172090",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172093",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172097",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172100",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172110",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172120",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172125",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172130",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S3"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172208",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "sealed_holdout",
+    "segment_label": "S1"
+  },
+  {
+    "CD_MUNICIPIO_BENEFICIARIO": "172210",
+    "SG_UF_BENEFICIARIO": "TO",
+    "split": "development",
+    "segment_label": "S2"
+  }
+]
