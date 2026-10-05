@@ -92,6 +92,19 @@ final-model-segmentation-tests:
   script:
     - pixi run python src/final_model/segmentation.py --selfcheck
 
+# Artifact 8 2025 panel, part 2 (#205). Data-free: the tests build synthetic zips and
+# DataFrames in a tmp directory and never read the git-ignored project data. Same pinned pixi
+# image and `pixi-default` cache as `final-model-tests`.
+panel-v2-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-panel-v2-2025
+
 # Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
 # Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name
 # conflict on merge. scipy + scikit-learn are needed because uncertainty.py imports
