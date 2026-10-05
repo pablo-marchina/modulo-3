@@ -35,6 +35,33 @@ pixi run -e dashboard dashboard-bundle-art7    # refresh the committed Artifact 
 pixi run -e dashboard-load dashboard-load-neon # load the real scored rows
 ```
 
+## Deploy (Vercel)
+
+The FastAPI app deploys as a single Vercel Python function from `dashboard/backend`. Set the
+Vercel project's **Root Directory** to `dashboard/backend`; Vercel detects the `app` in
+`app/main.py` through the FastAPI preset. `vercel.json` pins the function region to `gru1`
+(São Paulo, close to the Neon `sa-east-1` project) and `maxDuration` to 60s.
+
+Set these environment variables in the Vercel project (Production), never in git:
+
+```bash
+DATABASE_URL=postgresql://...@...neon.tech/neondb?sslmode=require   # Neon, pooled endpoint
+DASHBOARD_API_KEY=<shared secret for POST /datasets>
+ALLOWED_ORIGINS=https://<frontend-url>        # comma-separated; the deployed frontend origin
+ENVIRONMENT=production
+DASHBOARD_MODE=public                          # public reads Neon only
+```
+
+Deploy with the Vercel CLI:
+
+```bash
+vercel deploy --prod --token <VERCEL_TOKEN>    # run from dashboard/backend, or set Root Directory
+```
+
+`GET /health` runs `select 1`, so it is also the keep-alive target: an external monitor
+(UptimeRobot) pings `https://<api>/health` every 5 minutes so the Vercel function and the Neon
+compute (which scales to zero after 5 minutes of inactivity on the Free plan) stay warm.
+
 The ART-7 inputs (gate status and model cards) are read live from `ART7_RESULTS_DIR`, which
 defaults to the repository's `assets/model_comparison/results/`. When that directory is absent,
 as in a deployment that ships only `dashboard/`, the backend falls back to the committed

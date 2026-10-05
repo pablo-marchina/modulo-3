@@ -1,0 +1,8 @@
+# Runtime dependencies for the Vercel deployment of the dashboard backend (issue #227).
+# Deliberately minimal: no pandas, scikit-learn, uvicorn or alembic, so the serverless bundle
+# stays light. Versions follow the bounds declared in the root pixi.toml [feature.dashboard].
+fastapi>=0.115,<1
+pydantic>=2.7,<3
+pydantic-settings>=2.2,<3
+SQLAlchemy>=2.0,<3
+psycopg[binary]>=3.2,<4

@@ -3,6 +3,7 @@ from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from .config import get_settings
 
@@ -14,8 +15,15 @@ class Base(DeclarativeBase):
 @lru_cache
 def get_engine() -> Engine:
     settings = get_settings()
-    connect_args = {"check_same_thread": False} if settings.is_sqlite else {}
-    return create_engine(settings.database_url, connect_args=connect_args, future=True)
+    if settings.is_sqlite:
+        return create_engine(
+            settings.database_url,
+            connect_args={"check_same_thread": False},
+            future=True,
+        )
+    # Serverless Postgres (Neon scales to zero after 5 minutes): hold no pooled connection,
+    # so a suspended compute cannot leave a dead connection behind a frozen function.
+    return create_engine(settings.database_url, poolclass=NullPool, future=True)
 
 
 @lru_cache
