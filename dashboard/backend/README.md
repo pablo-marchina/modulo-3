@@ -59,8 +59,12 @@ vercel deploy --prod --token <VERCEL_TOKEN>    # run from dashboard/backend, or 
 ```
 
 `GET /health` runs `select 1`, so it is also the keep-alive target: an external monitor
-(UptimeRobot) pings `https://<api>/health` every 5 minutes so the Vercel function and the Neon
-compute (which scales to zero after 5 minutes of inactivity on the Free plan) stay warm.
+(UptimeRobot) pings `https://g03-dashboard-api.vercel.app/health` every 5 minutes so the Vercel
+function and the Neon compute (which scales to zero after 5 minutes of inactivity on the Free
+plan) stay warm.
+
+- Monitor: UptimeRobot `G03 dashboard API` (id `804172924`), HTTP, `300s` interval, owner
+  `@matheus.almeida`.
 
 The ART-7 inputs (gate status and model cards) are read live from `ART7_RESULTS_DIR`, which
 defaults to the repository's `assets/model_comparison/results/`. When that directory is absent,
