@@ -68,8 +68,8 @@ dashboard-public-bundle:
     - >
       cd /tmp/bundle &&
       PYTHONPATH=. ENVIRONMENT=production DASHBOARD_MODE=public
-      DATABASE_URL="postgresql://user:pass@localhost/db?sslmode=require"
-      DASHBOARD_API_KEY=ci-bundle-check
+      DATABASE_URL="postgresql://user:password@localhost/db?sslmode=require"
+      DASHBOARD_API_KEY=changeme
       python -c "from app.main import app; print('imported', len(app.routes), 'routes')"
   rules:
     - changes:
