@@ -5,6 +5,7 @@ the Artifact 7 inputs are the committed ones; the panel is synthetic:
     python -m unittest discover -s tests -p test_out_of_time_script.py
 """
 
+import errno
 import importlib.util
 import json
 import os
@@ -140,6 +141,33 @@ class PreregistrationTest(unittest.TestCase):
             oot.write_lock_atomic(path, '{"a": 3}\n', force=True)
             self.assertEqual(path.read_text(encoding="utf-8"), '{"a": 3}\n')
             self.assertEqual([p.name for p in Path(tmp).iterdir()], ["lock.json"])
+
+    def test_the_lock_write_falls_back_where_hard_links_are_unavailable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "lock.json"
+            with mock.patch.object(os, "link", side_effect=OSError(errno.EPERM, "no hard links")):
+                oot.write_lock_atomic(path, '{"a": 1}\n')
+                self.assertEqual(path.read_text(encoding="utf-8"), '{"a": 1}\n')
+                with self.assertRaises(FileExistsError):  # still create-once
+                    oot.write_lock_atomic(path, '{"a": 2}\n')
+            self.assertEqual(path.read_text(encoding="utf-8"), '{"a": 1}\n')
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["lock.json"])
+
+    def test_the_automl_refit_is_checked_against_its_recorded_cv_score(self):
+        frame = synthetic_frame(0)
+        fit_df = frame[frame[config.SPLIT_COLUMN] == oot.DEVELOPMENT].reset_index(drop=True)
+        champion = dict(config.load_automl_candidate(ROOT))
+        row = oot.reproduce_automl_cv(fit_df, ROOT).iloc[0]
+        self.assertEqual(row["candidate"], oot.decision_rule.AUTOML)
+        self.assertFalse(row["within_tolerance"])  # synthetic data cannot match the real recorded score
+        champion["cv_exposure_weighted_mae"] = float(row["reproduced"])
+        with mock.patch.object(config, "load_automl_candidate", return_value=champion):
+            self.assertTrue(oot.reproduce_automl_cv(fit_df, ROOT).iloc[0]["within_tolerance"])
+        champion["cv_exposure_weighted_mae"] = float(row["reproduced"]) + 0.5
+        with mock.patch.object(config, "load_automl_candidate", return_value=champion):
+            self.assertFalse(oot.reproduce_automl_cv(fit_df, ROOT).iloc[0]["within_tolerance"])
+        with mock.patch.object(config, "load_automl_candidate", return_value=None):
+            self.assertTrue(oot.reproduce_automl_cv(fit_df, ROOT).empty)
 
     def test_hashes_ignore_line_endings(self):
         with tempfile.TemporaryDirectory() as tmp:

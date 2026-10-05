@@ -40,7 +40,6 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingRegressor, HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import PoissonRegressor
-from sklearn.model_selection import GroupKFold
 from sklearn.tree import DecisionTreeRegressor
 
 try:
@@ -358,8 +357,9 @@ def score_candidates(fit_df: pd.DataFrame, months: dict[str, pd.DataFrame], repo
 def reproduce_art7_development(fit_df: pd.DataFrame, repo: Path = config.REPO_ROOT) -> pd.DataFrame:
     """Re-score the frozen configurations and the rate table with the Artifact 7 development CV (July only).
 
-    Compares each cv_test_mae with the value in `decision_rule_preholdout_202507.json`. This reads no
-    month other than the fit frame, so it can be run freely while the scoring is being built.
+    Compares each cv_test_mae with the value in `decision_rule_preholdout_202507.json`, and the AutoML champion
+    with the CV score recorded in its frozen search file (`reproduce_automl_cv`). This reads no month other than
+    the fit frame, so it can be run freely while the scoring is being built.
     """
     _check_fit_frame(fit_df)
     art7 = json.loads((repo / config.DECISION_RULE_PATH).read_text(encoding="utf-8"))
@@ -387,7 +387,38 @@ def reproduce_art7_development(fit_df: pd.DataFrame, repo: Path = config.REPO_RO
     out["abs_diff"] = (out["reproduced"] - out["art7"]).abs()
     out["tolerance"] = out["candidate"].map(lambda n: REPRODUCTION_TOLERANCE.get(n, DEFAULT_REPRODUCTION_TOLERANCE))
     out["within_tolerance"] = out["abs_diff"] <= out["tolerance"]
-    return out
+    return pd.concat([out, reproduce_automl_cv(fit_df, repo)], ignore_index=True)
+
+
+def reproduce_automl_cv(fit_df: pd.DataFrame, repo: Path = config.REPO_ROOT) -> pd.DataFrame:
+    """Refit the AutoML champion through its own `refit_code` on each development fold and compare the CV score.
+
+    The champion is the likeliest challenger to qualify and the test is scored once, so a refit that no longer
+    reproduces the `cv_exposure_weighted_mae` recorded in the frozen search file must stop the run before any
+    month is scored. Returns one row in the same shape as `reproduce_art7_development` (empty without the file).
+    """
+    _check_fit_frame(fit_df)
+    champion = config.load_automl_candidate(repo)
+    columns = ["candidate", "reproduced", "art7", "abs_diff", "tolerance", "within_tolerance"]
+    if champion is None:
+        return pd.DataFrame(columns=columns)
+    y = fit_df[config.TARGET_COLUMN].to_numpy(float)
+    weight = fit_df[config.EXPOSURE_COLUMN].to_numpy(float)
+    groups = fit_df[config.GROUP_COLUMN].to_numpy()
+
+    def fit_predict(train_idx, val_idx):
+        namespace = {"train_df": fit_df.iloc[train_idx]}
+        exec(champion["refit_code"], namespace)  # the file's own refit recipe, params exactly as saved
+        predict = lambda frame: namespace["model"].predict(namespace["encode"](frame))  # noqa: E731
+        return predict(fit_df.iloc[train_idx]), predict(fit_df.iloc[val_idx])
+
+    _, summary = eb.grouped_oof_evaluation(fit_predict, y, groups, weight, split=fit_df[config.SPLIT_COLUMN])
+    recorded = float(champion["cv_exposure_weighted_mae"])
+    tolerance = REPRODUCTION_TOLERANCE.get(decision_rule.AUTOML, DEFAULT_REPRODUCTION_TOLERANCE)
+    reproduced = float(summary["cv_test_mae"])
+    return pd.DataFrame([{"candidate": decision_rule.AUTOML, "reproduced": reproduced, "art7": recorded,
+                          "abs_diff": abs(reproduced - recorded), "tolerance": tolerance,
+                          "within_tolerance": abs(reproduced - recorded) <= tolerance}], columns=columns)
 
 
 # --- Part 3: preflight, hashes, reporting blocks and the lock (scripts/evaluate_out_of_time_once.py) ---
@@ -546,8 +577,9 @@ def write_lock_atomic(path: Path, text: str, force: bool = False) -> None:
     """Write the lock so a crash can never leave a truncated file at its final path.
 
     The text goes to a temporary file in the same directory, is flushed and fsynced, and only then reaches
-    the final path: by hard link when the lock must not exist yet (which fails if it does), by replace for
-    a deliberate `--force` overwrite.
+    the final path: by hard link when the lock must not exist yet (which fails if it does; where hard links are
+    unavailable, by an exclusive create, which also fails if it exists), by replace for a deliberate `--force`
+    overwrite.
     """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -560,7 +592,17 @@ def write_lock_atomic(path: Path, text: str, force: bool = False) -> None:
         if force:
             os.replace(temporary, path)
         else:
-            os.link(temporary, path)  # FileExistsError if the lock is already there
+            try:
+                os.link(temporary, path)  # FileExistsError if the lock is already there
+            except FileExistsError:
+                raise
+            except OSError:
+                # No hard links on this filesystem: O_CREAT | O_EXCL keeps the create-once guarantee.
+                descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+                with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+                    handle.write(text)
+                    handle.flush()
+                    os.fsync(handle.fileno())
         _fsync_directory(path.parent)  # best effort: make the new directory entry durable too
     finally:
         temporary.unlink(missing_ok=True)

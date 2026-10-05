@@ -12,7 +12,8 @@ lock exists (`--force` only for a deliberate, reported protocol deviation).
 
 `--dry-run` is safe to repeat. It checks the pre-registration against the code, loads and checks the five
 month files without scoring them, refits the candidates on July development rows, reproduces the Artifact 7
-development scores, and rehearses scoring and the decision on the already-consumed July sealed rows as a
+development scores (the AutoML champion against the CV score in its frozen search file), and rehearses scoring and the
+decision on the already-consumed July sealed rows as a
 stand-in month. It never opens the lock for writing and never scores an Aug-Dec row.
 
 The decision uses the registered rule on every month that passes the completeness gate. Next to it the lock
@@ -82,8 +83,10 @@ def dry_run(repo: Path) -> int:
     predictors = oot.fit_candidates(fit_df, repo)
     print(f"All {len(predictors)} candidates fit on the July development rows: {list(predictors)}")
 
-    # Rehearse scoring and the decision on the consumed July sealed rows (Artifact 7 already scored them
-    # once; they are NOT test months). No Aug-Dec month is scored here.
+    # Rehearse scoring and the decision on the July sealed rows. Artifact 7 consumed that holdout once, and
+    # evaluate_sealed_holdout_once.py with its lock stays the only evidence for it; here the rows only stand in
+    # for a month so score_months and decide are exercised. Nothing is written and the numbers are not
+    # evidence. They are NOT test months, and no Aug-Dec month is scored here.
     july = pd.read_csv(repo / oot.FIT_FILE, dtype={config.GROUP_COLUMN: str})
     standin = july[july[config.SPLIT_COLUMN] == oot.SEALED]
     results = oot.score_months(predictors, {config.FIT_MONTH: standin})
