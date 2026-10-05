@@ -18,6 +18,10 @@ reproduce-art7-cached-lock = "python scripts/reproduce_art7_unified_comparison.p
 # One-shot sealed-holdout evaluation (#163): the ONLY path that scores the sealed rows. It is
 # deliberately outside reproduce-art7 and refuses to run again once the lock exists.
 evaluate-sealed-holdout = "python scripts/evaluate_sealed_holdout_once.py"
+
+# Artifact 8 (#203): the pre-registered one-shot out-of-time test. `pixi run evaluate-out-of-time -- --dry-run` checks
+# everything and scores no Aug-Dec month; without the flag it scores them once and writes the lock.
+evaluate-out-of-time = "python scripts/evaluate_out_of_time_once.py"
 # Artifact 8 QA (#197): fetch the external ANS reference the QA harness cross-validates against.
 # Not project data, so it is downloaded on demand rather than committed.
 download-ans-caderno = "python scripts/download_ans_caderno.py"
@@ -75,7 +79,7 @@ test-network-gates = "python -m unittest discover -s tests -p test_network_gates
 
 # Artifact 8 (#191): data-free tests of the scoring contract plus the overfitting module's synthetic
 # self-check. Nothing here reads data/, so CI runs the same command.
-test-final-model = "python -m unittest discover -s tests -p test_scoring_contract.py && python src/final_model/overfitting.py --selfcheck"
+test-final-model = "python -m unittest discover -s tests -p test_scoring_contract.py && python -m unittest discover -s tests -p test_decision_rule.py && python -m unittest discover -s tests -p test_out_of_time.py && python -m unittest discover -s tests -p test_out_of_time_script.py && python src/final_model/overfitting.py --selfcheck"
 
 # Release freeze (#164): run once on the submitted commit, after the final notebook run is committed.
 # It fits nothing; it checks the dataset lock and the clean run and writes the release manifest.
