@@ -1,8 +1,8 @@
 # ART 9 Publication Criteria Checklist
 
-Source: Project Office publication criteria sheet (Module 3, predictive), as transcribed in the Sprint 5 runbook. Checked against `develop` on 2026-10-05.
+Source: Project Office publication criteria sheet, Module 3 (predictive), one row per criterion. Checked against `develop` on 2026-10-05.
 
-**Severity.** `blocking` (red on the sheet): one miss makes ART 9 a 0.0. `caveat` (yellow): one or two misses cap the grade at 8.0, three or four at 6.0. Every row has to pass.
+**Severity.** 30 criteria: 20 `blocking` (red, "Publication Blocking") and 10 `caveat` (orange, "Can be published, but with caveats"). Any blocking miss makes ART 9 a 0.0. Caveat misses cap the grade at 8.0 (up to two), 6.0 (up to four), 4.0 (up to six), 2.0 (up to eight) and 0.0 (nine or more).
 
 **Status.** `pass`, `fail`, `partial`, `verify` (needs a manual or automated check), `in progress`.
 
@@ -25,10 +25,13 @@ Source: Project Office publication criteria sheet (Module 3, predictive), as tra
 | # | Criterion | Severity | Status | Evidence | Owner | Day |
 |---|---|---|---|---|---|---|
 | 2.1 | Solution name and group name present | blocking | pass | Title block of `documents/documentation.md`: solution name and "Pathways - Group 03"; title wording rechecked in the wording audit | Leonardo | D6 |
-| 2.2 | Table of contents present and navigable | present: blocking; navigable: caveat | partial | Table present; every entry to be clicked in GitLab's rendered view | Leonardo | D6 |
-| 2.3 | All links reachable, except NDA data | blocking | verify | `check-publication` report | Maria Clara (check), Leonardo (fixes) | D6 |
-| 2.4 | Template structure, references, all sections filled | blocking | in progress | Section 2 (D1), Section 4.5 (D3, D5), Section 5 (D2, D6) | Anna | D6 |
-| 2.5 | Every subsection filled or marked "Not applicable" | blocking | verify | Heading-by-heading walk of `documentation.md` | Leonardo | D6 |
+| 2.2 | Table of contents present | blocking | pass | `Table of Contents` at the top of `documentation.md` | Leonardo | D8 |
+| 2.3 | Table of contents navigable | caveat | partial | Every entry to be clicked in GitLab's rendered view | Leonardo | D6 |
+| 2.4 | All links reachable, except NDA data | blocking | verify | `check-publication` report | Maria Clara (check), Leonardo (fixes) | D6 |
+| 2.5 | Structure follows the template (Introduction, Objectives, Methodology, etc.) | blocking | verify | Top-level headings compared with the InteliHub M3 template | Leonardo | D6 |
+| 2.6 | Bibliographic references present | blocking | pass | `References`, entries [1] to [53]; Sprint 5 entries added after [53] | Leonardo | D5 |
+| 2.7 | All sections filled | blocking | in progress | Section 2 (D1), Section 4.5 (D3, D5), Section 5 (D2, D6) | Anna | D6 |
+| 2.8 | All subsections filled, at least with "Not applicable" | blocking | verify | Heading-by-heading walk of `documentation.md` | Leonardo | D6 |
 
 ## 3. README.md
 
@@ -36,13 +39,14 @@ Source: Project Office publication criteria sheet (Module 3, predictive), as tra
 |---|---|---|---|---|---|---|
 | 3.1 | Project name and group name | blocking | partial | Project name and "Group 03" present; "Pathways" missing | Leonardo | D4 |
 | 3.2 | Members, advisor and instructors | caveat | fail | Members listed; advisor and instructors missing (names from Guilherme) | Leonardo | D4 |
-| 3.3 | LinkedIn or portfolio link for every member | caveat | fail | No links yet; each member sends theirs to Leonardo | Leonardo | D4 |
+| 3.3 | LinkedIn or portfolio link for every member, present and correct | caveat | fail | No links yet; each member sends theirs to Leonardo | Leonardo | D4 |
 | 3.4 | Short description, 150 to 600 words | blocking | verify | `Description` section, rewritten for the final model and the dashboard | Leonardo | D4 |
 | 3.5 | Demo video up to 2 minutes, narrated and subtitled, on YouTube, link works | blocking | fail | Video recorded by Maria Clara; link slot in the README | Maria Clara, Leonardo | D7, D4 |
 | 3.6 | Folder-structure section matches the repo | blocking | fail | Section must list every root folder: `assets/`, `dashboard/`, `data/`, `documents/`, `notebooks/`, `scripts/`, `src/`, `tests/` | Leonardo | D4 |
 | 3.7 | Following "Running the project", the notebook works | blocking | verify | Fresh Colab runtime following only the README | Maria Clara | D8 |
 | 3.8 | Release history, at least one entry per sprint | caveat | fail | `Release History` describes Git history only; add Sprints 1 to 5 | Leonardo | D4 |
-| 3.9 | License CC BY 4.0 naming the project and Inteli | blocking | pass | `License` section; title link to point at this repository | Leonardo | D4 |
+| 3.9 | License is Creative Commons Attribution 4.0 International | blocking | pass | `License` section with the CC BY 4.0 badge | Leonardo | D8 |
+| 3.10 | Project name and Inteli named in the license | blocking | verify | License line names the project and Inteli; its title link to point at this repository | Leonardo | D4 |
 
 ## 4. Notebooks
 
@@ -56,6 +60,6 @@ Source: Project Office publication criteria sheet (Module 3, predictive), as tra
 
 ## Decisions behind this checklist
 
-- **Notebook outputs.** The full run is kept at the tag `art8-evidence` (execution counts 1 to N) and the graders' Colab copy is made from it; the published `main` has every code-cell output empty. `check-art7-release` and `check-art8-release` run against their tags (`art7-release` is `b3db3f6`), not against `main`.
+- **Notebook outputs.** The sheet asks the Project Office to delete every code-cell output before publishing. The full run is kept at the tag `art8-evidence` (execution counts 1 to N) and the graders' Colab copy is made from it; the published `main` has every code-cell output empty. `check-art7-release` and `check-art8-release` run against their tags (`art7-release` is `b3db3f6`), not against `main`.
 - **Partner export.** The partner will not restrict their folder, so the team keeps its own copy in a Drive folder restricted to the Inteli domain. The link is a non-public data key: it lives only in each member's git-ignored `.env`, never in a notebook, tracked file, merge request or public channel.
 - **Git-history purge.** Not done this sprint, since every open branch would break mid-sprint.
