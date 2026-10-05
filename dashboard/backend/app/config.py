@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:3000"
     environment: str = "local"
     dashboard_mode: str = "public"
+    # `POST /datasets` scores the uploaded month with the full scoring stack, which the public
+    # deployment does not ship (see `uploads_enabled`). A deployment may opt back in explicitly.
+    enable_uploads: bool | None = None
     art7_results_dir: str | None = None
     seed_synthetic: bool | None = None
 
@@ -41,8 +44,17 @@ class Settings(BaseSettings):
         return self.dashboard_mode == "public"
 
     @property
-    def is_local_mode(self) -> bool:
-        return self.dashboard_mode == "local"
+    def uploads_enabled(self) -> bool:
+        """Whether ``POST /datasets`` is served.
+
+        The public deployment reads Neon only and does not ship the scoring stack that uploads
+        need (pandas, scipy, scikit-learn) nor ``src/``, so uploads are refused there with a 503.
+        Local and test environments keep them on; a deployment can force either state with
+        ``ENABLE_UPLOADS``.
+        """
+        if self.enable_uploads is not None:
+            return self.enable_uploads
+        return not (self.is_production and self.is_public_mode)
 
     @property
     def seeds_synthetic(self) -> bool:

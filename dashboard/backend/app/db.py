@@ -5,16 +5,14 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
-from .config import get_settings
+from .config import Settings, get_settings
 
 
 class Base(DeclarativeBase):
     pass
 
 
-@lru_cache
-def get_engine() -> Engine:
-    settings = get_settings()
+def build_engine(settings: Settings) -> Engine:
     if settings.is_sqlite:
         return create_engine(
             settings.database_url,
@@ -24,6 +22,11 @@ def get_engine() -> Engine:
     # Serverless Postgres (Neon scales to zero after 5 minutes): hold no pooled connection,
     # so a suspended compute cannot leave a dead connection behind a frozen function.
     return create_engine(settings.database_url, poolclass=NullPool, future=True)
+
+
+@lru_cache
+def get_engine() -> Engine:
+    return build_engine(get_settings())
 
 
 @lru_cache

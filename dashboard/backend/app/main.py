@@ -6,10 +6,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .config import get_settings
+from .config import Settings, get_settings
 from .deps import DbSession
 from .gates import GateClosedError
-from .routers import datasets, meta, model, plans, potential, rankings, segments
+from .routers import meta, model, plans, potential, rankings, segments
 
 
 @asynccontextmanager
@@ -22,8 +22,8 @@ async def lifespan(app: FastAPI):
     yield
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
     app = FastAPI(
         title="TAPI Dashboard API",
         description="Backend serving the dashboard frontend.",
@@ -31,6 +31,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
         docs_url=None if settings.is_production else "/docs",
         redoc_url=None if settings.is_production else "/redoc",
+        openapi_url=None if settings.is_production else "/openapi.json",
     )
 
     if settings.cors_origins:
@@ -57,12 +58,17 @@ def create_app() -> FastAPI:
         )
 
     @app.get("/health", tags=["meta"])
-    def health(db: DbSession) -> dict[str, str]:
+    def health(db: DbSession) -> dict[str, object]:
+        payload: dict[str, object] = {
+            "environment": settings.environment,
+            "mode": settings.dashboard_mode,
+            "uploads": settings.uploads_enabled,
+        }
         try:
             db.execute(text("select 1"))
         except SQLAlchemyError:
-            return {"status": "degraded", "environment": settings.environment}
-        return {"status": "ok", "environment": settings.environment}
+            return {"status": "degraded", **payload}
+        return {"status": "ok", **payload}
 
     app.include_router(meta.router)
     app.include_router(potential.router)
@@ -70,7 +76,28 @@ def create_app() -> FastAPI:
     app.include_router(plans.router)
     app.include_router(segments.router)
     app.include_router(model.router)
-    app.include_router(datasets.router)
+
+    if settings.uploads_enabled:
+        from .routers import datasets
+
+        app.include_router(datasets.router)
+    else:
+
+        @app.post("/datasets", tags=["datasets"], status_code=503)
+        def uploads_disabled() -> JSONResponse:
+            """The public deployment does not ship the scoring stack, so uploads are refused.
+
+            A 503 (not a 404) keeps the endpoint discoverable and tells a client the capability is
+            intentionally off here; the upload runs locally or through the ``upload_month.py`` CLI.
+            """
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "detail": "upload is disabled in this deployment",
+                    "reason": "the public deployment does not ship the scoring stack",
+                },
+            )
+
     return app
 
 
