@@ -13,11 +13,11 @@ are numeric; there are no duplicate (municipality, service, age bucket, sex) key
 ``PARTNER_CONFIDENTIAL`` column is present. Errors name the column, the row and the rule.
 
 The scored rows come from ``src/final_model/scoring.py``, never a reimplementation, and the model
-is fit on the periods *before* the uploaded month (the base rows already stored, or the July V2 file
-when the data files are present). The uploaded month is only ever scored by a model that never saw
-it, so ``OUT_OF_TIME`` means what it says. ``prediction_origin`` defaults from the month itself via
-``final_model.config.TEST_MONTHS``: a month inside the pre-registered out-of-time test window is
-scored ``OUT_OF_TIME``, anything else ``OPERATIONAL``.
+is fit on the pre-registered ``FIT_MONTH`` (July) development rows only, matching the protocol the
+locked out-of-time test uses. An uploaded month is therefore never part of its own training fit and
+is scored by the same model the test locks, so ``OUT_OF_TIME`` means what it says. ``prediction_origin``
+defaults from the month itself via ``final_model.config.TEST_MONTHS``: a month inside the
+pre-registered out-of-time test window is scored ``OUT_OF_TIME``, anything else ``OPERATIONAL``.
 """
 
 from __future__ import annotations
@@ -51,12 +51,16 @@ REQUIRED_COLUMNS = (MUNICIPIO, STATE, "category", "age_bucket", "SEXO", EXPOSURE
 OPTIONAL_COLUMNS = (NAME, "rate_per_link")
 DEFAULT_MODEL_ID = "stratified_rate_benchmark"
 
-# The model version names the period the rate table was fit on. FIT_MONTH is the single source of
-# truth in src/final_model/config.py; fall back to the same value if the repository's src/ is absent.
+# The rate table always fits on the pre-registered FIT_MONTH development rows (July), the protocol
+# the locked out-of-time test uses. FIT_MONTH is the single source of truth in
+# src/final_model/config.py; fall back to the same value if the repository's src/ is absent.
 try:
-    from final_model.config import FIT_MONTH as DEFAULT_MODEL_VERSION
+    from final_model.config import FIT_MONTH
 except Exception:  # pragma: no cover - only when a deployment ships the dashboard without src/
-    DEFAULT_MODEL_VERSION = "202507"
+    FIT_MONTH = "202507"
+
+# The model version names the period the rate table was fit on.
+DEFAULT_MODEL_VERSION = FIT_MONTH
 
 RATE_SCALE = 1000.0
 
@@ -235,7 +239,7 @@ def _read_base_file():
     return frame[list(TRAINING_COLUMNS)].copy()
 
 
-def _query_training_rows(session, before):
+def _query_training_rows(session):
     from sqlalchemy import select
 
     from .models import Period, Potential
@@ -251,41 +255,40 @@ def _query_training_rows(session, before):
             Potential.split.label(SPLIT),
         )
         .join(Period, Potential.period_id == Period.id)
+        .where(Period.period_code == FIT_MONTH)
+        .where(Period.source != "synthetic")
         .where(Potential.split != SEALED)
     )
-    if before is not None:
-        query = query.where(Period.reference_month < before)
     return session.execute(query).all()
 
 
-def load_training_frame(session, before_period_code: str):
-    """The development rows used to fit the model for ``before_period_code``, ready to fit.
+def load_training_frame(session):
+    """The ``FIT_MONTH`` development rows used to fit the scoring model, ready to fit.
 
-    Sealed-holdout rows are excluded: a model that scores a month must not have seen the holdout.
-    Periods strictly before the uploaded month are preferred. When none exist (a month earlier than
-    every stored period), the stored base rows are used as-is, and only then the July V2 file, when
-    the data files are present. The uploaded month is never part of this frame: it is fit before the
-    period is written.
+    The rate table is fit on the pre-registered ``FIT_MONTH`` (July) development rows only, the same
+    protocol the locked out-of-time test uses, so an uploaded month is scored by the model the test
+    locks and never by a model that learned from the months it is meant to test. Synthetic periods
+    are skipped so local fixture data can never become training data, and sealed-holdout rows are
+    excluded. The July V2 file is the fallback when the store holds no base rows.
     """
     import pandas as pd
 
-    before = date(int(before_period_code[:4]), int(before_period_code[4:]), 1)
-    rows = _query_training_rows(session, before) or _query_training_rows(session, None)
+    rows = _query_training_rows(session)
     if rows:
         return pd.DataFrame(rows, columns=list(TRAINING_COLUMNS))
 
     frame = _read_base_file()
     if frame is None or len(frame) == 0:
         raise IngestError(
-            [f"no base period before {before_period_code} to fit the scoring model on"]
+            [f"no non-synthetic {FIT_MONTH} development rows to fit the scoring model on"]
         )
     return frame
 
 
-def fit_model(session, before_period_code: str, model_version: str):
+def fit_model(session, model_version: str):
     from final_model.scoring import fit_rate_table
 
-    training = load_training_frame(session, before_period_code)
+    training = load_training_frame(session)
     try:
         return fit_rate_table(training, model_version=model_version, operational=False)
     except Exception as error:  # noqa: BLE001 - the scoring contract raises its own checks
@@ -380,7 +383,7 @@ def ingest_csv(
             [f"prediction_origin must be one of {domain.PREDICTION_ORIGINS}, got {prediction_origin!r}"]
         )
 
-    model = fit_model(session, period_code, model_version)
+    model = fit_model(session, model_version)
     scored = score_frame(frame, model, prediction_origin)
     rows = build_rows(scored, source=source)
 

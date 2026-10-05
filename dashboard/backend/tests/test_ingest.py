@@ -2,7 +2,7 @@ import csv
 import io
 
 import pytest
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import create_engine, event, select, update
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -67,6 +67,9 @@ def _fresh_session():
     Base.metadata.create_all(engine)
     session = sessionmaker(bind=engine, expire_on_commit=False)()
     seed_database(session)
+    # the app only fits on non-synthetic FIT_MONTH rows; the fixture stands in for the loaded base
+    session.execute(update(Period).where(Period.period_code == "202507").values(source="ans"))
+    session.commit()
     return session
 
 
@@ -113,7 +116,7 @@ def test_http_and_cli_produce_the_same_period(client, session_factory):
     assert http_rows == cli_rows
 
 
-def test_upload_scores_with_a_model_fit_before_the_month(client, session_factory):
+def test_upload_scores_with_a_model_fit_on_the_fit_month(client, session_factory):
     from final_model.scoring import predict
 
     data = _csv(TWO_ROWS)
@@ -124,7 +127,7 @@ def test_upload_scores_with_a_model_fit_before_the_month(client, session_factory
 
     session = session_factory()
     try:
-        model = fit_model(session, "202508", "202507")
+        model = fit_model(session, "202507")
         scoring = _scoring_frame(read_frame(data))
         expected = [
             round(float(value), 6)
@@ -139,8 +142,8 @@ def test_upload_scores_with_a_model_fit_before_the_month(client, session_factory
 
 
 def test_predictions_do_not_depend_on_the_uploaded_months_own_claims():
-    # the model that scores the month is fit before it, so the month's own claims cannot drive
-    # its predictions: doubling every claim must not change the predicted rate
+    # the model is fit on FIT_MONTH, so the month's own claims cannot drive its predictions:
+    # doubling every claim must not change the predicted rate
     base = _csv([_row(municipio="900001", claim=3), _row(municipio="900002", claim=6)])
     doubled = _csv([_row(municipio="900001", claim=6), _row(municipio="900002", claim=12)])
 
@@ -153,6 +156,26 @@ def test_predictions_do_not_depend_on_the_uploaded_months_own_claims():
             session.close()
 
     assert stored_predictions(base) == stored_predictions(doubled)
+
+
+def test_a_later_month_does_not_learn_from_an_earlier_upload():
+    # the model is always fit on FIT_MONTH, so an earlier uploaded month must not become training
+    # data for a later one (the review's August-leaks-into-September probe)
+    def predictions_after(uploaded_before):
+        session = _fresh_session()
+        try:
+            if uploaded_before is not None:
+                ingest_csv(session, _csv(uploaded_before))
+            ingest_csv(session, _csv([_row(month="202509", municipio="900001", claim=3)]))
+            return [row[7] for row in _period_rows(session, "202509")]
+        finally:
+            session.close()
+
+    august = [
+        _row(month="202508", municipio="900001", claim=999),
+        _row(month="202508", municipio="900002", exposure=300, claim=999),
+    ]
+    assert predictions_after(None) == predictions_after(august)
 
 
 def test_unseen_stratum_falls_back_to_the_table_mean():
@@ -197,10 +220,25 @@ def test_training_frame_excludes_sealed_holdout(session_factory):
             )
         )
         session.commit()
-        frame = load_training_frame(session, "202508")
+        frame = load_training_frame(session)
     finally:
         session.close()
     assert "sealed_holdout" not in set(frame["split"])
+
+
+def test_training_frame_skips_synthetic_periods(monkeypatch):
+    from app import ingest
+
+    monkeypatch.setattr(ingest, "_read_base_file", lambda: None)
+    session = _fresh_session()
+    try:
+        # flip the fixture base back to synthetic: it must not be used for training
+        session.execute(update(Period).where(Period.period_code == "202507").values(source="synthetic"))
+        session.commit()
+        with pytest.raises(IngestError, match="non-synthetic"):
+            load_training_frame(session)
+    finally:
+        session.close()
 
 
 def test_default_model_version_matches_the_fit_month():
