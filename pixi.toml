@@ -156,6 +156,9 @@ dashboard-test = "python -m pytest dashboard/backend/tests"
 dashboard-bundle-art7 = "python dashboard/backend/scripts/bundle_art7_inputs.py"
 dashboard-load-neon = "python dashboard/backend/load_neon.py"
 dashboard-load-test = "python -m pytest dashboard/backend/tests/test_load_neon.py"
+# #228 load check: loads the full D4 prediction base and asserts the served predictions match it.
+# Needs the git-ignored base on disk; run it locally (the test skips when the base is absent).
+dashboard-load-check = "python -m pytest dashboard/backend/tests/test_prediction_base_load.py"
 dashboard-upload-month = "python dashboard/backend/upload_month.py"
 
 [environments]
