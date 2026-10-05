@@ -15,8 +15,8 @@ one copy.
 It also reads the public beneficiary census and loads its operator/plan mix into ``plan_mix``,
 which is what ``GET /plans`` post-stratifies against. That census is parashares data, not the
 partner's market-share export, and :func:`mix_rows_from_frame` keeps the two apart. The census
-is an exact 1/5 uniform subsample of the V2 population, so a plan's share of its stratum
-carries onto the modelled exposure proportionally exactly.
+exposure equals the V2 exposure in every stratum (on 202507 the V2-to-census ratio is 1.0), so a
+plan's share of its stratum carries onto the modelled exposure exactly.
 
 The loader runs in the ``dashboard-load`` environment; pandas and scikit-learn are imported lazily
 inside :func:`read_frame`, :func:`score_operational` and :func:`read_exposure_mix`. The served

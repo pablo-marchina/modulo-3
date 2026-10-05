@@ -16,6 +16,9 @@ assets/model_comparison/figures/_smoke/
 .pixi/*
 !.pixi/config.toml
 
+# opencode working notes (not project documentation)
+.opencode/
+
 # secrets / local config — see .env.example
 .env
 

@@ -392,12 +392,15 @@ def test_real_census_matches_v2_grain():
     assert modelled_strata <= census_strata
 
     support = mix.groupby(["CD_MUNICIPIO", "SEXO", "age_bucket"])["QT_BENEFICIARIO_ATIVO"].sum()
-    exposure_per_stratum = modelled.groupby(
-        ["CD_MUNICIPIO_BENEFICIARIO", "SEXO", "age_bucket"]
-    )["QT_BENEFICIARIO_ATIVO"].sum()
+    # The V2 table repeats a profile's exposure across its five services, so take one value per
+    # profile: the census exposure equals it (the V2-to-census ratio is 1.0, not 1/5).
+    exposure_per_stratum = (
+        modelled.rename(columns={"CD_MUNICIPIO_BENEFICIARIO": "CD_MUNICIPIO"})
+        .groupby(["CD_MUNICIPIO", "SEXO", "age_bucket"])["QT_BENEFICIARIO_ATIVO"]
+        .max()
+    )
     ratio = (exposure_per_stratum / support.reindex(exposure_per_stratum.index)).dropna()
-    # The census is a uniform 1/5 subsample, which is what makes the shares proportionally exact.
-    assert (ratio.round(3) == 5.0).all()
+    assert (ratio.round(3) == 1.0).all()
 
 
 def _census_frame(rows):
