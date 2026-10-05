@@ -1257,6 +1257,63 @@ Contingency plan. Because the recommended estimator is a lookup table of observe
 
 Temporal scope. The July 2025 reference month alone does not allow a time-based split, so the comparison of Section 4.4 estimates generalization with the municipality-grouped cross-validation and the sealed municipality holdout of §4.4.2, which test whether the estimate transfers to municipalities it was never fit on. The pre-registered out-of-time test of Section 2.2 adds the temporal check on August to December 2025. It does not establish a seasonal law. The later months of 2025 also look partly incomplete, since claim volumes fall in November and December, which is consistent with claims still being reported.
 
+#### 4.5.1. From Model Output to Business Output
+
+The recommended estimator answers a narrow question: the expected claims-based utilization rate per 1,000 active beneficiary links in one stratum of state, service category, age bucket and sex. The partner's question is broader: where potential sits, by municipality, by health plan and, eventually, by provider. This subsection describes the layers that carry the model output toward that question and labels what each layer can claim. The terms *utilization proxy*, *exposure* and *valid zeros* follow the frozen definitions in `documents/evidence_framework_4_4.md` and are not redefined here.
+
+##### Evidence types
+
+Every value the system serves carries exactly one evidence type, so a reader can tell a measured number from an estimated or allocated one. The five types are fixed in the scoring contract (`src/final_model/scoring.py`) and the dashboard API contract (`dashboard/API.md`). A row can hold values of different types, for example an observed rate next to a predicted rate, so the type belongs to each value, not to the row.
+
+| Evidence type | Meaning |
+|---|---|
+| `OBSERVED` | A value read directly from the ANS sources, including valid zeros: an exposed cell with no billed event is an observation, not a missing value. |
+| `OBSERVED_DERIVED` | A value computed only from observed values, with no model involved, such as an observed rate aggregated across cells. |
+| `MODEL_PREDICTED` | An estimate produced by the fitted rate table. |
+| `POST_STRATIFIED` | A model estimate split across a finer grain (health plan) in proportion to observed census exposure, under a stated assumption. |
+| `SCENARIO_ALLOCATED` | A value distributed under a scenario whose allocation rule is an assumption, not an observation or a model fit. |
+
+##### Layers, Grain and Status
+
+| Layer | Grain | Evidence type | Status |
+|---|---|---|---|
+| Observed base | Municipality × service × age bucket × sex, July 2025 | `OBSERVED` (claim count, exposure, observed rate); `OBSERVED_DERIVED` for aggregates of observed values | Built: canonical V2 table, `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset" [34] |
+| Rate model | State × service × age bucket × sex | `MODEL_PREDICTED` | Built: `fit_rate_table` in `src/final_model/scoring.py`, the stratified-rate benchmark of §4.4 [38] |
+| Municipality potential | Municipality × service × age bucket × sex, ranked by municipality | `MODEL_PREDICTED` | Built: `predict` in `src/final_model/scoring.py`; served by the dashboard's `/potential` and `/rankings` endpoints |
+| Plan × city post-stratification | Municipality × operator × plan × service × age bucket × sex | `POST_STRATIFIED` | Built for July 2025: `src/business/post_stratify_plan_potential.py`, summary in `assets/business/plan_city_summary_202507.md`; served by `/plans` only when its gates pass |
+| Provider scenario | Plan × provider | `SCENARIO_ALLOCATED` | Planned, not built: no allocation code exists yet, and the identifier and network checks it depends on are still under review |
+
+**Municipality potential.** The rate table is fitted at state grain, so a municipality inherits its state's rate for each service, age bucket and sex. Expected events for a cell are the predicted rate per 1,000 multiplied by the cell's exposure and divided by 1,000. Municipalities therefore differ in potential through the size and age and sex mix of their insured population, not through a municipality-specific rate. This is consistent with the §4.4 ablation, where the state adds little once service, sex and age are known, but it also means the layer cannot show a municipality whose utilization departs from its state's. Rankings order municipalities by expected events rather than by observed rate, so small municipalities are not pushed to the top by the noise of a few events. A stratum the table never saw falls back to the table's mean rate and is flagged as out of support. A total that spans services is reported as service-event equivalents, never as patients.
+
+**Plan × city post-stratification.** The ANS beneficiary census records active links at the grain of municipality, operator, plan, age bucket and sex. The layer crosses that census with the five modeled services and scores every cell with the same July rate table, so each plan's expected events are its share of the municipality's exposure times the shared rate. The assumption is written on every row: `plan_behavior_modeled=false` and `post_stratification_assumption=shared_rate_within_profile`. No plan-level model is fitted. Two plans covering the same municipality, service, age bucket and sex carry the same rate, and the split shows where the potential sits across plans, not that one plan's beneficiaries use more care than another's. For July 2025 the run produces 617,180 rows across 456 municipalities and 5,779 plan keys. A conservation check confirms, for all 20,005 profiles, that the plan rows sum back to the municipality potential (maximum absolute deviation 2.842 × 10⁻¹⁴ expected events); the run aborts and writes nothing if the check fails. Three census cells with an unknown age band are counted and kept, not dropped. In the dashboard the layer opens only after the model release is signed off. Each request is then graded on the slice it asks for: the figures are served, with a warning when census strata backed by fewer than 30 members carry more than 5% of the slice's exposure, and the layer returns its reason instead of figures when no plan mix is loaded or the slice matches no stratum.
+
+**Provider scenario (planned).** The intended layer distributes plan-level potential across the providers in each operator's network, using the provider shares declared in the partner's network export. Every value it produces would be `SCENARIO_ALLOCATED`, because the declared shares describe network participation, not where patients actually receive care. The partner's data is confidential under §4.1.8, and the dashboard refuses partner-sourced data and market-share columns by construction, so a provider-level figure would be shown only in a form that §4.1.8 allows. The layer stays planned until two checks pass: that plan identifiers in the census match those in the network export, and that the export's declared shares are complete and consistent enough to allocate from. Until then this subsection makes no provider-level claim. Its main risks are already registered: market-share ambiguity (R01), patient mobility between municipalities (R05) and scope ambiguity around provider allocation (R09).
+
+##### What the System Observes, Predicts and Cannot Observe
+
+**Observes**
+- Billed breast-cancer-journey claim events (distinct healthcare-event identifiers) by the beneficiary's municipality of residence, service category, age bucket and sex, for the reference month.
+- Active beneficiary links by municipality, operator, plan, age bucket and sex, from the ANS census.
+- Valid zeros: exposed cells with no billed event in the month.
+- Each operator's ANS modality.
+
+**Predicts**
+- The expected claims-based utilization rate per 1,000 active links for each state × service × age bucket × sex stratum.
+- Expected claim events per municipality cell, and the municipality rankings built from them.
+
+**Allocates under a stated assumption**
+- Expected events per health plan, by splitting municipality potential in proportion to census exposure (`POST_STRATIFIED`).
+- Expected events per provider, once the provider scenario is built (`SCENARIO_ALLOCATED`).
+
+**Cannot observe**
+- **Unique patients.** Claims are billed events; one patient can generate many events and two events cannot be linked to the same person, so no output is a patient count (R02).
+- **HER2 status.** A billed biomarker test can appear in a claim, but its result does not, so the system cannot tell which patients are eligible for a HER2-targeted therapy (R03).
+- **Cancer stage.** Claims record procedures, not clinical staging, so service categories stand in for the treatment phase without confirming it.
+- **Hospital capacity.** Neither the claims nor the census record beds, treatment slots or oncology capacity, and the planned network export lists which providers participate, not how much they can absorb.
+- **Demand that was never billed.** A valid zero means no observed claim, not no clinical need; care paid out of pocket or delivered in the public system (SUS) is outside the data.
+
+Each layer adds an assumption to the one before it, so its figures carry more uncertainty than the layer it builds on. A `POST_STRATIFIED` or `SCENARIO_ALLOCATED` figure is never more certain than the `MODEL_PREDICTED` value it was split from, and it should not be read with the precision its decimals suggest (R10).
+
 ## <a name="c5"></a>5. Conclusions and Recommendations
 
 Main result. The project set out to estimate potential demand for specialized oncology care in the non-vertically-integrated market, on the breast-cancer treatment journey in Brazil's North Region. The final §4.4 evidence shows that, at the beneficiary-municipality grain the data supports, a transparent stratified-rate benchmark is not beaten by five tuned machine-learning candidates: on the development folds and on the sealed municipality holdout no challenger clears the predeclared margin, and the recommended estimator is the benchmark itself. The finding is not that modeling failed; it is that four categorical attributes (state, service category, age bucket, and sex) do not separate a boosted ensemble from an exposure-weighted lookup table at this grain, and that the honest estimate is a transparent rate table rather than a complex model.
