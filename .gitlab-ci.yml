@@ -105,6 +105,19 @@ panel-v2-tests:
   script:
     - pixi run test-panel-v2-2025
 
+# Artifact 8 (#179). Data-free: the seasonality tests build a synthetic panel in memory and never
+# read the git-ignored project data. Same pinned pixi image and `pixi-default` cache as
+# `final-model-tests`.
+seasonality-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-seasonality
+
 # Artifact 8 (#206). Data-free: the plan x city post-stratification tests build synthetic fixtures
 # and never read the git-ignored project data, so this runs the same pixi task a developer runs.
 # Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
@@ -130,6 +143,26 @@ network-gates-selftest:
       - .pixi
   script:
     - pixi run test-network-gates
+
+# MVP prediction base. Data-free: the invariants run against a synthetic fixture and the workbook
+# writer round-trips a file in a tmp directory, so neither reads the git-ignored project data. Same
+# pinned pixi image and `pixi-default` cache as `final-model-tests`.
+prediction-base-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-prediction-base
+
+# The workbook writer on its own is stdlib-only, so it also runs on the bare image the repository
+# guards use. This proves the "no Excel engine needed" claim in its docstring on a clean interpreter.
+xlsx-writer-selfcheck:
+  extends: .python
+  script:
+    - python src/reporting/xlsx_writer.py --selfcheck
 
 # Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
 # Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name

@@ -10,7 +10,7 @@ import type { ModelCard } from "@/lib/api/types";
 function ComparisonChart({ models }: { models: ModelCard[] }) {
   const data = models.map((model) => ({
     name: model.display_name,
-    development: model.development_exposure_weighted_mae,
+    development: model.cv_test_mae,
     sealed: model.sealed_exposure_weighted_mae,
   }));
 

@@ -43,11 +43,16 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(GateClosedError)
     async def gate_closed_handler(_: Request, exc: GateClosedError) -> JSONResponse:
+        """Refusal for the layers that raise on a closed release gate.
+
+        ``/plans`` never raises: it answers 200 with ``available: false`` and the same gate
+        object, so its state and its reason arrive together.
+        """
         return JSONResponse(
             status_code=409,
             content={
-                "detail": "plans are gated",
-                "gate": {"open": False, "reason": exc.status.reason},
+                "detail": "layer is gated",
+                "gate": exc.status.as_dict(),
             },
         )
 

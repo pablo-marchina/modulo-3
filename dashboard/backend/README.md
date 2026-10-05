@@ -59,10 +59,11 @@ app/
   db.py               engine, session, Base
   art7.py             resolves the live vs bundled Artifact 7 inputs
   domain.py           canonical domains (evidence types, origins, age order, states)
-  models.py           periods, model_card, potential, segments, plan_city
+  models.py           periods, model_card, potential, segments, plan_mix
   schemas.py          response and request models
   deps.py             session dependency, API-key and gate dependencies
-  gates.py            release/holdout gate
+  gates.py            release gate, per-slice census-support gate
+  planstrat.py        Potential x PlanMix profile join, stratum support, gate figures
   confidentiality.py  PARTNER_CONFIDENTIAL guard
   ingest.py           shared validate/score/write for a new month (endpoint and CLI)
   seed.py             loads real model cards + synthetic fixture

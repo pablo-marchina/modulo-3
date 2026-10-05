@@ -41,6 +41,20 @@ automl-search = "python scripts/run_automl_search_202507.py"
 # Artifact 8 (#178): descriptive municipality segmentation on the July development fit set.
 # Regenerates the JSON, the per-municipality label CSV, the markdown report and the figure.
 segment-municipalities = "python src/final_model/segmentation.py"
+# Artifact 8 (#179): descriptive 2025 monthly seasonality scan. The analysis is descriptive and is
+# never used by the model; it writes assets/final_model/seasonality_2025.{json,md} and the figure.
+seasonality-2025 = "python src/final_model/seasonality.py"
+test-seasonality = "python -m unittest discover -s tests -p test_seasonality.py"
+
+# MVP prediction base: consolidates the frozen model's out-of-fold and sealed evidence into the
+# partner-facing table. It refits nothing and rescores no decision: it reproduces the frozen
+# development metric and every metric pinned in the sealed-holdout lock, and fails if one drifts.
+# Writes the git-ignored outputs/prediction_base_202507.{csv,xlsx} plus the committed run report
+# assets/final_model/prediction_base_202507.json.
+build-prediction-base = "python scripts/build_prediction_base.py"
+# Data-free: the invariants run against a synthetic fixture and the workbook writer round-trips a
+# temporary file, so CI runs the same commands a developer runs.
+test-prediction-base = "python scripts/build_prediction_base.py --selfcheck && python src/reporting/xlsx_writer.py --selfcheck"
 
 # Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
 # census and modeling data, then writes outputs/business/*.csv plus the committed summary

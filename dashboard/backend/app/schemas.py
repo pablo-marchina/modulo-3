@@ -1,12 +1,124 @@
 from datetime import date
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class GateOut(BaseModel):
+    """The release gate as the #185 contract exposes it, kept for compatibility."""
+
     open: bool
     reason: str
     provisional: bool = True
+
+
+class LayerGateOut(BaseModel):
+    """Whether a data layer can be shown, and why not when it cannot."""
+
+    status: str
+    available: bool
+    reason: str
+
+
+class LayerGatesOut(BaseModel):
+    plans: LayerGateOut
+
+
+class PlanFiltersOut(BaseModel):
+    """The operator and plan identifiers a period can be filtered by.
+
+    Split out of ``GET /meta``, which every view calls: the plan grain holds thousands of codes,
+    so carrying them there made the metadata payload heavy for callers that never filter plans.
+    """
+
+    operators: list[str]
+    plans: list[str]
+
+
+class PlanCityOut(BaseModel):
+    """One plan's share of a municipality profile, post-stratified from the census.
+
+    ``exposure`` and ``predicted_expected_events`` are the modelled values multiplied by the
+    plan's census share, so both are estimates and are labelled ``POST_STRATIFIED``. The rate
+    is not in this shape: plan behaviour is not modeled, so every plan carries the same rate
+    for a given profile and only the counts are split.
+    """
+
+    period_code: str
+    cd_municipio: str
+    sg_uf: str
+    nm_municipio: str | None
+    cd_operadora: str
+    cd_plano: str
+    modalidade: str | None
+    category: str
+    sexo: str
+    age_bucket: str
+    exposure: float
+    predicted_expected_events: float
+    predicted_evidence_type: str
+    model_version: str | None = None
+    support_n: int
+    support_level: str
+
+
+class CoverageOut(BaseModel):
+    """What the census coverage rule did to a slice.
+
+    Reported rather than merely applied, so a partial month is visible as a shorter response
+    instead of a silently thinner one. ``dropped_rows`` counts modelled cells removed by the
+    rule: an uncovered stratum has no plans in the mix, so no post-stratified row could have
+    been built from it.
+    """
+
+    rule: str
+    modelled_strata: int
+    uncovered_strata: int
+    dropped_rows: int
+
+
+class PlansTotalsOut(BaseModel):
+    """The basket totals behind a slice.
+
+    ``exposure`` is counted once per (municipality, sex, age bucket): the V2 table repeats a
+    cell's exposure across its services, so summing the plan rows would inflate it by the number
+    of counted services. ``predicted_expected_events`` is summed over the counted services and
+    the selected plans. With every service and no operator/plan filter, ``exposure`` equals any
+    single service's exposure and does not grow with the basket.
+    """
+
+    exposure: float
+    predicted_expected_events: float
+
+
+class PlansOut(BaseModel):
+    """The plans layer envelope.
+
+    ``BLOCK`` is reported as ``available: false`` with no ``rows`` rather than as a refusal
+    status code, so a client can render the layer's state and the reason in one response.
+
+    ``counted_services`` names the basket the figures cover: all five when no ``service`` was
+    requested, otherwise exactly the subset. Without it a client cannot label a total, and the
+    figure is ambiguous between "one service" and "all of them".
+
+    ``operator_scope`` and ``plan_scope`` are ``AGGREGATE`` when the filter was absent and
+    ``SELECTED`` when values were given, so a client can tell a basket-wide figure from a
+    single operator's without inferring it from the row count.
+
+    ``totals`` is the basket figure the card asks for, so a client does not have to page the
+    600k rows to add them up or deduplicate the exposure it repeats.
+    """
+
+    available: bool
+    gate: LayerGateOut
+    counted_services: list[str]
+    operator_scope: str
+    plan_scope: str
+    coverage: CoverageOut
+    totals: PlansTotalsOut
+    total: int
+    limit: int
+    offset: int
+    rows: list[PlanCityOut] = Field(default_factory=list)
 
 
 class PeriodOut(BaseModel):
@@ -50,6 +162,7 @@ class MetaOut(BaseModel):
     prediction_origins: list[str]
     models: list[str]
     gate: GateOut
+    gates: LayerGatesOut
 
 
 class PotentialOut(BaseModel):
@@ -101,19 +214,6 @@ class SegmentOut(BaseModel):
     cluster_label: str
     feature_vector: dict
     exposure: int
-
-
-class PlanCityOut(BaseModel):
-    period_code: str
-    cd_municipio: str
-    sg_uf: str
-    nm_municipio: str | None
-    tier: str
-    score: float
-    rank: int
-    recommended_service: str | None
-    rationale: str | None
-    model_id: str | None
 
 
 class DatasetCreated(BaseModel):
