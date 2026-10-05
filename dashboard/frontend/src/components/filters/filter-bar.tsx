@@ -81,7 +81,13 @@ export function FilterBar({ fields = ALL_FIELDS }: { fields?: FilterField[] }) {
                 label="Reference period"
                 value={filters.period ?? data.periods.find((period) => period.is_current)?.period_code}
                 options={data.periods.map((period) => ({ value: period.period_code, label: period.label }))}
-                onChange={(value) => setFilter("period", value)}
+                // Picking the current period is the default, not a filter, so it does not count as one.
+                onChange={(value) =>
+                  setFilter(
+                    "period",
+                    value === data.periods.find((period) => period.is_current)?.period_code ? undefined : value,
+                  )
+                }
               />
             ),
             uf: (

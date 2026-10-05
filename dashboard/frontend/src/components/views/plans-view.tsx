@@ -5,7 +5,7 @@ import { useFilters } from "@/components/filters/filters-context";
 import { EvidenceBadge } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section, UnavailableNotice, WireframeBlock } from "@/components/layout/wireframe";
 import { QueryState } from "@/components/query-state";
-import { usePlans } from "@/lib/api/hooks";
+import { usePlans, useResolvedFilters } from "@/lib/api/hooks";
 
 function PlansLayout({ muted }: { muted: boolean }) {
   return (
@@ -37,8 +37,9 @@ function PlansLayout({ muted }: { muted: boolean }) {
 }
 
 export function PlansView() {
-  const { filters } = useFilters();
-  const plans = usePlans(filters.period);
+  const { filters: selected } = useFilters();
+  const { filters, ready } = useResolvedFilters(selected);
+  const plans = usePlans(filters.period, ready);
 
   return (
     <>
@@ -55,7 +56,7 @@ export function PlansView() {
               {!response.available && (
                 <UnavailableNotice
                   title="This layer is not available for the selected period."
-                  status={response.gate.status}
+                  status={response.gate.provisional ? "closed, provisional check" : "closed"}
                   reason={response.gate.reason}
                 />
               )}
