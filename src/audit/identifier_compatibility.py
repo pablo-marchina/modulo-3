@@ -23,7 +23,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from network_common import (  # noqa: E402
+    CLASSIFICATION_NOTE,
     DATA_QUALITY_DIR,
+    GRADED_SCOPE,
     NETWORK_HOSPITALAR_REL,
     PLAN_KEYS,
     REPO_ROOT,
@@ -108,7 +110,9 @@ def evaluate(metrics: dict, thresholds: dict) -> tuple[str, str]:
 def render_report(metrics: dict, verdict: str, reason: str, version: str, month: str) -> str:
     return (
         f"# Identifier compatibility gate -- {month} (issue #207)\n\n"
-        f"Thresholds: `config/gates_v1.json` ({version}). Counts only; no provider names.\n\n"
+        f"Thresholds: `config/gates_v2.json` ({version}).\n\n"
+        f"- Graded scope: {GRADED_SCOPE}.\n"
+        f"- Classification: {CLASSIFICATION_NOTE}\n"
         f"- Verdict: **{verdict}** -- {reason}\n"
         f"- Census plans: {metrics['census_plans']:,} ({metrics['census_operators']:,} operators)\n"
         f"- Network plans: {metrics['network_plans']:,} ({metrics['network_operators']:,} operators)\n"
@@ -146,8 +150,6 @@ def _selfcheck() -> None:
         "identifier_compatibility": {
             "pass_min_exposure_weighted_match": 0.8,
             "warn_min_exposure_weighted_match": 0.6,
-            "pass_min_row_match": 0.8,
-            "warn_min_row_match": 0.6,
         }
     }
     verdict, reason = evaluate(metrics, thresholds)
@@ -176,6 +178,8 @@ def main(argv=None) -> int:
         "gate": "identifier_compatibility",
         "version": thresholds.get("version"),
         "reference_month": month,
+        "graded_scope": GRADED_SCOPE,
+        "classification": CLASSIFICATION_NOTE,
         "verdict": verdict,
         "reason": reason,
         **metrics,

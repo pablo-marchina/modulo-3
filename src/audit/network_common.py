@@ -24,7 +24,18 @@ DENTAL_ONLY_COVERAGE = "Odontológico"
 PLAN_KEYS = ("CD_OPERADORA", "CD_PLANO")
 PROVIDER_NAME_COLUMN = "NM_ESTABELECIMENTO_SAUDE"
 
-GATES_CONFIG_REL = Path("config") / "gates_v1.json"
+GATES_CONFIG_REL = Path("config") / "gates_v2.json"
+# Both gates grade the hospitalar export only: it is the file that carries the plan axis. The
+# non-hospitalar export has no plan column, so it is extracted for completeness but never graded.
+GRADED_SCOPE = "hospitalar network only; the non-hospitalar export is extracted but not graded"
+# What may be committed. The counts below are aggregates (operator/plan counts, providers per
+# plan), with no provider name or identifier; the #207 scope asks for counts-only reports under
+# assets/data_quality/, and the §4.1.8 privacy update (#214) classifies this content.
+CLASSIFICATION_NOTE = (
+    "Counts only; no provider names or identifiers. Aggregate counts derived from the "
+    "PARTNER_CONFIDENTIAL export, allowed by the #207 scope and classified by the §4.1.8 "
+    "privacy update (#214)."
+)
 PARTNER_RAW_DIR = Path("data") / "raw" / "partner" / "extracted"
 NETWORK_DIR = Path("data") / "interim" / "network"
 HOSPITALAR_RAW = PARTNER_RAW_DIR / "market_share_hospitalar_todas_ufs.csv"
@@ -158,6 +169,8 @@ def write_combined_gate(repo: Path = REPO_ROOT, month: str = REFERENCE_MONTH) ->
     combined = {
         "gate": "network_gates",
         "reference_month": month,
+        "graded_scope": GRADED_SCOPE,
+        "classification": CLASSIFICATION_NOTE,
         "verdict": verdict,
         "gates": gates,
     }

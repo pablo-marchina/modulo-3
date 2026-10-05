@@ -96,8 +96,6 @@ class IdentifierCompatibilityTests(unittest.TestCase):
             "identifier_compatibility": {
                 "pass_min_exposure_weighted_match": 0.8,
                 "warn_min_exposure_weighted_match": 0.6,
-                "pass_min_row_match": 0.8,
-                "warn_min_row_match": 0.6,
             }
         }
         verdict, reason = ic.evaluate(metrics, thresholds)
@@ -135,8 +133,10 @@ class NetworkSemanticsTests(unittest.TestCase):
         thresholds = {
             "network_semantics": {
                 "share_sum_tolerance": 0.01,
-                "pass_max_conflict_plan_share": 0.0,
-                "warn_max_conflict_plan_share": 0.05,
+                "pass_min_declared_share_cell_share": 0.5,
+                "warn_min_declared_share_cell_share": 0.05,
+                "pass_max_conflict_cell_share": 0.0,
+                "warn_max_conflict_cell_share": 0.05,
                 "pass_max_duplicate_conflict_share": 0.0,
                 "warn_max_duplicate_conflict_share": 0.05,
             }

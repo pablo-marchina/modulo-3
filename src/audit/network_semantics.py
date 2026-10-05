@@ -23,8 +23,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from network_common import (  # noqa: E402
+    CLASSIFICATION_NOTE,
     DATA_QUALITY_DIR,
     NETWORK_HOSPITALAR_REL,
+    GRADED_SCOPE,
     PLAN_KEYS,
     REPO_ROOT,
     assert_no_provider_names,
@@ -58,6 +60,9 @@ def plan_semantics(network, share_sum_tolerance: float) -> dict:
     n_over = int((cell_sum > 1.0 + share_sum_tolerance).sum())
     n_zero = int((cell_sum <= share_sum_tolerance).sum())
     n_full = int(((cell_sum - 1.0).abs() <= share_sum_tolerance).sum())
+    # A cell is "declared" when at least one of its providers carries a non-zero share: the export
+    # is only useful for the provider layer where a plan's providers are declared at all.
+    n_declared = int((cell_sum > 0).sum())
 
     # A provider that repeats inside one plan cell with more than one share is a conflict.
     n_duplicate_keys = int(len(provider_nunique))
@@ -77,34 +82,55 @@ def plan_semantics(network, share_sum_tolerance: float) -> dict:
         "conflict_cell_share": (n_over / n_cells) if n_cells else 0.0,
         "zero_share_cells": n_zero,
         "full_share_cells": n_full,
+        "declared_share_cells": n_declared,
+        "declared_share_cell_share": (n_declared / n_cells) if n_cells else 0.0,
         "duplicate_conflict_keys": n_duplicate_conflict,
         "duplicate_conflict_share": (n_duplicate_conflict / n_duplicate_keys) if n_duplicate_keys else 0.0,
     }
 
 
 def evaluate(metrics: dict, thresholds: dict) -> tuple[str, str]:
+    """Grade declared-share coverage (higher is better) and the two conflict rates (lower is better).
+
+    The declared-share criterion is what stops a near-empty network from passing on the technicality
+    of having no over-allocated cell: if most plan cells declare no provider share at all, the file
+    cannot support the provider layer even though nothing is over-allocated.
+    """
     config = thresholds["network_semantics"]
+    declared = metrics["declared_share_cell_share"]
     conflict = metrics["conflict_cell_share"]
     duplicate = metrics["duplicate_conflict_share"]
 
-    def grade(value, pass_max, warn_max):
+    def grade_max(value, pass_max, warn_max):
         if value <= pass_max:
             return "PASS"
         if value <= warn_max:
             return "WARN"
         return "BLOCK"
 
+    def grade_min(value, pass_min, warn_min):
+        if value >= pass_min:
+            return "PASS"
+        if value >= warn_min:
+            return "WARN"
+        return "BLOCK"
+
     verdicts = (
-        grade(conflict, config["pass_max_conflict_plan_share"], config["warn_max_conflict_plan_share"]),
-        grade(duplicate, config["pass_max_duplicate_conflict_share"], config["warn_max_duplicate_conflict_share"]),
+        grade_min(declared, config["pass_min_declared_share_cell_share"],
+                  config["warn_min_declared_share_cell_share"]),
+        grade_max(conflict, config["pass_max_conflict_cell_share"],
+                  config["warn_max_conflict_cell_share"]),
+        grade_max(duplicate, config["pass_max_duplicate_conflict_share"],
+                  config["warn_max_duplicate_conflict_share"]),
     )
     verdict = "BLOCK" if "BLOCK" in verdicts else ("WARN" if "WARN" in verdicts else "PASS")
     reason = (
         f"{metrics['plans']} plans, provider counts {metrics['providers_per_plan_min']}-"
-        f"{metrics['providers_per_plan_max']}; {metrics['over_allocated_cells']} of {metrics['cells']} "
-        f"plan cells claim more than the whole universe ({metrics['conflict_cell_share']:.1%}); "
-        f"{metrics['duplicate_conflict_keys']} repeating provider key(s) carry conflicting shares; "
-        f"{metrics['full_share_cells']} cells sum to the whole"
+        f"{metrics['providers_per_plan_max']}; {metrics['declared_share_cells']} of {metrics['cells']} "
+        f"plan cells declare a provider share ({metrics['declared_share_cell_share']:.1%}); "
+        f"{metrics['over_allocated_cells']} cells claim more than the whole "
+        f"({metrics['conflict_cell_share']:.1%}); {metrics['duplicate_conflict_keys']} repeating "
+        f"provider key(s) carry conflicting shares"
     )
     return verdict, reason
 
@@ -112,7 +138,9 @@ def evaluate(metrics: dict, thresholds: dict) -> tuple[str, str]:
 def render_report(metrics: dict, verdict: str, reason: str, version: str, month: str) -> str:
     return (
         f"# Network semantics gate -- {month} (issue #207)\n\n"
-        f"Thresholds: `config/gates_v1.json` ({version}). Counts only; no provider names.\n\n"
+        f"Thresholds: `config/gates_v2.json` ({version}).\n\n"
+        f"- Graded scope: {GRADED_SCOPE}.\n"
+        f"- Classification: {CLASSIFICATION_NOTE}\n"
         f"- Verdict: **{verdict}** -- {reason}\n"
         f"- Plans: {metrics['plans']:,}\n"
         f"- Plan cells (operator x plan x municipality): {metrics['cells']:,}\n"
@@ -120,8 +148,9 @@ def render_report(metrics: dict, verdict: str, reason: str, version: str, month:
         f"mean {metrics['providers_per_plan_mean']:.2f}, max {metrics['providers_per_plan_max']:,}\n"
         f"- Share-sum per cell: min {metrics['share_sum_min']:.4f}, median "
         f"{metrics['share_sum_median']:.4f}, max {metrics['share_sum_max']:.4f}\n"
-        f"- Cells summing to the whole: {metrics['full_share_cells']:,} "
-        f"(zero-share: {metrics['zero_share_cells']:,})\n"
+        f"- Cells declaring a provider share: {metrics['declared_share_cells']:,} "
+        f"({metrics['declared_share_cell_share']:.4f}); zero-share: {metrics['zero_share_cells']:,}\n"
+        f"- Cells summing to the whole: {metrics['full_share_cells']:,}\n"
         f"- Over-allocated cells (conflicts): {metrics['over_allocated_cells']:,} "
         f"({metrics['conflict_cell_share']:.4f})\n"
         f"- Repeating provider keys with conflicting shares: {metrics['duplicate_conflict_keys']:,} "
@@ -145,20 +174,27 @@ def _selfcheck() -> None:
             {"CD_OPERADORA": "0001", "CD_PLANO": "333", "CD_MUNICIPIO": "110001", "CD_CNES": "2", "MARKET_SHARE_PCT_RAW": 50.0},
             # plan B provider repeats with a different share -> duplicate conflict
             {"CD_OPERADORA": "0001", "CD_PLANO": "222", "CD_MUNICIPIO": "110001", "CD_CNES": "2", "MARKET_SHARE_PCT_RAW": 25.0},
+            # plan D cell declares no provider share at all (all zeros) -> undeclared
+            {"CD_OPERADORA": "0001", "CD_PLANO": "444", "CD_MUNICIPIO": "110001", "CD_CNES": "1", "MARKET_SHARE_PCT_RAW": 0.0},
+            {"CD_OPERADORA": "0001", "CD_PLANO": "444", "CD_MUNICIPIO": "110001", "CD_CNES": "2", "MARKET_SHARE_PCT_RAW": 0.0},
         ]
     )
     metrics = plan_semantics(network, share_sum_tolerance=0.01)
-    assert metrics["plans"] == 3
-    assert metrics["cells"] == 3
+    assert metrics["plans"] == 4
+    assert metrics["cells"] == 4
     assert metrics["over_allocated_cells"] == 1
     assert metrics["full_share_cells"] == 1
+    assert metrics["declared_share_cells"] == 3
+    assert abs(metrics["declared_share_cell_share"] - 0.75) < 1e-9
     assert metrics["duplicate_conflict_keys"] == 1
 
     thresholds = {
         "network_semantics": {
             "share_sum_tolerance": 0.01,
-            "pass_max_conflict_plan_share": 0.0,
-            "warn_max_conflict_plan_share": 0.05,
+            "pass_min_declared_share_cell_share": 0.5,
+            "warn_min_declared_share_cell_share": 0.05,
+            "pass_max_conflict_cell_share": 0.0,
+            "warn_max_conflict_cell_share": 0.05,
             "pass_max_duplicate_conflict_share": 0.0,
             "warn_max_duplicate_conflict_share": 0.05,
         }
@@ -189,6 +225,8 @@ def main(argv=None) -> int:
         "gate": "network_semantics",
         "version": thresholds.get("version"),
         "reference_month": month,
+        "graded_scope": GRADED_SCOPE,
+        "classification": CLASSIFICATION_NOTE,
         "verdict": verdict,
         "reason": reason,
         **metrics,
