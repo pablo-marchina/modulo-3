@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filters-context";
-import { EvidenceBadge, EvidenceLegend, MeasureValue } from "@/components/evidence/evidence-badge";
+import { EvidenceBadge, EvidenceLegend, MeasureValue, formatNumber } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section, WireframeBlock } from "@/components/layout/wireframe";
 import { StatTile, TileEmpty, TileSkeleton } from "@/components/stat-tile";
 import { useMeta, useModels, usePotential, useResolvedFilters } from "@/lib/api/hooks";
@@ -20,9 +20,10 @@ import {
   type Uf,
 } from "@/lib/domain";
 
-/** True when the "Values shown" filter hides values of this evidence type. */
-function hiddenByEvidenceFilter(filters: Filters, type: EvidenceType): boolean {
-  return filters.evidence_type !== undefined && BADGE_OF[filters.evidence_type] !== BADGE_OF[type];
+/** True when the "Values shown" filter hides a value backed by these evidence types. */
+function hiddenByEvidenceFilter(filters: Filters, types: EvidenceType[]): boolean {
+  const selected = filters.evidence_type;
+  return selected !== undefined && !types.some((type) => BADGE_OF[type] === BADGE_OF[selected]);
 }
 
 function selectionSummary(filters: Filters, meta: Meta): string {
@@ -56,6 +57,12 @@ function SummaryTiles() {
   const modelNames = (summary?.modelIds ?? []).map(
     (id) => models.data?.find((card) => card.model_id === id)?.display_name ?? id,
   );
+  const exposureEvidence: EvidenceType[] = ["OBSERVED"];
+  const eventsEvidence: EvidenceType[] = summary?.expectedEventsEvidence.length
+    ? summary.expectedEventsEvidence
+    : ["MODEL_PREDICTED"];
+  const exposureHidden = hiddenByEvidenceFilter(selected, exposureEvidence);
+  const eventsHidden = hiddenByEvidenceFilter(selected, eventsEvidence);
 
   const dataTile = (content: ReactNode) => {
     if (loading) return <TileSkeleton />;
@@ -91,10 +98,10 @@ function SummaryTiles() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <StatTile
           label="Beneficiary exposure"
-          muted={hiddenByEvidenceFilter(selected, "OBSERVED")}
+          muted={exposureHidden}
           caption="Active beneficiaries in the selection, counted once per municipality, age and sex."
         >
-          {hiddenByEvidenceFilter(selected, "OBSERVED") ? (
+          {exposureHidden ? (
             <HiddenValue />
           ) : (
             dataTile(
@@ -107,25 +114,22 @@ function SummaryTiles() {
 
         <StatTile
           label="Expected events"
-          muted={hiddenByEvidenceFilter(selected, "MODEL_PREDICTED")}
+          muted={eventsHidden}
           caption={
             filters.service
               ? `Predicted ${serviceLabel(filters.service).toLowerCase()} events for the selection.`
               : `Sum across services, in ${CROSS_SERVICE_UNIT}. Events are not distinct people.`
           }
         >
-          {hiddenByEvidenceFilter(selected, "MODEL_PREDICTED") ? (
+          {eventsHidden ? (
             <HiddenValue />
           ) : (
             dataTile(
-              <span className="text-2xl font-semibold">
-                <MeasureValue
-                  measure={{
-                    value: summary?.expectedEvents ?? null,
-                    evidence_type: summary?.expectedEventsEvidence ?? "MODEL_PREDICTED",
-                  }}
-                  digits={1}
-                />
+              <span className="inline-flex flex-wrap items-center gap-1.5 text-2xl font-semibold tabular-nums">
+                {formatNumber(summary?.expectedEvents ?? null, 1)}
+                {eventsEvidence.map((type) => (
+                  <EvidenceBadge key={type} type={type} />
+                ))}
               </span>,
             )
           )}

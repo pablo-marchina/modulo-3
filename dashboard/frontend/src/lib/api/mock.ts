@@ -34,6 +34,11 @@ const MODEL_VERSION = "202507";
 const MUNICIPALITIES_PER_UF = 3;
 /** The last municipality of each state stands in for the sealed holdout. */
 const SEALED_SLOT = MUNICIPALITIES_PER_UF;
+/**
+ * A sparse slice left out of the earlier month, as happens when a state reports no beneficiaries
+ * of unknown age. It makes the empty state reachable: June 2025, Roraima, age Unknown.
+ */
+const MISSING_SLICE = { period_code: "202506", sg_uf: "RR", age_bucket: "Unknown" };
 
 type Municipality = { cd_municipio: string; sg_uf: string; nm_municipio: string; sealed: boolean };
 
@@ -83,6 +88,13 @@ function buildPotential(): PotentialRow[] {
   for (const period of PERIODS) {
     for (const municipality of MUNICIPALITIES) {
       for (const age of AGE_BUCKETS) {
+        if (
+          period.period_code === MISSING_SLICE.period_code &&
+          municipality.sg_uf === MISSING_SLICE.sg_uf &&
+          age === MISSING_SLICE.age_bucket
+        ) {
+          continue;
+        }
         for (const sex of SEXES) {
           // Exposure belongs to the (municipality, age, sex) cell and is shared by every service.
           const exposure =
@@ -141,9 +153,10 @@ const META: Meta = {
   evidence_types: [...EVIDENCE_TYPES],
   prediction_origins: [...PREDICTION_ORIGINS],
   models: (modelCards as ModelCard[]).map((card) => card.model_id).sort(),
+  // Same state and reason as the backend's release gate today.
   gate: {
-    open: false,
-    reason: "The plan data check has not passed for this period.",
+    open: true,
+    reason: "release manifest present and sealed holdout decision is final",
     provisional: true,
   },
 };

@@ -1,16 +1,18 @@
 import type { PotentialRow } from "@/lib/api/types";
-import type { EvidenceType } from "@/lib/domain";
+import { EVIDENCE_TYPES, type EvidenceType } from "@/lib/domain";
 
 export type OverviewSummary = {
   /** Distinct beneficiaries covered by the selection. */
   exposure: number;
   /** Sum of the predicted expected events of every cell in the selection. */
   expectedEvents: number | null;
-  expectedEventsEvidence: EvidenceType;
+  /**
+   * Every evidence type behind the expected events total, in the canonical order. A selection can
+   * mix model predictions with post-stratified values, and the total must show all of them.
+   */
+  expectedEventsEvidence: EvidenceType[];
   modelVersions: string[];
   modelIds: string[];
-  municipalityCount: number;
-  cellCount: number;
 };
 
 /**
@@ -18,29 +20,28 @@ export type OverviewSummary = {
  *
  * The modeling table repeats the beneficiary exposure of a municipality, age bucket and sex
  * in each of its service rows, so exposure is taken once per (municipality, age, sex) and not
- * summed across services. Expected events are additive across cells and services.
+ * summed across services. Expected events are additive across cells and services; the backend
+ * checks on ingest that each row's expected events equal its predicted rate times its exposure.
  */
 export function summarizeOverview(rows: PotentialRow[]): OverviewSummary | null {
   if (rows.length === 0) return null;
 
   const exposureByUnit = new Map<string, number>();
-  const municipalities = new Set<string>();
   const modelVersions = new Set<string>();
   const modelIds = new Set<string>();
+  const evidence = new Set<EvidenceType>();
   let expectedEvents = 0;
   let predictedCells = 0;
-  let expectedEventsEvidence: EvidenceType = "MODEL_PREDICTED";
 
   for (const row of rows) {
     const unit = `${row.period_code}|${row.cd_municipio}|${row.age_bucket}|${row.sexo}`;
     exposureByUnit.set(unit, Math.max(exposureByUnit.get(unit) ?? 0, row.exposure));
-    municipalities.add(row.cd_municipio);
     if (row.model_version) modelVersions.add(row.model_version);
     if (row.model_id) modelIds.add(row.model_id);
     if (row.predicted_expected_events !== null) {
       expectedEvents += row.predicted_expected_events;
       predictedCells += 1;
-      if (row.predicted_evidence_type) expectedEventsEvidence = row.predicted_evidence_type;
+      evidence.add(row.predicted_evidence_type ?? "MODEL_PREDICTED");
     }
   }
 
@@ -50,10 +51,8 @@ export function summarizeOverview(rows: PotentialRow[]): OverviewSummary | null 
   return {
     exposure,
     expectedEvents: predictedCells > 0 ? expectedEvents : null,
-    expectedEventsEvidence,
+    expectedEventsEvidence: EVIDENCE_TYPES.filter((type) => evidence.has(type)),
     modelVersions: [...modelVersions].sort(),
     modelIds: [...modelIds].sort(),
-    municipalityCount: municipalities.size,
-    cellCount: rows.length,
   };
 }

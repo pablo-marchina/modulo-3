@@ -29,10 +29,21 @@ export function useResolvedFilters(filters: Filters): { filters: Filters; ready:
   return { filters: { ...filters, period }, ready: period !== undefined };
 }
 
+/**
+ * The filters that select rows. "Values shown" only decides which values a view displays, so it
+ * stays out of the request and the cache key: changing it never refetches the same rows.
+ */
+export function rowFilters(filters: Filters): Filters {
+  const query = { ...filters };
+  delete query.evidence_type;
+  return query;
+}
+
 export function usePotential(filters: Filters, enabled = true) {
+  const query = rowFilters(filters);
   return useQuery({
-    queryKey: queryKeys.potential(filters),
-    queryFn: () => dataSource.getPotential(filters),
+    queryKey: queryKeys.potential(query),
+    queryFn: () => dataSource.getPotential(query),
     enabled,
   });
 }

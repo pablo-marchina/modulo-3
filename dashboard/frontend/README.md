@@ -72,20 +72,23 @@ Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`,
 - `src/lib/api/types.ts` mirrors the response schemas of `dashboard/API.md` field by field.
 - `src/lib/api/measures.ts` pairs each value with its evidence type for display, using the `observed_evidence_type` and `predicted_evidence_type` the backend sends with each row.
 - `useResolvedFilters` resolves the reference period: the period selected in the filter bar, or the current period from `/meta` when none is selected. Queries wait for it, so a view never mixes several months.
+- The "Values shown" filter only decides which values a view displays. `rowFilters` keeps it out of the `/potential` request and its cache key, so changing it never refetches the same rows.
 - When the plans layer is closed, the backend answers `/plans` with 409 and the gate. The data source turns that into `{ available: false, gate }`, which the view shows as a notice.
 
-The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, the model always predicts a positive rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
+The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, every cell has a predicted rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. June 2025 has no rows for Roraima at age Unknown, so the empty state can be reached. The gate is open with the backend's current reason, since the release gate is open today. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
 
 ## Overview summary
 
 The summary tiles are computed in `src/lib/overview.ts` from the cells that match the filters:
 
 - **Beneficiary exposure** counts each municipality, age and sex once. Summing the service rows would count the same beneficiaries once per service.
-- **Expected events** adds the predicted expected events of every cell. Without a service filter, the total is labeled service-event equivalents.
+- **Expected events** adds the predicted expected events of every cell. Without a service filter, the total is labeled service-event equivalents. It carries a badge for every evidence type behind it, so a selection that mixes model predictions with post-stratified values shows both.
 - **Model version** lists the model versions recorded on the rows in the selection.
 - **Plans by city layer** shows the gate from `/meta`, its reason, and whether the check behind it is provisional.
 
-A selection with no data shows an empty state instead of a zero.
+A selection with no data shows an empty state instead of a zero. In the synthetic data, choose June 2025, Roraima and age Unknown to see it.
+
+The totals assume the whole selection arrives in one response. `/potential` returns at most `limit` rows (25,000 by default) and reports the full count in `X-Total-Count`. The HTTP data source must check that header, or the overview must move to an aggregated endpoint, before a selection can exceed that limit.
 
 ## Rules the interface follows
 
