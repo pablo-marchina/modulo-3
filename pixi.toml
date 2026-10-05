@@ -38,6 +38,14 @@ automl-search = "python scripts/run_automl_search_202507.py"
 # Regenerates the JSON, the per-municipality label CSV, the markdown report and the figure.
 segment-municipalities = "python src/final_model/segmentation.py"
 
+# Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
+# census and modeling data, then writes outputs/business/*.csv plus the committed summary
+# assets/business/plan_city_summary_202507.md. Pass `--uf AC` to restrict the run to one state.
+post-stratify-plan = "python src/business/post_stratify_plan_potential.py"
+# Data-free: the conservation tests build synthetic fixtures and never read data/, so CI runs the
+# same command a developer runs.
+test-post-stratify = "python -m unittest discover -s tests -p test_post_stratify_conservation.py"
+
 
 # Artifact 8 (#191): data-free tests of the scoring contract plus the overfitting module's synthetic
 # self-check. Nothing here reads data/, so CI runs the same command.
