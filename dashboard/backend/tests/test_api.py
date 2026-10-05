@@ -856,6 +856,51 @@ def test_potential_reflects_loaded_rows(client, session_factory):
     assert got[0]["claim_count"] == 4
 
 
+def test_rankings_reflects_loaded_rows(client, session_factory):
+    """The same rows the loader writes are what /rankings serves, ranked by expected events."""
+    from load_neon import load_into
+
+    def loaded_row(municipality, exposure, predicted_rate):
+        return {
+            "cd_municipio": municipality,
+            "sg_uf": "RO",
+            "nm_municipio": f"Cidade {municipality}",
+            "category": "breast_imaging",
+            "age_bucket": "40-49",
+            "sexo": "Feminino",
+            "exposure": exposure,
+            "claim_count": 3,
+            "observed_rate_per_1000": 3.0,
+            "predicted_rate_per_1000": predicted_rate,
+            "predicted_expected_events": predicted_rate / 1000 * exposure,
+            "observed_evidence_type": "OBSERVED",
+            "predicted_evidence_type": "MODEL_PREDICTED",
+            "prediction_origin": "OOF_DEVELOPMENT",
+            "model_version": "202507",
+            "training_support_n": 10,
+            "training_support_exposure": float(exposure),
+            "fallback_level": "stratum",
+            "out_of_support_flag": False,
+            "split": "development",
+        }
+
+    rows = [
+        loaded_row("700001", exposure=1000, predicted_rate=5.0),
+        loaded_row("700002", exposure=2000, predicted_rate=9.0),
+    ]
+    session = session_factory()
+    try:
+        load_into(session, rows, period_code="202508", reference_month=date(2025, 8, 1))
+    finally:
+        session.close()
+
+    rankings = client.get("/rankings", params={"level": "city"}).json()
+    assert {row["cd_municipio"] for row in rankings} == {"700001", "700002"}
+    assert [row["cd_municipio"] for row in rankings] == ["700002", "700001"]
+    assert all(row["measure"] == "service_event_equivalents" for row in rankings)
+    assert rankings[0]["expected_events"] > rankings[1]["expected_events"]
+
+
 def test_request_path_does_not_import_heavy_libraries():
     from pathlib import Path
 

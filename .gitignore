@@ -31,3 +31,7 @@ assets/model_comparison/figures/_archive/
 # dashboard backend local artifacts (#185)
 dashboard/backend/.env
 dashboard/backend/*.db
+
+# Artifact 8 (#177): row-level bootstrap draws (~200). Reproducible from the seed;
+# explicitly ignored so the "Git-ignored" claim is intentional, never committed.
+outputs/uncertainty/

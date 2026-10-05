@@ -21,13 +21,38 @@ evaluate-sealed-holdout = "python scripts/evaluate_sealed_holdout_once.py"
 # Artifact 8 QA (#197): fetch the external ANS reference the QA harness cross-validates against.
 # Not project data, so it is downloaded on demand rather than committed.
 download-ans-caderno = "python scripts/download_ans_caderno.py"
+
+# Per-service breakdown of the frozen development evidence, plus the event/service overlap audit.
+# Development-only: it re-scores out of fold and never touches the sealed holdout.
+metrics-by-service = "python src/final_model/metrics_by_service.py"
+
+# Artifact 8 (#204): 2025 monthly panel sources + completeness check. Downloads 7 states x 12
+# months x (4 TISS variants + census) under data/raw/ans/panel_2025/ (Git-ignored, /data/*).
+build-panel-2025 = "python scripts/build_monthly_panel_2025.py"
+build-panel-2025-cached = "python scripts/build_monthly_panel_2025.py --no-download"
+test-panel-2025 = "python -m unittest discover -s tests -p test_build_monthly_panel_2025.py"
 # Artifact 8 (#176): automatic wider model search on the July development data. Deterministic
 # (fixed seed, time budget and trial cap); writes assets/final_model/automl_search_202507.{json,md}.
 automl-search = "python scripts/run_automl_search_202507.py"
+# Artifact 8 (#178): descriptive municipality segmentation on the July development fit set.
+# Regenerates the JSON, the per-municipality label CSV, the markdown report and the figure.
+segment-municipalities = "python src/final_model/segmentation.py"
+
+
+# Artifact 8 (#191): data-free tests of the scoring contract plus the overfitting module's synthetic
+# self-check. Nothing here reads data/, so CI runs the same command.
+test-final-model = "python -m unittest discover -s tests -p test_scoring_contract.py && python src/final_model/overfitting.py --selfcheck"
+
 # Release freeze (#164): run once on the submitted commit, after the final notebook run is committed.
 # It fits nothing; it checks the dataset lock and the clean run and writes the release manifest.
 freeze-art7-release = "python scripts/freeze_art7_release_package.py"
 check-art7-release = "python scripts/freeze_art7_release_package.py --check"
+
+# Artifact 8 per-prediction dispersion ranges (#177): municipality-level bootstrap of the rate
+# table, 200 draws with a fixed seed, plus the out-of-fold coverage report.
+uncertainty-202507 = "python scripts/run_uncertainty_202507.py"
+# Artifact 8 (#196): overfitting diagnostics report and its two figures (about 10 minutes).
+overfitting-diagnostics = "python scripts/run_overfitting_diagnostics_202507.py"
 
 # H2 / regional-comparison reproduction. Notebook 1 refreshes CONS only when the ANS remote
 # validators changed; notebooks 2 and 5 then regenerate the comparison and hypothesis outputs.
@@ -37,6 +62,7 @@ reproduce-hypotheses = "jupyter nbconvert --to notebook --execute --inplace note
 sync-h2-docs = "python scripts/sync_h2_region_comparison_202507.py"
 reproduce-h2 = "python scripts/reproduce_h2_region_comparison_202507.py"
 reproduce-h2-cached = "python scripts/reproduce_h2_region_comparison_202507.py --skip-download"
+
 
 [dependencies]
 pandas = ">=3.0.5,<4"

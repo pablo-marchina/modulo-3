@@ -64,3 +64,41 @@ artifact-8-qa-selftest:
   extends: .python
   script:
     - python src/qa/artifact8_qa.py --selftest
+
+# Artifact 8 final model (#191). Data-free: the scoring tests build a synthetic fixture and the
+# overfitting module has a synthetic self-check. It runs the pixi task, so the interpreter (Python 3.14)
+# and the package versions are the ones pixi.lock pins, the same task a developer runs locally. The first
+# run installs the whole default environment (AutoML and boosting libraries included); .pixi is cached.
+final-model-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-final-model
+
+# Artifact 8 municipality segmentation (#178). Data-free: `--selfcheck` exercises the synthetic
+# fixtures only and never reads the git-ignored project data. It runs on the same pinned pixi image
+# and `pixi-default` cache as `final-model-tests`, so the interpreter and package versions match.
+final-model-segmentation-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run python src/final_model/segmentation.py --selfcheck
+
+# Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
+# Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name
+# conflict on merge. scipy + scikit-learn are needed because uncertainty.py imports
+# evaluation_benchmark.
+final-model-uncertainty-tests:
+  stage: check
+  image: python:3.12-slim
+  script:
+    - pip install --quiet "numpy>=2.5.2,<3" "pandas>=3.0.5,<4" "scipy>=1.18,<2" "scikit-learn>=1.9.0,<2"
+    - python src/final_model/uncertainty.py

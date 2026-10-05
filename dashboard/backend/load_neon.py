@@ -4,11 +4,13 @@ Run with the loader environment, which carries pandas and scikit-learn:
 
     pixi run -e dashboard-load dashboard-load-neon
 
-Reads the V2 table, scores every row with the operational stratified-rate benchmark (fit on
-all municipalities, switching to ``src/final_model/scoring.py`` once it is merged) and upserts
-them idempotently. Sealed-holdout rows are part of the display and are marked
-``prediction_origin = "SEALED_HOLDOUT"``; the holdout rule protects model evaluation, not
-presentation.
+Reads the V2 table and scores every row with the merged ``src/final_model/scoring.py`` path while
+keeping the prediction origins truthful: development rows are scored out of fold
+(``OOF_DEVELOPMENT``, municipality-grouped folds from ``evaluation_benchmark``) and sealed-holdout
+rows are scored by a rate table fit on the development municipalities only
+(``SEALED_HOLDOUT``). Both paths keep the full scoring contract (support, fallback level,
+out-of-support flag). The load is idempotent by delete-and-reinsert per period, so a re-run leaves
+one copy.
 
 It also reads the public beneficiary census and loads its operator/plan mix into ``plan_mix``,
 which is what ``GET /plans`` post-stratifies against. That census is parashares data, not the
@@ -28,15 +30,21 @@ from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BACKEND_DIR.parents[1]
-for _path in (str(BACKEND_DIR), str(REPO_ROOT), str(REPO_ROOT / "src")):
+for _path in (
+    str(BACKEND_DIR),
+    str(REPO_ROOT),
+    str(REPO_ROOT / "src"),
+    str(REPO_ROOT / "src" / "evaluation"),
+):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
+from app.confidentiality import assert_public_columns, assert_public_path
 from app.config import get_settings
 from app.db import Base, get_engine, get_session_factory
-from app.models import Period, PlanMix, Potential
+from app.models import Period, PlanMix, Potential, Segment
 from app.seed import seed_model_cards
 
 PERIOD_CODE = "202507"
@@ -62,13 +70,16 @@ CENSUS_COLUMNS = [
 def read_frame(table_path=DEFAULT_TABLE, exposure_path=DEFAULT_EXPOSURE):
     import pandas as pd
 
+    assert_public_path(table_path)
     frame = pd.read_csv(table_path)
     if "split" not in frame.columns:
         raise KeyError(f"{table_path} has no 'split' column")
+    assert_public_columns(frame.columns)
     frame = frame.copy()
     frame["nm_municipio"] = None
 
     exposure_path = Path(exposure_path)
+    assert_public_path(exposure_path)
     if exposure_path.exists():
         names = (
             pd.read_csv(exposure_path, usecols=["CD_MUNICIPIO", "NM_MUNICIPIO"])
@@ -81,22 +92,74 @@ def read_frame(table_path=DEFAULT_TABLE, exposure_path=DEFAULT_EXPOSURE):
 
 
 def score_operational(frame):
-    try:
-        from final_model.scoring import fit_rate_table, predict
-    except ImportError:
-        from evaluation.evaluation_benchmark import (
-            fit_stratified_rate_benchmark,
-            predict_stratified_rate_benchmark,
-        )
+    """Score `frame`, keeping prediction origins truthful and the scoring contract intact.
 
-        table = fit_stratified_rate_benchmark(frame, split_col=None)
-        return frame.assign(
-            predicted_rate_per_1000=predict_stratified_rate_benchmark(table, frame)
-        )
+    Development rows get out-of-fold predictions: each municipality-grouped fold fits the stratum
+    table on its training rows and predicts the held-out rows, so no development row is scored by
+    a model that saw it. Sealed rows are predicted by a table fit on the development municipalities
+    only, so ``SEALED_HOLDOUT`` means what it says. The returned frame carries the scored rows
+    (all nine contract columns) alongside the input columns.
+    """
+    import pandas as pd
 
-    model = fit_rate_table(frame, model_version=MODEL_VERSION, operational=True)
-    scored = predict(frame, model, prediction_origin="OPERATIONAL")
-    return frame.assign(predicted_rate_per_1000=scored["predicted_rate_per_1000"].to_numpy())
+    from final_model.scoring import (
+        CONTRACT_COLUMNS,
+        EXPOSURE_COLUMN,
+        TARGET_COLUMN,
+        fit_rate_table,
+        predict,
+    )
+    from evaluation_benchmark import GROUP_COLUMN, SPLIT_COLUMN, grouped_oof_evaluation
+
+    frame = frame.reset_index(drop=True)
+    sealed_mask = frame[SPLIT_COLUMN].astype(str) == "sealed_holdout"
+    # Keep the original frame positions: sealed rows are interleaved, not appended, so the
+    # development and sealed pieces must be recombined by position, not by a fresh RangeIndex.
+    sealed_positions = frame.index[sealed_mask]
+    development_positions = frame.index[~sealed_mask]
+    development = frame.loc[~sealed_mask].reset_index(drop=True)
+    sealed = frame.loc[sealed_mask].reset_index(drop=True)
+
+    pieces = []
+
+    if len(development):
+        fold_outputs = []
+
+        def fit_predict(train_idx, val_idx):
+            model = fit_rate_table(
+                development.iloc[train_idx], model_version=MODEL_VERSION
+            )
+            train_scored = predict(
+                development.iloc[train_idx], model, prediction_origin=DEVELOPMENT_ORIGIN
+            )
+            val_scored = predict(
+                development.iloc[val_idx], model, prediction_origin=DEVELOPMENT_ORIGIN
+            )
+            val_scored = val_scored.copy()
+            val_scored.index = development_positions[val_idx]
+            fold_outputs.append(val_scored)
+            return (
+                train_scored["predicted_rate_per_1000"].to_numpy(),
+                val_scored["predicted_rate_per_1000"].to_numpy(),
+            )
+
+        grouped_oof_evaluation(
+            fit_predict,
+            development[TARGET_COLUMN],
+            development[GROUP_COLUMN],
+            development[EXPOSURE_COLUMN],
+            split=development[SPLIT_COLUMN],
+        )
+        pieces.append(pd.concat(fold_outputs).sort_index())
+
+    if len(sealed):
+        model = fit_rate_table(development, model_version=MODEL_VERSION)
+        sealed_scored = predict(sealed, model, prediction_origin=SEALED_ORIGIN).copy()
+        sealed_scored.index = sealed_positions
+        pieces.append(sealed_scored)
+
+    scored = pd.concat(pieces).sort_index()
+    return pd.concat([frame, scored[CONTRACT_COLUMNS]], axis=1)
 
 
 def read_exposure_mix(exposure_path=DEFAULT_EXPOSURE):
@@ -222,9 +285,13 @@ def rows_from_frame(frame) -> list[dict]:
                 "predicted_rate_per_1000": predicted,
                 "predicted_expected_events": predicted / 1000.0 * exposure,
                 "observed_evidence_type": "OBSERVED",
-                "predicted_evidence_type": "MODEL_PREDICTED",
-                "prediction_origin": SEALED_ORIGIN if sealed else DEVELOPMENT_ORIGIN,
-                "model_version": MODEL_VERSION,
+                "predicted_evidence_type": str(record.evidence_type),
+                "prediction_origin": str(record.prediction_origin),
+                "model_version": str(record.model_version),
+                "training_support_n": int(record.training_support_n),
+                "training_support_exposure": float(record.training_support_exposure),
+                "fallback_level": str(record.fallback_level),
+                "out_of_support_flag": bool(record.out_of_support_flag),
                 "split": "sealed_holdout" if sealed else "development",
             }
         )
@@ -257,8 +324,15 @@ def load_into(
     else:
         period.source = source
         period.is_current = True
+    # A loaded month is the newest reference month: demote every other period so the current
+    # period is unique, the way the upload path already does.
+    session.execute(update(Period).where(Period.id != period.id).values(is_current=False))
 
+    # Replace the period wholesale. Deleting the synthetic segments too means a local SQLite
+    # database seeded with the fixture does not keep synthetic segmentation attached to a period
+    # that the loader has just relabelled as real ANS data.
     session.execute(delete(Potential).where(Potential.period_id == period.id))
+    session.execute(delete(Segment).where(Segment.period_id == period.id))
     for row in rows:
         session.add(Potential(period_id=period.id, model_id=model_id, **row))
 
