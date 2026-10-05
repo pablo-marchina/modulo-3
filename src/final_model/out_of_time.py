@@ -170,8 +170,9 @@ def coverage_problems(df: pd.DataFrame) -> list[str]:
     """The month must be a complete table, not just a schema-valid one.
 
     Exposure is one value per (municipality, age bucket, sex) cell shared by the five services, so every cell
-    present must carry all five services with the same exposure. Every state must also carry every known age
-    bucket for both sexes (the unknown bucket may be absent), and every service must appear. A month with a
+    present must carry all five services with the same exposure. Every known age bucket must also appear for
+    both sexes somewhere in the month (the unknown bucket may be absent), and every service must appear. The
+    coverage is pooled over the month, not per state, so a small state never drops a valid month. A month with a
     whole service or stratum missing would otherwise be scored and shift the pooled metric silently.
     """
     cell = [config.GROUP_COLUMN, "age_bucket", "SEXO"]
