@@ -45,11 +45,13 @@ Vercel project's **Root Directory** to `dashboard/backend`; Vercel detects the `
 Set these environment variables in the Vercel project (Production), never in git:
 
 ```bash
-DATABASE_URL=postgresql://...@...neon.tech/neondb?sslmode=require   # Neon, pooled endpoint
-DASHBOARD_API_KEY=<shared secret for POST /datasets>
-ALLOWED_ORIGINS=https://<frontend-url>        # comma-separated; the deployed frontend origin
+DATABASE_URL=<Neon pooled connection string, sslmode=require>
+# Shared secret required by POST /datasets (X-API-Key header)
+DASHBOARD_API_KEY=your-api-key
+# Comma-separated list; the deployed frontend origin
+ALLOWED_ORIGINS=https://<frontend-url>
 ENVIRONMENT=production
-DASHBOARD_MODE=public                          # public reads Neon only
+DASHBOARD_MODE=public
 ```
 
 Deploy with the Vercel CLI:
