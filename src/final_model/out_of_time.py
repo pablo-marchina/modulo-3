@@ -187,11 +187,10 @@ def coverage_problems(df: pd.DataFrame) -> list[str]:
     if shifting:
         reasons.append(f"{shifting} cells carry a different exposure in different services (it must be one value per cell)")
     known = [a for a in AGE_BUCKETS if a != "Unknown"]
-    present = set(zip(df[config.STATE_COLUMN].astype(str), df["age_bucket"].astype(str), df["SEXO"].astype(str)))
-    missing = sorted((state, age, sex) for state in set(df[config.STATE_COLUMN].astype(str)) for age in known for sex in SEXES
-                     if (state, age, sex) not in present)
+    present = set(zip(df["age_bucket"].astype(str), df["SEXO"].astype(str)))
+    missing = [(age, sex) for age in known for sex in SEXES if (age, sex) not in present]
     if missing:
-        reasons.append(f"{len(missing)} state, age bucket and sex strata are missing, for example {missing[:3]}")
+        reasons.append(f"{len(missing)} age bucket and sex strata are missing from the month: {missing}")
     return reasons
 
 
@@ -399,8 +398,8 @@ def sha256_lf(path: Path) -> str:
 def registered_sealed_count(pre: dict) -> int:
     """The sealed municipality count the pre-registration states, read from its text."""
     for entry in pre["test_scope"]["secondary_populations"]:
-        found = re.search(r"\((\d+) municipalities\)", entry)
-        if found and "sealed" in entry:
+        found = re.fullmatch(r"sealed-municipality subset only \((\d+) municipalities\)", entry.strip())
+        if found:
             return int(found.group(1))
     raise ValueError("the pre-registration does not state the sealed municipality count in test_scope.secondary_populations")
 
@@ -466,9 +465,16 @@ def load_sensitivity_declaration(repo: Path = config.REPO_ROOT) -> dict:
     if not path.is_file():
         raise FileNotFoundError(f"{config.SENSITIVITY_DECLARATION_PATH} is missing; the sensitivity analysis must be declared before scoring")
     declaration = json.loads(path.read_text(encoding="utf-8"))
-    months = declaration["analysis"]["months"]
-    if not months or not set(months) <= set(config.TEST_MONTHS):
-        raise ValueError(f"the declared sensitivity months {months} must be a non-empty subset of {config.TEST_MONTHS}")
+    for section, keys in (("analysis", ("months",)), ("volume_diagnostic", ("reference_months", "flag_below_ratio"))):
+        if not isinstance(declaration.get(section), dict):
+            raise ValueError(f"the sensitivity declaration has no {section!r} section")
+        absent = [k for k in keys if k not in declaration[section]]
+        if absent:
+            raise ValueError(f"the sensitivity declaration's {section!r} section lacks {absent}")
+    for name, months in (("analysis.months", declaration["analysis"]["months"]),
+                         ("volume_diagnostic.reference_months", declaration["volume_diagnostic"]["reference_months"])):
+        if not months or not set(months) <= set(config.TEST_MONTHS):
+            raise ValueError(f"the declared {name} {months} must be a non-empty subset of {config.TEST_MONTHS}")
     ratio = float(declaration["volume_diagnostic"]["flag_below_ratio"])
     if not 0 < ratio < 1:
         raise ValueError("volume_diagnostic.flag_below_ratio must be between 0 and 1")
@@ -554,8 +560,22 @@ def write_lock_atomic(path: Path, text: str, force: bool = False) -> None:
             os.replace(temporary, path)
         else:
             os.link(temporary, path)  # FileExistsError if the lock is already there
+        _fsync_directory(path.parent)  # best effort: make the new directory entry durable too
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def _fsync_directory(directory: Path) -> None:
+    try:
+        descriptor = os.open(directory, os.O_RDONLY)
+    except OSError:
+        return  # not every platform lets a directory be opened; the file itself is already fsynced
+    try:
+        os.fsync(descriptor)
+    except OSError:
+        pass
+    finally:
+        os.close(descriptor)
 
 
 def build_lock(repo: Path, pre: dict, loaded: LoadedMonths, fit_df: pd.DataFrame, results: pd.DataFrame | None,

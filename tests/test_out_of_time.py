@@ -158,6 +158,13 @@ class LoaderTest(unittest.TestCase):
         self.write_all({"202510": lambda d: d.drop(d.index[0])})
         self.assertIn("do not carry all 5 services", self.blocked_reasons(self.load(), "202510"))
 
+    def test_a_small_state_missing_a_stratum_does_not_drop_the_month(self):
+        # one state loses (60-69, Masculino) but other states still carry it: the pooled coverage holds
+        def drop_in_one_state(d):
+            return d[~((d[config.STATE_COLUMN] == "AC") & (d["age_bucket"] == "60-69") & (d["SEXO"] == "Masculino"))]
+        self.write_all({"202511": drop_in_one_state})
+        self.assertEqual(self.load().blocked, [])
+
     def test_a_missing_age_and_sex_stratum_is_blocked(self):
         self.write_all({"202511": lambda d: d[~((d["age_bucket"] == "60-69") & (d["SEXO"] == "Masculino"))]})
         reasons = self.blocked_reasons(self.load(), "202511")

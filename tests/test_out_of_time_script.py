@@ -90,11 +90,34 @@ class PreregistrationTest(unittest.TestCase):
                 oot.check_preregistration(root)
             self.assertIn("sealed municipalities", str(caught.exception))
             self.assertEqual(oot.registered_sealed_count(json.loads((ROOT / config.PREREGISTRATION_PATH).read_text(encoding="utf-8"))), 93)
+        loose = {"test_scope": {"secondary_populations": ["not sealed at all (7 municipalities)"]}}
+        with self.assertRaises(ValueError):  # the pattern is exact, not just "sealed" plus a number
+            oot.registered_sealed_count(loose)
 
     def test_a_git_failure_is_not_reported_as_uncommitted(self):
         with tempfile.TemporaryDirectory() as tmp:  # not a git repository
             with self.assertRaises(RuntimeError):
                 oot.git_state(Path(tmp), [config.PREREGISTRATION_PATH])
+
+    def test_a_malformed_declaration_fails_in_preflight_not_later(self):
+        def broken(change):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                path = root / config.SENSITIVITY_DECLARATION_PATH
+                path.parent.mkdir(parents=True)
+                declaration = json.loads((ROOT / config.SENSITIVITY_DECLARATION_PATH).read_text(encoding="utf-8"))
+                change(declaration)
+                path.write_text(json.dumps(declaration), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    oot.load_sensitivity_declaration(root)
+        broken(lambda d: d["analysis"].update(months=[]))  # empty month subset
+        broken(lambda d: d["analysis"].update(months=["202507"]))  # not a test month
+        broken(lambda d: d["volume_diagnostic"].update(reference_months=[]))
+        broken(lambda d: d["volume_diagnostic"].update(reference_months=["202601"]))
+        broken(lambda d: d["volume_diagnostic"].update(flag_below_ratio=1.5))  # ratio bounds
+        broken(lambda d: d["volume_diagnostic"].update(flag_below_ratio=0))
+        broken(lambda d: d["volume_diagnostic"].pop("reference_months"))  # a key the analysis reads
+        broken(lambda d: d.pop("analysis"))
 
     def test_the_declaration_is_validated(self):
         declaration = oot.load_sensitivity_declaration(ROOT)
