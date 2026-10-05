@@ -1,0 +1,154 @@
+{
+  "artifact": "final_model_decision_art8",
+  "issue": "#203",
+  "decision": {
+    "selected_estimator": "stratified_rate_benchmark",
+    "model_id": "stratified_rate_benchmark",
+    "rule": "the pre-registered one-shot out-of-time rule, applied once by scripts/evaluate_out_of_time_once.py",
+    "margin": 0.040714056953725236,
+    "required_wins": 4,
+    "months": [
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512"
+    ],
+    "reason": "no challenger beats the rate table by more than the margin and in enough months",
+    "lock": {
+      "path": "assets/final_model/out_of_time_lock_2025.json",
+      "sha256_lf": "4b8ab0f6d0c3e607761976cb46e9436f65f9b8e6340a3c7689122704fa6e5a6c",
+      "created_utc": "2026-10-05T22:31:26+00:00",
+      "git_commit": "4e73a0dfb218961ed91fdae7d11a25bb7d18282a"
+    },
+    "challengers": {
+      "automl_champion": {
+        "pooled": 0.6687529510485849,
+        "improvement": -0.00357876706629201,
+        "margin_ok": false,
+        "months_won": 2,
+        "wins_ok": false,
+        "qualifies": false
+      },
+      "decision_tree": {
+        "pooled": 0.7023414485299818,
+        "improvement": -0.03716726454768893,
+        "margin_ok": false,
+        "months_won": 0,
+        "wins_ok": false,
+        "qualifies": false
+      },
+      "gradient_boosting": {
+        "pooled": 1.0763716243855952,
+        "improvement": -0.4111974404033023,
+        "margin_ok": false,
+        "months_won": 0,
+        "wins_ok": false,
+        "qualifies": false
+      },
+      "hgb_poisson": {
+        "pooled": 0.6712162659318918,
+        "improvement": -0.0060420819495988765,
+        "margin_ok": false,
+        "months_won": 2,
+        "wins_ok": false,
+        "qualifies": false
+      },
+      "poisson_regression": {
+        "pooled": 0.7576454638129192,
+        "improvement": -0.09247127983062631,
+        "margin_ok": false,
+        "months_won": 0,
+        "wins_ok": false,
+        "qualifies": false
+      },
+      "random_forest": {
+        "pooled": 0.8556279709599635,
+        "improvement": -0.19045378697767057,
+        "margin_ok": false,
+        "months_won": 0,
+        "wins_ok": false,
+        "qualifies": false
+      }
+    }
+  },
+  "evaluation_version": {
+    "model_version": "202507",
+    "fit": "stratified rate table fit on the 15,835 July 2025 development rows (357 municipalities); frozen; nothing is refit or tuned on any later month",
+    "evidence_kept_apart": {
+      "development_out_of_fold": {
+        "source": "assets/model_comparison/results/decision_rule_preholdout_202507.json (Artifact 7)",
+        "exposure_weighted_mae": 1.1023167089651962,
+        "fold_std": 0.4071405695372523,
+        "reads_as": "development, municipality-grouped folds; the margin 0.1 x this std chose the out-of-time bar"
+      },
+      "sealed_municipality_holdout": {
+        "source": "assets/model_comparison/results/sealed_holdout_lock_202507.json (Artifact 7)",
+        "exposure_weighted_mae": 0.8088055162370585,
+        "event_count_mae": 0.2370839912558372,
+        "reads_as": "consumed once in Artifact 7; it did not choose this model and cannot be scored again"
+      },
+      "out_of_time_aug_dec_2025": {
+        "source": "assets/final_model/out_of_time_lock_2025.json",
+        "exposure_weighted_mae_pooled": 0.6651741839822929,
+        "exposure_weighted_mae_by_month": {
+          "202508": 0.4558363651,
+          "202509": 0.5373335012,
+          "202510": 0.4956953527,
+          "202511": 0.7769892331,
+          "202512": 1.0586477151
+        },
+        "secondary_pooled": {
+          "event_count_mae": 0.3405479774,
+          "poisson_deviance": 10.8182847084
+        },
+        "reads_as": "the one-shot test the final choice rests on; all municipalities, pooled over the five months"
+      }
+    }
+  },
+  "operational_version": {
+    "model_version": "2025",
+    "prediction_origin": "OPERATIONAL",
+    "fit": "the same estimator refit on all 238,220 rows of the twelve 2025 months, all 450 municipalities, through scoring.fit_rate_table(operational=True)",
+    "table": "assets/final_model/operational_rate_table_2025.json",
+    "prediction_base": {
+      "path": "outputs/prediction_base_operational_2025.csv",
+      "git_ignored": true,
+      "sha256_lf": "283a26a053e10aed6d6d58de38cc77a74221a7babf30dd3ccc7243e6ae556382",
+      "checks": {
+        "rows": 238220,
+        "strata": 360,
+        "max_stratum_conservation_gap": 3.637978807091713e-12,
+        "refit_identical": true,
+        "table_mean_fallback_rows": 0,
+        "total_expected_events": 257329.0,
+        "total_observed_claims": 257329
+      }
+    },
+    "never_quoted_as_evidence": true,
+    "reads_as": "in-sample by construction; no operational metric is computed or reported"
+  },
+  "reported_not_deciding": {
+    "aug_oct_sensitivity_selected": "stratified_rate_benchmark",
+    "aug_oct_months": [
+      "202508",
+      "202509",
+      "202510"
+    ],
+    "volume_flagged_state_months": 17,
+    "volume_ratio_to_aug_oct_all_states": {
+      "202508": 1.0004,
+      "202509": 0.983,
+      "202510": 1.0166,
+      "202511": 0.787,
+      "202512": 0.6521
+    }
+  },
+  "limitations": [
+    "The target is a claims-based utilization proxy, not a count of patients.",
+    "November and December 2025 look partly incomplete: the all-states claim volume is 0.787 and 0.6521 of the Aug-Oct average. They stay in the registered decision and in the operational fit; the Aug-Oct sensitivity analysis, which was chosen after that drop was seen, selects the same model and is not independent confirmation.",
+    "One year of one source (ANS TISS): no stable seasonal law is claimed, and nothing beyond the North Region or beyond December 2025.",
+    "No tuned or automatic challenger beat the transparent rate table, so the estimate is a lookup of observed rates by state, service, age bucket and sex."
+  ],
+  "created_utc": "2026-10-05T23:06:29+00:00"
+}
