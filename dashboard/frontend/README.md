@@ -2,7 +2,7 @@
 
 Web interface of the Care Potential Dashboard. It lets a non-technical user explore the estimated claims-based utilization of breast cancer care services in the North region of Brazil, by municipality, service, age and sex, together with the model behind the estimates.
 
-The app currently runs on a synthetic data source that follows the dashboard API contract and covers the full data domain. Overview, Municipalities and Rankings are working views that respond to every filter. The other views are still wireframes that show where each filter, tile, chart and table will sit and which endpoint of the dashboard API feeds it.
+The app currently runs on a synthetic data source that follows the dashboard API contract and covers the full data domain. Overview, Municipalities, Rankings and Model and method are working views. The other views are still wireframes that show where each filter, tile, chart and table will sit and which endpoint of the dashboard API feeds it.
 
 ## Stack
 
@@ -38,7 +38,7 @@ Then open http://localhost:3000.
 | `/municipalities` | One municipality: observed and predicted rate by service, and every service, age and sex cell, with CSV export | `/rankings` (municipality list), `/potential` |
 | `/rankings` | Municipalities or states by expected events, with level, size and Pareto-only controls, the Pareto column and CSV export | `/rankings` |
 | `/plans` | Potential by operator and plan within a municipality | `/plans` |
-| `/model` | Model comparison, method and evidence types | `/model` |
+| `/model` | The selected model with its development and sealed holdout results, the model comparison, what the dispersion range means, the limitations, and how claims become potential | `/model` |
 | `/add-data` | Upload and validation of a new reference month | `/meta`, `POST /datasets` |
 
 ## Structure
@@ -54,6 +54,7 @@ src/
     query-state.tsx     loading and error states of a query
     stat-tile.tsx       summary tile with loading and empty states
     export-button.tsx   CSV export of the table on screen
+    pending-block.tsx   a block whose data the API does not serve yet
     municipality-picker.tsx  municipality selector shared by the detail views
   lib/
     domain.ts           data domain and evidence types
@@ -102,6 +103,12 @@ The summary tiles are computed in `src/lib/overview.ts` from the cells that matc
 A selection with no data shows an empty state instead of a zero. In the synthetic data, choose June 2025, Roraima and age Unknown to see it.
 
 The totals assume the whole selection arrives in one response. `/potential` returns at most `limit` rows (25,000 by default) and reports the full count in `X-Total-Count`. The HTTP data source must check that header, or the overview must move to an aggregated endpoint, before a selection can exceed that limit.
+
+## Model and method
+
+The selected model, its development folds, its sealed holdout result and the model comparison come from `/model`. Error metrics carry the Observed badge, because they are measured by comparing predictions with observed rates on municipalities the model did not train on.
+
+The out-of-time result, the metrics by service and the private-plan coverage by state from the ANS Caderno de Informação are not served by the dashboard API yet. Their blocks say so instead of showing numbers, and they need only a data source call once the backend serves them.
 
 ## Rules the interface follows
 
