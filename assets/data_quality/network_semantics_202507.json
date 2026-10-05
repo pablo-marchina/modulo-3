@@ -1,0 +1,29 @@
+{
+  "gate": "network_semantics",
+  "version": "v1",
+  "reference_month": "202507",
+  "verdict": "PASS",
+  "reason": "6707 plans, provider counts 1-256; 0 of 139853 plan cells claim more than the whole universe (0.0%); 0 repeating provider key(s) carry conflicting shares; 163 cells sum to the whole",
+  "plans": 6707,
+  "cells": 139853,
+  "providers_per_plan_min": 1,
+  "providers_per_plan_max": 256,
+  "providers_per_plan_mean": 47.49828537349038,
+  "share_sum_min": 0.0,
+  "share_sum_median": 0.0,
+  "share_sum_max": 1.0,
+  "over_allocated_cells": 0,
+  "conflict_cells": 0,
+  "conflict_cell_share": 0.0,
+  "zero_share_cells": 136530,
+  "full_share_cells": 163,
+  "duplicate_conflict_keys": 0,
+  "duplicate_conflict_share": 0.0,
+  "thresholds": {
+    "share_sum_tolerance": 0.01,
+    "pass_max_conflict_plan_share": 0.0,
+    "warn_max_conflict_plan_share": 0.05,
+    "pass_max_duplicate_conflict_share": 0.0,
+    "warn_max_duplicate_conflict_share": 0.05
+  }
+}
