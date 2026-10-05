@@ -34,7 +34,8 @@ Usage
     python src/final_model/seasonality.py --repo /path/to/g03
 
 Outputs (assets/final_model/)
-    seasonality_2025.json            the per-series records, provenance and the seasonal index
+    seasonality_2025.json            the per-series records, the monthly long frame, the seasonal
+                                     index and the provenance
     seasonality_2025.md              the same numbers, rendered
     figures/seasonality_2025.png     the seasonal index and the October breast-imaging check
 """
@@ -142,6 +143,15 @@ SCENARIO_INDEX_LABEL = (
     "The seasonal index is an optional dashboard scenario input (maps to the dashboard's "
     "SCENARIO_ALLOCATED evidence type if a surface ever consumes it); it is not used by the "
     "current model, its settings, or any prediction, and no model file is modified."
+)
+
+# Definition of Done item 1 (monthly rates for all 12 months by service and state) is delivered as
+# this persisted long frame, not only as the pooled summaries. It is aggregated at the
+# series-month grain, never row-level, so it carries no beneficiary records.
+MONTHLY_FRAME_LABEL = (
+    "Monthly long frame: one aggregated row per (reference_month, category, "
+    "SG_UF_BENEFICIARIO), the 5 service-grain series and the 35 state-grain series x 12 months. "
+    "These are series-month aggregates, not individual claim records."
 )
 
 SEALED_HOLDOUT_JUSTIFICATION = (
@@ -465,7 +475,9 @@ def october_imaging_check(
     """The October breast-imaging row against its constant-rate noise band.
 
     Reports the October count, exposure, rate, z, seasonal index and X2 contribution, and whether
-    the rate clears the exposure-expected band `p*1000 +/- 1.96*1000*sqrt(p/N_oct)`.
+    the rate clears the exposure-expected band `p*1000 +/- 1.96*1000*sqrt(p/N_oct)`. It also ranks
+    October by index within the twelve months and shares out the series X2 per month, so the report
+    can state whether October is distinctive or one month of a broader plateau.
     """
     if service not in tuple(monthly[CATEGORY_COLUMN].unique()):
         raise ValueError(f"the monthly frame has no series for {service}")
@@ -486,8 +498,23 @@ def october_imaging_check(
     half = z_critical * 1000.0 * np.sqrt(p_hat / float(row[EXPOSURE_COLUMN]))
     lower, upper = center - half, center + half
     rate = float(row[RATE_COLUMN])
-    expected = float(row[EXPECTED_COUNT_COLUMN])
-    x2_contribution = (float(row[CLAIM_COUNT_COLUMN]) - expected) ** 2 / expected
+    observed = rows[CLAIM_COUNT_COLUMN].to_numpy(dtype=float)
+    expected_all = rows[EXPECTED_COUNT_COLUMN].to_numpy(dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        contributions = np.where(
+            expected_all > 0, (observed - expected_all) ** 2 / expected_all, 0.0
+        )
+    total_x2 = float(contributions.sum())
+    contribution_by_month = {
+        str(month_value): float(contribution)
+        for month_value, contribution in zip(rows[MONTH_COLUMN], contributions)
+    }
+    share_by_month = {
+        str(month_value): (float(contribution / total_x2) if total_x2 > 0 else None)
+        for month_value, contribution in zip(rows[MONTH_COLUMN], contributions)
+    }
+    x2_contribution = contribution_by_month[str(month)]
+    index_rank = int((rows[INDEX_COLUMN] > float(row[INDEX_COLUMN])).sum()) + 1
     return {
         "category": service,
         "reference_month": month,
@@ -496,7 +523,11 @@ def october_imaging_check(
         "rate_per_1000": rate,
         "z": float(row[Z_COLUMN]),
         "index": float(row[INDEX_COLUMN]),
+        "index_rank": index_rank,
+        "n_months_ranked": int(len(rows)),
         "x2_contribution": x2_contribution,
+        "x2_share": share_by_month[str(month)],
+        "month_x2_share": share_by_month,
         "band_center_per_1000": center,
         "band_lower_per_1000": lower,
         "band_upper_per_1000": upper,
@@ -678,6 +709,17 @@ def _verdict_block(service_records):
     return lines
 
 
+def index_in_rate_units(index_table, service, pooled_rate_per_1000):
+    """A service's seasonal index converted to the panel's rate units (per 1,000).
+
+    The right-hand panel draws the exposure-expected band, the constant-rate null and the October
+    marker in rate per 1,000, so the index curve (rate / annual rate) is multiplied by the series'
+    pooled annual rate before it is plotted. All four elements then share one y-axis; plotting the
+    bare index against a rate band would read as a uniform shortfall the data does not show.
+    """
+    return index_table.loc[service].to_numpy(dtype=float) * float(pooled_rate_per_1000)
+
+
 def plot_seasonality(
     index_table, october, services=SERVICES, figure_path=SEASONALITY_FIGURE_PATH
 ):
@@ -715,8 +757,10 @@ def plot_seasonality(
     left.legend(loc="best", fontsize=8)
 
     left_service = october["category"]
-    series = index_table.loc[left_service]
     rate_center = october["band_center_per_1000"]
+    # The band, null and October markers are in rate per 1,000; the index curve is converted to the
+    # same units so the four elements share the right panel's single axis.
+    series = index_in_rate_units(index_table, left_service, rate_center)
     lower = np.asarray(october["band_lower_per_1000"], dtype=float)
     upper = np.asarray(october["band_upper_per_1000"], dtype=float)
     right.fill_between(
@@ -729,9 +773,7 @@ def plot_seasonality(
         linewidth=1,
         label="constant-rate null",
     )
-    right.plot(
-        x, series.to_numpy(dtype=float), marker="o", color="#c0392b", label=left_service
-    )
+    right.plot(x, series, marker="o", color="#c0392b", label=left_service)
     october_x = list(index_table.columns).index(october["reference_month"])
     right.scatter(
         [october_x],
@@ -757,6 +799,7 @@ def plot_seasonality(
 
 def write_outputs(
     repo_root,
+    monthly,
     index_table,
     october,
     robustness,
@@ -781,10 +824,19 @@ def write_outputs(
             "df": DF,
             "z_critical": Z_CRITICAL,
             "significance_level": SIGNIFICANCE_LEVEL,
+            "ratio_well_beyond": RATIO_WELL_BEYOND,
+            "ratio_modestly_beyond": RATIO_MODESTLY_BEYOND,
         },
         "service_signal": service_records,
         "state_signal": state_records,
         "october_imaging_check": october,
+        "monthly_rates": {
+            "label": MONTHLY_FRAME_LABEL,
+            "grain": "reference_month x category x SG_UF_BENEFICIARIO "
+            f"(SG_UF = {ALL_STATE} is the service grain)",
+            "columns": list(MONTHLY_COLUMNS),
+            "values": monthly[list(MONTHLY_COLUMNS)].to_dict("records"),
+        },
         "seasonal_index": {
             "label": SCENARIO_INDEX_LABEL,
             "grain": f"category x month, SG_UF = {ALL_STATE}",
@@ -882,6 +934,115 @@ def write_report(
         for service in index_table.index
     ]
 
+    significant_within = [
+        record
+        for record in service_records
+        if record["status"] == "ok"
+        and record["p_value"] is not None
+        and record["p_value"] < SIGNIFICANCE_LEVEL
+        and record["observed_to_noise_sd_ratio"] is not None
+        and round(record["observed_to_noise_sd_ratio"], 2) < RATIO_MODESTLY_BEYOND
+    ]
+    if significant_within:
+        examples = ", ".join(
+            f"`{record['category']}` (ratio "
+            f"{_format_ratio(record['observed_to_noise_sd_ratio'])}, "
+            f"chi-square p {_format_p_value(record['p_value'])})"
+            for record in significant_within
+        )
+        threshold_note = (
+            f" Significance alone does not lift the label: {examples} still read "
+            f"`{VERDICT_MOVE_WITHIN}` despite clearing p, because the ratio stays below "
+            f"{RATIO_MODESTLY_BEYOND:g}."
+        )
+    else:
+        threshold_note = ""
+
+    driver_record = next(
+        record
+        for record in service_records
+        if record["category"] == october["category"]
+    )
+    driver_index = index_table.loc[october["category"]]
+    dec_month, nov_month = months[-1], months[-2]
+    nov_share = october["month_x2_share"][nov_month]
+    dec_share = october["month_x2_share"][dec_month]
+    dec_index = index_table[dec_month]
+    driver_label = october["category"].replace("_", "-")
+    if nov_share is None or dec_share is None:
+        driver_lines = [
+            f"**What drives the {driver_label} headline.** The series is flat across the twelve "
+            "months in this run, so no month contributes to its dispersion and there is no driver "
+            "to name."
+        ]
+    else:
+        year_end_share = nov_share + dec_share
+        driver_lines = [
+            f"**What drives the {driver_label} headline.** The series' phi of "
+            f"{driver_record['phi']:.2f} is not a mid-year rise: {year_end_share:.1%} of its X2 "
+            f"comes from the two year-end months, both below the annual average. "
+            f"{_month_label(nov_month)} holds {nov_share:.1%} "
+            f"(index {driver_index[nov_month]:.3f}) and {_month_label(dec_month)} holds "
+            f"{dec_share:.1%} (index {driver_index[dec_month]:.3f}). Two explanations are "
+            "consistent with this and one year of data does not separate them: (a) a holiday or "
+            "elective-procedure slowdown at year end, or (b) a claims reporting lag for year-end "
+            "events. The service split is hard to reconcile with a pure reporting lag: in "
+            f"{_month_label(dec_month)}, `hormonal_targeted_therapy` rises (index "
+            f"{dec_index['hormonal_targeted_therapy']:.3f}) while `breast_imaging` "
+            f"({dec_index['breast_imaging']:.3f}), `biopsy_diagnostic` "
+            f"({dec_index['biopsy_diagnostic']:.3f}) and `other_procedural` "
+            f"({dec_index['other_procedural']:.3f}) fall; a pure reporting lag would depress all "
+            "five roughly equally.",
+        ]
+
+    october_service_index = index_table.loc[october["category"]]
+    above_october = october_service_index[
+        october_service_index > october["index"]
+    ].sort_values(ascending=False)
+    if len(above_october):
+        above_text = (
+            ", ".join(
+                f"{_month_label(month)} {value:.3f}"
+                for month, value in above_october.items()
+            )
+            + " rank above it"
+        )
+    else:
+        above_text = "no other month ranks above it"
+    october_lines = [
+        f"In {_month_label(october['reference_month'])}, `{october['category']}` reported "
+        f"{october['claim_count']:,.0f} claims over {october['exposure']:,.0f} active "
+        f"beneficiaries, a rate of {october['rate_per_1000']:.4f} per 1,000 (z = "
+        f"{october['z']:.3f}, seasonal index {october['index']:.4f}). The exposure-expected band is "
+        f"[{october['band_lower_per_1000']:.4f}, {october['band_upper_per_1000']:.4f}] around "
+        f"{october['band_center_per_1000']:.4f}; the monthly rate "
+        f"{'clears' if october['clears_noise_band'] else 'stays inside'} that band.",
+        "",
+    ]
+    if october["x2_share"] is None:
+        october_lines.append(
+            "The series is flat across the twelve months in this run, so it has no X2 to share "
+            "out."
+        )
+    else:
+        october_lines.append(
+            "October is elevated but is not distinctive within the April-October plateau: it "
+            f"ranks {october['index_rank']} of {october['n_months_ranked']} months by seasonal "
+            f"index ({above_text}), and its X2 contribution, {october['x2_contribution']:.1f}, is "
+            f"{october['x2_share']:.1%} of the series X2."
+        )
+
+    n_series = len(index_table.index) + len(state_records)
+    n_rows = n_series * len(months)
+    monthly_frame_note = (
+        "The same run also persists the full monthly long frame under `monthly_rates` in the "
+        f"JSON: one aggregated row per (reference month, service, state), {n_series} series "
+        f"({len(index_table.index)} service-grain + {len(state_records)} state-grain) x "
+        f"{len(months)} months = {n_rows} rows, each with its de-duplicated exposure, claim "
+        "count, rate per 1,000, expected count, z and seasonal index. These are series-month "
+        "aggregates, not individual claim records."
+    )
+
     lines = [
         "# Seasonality check -- 2025 monthly panel (#179)",
         "",
@@ -916,6 +1077,14 @@ def write_report(
         "  rates are reported and its X2, phi and p are withheld.",
         "- Seasonal index: `rate[month] / pooled annual rate`, so `1.00` is the category's own 2025",
         "  annual average.",
+        "- Verdict thresholds: once the chi-square clears "
+        f"`p < {SIGNIFICANCE_LEVEL}`, a series is tiered by its observed-to-noise SD ratio. "
+        f"ratio >= {RATIO_WELL_BEYOND:g} is `{VERDICT_MOVE_BEYOND}`, "
+        f"{RATIO_MODESTLY_BEYOND:g} <= ratio < {RATIO_WELL_BEYOND:g} is "
+        f"`{VERDICT_MOVE_MODESTLY}`, and ratio < {RATIO_MODESTLY_BEYOND:g} is "
+        f"`{VERDICT_MOVE_WITHIN}`, so a significant series whose rates still sit close to the "
+        f"sampling noise is reported `{VERDICT_MOVE_WITHIN}` rather than `{VERDICT_MOVE_BEYOND}`."
+        f"{threshold_note}",
         "",
         "## 3. Service-level rates and the noise floor",
         "",
@@ -933,19 +1102,15 @@ def write_report(
             [False, True, True, True, True, True, True],
         ),
         "",
+        *driver_lines,
+        "",
         "Verdict per service:",
         "",
         *_verdict_block(service_records),
         "",
         "## 4. October breast-imaging check",
         "",
-        f"In {_month_label(october['reference_month'])}, `{october['category']}` reported "
-        f"{october['claim_count']:,.0f} claims over {october['exposure']:,.0f} active beneficiaries, "
-        f"a rate of {october['rate_per_1000']:.4f} per 1,000 (z = {october['z']:.3f}, seasonal index "
-        f"{october['index']:.4f}). Its X2 contribution is {october['x2_contribution']:.1f}. The "
-        f"exposure-expected band is [{october['band_lower_per_1000']:.4f}, "
-        f"{october['band_upper_per_1000']:.4f}] around {october['band_center_per_1000']:.4f}; the "
-        f"monthly rate {'clears' if october['clears_noise_band'] else 'stays inside'} that band.",
+        *october_lines,
         "",
         "## 5. Seasonal index (dashboard scenario input)",
         "",
@@ -967,6 +1132,8 @@ def write_report(
             state_rate_rows,
             [False, False, True, False, True, True],
         ),
+        "",
+        monthly_frame_note,
         "",
         "## 7. Development-only robustness",
         "",
@@ -1030,6 +1197,7 @@ def main(argv=None):
     )
     json_path, report_path, figure_path = write_outputs(
         repo,
+        monthly,
         index_table,
         october,
         robustness,

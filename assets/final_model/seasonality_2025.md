@@ -30,6 +30,7 @@
   rates are reported and its X2, phi and p are withheld.
 - Seasonal index: `rate[month] / pooled annual rate`, so `1.00` is the category's own 2025
   annual average.
+- Verdict thresholds: once the chi-square clears `p < 0.05`, a series is tiered by its observed-to-noise SD ratio. ratio >= 3 is `well beyond`, 1.5 <= ratio < 3 is `modestly beyond`, and ratio < 1.5 is `within`, so a significant series whose rates still sit close to the sampling noise is reported `within` rather than `well beyond`. Significance alone does not lift the label: `radiotherapy` (ratio 1.42, chi-square p 0.0233) still read `within` despite clearing p, because the ratio stays below 1.5.
 
 ## 3. Service-level rates and the noise floor
 
@@ -40,6 +41,8 @@
 | radiotherapy | 851 | 24,181,109 | 0.0352 | 2.013 | 0.0233 | 1.42 |
 | hormonal_targeted_therapy | 2,809 | 24,181,109 | 0.1162 | 2.233 | 0.0105 | 1.50 |
 | other_procedural | 144 | 24,181,109 | 0.0060 | 2.384 | 0.00601 | 1.54 |
+
+**What drives the breast-imaging headline.** The series' phi of 321.74 is not a mid-year rise: 74.5% of its X2 comes from the two year-end months, both below the annual average. 2025-11 holds 16.1% (index 0.836) and 2025-12 holds 58.3% (index 0.689). Two explanations are consistent with this and one year of data does not separate them: (a) a holiday or elective-procedure slowdown at year end, or (b) a claims reporting lag for year-end events. The service split is hard to reconcile with a pure reporting lag: in 2025-12, `hormonal_targeted_therapy` rises (index 1.094) while `breast_imaging` (0.689), `biopsy_diagnostic` (0.667) and `other_procedural` (0.329) fall; a pure reporting lag would depress all five roughly equally.
 
 Verdict per service:
 
@@ -53,7 +56,9 @@ this describes the 2025 monthly pattern across the seven North states; with one 
 
 ## 4. October breast-imaging check
 
-In 2025-10, `breast_imaging` reported 23,108 claims over 2,041,520 active beneficiaries, a rate of 11.3190 per 1,000 (z = 12.213, seasonal index 1.0836). Its X2 contribution is 149.2. The exposure-expected band is [10.3052, 10.5856] around 10.4454; the monthly rate clears that band.
+In 2025-10, `breast_imaging` reported 23,108 claims over 2,041,520 active beneficiaries, a rate of 11.3190 per 1,000 (z = 12.213, seasonal index 1.0836). The exposure-expected band is [10.3052, 10.5856] around 10.4454; the monthly rate clears that band.
+
+October is elevated but is not distinctive within the April-October plateau: it ranks 3 of 12 months by seasonal index (2025-07 1.130, 2025-05 1.097 rank above it), and its X2 contribution, 149.2, is 4.2% of the series X2.
 
 ## 5. Seasonal index (dashboard scenario input)
 
@@ -109,6 +114,8 @@ states fall below the expected-count floor and are reported descriptively.
 | RO | radiotherapy | 0.0035 | insufficient_expected_count | n/a | n/a |
 | RR | radiotherapy | 0.0314 | insufficient_expected_count | n/a | n/a |
 | TO | radiotherapy | 0.0570 | ok | 8.049 | 3.22e-14 |
+
+The same run also persists the full monthly long frame under `monthly_rates` in the JSON: one aggregated row per (reference month, service, state), 40 series (5 service-grain + 35 state-grain) x 12 months = 480 rows, each with its de-duplicated exposure, claim count, rate per 1,000, expected count, z and seasonal index. These are series-month aggregates, not individual claim records.
 
 ## 7. Development-only robustness
 

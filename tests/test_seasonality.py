@@ -80,6 +80,41 @@ def find_signal(signals, category, state=seasonality.ALL_STATE):
     return matches[0]
 
 
+def write_synthetic_outputs(panel):
+    """Run the full writer on a synthetic panel and return its tmpdir, paths and frame.
+
+    The caller owns the returned TemporaryDirectory and must clean it up.
+    """
+    monthly = seasonality.monthly_rates(panel)
+    signals = seasonality.signal_vs_noise(monthly)
+    service_records = seasonality._service_records(signals)
+    state_records = [
+        record
+        for record in signals
+        if record["SG_UF_BENEFICIARIO"] != seasonality.ALL_STATE
+    ]
+    index_table = seasonality.seasonal_index(monthly)
+    october = seasonality.october_imaging_check(monthly)
+    dev_monthly = seasonality.monthly_rates(
+        panel.assign(**{seasonality.SPLIT_COLUMN: seasonality.DEVELOPMENT_SPLIT})
+    )
+    robustness = seasonality.development_robustness(monthly, dev_monthly)
+
+    tmpdir = tempfile.TemporaryDirectory()
+    root = Path(tmpdir.name)
+    json_path, report_path, _ = seasonality.write_outputs(
+        root,
+        monthly,
+        index_table,
+        october,
+        robustness,
+        service_records,
+        state_records,
+        root / seasonality.SEASONALITY_FIGURE_PATH,
+    )
+    return tmpdir, root, json_path, report_path, monthly
+
+
 class SeasonalityMathTests(unittest.TestCase):
     def test_rate_uses_deduplicated_exposure_not_the_fivefold_row_sum(self):
         panel = constant_panel()
@@ -250,6 +285,48 @@ class SeasonalityMathTests(unittest.TestCase):
         # A 2x October rate sits above the band by construction.
         self.assertTrue(check["clears_noise_band"])
 
+    def test_october_imaging_check_ranks_october_and_shares_out_the_series_x2(self):
+        panel = make_panel(
+            lambda state, service, month_index: 20.0 if month_index == 9 else 10.0
+        )
+        check = seasonality.october_imaging_check(seasonality.monthly_rates(panel))
+        # October is the only elevated month, so nothing outranks it.
+        self.assertEqual(check["index_rank"], 1)
+        self.assertEqual(check["n_months_ranked"], len(MONTHS))
+        self.assertAlmostEqual(sum(check["month_x2_share"].values()), 1.0, places=9)
+        self.assertAlmostEqual(
+            check["x2_share"],
+            check["month_x2_share"][check["reference_month"]],
+            places=12,
+        )
+        self.assertGreater(check["x2_share"], 0.0)
+
+    def test_index_in_rate_units_converts_the_index_onto_the_band_axis(self):
+        index_table = pd.DataFrame(
+            {"202501": [1.0, 1.2], "202502": [0.8, 1.1]},
+            index=[seasonality.IMAGING_SERVICE, "biopsy_diagnostic"],
+        )
+        series = seasonality.index_in_rate_units(
+            index_table, seasonality.IMAGING_SERVICE, 10.0
+        )
+        np.testing.assert_allclose(series, [10.0, 8.0])
+        # Rate units, not index units: the curve straddles the band center, not 1.0.
+        self.assertGreater(series.min(), 1.0)
+
+    def test_plotted_october_point_matches_the_reported_rate_and_the_band_center(self):
+        panel = make_panel(
+            lambda state, service, month_index: 20.0 if month_index == 9 else 10.0
+        )
+        monthly = seasonality.monthly_rates(panel)
+        index_table = seasonality.seasonal_index(monthly)
+        october = seasonality.october_imaging_check(monthly)
+        series = seasonality.index_in_rate_units(
+            index_table, october["category"], october["band_center_per_1000"]
+        )
+        october_x = list(index_table.columns).index(october["reference_month"])
+        # The plotted October point is the reported rate, so dot, null and band share one axis.
+        self.assertAlmostEqual(series[october_x], october["rate_per_1000"], places=9)
+
     def test_cell_exposure_raises_on_a_non_constant_cell(self):
         panel = constant_panel()
         mask = (
@@ -318,49 +395,78 @@ class SeasonalityMathTests(unittest.TestCase):
                 0.0 if (service == zero_service and state == zero_state) else 5.0
             )
         )
-        monthly = seasonality.monthly_rates(panel)
-        signals = seasonality.signal_vs_noise(monthly)
         self.assertIsNone(
-            find_signal(signals, zero_service, state=zero_state)[
-                "observed_to_noise_sd_ratio"
-            ]
+            find_signal(
+                seasonality.signal_vs_noise(seasonality.monthly_rates(panel)),
+                zero_service,
+                state=zero_state,
+            )["observed_to_noise_sd_ratio"]
         )
-        service_records = seasonality._service_records(signals)
-        state_records = [
+        tmpdir, _, json_path, _, _ = write_synthetic_outputs(panel)
+        self.addCleanup(tmpdir.cleanup)
+        text = json_path.read_text(encoding="utf-8")
+        # `json.loads` accepts the non-standard tokens, so assert on the raw text.
+        self.assertNotIn("Infinity", text)
+        self.assertNotIn("NaN", text)
+        payload = json.loads(text)
+        zero_record = next(
             record
-            for record in signals
-            if record["SG_UF_BENEFICIARIO"] != seasonality.ALL_STATE
-        ]
-        index_table = seasonality.seasonal_index(monthly)
-        october = seasonality.october_imaging_check(monthly)
-        dev_monthly = seasonality.monthly_rates(
-            panel.assign(**{seasonality.SPLIT_COLUMN: seasonality.DEVELOPMENT_SPLIT})
+            for record in payload["state_signal"]
+            if record["category"] == zero_service
+            and record["SG_UF_BENEFICIARIO"] == zero_state
         )
-        robustness = seasonality.development_robustness(monthly, dev_monthly)
+        self.assertIsNone(zero_record["observed_to_noise_sd_ratio"])
 
-        with tempfile.TemporaryDirectory() as tmpdir:
-            root = Path(tmpdir)
-            json_path, _, _ = seasonality.write_outputs(
-                root,
-                index_table,
-                october,
-                robustness,
-                service_records,
-                state_records,
-                root / seasonality.SEASONALITY_FIGURE_PATH,
+    def test_persisted_monthly_frame_has_twelve_months_per_series_and_matches_the_rates(
+        self,
+    ):
+        panel = make_panel(lambda state, service, month_index: 5.0 + month_index)
+        tmpdir, _, json_path, _, monthly = write_synthetic_outputs(panel)
+        self.addCleanup(tmpdir.cleanup)
+        payload = json.loads(json_path.read_text(encoding="utf-8"))
+        records = payload["monthly_rates"]["values"]
+        self.assertEqual(len(records), len(monthly))
+        frame = pd.DataFrame(records)
+        for _, group in frame.groupby(
+            [seasonality.CATEGORY_COLUMN, seasonality.STATE_COLUMN], observed=True
+        ):
+            self.assertEqual(len(group), len(MONTHS))
+            self.assertEqual(set(group[seasonality.MONTH_COLUMN]), set(MONTHS))
+
+        merged = frame.merge(
+            monthly,
+            on=[
+                seasonality.MONTH_COLUMN,
+                seasonality.CATEGORY_COLUMN,
+                seasonality.STATE_COLUMN,
+            ],
+            suffixes=("_json", ""),
+            validate="one_to_one",
+        )
+        self.assertEqual(len(merged), len(monthly))
+        for column in (
+            seasonality.RATE_COLUMN,
+            seasonality.EXPECTED_COUNT_COLUMN,
+            seasonality.INDEX_COLUMN,
+        ):
+            np.testing.assert_allclose(
+                merged[f"{column}_json"], merged[column], rtol=0, atol=1e-12
             )
-            text = json_path.read_text(encoding="utf-8")
-            # `json.loads` accepts the non-standard tokens, so assert on the raw text.
-            self.assertNotIn("Infinity", text)
-            self.assertNotIn("NaN", text)
-            payload = json.loads(text)
-            zero_record = next(
-                record
-                for record in payload["state_signal"]
-                if record["category"] == zero_service
-                and record["SG_UF_BENEFICIARIO"] == zero_state
-            )
-            self.assertIsNone(zero_record["observed_to_noise_sd_ratio"])
+
+    def test_report_states_the_verdict_thresholds_and_names_the_driver(self):
+        panel = make_panel(
+            lambda state, service, month_index: 20.0 if month_index == 9 else 10.0
+        )
+        tmpdir, _, _, report_path, _ = write_synthetic_outputs(panel)
+        self.addCleanup(tmpdir.cleanup)
+        report = report_path.read_text(encoding="utf-8")
+        self.assertIn("What drives the breast-imaging headline", report)
+        self.assertIn("reporting lag", report)
+        self.assertIn("well beyond", report)
+        self.assertIn("modestly beyond", report)
+        self.assertIn("within", report)
+        self.assertIn("monthly_rates", report)
+        self.assertIn(seasonality.VERDICT_CLOSING, report)
 
 
 class LoadPanelTests(unittest.TestCase):
