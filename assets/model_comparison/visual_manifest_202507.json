@@ -33,43 +33,43 @@
     },
     {
       "figure": "assets/model_comparison/figures/overfitting_submission_202507_overfitting_behavior.png",
-      "sha256": "8b9246b05678a099984a58dfbea4d0c6a0398d0a05e5460c053e55b0c9bb8661",
+      "sha256": "82509971451899687771dbc927a73b0279408775726fdba93c7e2608f54da825",
       "sources": [
         {
           "path": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
-          "sha256": "a487f564e2ae0f616b75ccc486c5be4f917a30968300228189104eebd5de91b6"
+          "sha256": "620fd330b7541fd15f17ce21048030be9853854a13ecfac11f0bae591df8ac90"
         },
         {
           "path": "assets/model_comparison/results/unified_development_model_comparison_202507.md",
-          "sha256": "1c8f604b350338dfe5f6fd3d598418d849ff1ea831000c70ec3bc328066d1e0d"
+          "sha256": "bb76228ceca3e040e6cb1061e93ac733b51a272f3e155551076cb15722170956"
         }
       ]
     },
     {
       "figure": "assets/model_comparison/figures/partner_review_feature_ablation.png",
-      "sha256": "2895b675d7eb5bbd369740e8624c6873aefdb7dedcc63275b048a0671afc43c4",
+      "sha256": "44d469c9a122efdd7c0d5eb03cc234409c7dbf7838ca811fbbbe3ee9d99341aa",
       "sources": [
         {
           "path": "assets/model_comparison/results/feature_ablation_summary.md",
-          "sha256": "91c47e05e4818a8509a26c0b96e208107d34a4c5ddcfddde154160e1e1648870"
+          "sha256": "c514e5d6d8675608075bcc585f625df06236891cc799d85bb5eec47ea4d927c8"
         },
         {
           "path": "assets/model_comparison/results/feature_ablation_by_group.md",
-          "sha256": "68af35ee8da4a19d388617ccb6fc44e5c4dae57ad6fc9dca49403b2273eff734"
+          "sha256": "29a4f0b33d79d100b3e5a3b808335a0a8a4380dc2aa90cb1c46ee3771867ab41"
         }
       ]
     },
     {
       "figure": "assets/model_comparison/figures/ranking_submission_202507_model_variability.png",
-      "sha256": "b01bad4e6321cb8819dcbb3df2e26c8d22d63a2f39bcafdf4e2be1d3ed27420a",
+      "sha256": "12aaab0412b030641def117818d9d3e0cd04ec2dba2f3987e978c928df6d36f6",
       "sources": [
         {
           "path": "assets/model_comparison/results/unified_development_model_comparison_202507.json",
-          "sha256": "a487f564e2ae0f616b75ccc486c5be4f917a30968300228189104eebd5de91b6"
+          "sha256": "620fd330b7541fd15f17ce21048030be9853854a13ecfac11f0bae591df8ac90"
         },
         {
           "path": "assets/model_comparison/results/unified_development_model_comparison_202507.md",
-          "sha256": "1c8f604b350338dfe5f6fd3d598418d849ff1ea831000c70ec3bc328066d1e0d"
+          "sha256": "bb76228ceca3e040e6cb1061e93ac733b51a272f3e155551076cb15722170956"
         }
       ]
     }
