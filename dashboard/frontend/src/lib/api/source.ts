@@ -1,5 +1,7 @@
 import { mockSource } from "./mock";
 import type {
+  ExportFile,
+  ExportRequest,
   Filters,
   Meta,
   ModelCard,
@@ -18,6 +20,8 @@ export type DataSource = {
   getMeta(): Promise<Meta>;
   getPotential(filters: Filters): Promise<PotentialRow[]>;
   getRankings(params: RankingParams): Promise<RankingRow[]>;
+  /** The table a view shows, as a file. The backend export endpoint is still to be added. */
+  exportTable(request: ExportRequest): Promise<ExportFile>;
   getPlans(period?: string): Promise<PlansResponse>;
   getSegments(period?: string): Promise<Segment[]>;
   getModels(): Promise<ModelCard[]>;

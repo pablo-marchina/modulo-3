@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { dataSource } from "./source";
-import type { Filters, RankingParams } from "./types";
+import type { ExportRequest, Filters, RankingParams, RankingRow } from "./types";
 
 export const queryKeys = {
   meta: ["meta"] as const,
@@ -54,6 +54,37 @@ export function useRankings(params: RankingParams, enabled = true) {
     queryFn: () => dataSource.getRankings(params),
     enabled,
   });
+}
+
+export type MunicipalityOption = {
+  cd_municipio: string;
+  nm_municipio: string;
+  sg_uf: string;
+  /** Position by expected events in the period, used to pick a sensible default. */
+  rank: number;
+};
+
+/**
+ * The municipalities of a period, optionally restricted to one state, ordered by name. Read from
+ * the city ranking, which has one row per municipality, so the list never needs the cell table.
+ */
+export function useMunicipalityOptions(period: string | undefined, uf: string | undefined) {
+  const rankings = useRankings({ level: "city", period }, period !== undefined);
+  const options: MunicipalityOption[] | undefined = rankings.data
+    ?.filter((row): row is RankingRow & { cd_municipio: string } => row.cd_municipio !== null)
+    .filter((row) => !uf || row.sg_uf === uf)
+    .map((row) => ({
+      cd_municipio: row.cd_municipio,
+      nm_municipio: row.nm_municipio ?? row.cd_municipio,
+      sg_uf: row.sg_uf ?? "",
+      rank: row.rank,
+    }))
+    .sort((a, b) => a.nm_municipio.localeCompare(b.nm_municipio, "pt-BR"));
+  return { ...rankings, options };
+}
+
+export function useExportTable() {
+  return useMutation({ mutationFn: (request: ExportRequest) => dataSource.exportTable(request) });
 }
 
 export function usePlans(period?: string, enabled = true) {

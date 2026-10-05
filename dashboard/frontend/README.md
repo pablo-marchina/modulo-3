@@ -2,7 +2,7 @@
 
 Web interface of the Care Potential Dashboard. It lets a non-technical user explore the estimated claims-based utilization of breast cancer care services in the North region of Brazil, by municipality, service, age and sex, together with the model behind the estimates.
 
-The app currently runs on a synthetic data source that follows the dashboard API contract and covers the full data domain. The Overview is a working view: its summary tiles respond to every filter. The other views are still wireframes that show where each filter, tile, chart and table will sit and which endpoint of the dashboard API feeds it.
+The app currently runs on a synthetic data source that follows the dashboard API contract and covers the full data domain. Overview, Municipalities and Rankings are working views that respond to every filter. The other views are still wireframes that show where each filter, tile, chart and table will sit and which endpoint of the dashboard API feeds it.
 
 ## Stack
 
@@ -35,8 +35,8 @@ Then open http://localhost:3000.
 | Route | View | Main data |
 |---|---|---|
 | `/overview` | Overview: summary tiles, distribution charts, how to read the values | `/meta`, `/potential`, `/rankings` |
-| `/municipalities` | Observed and predicted values for one municipality | `/potential` |
-| `/rankings` | Municipalities and states by expected events, with the Pareto set | `/rankings` |
+| `/municipalities` | One municipality: observed and predicted rate by service, and every service, age and sex cell, with CSV export | `/rankings` (municipality list), `/potential` |
+| `/rankings` | Municipalities or states by expected events, with level, size and Pareto-only controls, the Pareto column and CSV export | `/rankings` |
 | `/plans` | Potential by operator and plan within a municipality | `/plans` |
 | `/model` | Model comparison, method and evidence types | `/model` |
 | `/add-data` | Upload and validation of a new reference month | `/meta`, `POST /datasets` |
@@ -53,9 +53,15 @@ src/
     views/              one component per view
     query-state.tsx     loading and error states of a query
     stat-tile.tsx       summary tile with loading and empty states
+    export-button.tsx   CSV export of the table on screen
+    municipality-picker.tsx  municipality selector shared by the detail views
   lib/
     domain.ts           data domain and evidence types
     overview.ts         overview summary calculation
+    municipality.ts     per-service rates and cell ordering for one municipality
+    visibility.ts       which values the "Values shown" filter lets through
+    csv.ts              CSV writer
+    download.ts         browser file download
     api/
       types.ts          response shapes of the dashboard API
       measures.ts       values paired with their evidence type
@@ -74,6 +80,13 @@ Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`,
 - `useResolvedFilters` resolves the reference period: the period selected in the filter bar, or the current period from `/meta` when none is selected. Queries wait for it, so a view never mixes several months.
 - The "Values shown" filter only decides which values a view displays. `rowFilters` keeps it out of the `/potential` request and its cache key, so changing it never refetches the same rows.
 - When the plans layer is closed, the backend answers `/plans` with 409 and the gate. The data source turns that into `{ available: false, gate }`, which the view shows as a notice.
+- The municipality picked in the Municipalities view is kept apart from the shared filters, so a closer look at one place never narrows the Overview totals or the rankings. When none is picked, or the picked one is outside the selected state, the view opens on the municipality with the most expected events.
+
+## Table export
+
+Municipalities and Rankings export the table on screen as CSV through `exportTable` in the data source. The request names the endpoint whose rows are exported (`potential` or `rankings`), the same filters the view used, and the columns shown, so the file has the same rows and columns as the table. Evidence types, shown on screen as badges, become their own columns.
+
+The backend has no export endpoint yet, so the synthetic source builds the file in the browser from the same rows. The proposed endpoint is `GET /export?table=potential|rankings&<the endpoint's filters>&columns=<field names>`, answering `text/csv`; connecting it only changes the data source. The CSV writer prefixes text cells that start with `=`, `+`, `-` or `@`, so a spreadsheet never evaluates a cell as a formula, and the file starts with a byte order mark so accented names open correctly.
 
 The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, every cell has a predicted rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. June 2025 has no rows for Roraima at age Unknown, so the empty state can be reached. The gate is open with the backend's current reason, since the release gate is open today. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
 

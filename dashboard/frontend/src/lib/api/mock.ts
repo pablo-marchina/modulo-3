@@ -4,15 +4,19 @@
  * Responses follow the dashboard API contract (dashboard/API.md) field by field. The data
  * covers the full domain (seven states, five services, six age buckets, both sexes, two
  * reference months) and keeps the shape of the real modeling table: most cells have zero
- * observed claims, the model always predicts a positive rate, and the beneficiary exposure of
+ * observed claims, every cell has a predicted rate, and the beneficiary exposure of
  * a municipality, age and sex is repeated in each of its service rows. Municipality codes and
  * names are synthetic. Model cards are the frozen model comparison results, copied from the
  * backend's bundled snapshot.
  */
 
+import { toCsv, type CsvColumn } from "@/lib/csv";
 import { AGE_BUCKETS, EVIDENCE_TYPES, PREDICTION_ORIGINS, SERVICES, SEXES, UFS } from "@/lib/domain";
 import modelCards from "./fixtures/model-cards.json";
 import type {
+  ExportColumn,
+  ExportFile,
+  ExportRequest,
   Filters,
   Meta,
   ModelCard,
@@ -284,10 +288,40 @@ function buildSegments(period: string): Segment[] {
   });
 }
 
+/**
+ * Stands in for the backend export endpoint, which does not exist yet. It reads the same rows the
+ * views request and writes only the requested columns, so the file matches the table on screen.
+ */
+function csvColumns<Row>(columns: ExportColumn<Row>[]): CsvColumn<Row>[] {
+  return columns.map((column) => ({
+    header: column.header,
+    value: (row) => row[column.key] as string | number | boolean | null,
+  }));
+}
+
+function buildExport(request: ExportRequest): ExportFile {
+  if (request.table === "potential") {
+    const period = request.filters.period ?? CURRENT_PERIOD;
+    const rows = POTENTIAL.filter((row) => matches(row, request.filters));
+    return {
+      filename: `potential_${period}.csv`,
+      mimeType: "text/csv",
+      content: toCsv(csvColumns(request.columns), rows),
+    };
+  }
+  const period = request.params.period ?? CURRENT_PERIOD;
+  return {
+    filename: `rankings_${request.params.level}_${period}.csv`,
+    mimeType: "text/csv",
+    content: toCsv(csvColumns(request.columns), buildRankings(request.params)),
+  };
+}
+
 export const mockSource = {
   getMeta: () => respond(META),
   getPotential: (filters: Filters) => respond(POTENTIAL.filter((row) => matches(row, filters))),
   getRankings: (params: RankingParams) => respond(buildRankings(params)),
+  exportTable: (request: ExportRequest) => respond(buildExport(request)),
   getPlans: (): Promise<PlansResponse> =>
     respond(META.gate.open ? { available: true, rows: [] } : { available: false, gate: META.gate }),
   getSegments: (period?: string) => respond(buildSegments(period ?? CURRENT_PERIOD)),

@@ -105,6 +105,26 @@ export type RankingRow = {
   pareto: boolean;
 };
 
+/** A column of an exported table: the response field it reads and the header it is written under. */
+export type ExportColumn<Row> = {
+  key: keyof Row & string;
+  header: string;
+};
+
+/**
+ * A table export. It names the endpoint whose rows are exported, the same filters the view used
+ * to request them, and the columns shown on screen, so the file matches the table.
+ */
+export type ExportRequest =
+  | { table: "potential"; filters: Filters; columns: ExportColumn<PotentialRow>[] }
+  | { table: "rankings"; params: RankingParams; columns: ExportColumn<RankingRow>[] };
+
+export type ExportFile = {
+  filename: string;
+  mimeType: string;
+  content: string;
+};
+
 /** Plans by city. The backend marks this endpoint and its gate as provisional. */
 export type PlanCityRow = {
   period_code: string;
