@@ -89,12 +89,17 @@ def stratum_support_table():
 
 
 def support_columns():
-    """``support_n`` and ``thin``, ready to select from a joined support table."""
+    """``support_n`` and ``thin``, ready to select from a joined support table.
+
+    ``thin`` is cast to an integer here, not at every call site: ``support_summary_query`` rolls
+    the strata up with ``max(thin)``, and Postgres has no ``max(boolean)``. SQLite tolerated the
+    uncased boolean, which is why the served path only failed once it ran against Neon.
+    """
     support = stratum_support_table()
     return (
         support,
         support.c.support_n.label("support_n"),
-        (support.c.support_n < domain.MIN_CENSUS_SUPPORT).label("thin"),
+        cast(support.c.support_n < domain.MIN_CENSUS_SUPPORT, Integer).label("thin"),
     )
 
 
