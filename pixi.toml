@@ -72,6 +72,13 @@ extract-network = "python src/audit/extract_network.py"
 network-gates = "python src/audit/identifier_compatibility.py && python src/audit/network_semantics.py"
 test-network-gates = "python -m unittest discover -s tests -p test_network_gates.py && python src/audit/extract_network.py --selfcheck && python src/audit/identifier_compatibility.py --selfcheck && python src/audit/network_semantics.py --selfcheck"
 
+# Artifact 8 (#208): provider allocation scenario. `allocate-provider` reads the #207 gate, the #206
+# plan-city potential and the PARTNER_CONFIDENTIAL network, then writes the scenario to the
+# git-ignored outputs/business/. The scenario runs only if the gate is PASS or WARN; on BLOCK it
+# writes the reason and stops. Data-free self-checks and tests run in CI.
+allocate-provider = "python src/business/allocate_provider_potential.py"
+test-provider-alloc = "python -m unittest discover -s tests -p test_allocate_provider_potential.py && python src/business/allocate_provider_potential.py --selfcheck"
+
 
 # Artifact 8 (#191): data-free tests of the scoring contract plus the overfitting module's synthetic
 # self-check. Nothing here reads data/, so CI runs the same command.
