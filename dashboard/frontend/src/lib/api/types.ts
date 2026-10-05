@@ -27,6 +27,15 @@ export type Gate = {
   provisional: boolean;
 };
 
+export type GateStatus = "PASS" | "WARN" | "BLOCK";
+
+/** A data layer's tri-state gate: whether it can be shown, and why. `WARN` still serves rows. */
+export type LayerGate = {
+  status: GateStatus;
+  available: boolean;
+  reason: string;
+};
+
 export type Meta = {
   periods: Period[];
   services: string[];
@@ -36,7 +45,10 @@ export type Meta = {
   evidence_types: EvidenceType[];
   prediction_origins: PredictionOrigin[];
   models: string[];
+  /** The release gate, kept by the backend for compatibility. */
   gate: Gate;
+  /** Per-layer gates for the current period, over its whole slice. */
+  gates: { plans: LayerGate };
 };
 
 export type Filters = {
@@ -125,22 +137,83 @@ export type ExportFile = {
   content: string;
 };
 
-/** Plans by city. The backend marks this endpoint and its gate as provisional. */
+/**
+ * One plan's share of a municipality profile, post-stratified from the beneficiary census. Exposure
+ * and expected events are the profile's values times the plan's share, so both are estimates.
+ * Plan behavior is not modeled: every plan carries the profile's rate.
+ */
 export type PlanCityRow = {
   period_code: string;
   cd_municipio: string;
   sg_uf: string;
   nm_municipio: string | null;
-  tier: string;
-  score: number;
-  rank: number;
-  recommended_service: string | null;
-  rationale: string | null;
-  model_id: string | null;
+  cd_operadora: string;
+  cd_plano: string;
+  modalidade: string | null;
+  category: string;
+  sexo: string;
+  age_bucket: string;
+  exposure: number;
+  predicted_expected_events: number;
+  predicted_evidence_type: EvidenceType;
+  model_version: string | null;
+  support_n: number;
+  support_level: "ADEQUATE" | "THIN";
 };
 
-/** The backend answers 409 with the gate when the layer is closed; the data source turns that into `available: false`. */
-export type PlansResponse = { available: true; rows: PlanCityRow[] } | { available: false; gate: Gate };
+export type PlansParams = {
+  period?: string;
+  uf?: string;
+  municipality?: string[];
+  /** The treatment basket. Empty or absent means every service. */
+  service?: string[];
+  age?: string;
+  sex?: string;
+  cd_operadora?: string[];
+  cd_plano?: string[];
+  limit: number;
+  offset: number;
+};
+
+export type PlansCoverage = {
+  rule: string;
+  modelled_strata: number;
+  uncovered_strata: number;
+  dropped_rows: number;
+};
+
+/** `/plans` always answers 200; `available` and `gate` say whether the slice may be shown. */
+export type PlansResponse = {
+  available: boolean;
+  gate: LayerGate;
+  counted_services: string[];
+  operator_scope: "AGGREGATE" | "SELECTED";
+  plan_scope: "AGGREGATE" | "SELECTED";
+  coverage: PlansCoverage;
+  /** Exposure counted once per municipality, age and sex; expected events summed over the basket. */
+  totals: { exposure: number; predicted_expected_events: number };
+  total: number;
+  limit: number;
+  offset: number;
+  rows: PlanCityRow[];
+};
+
+export type PlanFilters = {
+  operators: string[];
+  plans: string[];
+};
+
+export type UploadRequest = {
+  file: File;
+  label?: string;
+  /** Sent as `X-API-Key`. Typed by the person uploading and never stored by the app. */
+  apiKey?: string;
+};
+
+/** The outcome of `POST /datasets`: the new period, or the backend's own error messages. */
+export type UploadOutcome =
+  | { ok: true; period_code: string; rows_ingested: number }
+  | { ok: false; status: number; errors: string[] };
 
 export type Segment = {
   period_code: string;

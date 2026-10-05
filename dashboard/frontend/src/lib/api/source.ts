@@ -5,11 +5,15 @@ import type {
   Filters,
   Meta,
   ModelCard,
+  PlanFilters,
+  PlansParams,
   PlansResponse,
   PotentialRow,
   RankingParams,
   RankingRow,
   Segment,
+  UploadOutcome,
+  UploadRequest,
 } from "./types";
 
 /**
@@ -22,9 +26,12 @@ export type DataSource = {
   getRankings(params: RankingParams): Promise<RankingRow[]>;
   /** The table a view shows, as a file. The backend export endpoint is still to be added. */
   exportTable(request: ExportRequest): Promise<ExportFile>;
-  getPlans(period?: string): Promise<PlansResponse>;
+  getPlans(params: PlansParams): Promise<PlansResponse>;
+  getPlanFilters(period?: string): Promise<PlanFilters>;
   getSegments(period?: string): Promise<Segment[]>;
   getModels(): Promise<ModelCard[]>;
+  /** `POST /datasets`. Error responses come back as an outcome, not an exception, so the view can list them. */
+  uploadDataset(request: UploadRequest): Promise<UploadOutcome>;
 };
 
 export const dataSource: DataSource = mockSource;

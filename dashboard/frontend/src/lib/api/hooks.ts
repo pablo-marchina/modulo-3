@@ -1,14 +1,15 @@
 "use client";
 
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dataSource } from "./source";
-import type { ExportRequest, Filters, RankingParams, RankingRow } from "./types";
+import type { ExportRequest, Filters, PlansParams, RankingParams, RankingRow, UploadRequest } from "./types";
 
 export const queryKeys = {
   meta: ["meta"] as const,
   potential: (filters: Filters) => ["potential", filters] as const,
   rankings: (params: RankingParams) => ["rankings", params] as const,
-  plans: (period?: string) => ["plans", period ?? "current"] as const,
+  plans: (params: PlansParams) => ["plans", params] as const,
+  planFilters: (period?: string) => ["plan-filters", period ?? "current"] as const,
   segments: (period?: string) => ["segments", period ?? "current"] as const,
   models: ["models"] as const,
 };
@@ -87,12 +88,38 @@ export function useExportTable() {
   return useMutation({ mutationFn: (request: ExportRequest) => dataSource.exportTable(request) });
 }
 
-export function usePlans(period?: string, enabled = true) {
-  return useQuery({ queryKey: queryKeys.plans(period), queryFn: () => dataSource.getPlans(period), enabled });
+export function usePlans(params: PlansParams, enabled = true) {
+  return useQuery({ queryKey: queryKeys.plans(params), queryFn: () => dataSource.getPlans(params), enabled });
 }
 
-export function useSegments(period?: string) {
-  return useQuery({ queryKey: queryKeys.segments(period), queryFn: () => dataSource.getSegments(period) });
+export function usePlanFilters(period: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.planFilters(period),
+    queryFn: () => dataSource.getPlanFilters(period),
+    enabled,
+  });
+}
+
+export function useSegments(period: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.segments(period),
+    queryFn: () => dataSource.getSegments(period),
+    enabled,
+  });
+}
+
+/**
+ * Uploads a month. After a successful upload every cached query is refreshed, so the new period
+ * appears in the period selector and in every view without a page reload.
+ */
+export function useUploadDataset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: UploadRequest) => dataSource.uploadDataset(request),
+    onSuccess: (outcome) => {
+      if (outcome.ok) void queryClient.invalidateQueries();
+    },
+  });
 }
 
 export function useModels() {

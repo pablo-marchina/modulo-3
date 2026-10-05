@@ -2,7 +2,7 @@
 
 Web interface of the Care Potential Dashboard. It lets a non-technical user explore the estimated claims-based utilization of breast cancer care services in the North region of Brazil, by municipality, service, age and sex, together with the model behind the estimates.
 
-The app currently runs on a synthetic data source that follows the dashboard API contract and covers the full data domain. Overview, Municipalities, Rankings and Model and method are working views. The other views are still wireframes that show where each filter, tile, chart and table will sit and which endpoint of the dashboard API feeds it.
+The app currently runs on a synthetic data source that follows the dashboard API contract and covers the full data domain. Every view works against it, so connecting the deployed backend only needs an HTTP implementation of the data source.
 
 ## Stack
 
@@ -37,9 +37,10 @@ Then open http://localhost:3000.
 | `/overview` | Overview: summary tiles, distribution charts, how to read the values | `/meta`, `/potential`, `/rankings` |
 | `/municipalities` | One municipality: observed and predicted rate by service, and every service, age and sex cell, with CSV export | `/rankings` (municipality list), `/potential` |
 | `/rankings` | Municipalities or states by expected events, with level, size and Pareto-only controls, the Pareto column and CSV export | `/rankings` |
-| `/plans` | Potential by operator and plan within a municipality | `/plans` |
+| `/segments` | Municipalities grouped into segments, filtered by state | `/segments`, `/rankings` (names) |
+| `/plans` | Potential by operator and plan within a municipality: treatment basket, operator and plan filters, basket totals, the tri-state gate and the coverage report | `/plans`, `/plans/filters` |
 | `/model` | The selected model with its development and sealed holdout results, the model comparison, what the dispersion range means, the limitations, and how claims become potential | `/model` |
-| `/add-data` | Upload and validation of a new reference month | `/meta`, `POST /datasets` |
+| `/add-data` | Upload of a new reference month, with every validation error listed and the new period added to the selector | `/meta`, `POST /datasets` |
 
 ## Structure
 
@@ -80,7 +81,8 @@ Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`,
 - `src/lib/api/measures.ts` pairs each value with its evidence type for display, using the `observed_evidence_type` and `predicted_evidence_type` the backend sends with each row.
 - `useResolvedFilters` resolves the reference period: the period selected in the filter bar, or the current period from `/meta` when none is selected. Queries wait for it, so a view never mixes several months.
 - The "Values shown" filter only decides which values a view displays. `rowFilters` keeps it out of the `/potential` request and its cache key, so changing it never refetches the same rows.
-- When the plans layer is closed, the backend answers `/plans` with 409 and the gate. The data source turns that into `{ available: false, gate }`, which the view shows as a notice.
+- `/plans` always answers 200. Its envelope carries the tri-state gate (`PASS`, `WARN`, `BLOCK`) with the reason, the counted services, the operator and plan scope, the coverage report and the basket totals. With `BLOCK` it has no rows and the view shows the reason; with `WARN` it shows the warning and the rows. The operator and plan codes come from `/plans/filters`, and a code the selected period does not have is never sent.
+- `POST /datasets` errors (401, 409 and 422 with the list of messages) come back as an outcome rather than an exception, so the Add new data view can list each message as the server wrote it. A successful upload refreshes every cached query, so the new period appears in the selector without a page reload. The upload needs the server's API key, which the person uploading types in the form; the app sends it with that request only and never stores it or ships it in the code.
 - The municipality picked in the Municipalities view is kept apart from the shared filters, so a closer look at one place never narrows the Overview totals or the rankings. When none is picked, or the picked one is outside the selected state, the view opens on the municipality with the most expected events.
 
 ## Table export
@@ -89,7 +91,7 @@ Municipalities and Rankings export the table on screen as CSV through `exportTab
 
 The backend has no export endpoint yet, so the synthetic source builds the file in the browser from the same rows. The proposed endpoint is `GET /export?table=potential|rankings&<the endpoint's filters>&columns=<field names>`, answering `text/csv`; connecting it only changes the data source. The CSV writer prefixes text cells that start with `=`, `+`, `-` or `@`, so a spreadsheet never evaluates a cell as a formula, and the file starts with a byte order mark so accented names open correctly.
 
-The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, every cell has a predicted rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. June 2025 has no rows for Roraima at age Unknown, so the empty state can be reached. The gate is open with the backend's current reason, since the release gate is open today. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
+The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, every cell has a predicted rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. June 2025 has no rows for Roraima at age Unknown, so the empty state can be reached. The release gate is open with the backend's current reason, since it is open today. As in the backend, the plan mix is loaded for July 2025 only, so June 2025 and any uploaded month show the plans layer as `BLOCK`. Synthetic municipality RR-3 is small, so its strata have thin census support and its plans layer shows `WARN`. An uploaded month is validated with a subset of the backend's rules and kept in memory until the page is reloaded. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
 
 ## Overview summary
 

@@ -1,8 +1,122 @@
 "use client";
 
-import { PageHeader, Section, WireframeBlock } from "@/components/layout/wireframe";
+import { useState, type FormEvent } from "react";
+import { PageHeader, Section } from "@/components/layout/wireframe";
 import { QueryState } from "@/components/query-state";
-import { useMeta } from "@/lib/api/hooks";
+import { useMeta, useUploadDataset } from "@/lib/api/hooks";
+import type { UploadOutcome } from "@/lib/api/types";
+
+const REQUIRED_COLUMNS =
+  "CD_MUNICIPIO_BENEFICIARIO, SG_UF_BENEFICIARIO, category, age_bucket, SEXO, QT_BENEFICIARIO_ATIVO, claim_count, rate_per_1000, reference_month";
+
+const STATUS_TITLES: Record<number, string> = {
+  401: "The API key is missing or not valid.",
+  409: "This month is already loaded.",
+  422: "The file was not accepted. Fix the points below and upload it again.",
+};
+
+function OutcomeMessage({ outcome, labelOf }: { outcome: UploadOutcome; labelOf: (period: string) => string }) {
+  if (outcome.ok) {
+    return (
+      <div role="status" className="flex flex-col gap-1 rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
+        <p className="font-semibold">{labelOf(outcome.period_code)} was added.</p>
+        <p>It is now available in the reference period selector of every view.</p>
+      </div>
+    );
+  }
+  return (
+    <div role="alert" className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+      <p className="font-semibold">{STATUS_TITLES[outcome.status] ?? "The upload failed. Try again later."}</p>
+      <ul className="flex list-disc flex-col gap-1 pl-5">
+        {outcome.errors.map((error) => (
+          <li key={error} className="break-words">
+            {error}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function UploadForm() {
+  const meta = useMeta();
+  const upload = useUploadDataset();
+  const [file, setFile] = useState<File | null>(null);
+  const [label, setLabel] = useState("");
+  const [apiKey, setApiKey] = useState("");
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!file) return;
+    upload.mutate({ file, label: label.trim() || undefined, apiKey: apiKey || undefined });
+  };
+
+  const labelOf = (period: string) => meta.data?.periods.find((item) => item.period_code === period)?.label ?? period;
+  const inputClass =
+    "h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20";
+
+  return (
+    <div className="flex flex-col gap-3">
+      <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <label htmlFor="upload-file" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
+          Month file (CSV)
+          <input
+            id="upload-file"
+            type="file"
+            accept=".csv,text/csv"
+            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            className="block w-full min-w-0 text-sm text-slate-900 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-slate-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-800"
+          />
+        </label>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label htmlFor="upload-label" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
+            Label (optional)
+            <input
+              id="upload-label"
+              type="text"
+              value={label}
+              maxLength={64}
+              placeholder="For example, August 2025"
+              onChange={(event) => setLabel(event.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <label htmlFor="upload-key" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
+            API key
+            <input
+              id="upload-key"
+              type="password"
+              value={apiKey}
+              autoComplete="off"
+              onChange={(event) => setApiKey(event.target.value)}
+              className={inputClass}
+            />
+          </label>
+        </div>
+        <p className="text-xs text-slate-500">
+          The API key authorizes the upload on the dashboard server. It is sent with this request only and is never stored
+          by the app.
+        </p>
+        <div>
+          <button
+            type="submit"
+            disabled={!file || upload.isPending}
+            className="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {upload.isPending ? "Uploading..." : "Upload month"}
+          </button>
+        </div>
+      </form>
+
+      {upload.isError && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+          The upload could not reach the server. Check the connection and try again.
+        </div>
+      )}
+      {upload.data && <OutcomeMessage outcome={upload.data} labelOf={labelOf} />}
+    </div>
+  );
+}
 
 export function AddDataView() {
   const meta = useMeta();
@@ -11,7 +125,7 @@ export function AddDataView() {
     <>
       <PageHeader
         title="Add new data"
-        description="Load a new reference month built from ANS open data. The month is validated before it becomes available in the period selector."
+        description="Load a new reference month built from ANS open data. The month is validated and scored by the server before it becomes available in the period selector."
       />
 
       <Section title="Periods already loaded">
@@ -32,21 +146,19 @@ export function AddDataView() {
         </QueryState>
       </Section>
 
-      <Section title="Upload">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <WireframeBlock
-            kind="form"
-            title="Month file"
-            description="Reference month, label and the prepared file. Only ANS-derived data is accepted."
-            source="POST /datasets"
-          />
-          <WireframeBlock
-            kind="table"
-            title="Validation result"
-            description="Rows accepted, and every rejected row with its reason (unknown service, age or sex, duplicate cell, inconsistent rate)."
-            source="POST /datasets"
-          />
+      <Section title="Upload a month">
+        <div className="flex flex-col gap-2 text-sm text-slate-600">
+          <p>
+            One CSV per month, in the shape of the modeling table plus a <code className="font-mono">reference_month</code>{" "}
+            column (YYYYMM). Required columns:
+          </p>
+          <p className="break-words rounded-md bg-slate-100 px-3 py-2 font-mono text-xs text-slate-700">{REQUIRED_COLUMNS}</p>
+          <p>
+            Only ANS-derived data is accepted. The server checks every row, scores the month with the model fitted on July
+            2025, and lists every problem it finds.
+          </p>
         </div>
+        <UploadForm />
       </Section>
     </>
   );
