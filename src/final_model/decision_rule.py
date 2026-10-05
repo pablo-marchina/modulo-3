@@ -20,6 +20,7 @@ import math
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 try:
@@ -73,6 +74,16 @@ def load_rule(repo: Path = config.REPO_ROOT) -> dict:
     return {"margin": margin, "tie_order": [_TIE_NAMES[part] for part in spelled], "reference": config.BENCHMARK}
 
 
+def no_month_decision(rule: dict, blocked_months=()) -> dict:
+    """The registered fallback when no test month passes the completeness gate: the rate table (n = 0)."""
+    return {
+        "reference": rule["reference"], "margin": float(rule["margin"]), "n_months": 0, "months": [],
+        "blocked_months": list(blocked_months), "required_wins": required_wins(0), "reference_pooled": None,
+        "challengers": {}, "selected": rule["reference"],
+        "reason": f"no test month passed the completeness gate; fewer than {MIN_MONTHS} months, so no challenger can replace the rate table",
+    }
+
+
 def decide(monthly: pd.DataFrame, pooled: pd.Series, rule: dict, blocked_months=()) -> dict:
     """Apply the rule once.
 
@@ -90,7 +101,7 @@ def decide(monthly: pd.DataFrame, pooled: pd.Series, rule: dict, blocked_months=
     unknown = candidates - set(order)
     if unknown:
         raise ValueError(f"candidates without a place in the tie order: {sorted(unknown)}")
-    if not (pd.notna(monthly["value"]).all() and pd.notna(pooled).all()):
+    if not (np.isfinite(monthly["value"].to_numpy(dtype=float)).all() and np.isfinite(pooled.to_numpy(dtype=float)).all()):
         raise ValueError("missing or non-finite results; refusing to decide")
     if monthly.duplicated(["candidate", "month"]).any():
         raise ValueError("duplicate candidate-month results")

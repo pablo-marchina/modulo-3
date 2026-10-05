@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 import subprocess
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -61,7 +63,8 @@ AGE_BUCKETS = ("<40", "40-49", "50-59", "60-69", "70+", "Unknown")
 SEXES = ("Feminino", "Masculino")
 STRATUM_KEYS = [config.GROUP_COLUMN, "category", "age_bucket", "SEXO"]
 DEVELOPMENT, SEALED = "development", "sealed_holdout"
-EXPECTED_SEALED_MUNICIPALITIES = 93  # preregistration_art8.json: test_scope.secondary_populations
+EXPECTED_SEALED_MUNICIPALITIES = 93  # preregistration_art8.json: test_scope.secondary_populations, checked by check_preregistration
+EXPECTED_MUNICIPALITIES = 450  # the North Region municipalities of the July split manifest (357 development, 93 sealed)
 RATE_TOLERANCE = 1e-6  # rate_per_1000 must equal claim_count / exposure * 1000 (the #185 grain invariant)
 
 
@@ -77,8 +80,13 @@ class LoadedMonths:
         return sorted(self.months)
 
 
-def load_split_manifest(path: Path) -> pd.DataFrame:
-    """The July municipality split: one row per municipality, with its state and development/sealed label."""
+def load_split_manifest(path: Path, sealed_lock: Path | None = None) -> pd.DataFrame:
+    """The July municipality split: one row per municipality, with its state and development/sealed label.
+
+    Besides its own consistency it must hold the expected total of municipalities and, when `sealed_lock` is
+    given, the same number of sealed municipalities as the Artifact 7 sealed-holdout lock (which records the
+    count, not the list of municipalities).
+    """
     manifest = pd.read_csv(path, dtype={config.GROUP_COLUMN: str})
     needed = {config.GROUP_COLUMN, config.STATE_COLUMN, config.SPLIT_COLUMN}
     if not needed <= set(manifest.columns):
@@ -88,9 +96,15 @@ def load_split_manifest(path: Path) -> pd.DataFrame:
     labels = set(manifest[config.SPLIT_COLUMN])
     if labels != {DEVELOPMENT, SEALED}:
         raise ValueError(f"{path} has split labels {sorted(labels)}, expected development and sealed_holdout")
+    if len(manifest) != EXPECTED_MUNICIPALITIES:
+        raise ValueError(f"{path} lists {len(manifest)} municipalities, expected {EXPECTED_MUNICIPALITIES}")
     sealed = int((manifest[config.SPLIT_COLUMN] == SEALED).sum())
     if sealed != EXPECTED_SEALED_MUNICIPALITIES:
         raise ValueError(f"{path} seals {sealed} municipalities, the pre-registration fixes {EXPECTED_SEALED_MUNICIPALITIES}")
+    if sealed_lock is not None:
+        recorded = json.loads(Path(sealed_lock).read_text(encoding="utf-8"))["n_municipalities"]
+        if recorded != sealed:
+            raise ValueError(f"{path} seals {sealed} municipalities but the Artifact 7 sealed-holdout lock records {recorded}")
     return manifest
 
 
@@ -128,9 +142,16 @@ def check_month(df: pd.DataFrame, manifest: pd.DataFrame) -> list[str]:
     elif not reasons and ((claims / exposure * 1000 - rate).abs() > RATE_TOLERANCE).any():
         reasons.append(f"{config.TARGET_COLUMN} does not equal claim_count / {config.EXPOSURE_COLUMN} * 1000")
 
+    link = pd.to_numeric(df["rate_per_link"], errors="coerce")
+    if not np.isfinite(link).all() or (link < 0).any():
+        reasons.append("rate_per_link is not finite and non-negative in every row")
+    elif np.isfinite(rate).all() and ((link * 1000 - rate).abs() > RATE_TOLERANCE).any():
+        reasons.append("rate_per_link * 1000 does not equal rate_per_1000")
+
     keys = df[STRATUM_KEYS].astype(str)
     if keys.duplicated().any():
         reasons.append(f"{int(keys.duplicated().sum())} duplicate municipality, service, age bucket and sex cells")
+    reasons += coverage_problems(df)
 
     expected = set(manifest[config.GROUP_COLUMN])
     found = set(df[config.GROUP_COLUMN].astype(str))
@@ -145,13 +166,42 @@ def check_month(df: pd.DataFrame, manifest: pd.DataFrame) -> list[str]:
     return reasons
 
 
+def coverage_problems(df: pd.DataFrame) -> list[str]:
+    """The month must be a complete table, not just a schema-valid one.
+
+    Exposure is one value per (municipality, age bucket, sex) cell shared by the five services, so every cell
+    present must carry all five services with the same exposure. Every state must also carry every known age
+    bucket for both sexes (the unknown bucket may be absent), and every service must appear. A month with a
+    whole service or stratum missing would otherwise be scored and shift the pooled metric silently.
+    """
+    cell = [config.GROUP_COLUMN, "age_bucket", "SEXO"]
+    by_cell = df.groupby(cell, observed=True)
+    reasons = []
+    missing_service = int((by_cell["category"].nunique() != len(config.SERVICES)).sum())
+    if missing_service:
+        reasons.append(f"{missing_service} municipality, age bucket and sex cells do not carry all {len(config.SERVICES)} services")
+    absent = sorted(set(config.SERVICES) - set(df["category"].astype(str)))
+    if absent:
+        reasons.append(f"services absent from the month: {absent}")
+    shifting = int((by_cell[config.EXPOSURE_COLUMN].nunique() != 1).sum())
+    if shifting:
+        reasons.append(f"{shifting} cells carry a different exposure in different services (it must be one value per cell)")
+    known = [a for a in AGE_BUCKETS if a != "Unknown"]
+    present = set(zip(df[config.STATE_COLUMN].astype(str), df["age_bucket"].astype(str), df["SEXO"].astype(str)))
+    missing = sorted((state, age, sex) for state in set(df[config.STATE_COLUMN].astype(str)) for age in known for sex in SEXES
+                     if (state, age, sex) not in present)
+    if missing:
+        reasons.append(f"{len(missing)} state, age bucket and sex strata are missing, for example {missing[:3]}")
+    return reasons
+
+
 def load_test_months(repo: Path = config.REPO_ROOT, months=config.TEST_MONTHS, panel_dir: Path = PANEL_DIR,
                      manifest_path: Path = config.SPLIT_MANIFEST_PATH) -> LoadedMonths:
     """Read and check the test months; return those that pass and the blocked ones with their reasons."""
     not_test = [m for m in months if m not in config.TEST_MONTHS]
     if not_test:
         raise ValueError(f"only the test months {config.TEST_MONTHS} may be read, got {not_test}")
-    manifest = load_split_manifest(repo / manifest_path)
+    manifest = load_split_manifest(repo / manifest_path, repo / config.SEALED_LOCK_PATH)
     label_of = manifest.set_index(config.GROUP_COLUMN)[config.SPLIT_COLUMN]
 
     result = LoadedMonths()
@@ -203,7 +253,7 @@ DEFAULT_REPRODUCTION_TOLERANCE = 1e-4
 def load_fit_frame(repo: Path = config.REPO_ROOT, path: Path = FIT_FILE,
                    manifest_path: Path = config.SPLIT_MANIFEST_PATH) -> pd.DataFrame:
     """The July development rows every candidate is fit on (the sealed rows are dropped on load)."""
-    manifest = load_split_manifest(repo / manifest_path)
+    manifest = load_split_manifest(repo / manifest_path, repo / config.SEALED_LOCK_PATH)
     df = pd.read_csv(repo / path, dtype={config.GROUP_COLUMN: str})
     label_of = manifest.set_index(config.GROUP_COLUMN)[config.SPLIT_COLUMN]
     if not (df[config.GROUP_COLUMN].map(label_of) == df[config.SPLIT_COLUMN]).all():
@@ -340,10 +390,19 @@ def reproduce_art7_development(fit_df: pd.DataFrame, repo: Path = config.REPO_RO
     return out
 
 
-# --- Part 3: preflight, hashes and the lock (used by scripts/evaluate_out_of_time_once.py) -------
+# --- Part 3: preflight, hashes, reporting blocks and the lock (scripts/evaluate_out_of_time_once.py) ---
 def sha256_lf(path: Path) -> str:
     """sha256 of the file with CRLF read as LF, the convention of the pre-registration's hashes."""
     return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def registered_sealed_count(pre: dict) -> int:
+    """The sealed municipality count the pre-registration states, read from its text."""
+    for entry in pre["test_scope"]["secondary_populations"]:
+        found = re.search(r"\((\d+) municipalities\)", entry)
+        if found and "sealed" in entry:
+            return int(found.group(1))
+    raise ValueError("the pre-registration does not state the sealed municipality count in test_scope.secondary_populations")
 
 
 def check_preregistration(repo: Path = config.REPO_ROOT) -> dict:
@@ -364,7 +423,7 @@ def check_preregistration(repo: Path = config.REPO_ROOT) -> dict:
         "frozen configurations": (candidates["frozen_artifact7_configs"], config.load_frozen_candidates(repo)),
         "fixed settings": (candidates["fixed_settings"], config.FIXED_SETTINGS),
         "AutoML source": (candidates["automl_slot"]["source"], str(config.AUTOML_SEARCH_PATH)),
-        "sealed municipalities": (EXPECTED_SEALED_MUNICIPALITIES, EXPECTED_SEALED_MUNICIPALITIES),
+        "sealed municipalities": (registered_sealed_count(pre), EXPECTED_SEALED_MUNICIPALITIES),
     }
     problems = [f"{name}: pre-registration {got!r} != config {want!r}" for name, (got, want) in expected.items() if got != want]
     for name, entry in pre["art7_inputs"].items():
@@ -377,20 +436,131 @@ def check_preregistration(repo: Path = config.REPO_ROOT) -> dict:
     return pre
 
 
+def _git(repo: Path, *args) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
+
+
 def git_state(repo: Path, paths) -> dict:
-    """HEAD commit and whether each path is tracked and unmodified (the registration predates the test)."""
-    def git(*args):
-        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True).stdout.strip()
-    state = {"commit": git("rev-parse", "HEAD") or None, "clean": {}}
+    """HEAD commit and whether each path is tracked and unmodified (the registration predates the test).
+
+    A git failure raises; it is never reported as "uncommitted".
+    """
+    head = _git(repo, "rev-parse", "HEAD")
+    if head.returncode != 0:
+        raise RuntimeError(f"git could not read HEAD in {repo}: {head.stderr.strip()}")
+    state = {"commit": head.stdout.strip(), "clean": {}}
     for path in paths:
-        tracked = bool(git("ls-files", "--error-unmatch", str(path)))
-        state["clean"][str(path)] = tracked and not git("status", "--porcelain", "--", str(path))
+        listed = _git(repo, "ls-files", "--error-unmatch", str(path))
+        if listed.returncode not in (0, 1):  # 1 means "not tracked"
+            raise RuntimeError(f"git ls-files failed for {path}: {listed.stderr.strip()}")
+        status = _git(repo, "status", "--porcelain", "--", str(path))
+        if status.returncode != 0:
+            raise RuntimeError(f"git status failed for {path}: {status.stderr.strip()}")
+        state["clean"][str(path)] = listed.returncode == 0 and not status.stdout.strip()
     return state
 
 
-def build_lock(repo: Path, pre: dict, loaded: LoadedMonths, fit_df: pd.DataFrame, results: pd.DataFrame,
-               decision: dict, reproduction: pd.DataFrame, git: dict) -> dict:
-    """Everything the lock records: the decision, every metric, and the hash of each input."""
+def load_sensitivity_declaration(repo: Path = config.REPO_ROOT) -> dict:
+    """The sensitivity analysis declared before any month is scored (option 2 of the reporting-lag decision)."""
+    path = repo / config.SENSITIVITY_DECLARATION_PATH
+    if not path.is_file():
+        raise FileNotFoundError(f"{config.SENSITIVITY_DECLARATION_PATH} is missing; the sensitivity analysis must be declared before scoring")
+    declaration = json.loads(path.read_text(encoding="utf-8"))
+    months = declaration["analysis"]["months"]
+    if not months or not set(months) <= set(config.TEST_MONTHS):
+        raise ValueError(f"the declared sensitivity months {months} must be a non-empty subset of {config.TEST_MONTHS}")
+    ratio = float(declaration["volume_diagnostic"]["flag_below_ratio"])
+    if not 0 < ratio < 1:
+        raise ValueError("volume_diagnostic.flag_below_ratio must be between 0 and 1")
+    return declaration
+
+
+def sensitivity_analysis(predictors: dict, months: dict[str, pd.DataFrame], rule: dict, declaration: dict) -> dict:
+    """The registered rule applied to the declared months only. Reported, never deciding."""
+    chosen = [m for m in declaration["analysis"]["months"] if m in months]
+    if not chosen:
+        return {"available": False, "reason": "none of the declared months passed the completeness gate", "role": "reported, not deciding"}
+    results = score_months(predictors, {m: months[m] for m in chosen})
+    monthly, pooled = primary_inputs(results)
+    return {"available": True, "role": "reported, not deciding", "months": chosen,
+            "decision": decision_rule.decide(monthly, pooled, rule)}
+
+
+def volume_diagnostics(months: dict[str, pd.DataFrame], declaration: dict) -> dict:
+    """Claim events per 1000 beneficiaries by state and month against the declared reference months.
+
+    Exposure is counted once per (municipality, age bucket, sex) cell, not once per service. A state-month
+    below the declared ratio of its reference volume is flagged as possibly still being reported. Reported,
+    never blocking: a month is only ever dropped by the completeness gate.
+    """
+    spec = declaration["volume_diagnostic"]
+    cell = [config.GROUP_COLUMN, "age_bucket", "SEXO"]
+    rows = []
+    for month, df in sorted(months.items()):
+        exposure = df.drop_duplicates(cell).groupby(config.STATE_COLUMN)[config.EXPOSURE_COLUMN].sum()
+        events = df.groupby(config.STATE_COLUMN)["claim_count"].sum()
+        for state in exposure.index:
+            rows.append({"month": month, "state": state, "events": int(events[state]), "exposure": int(exposure[state]),
+                         "events_per_1000": float(events[state] / exposure[state] * 1000)})
+        rows.append({"month": month, "state": "ALL", "events": int(events.sum()), "exposure": int(exposure.sum()),
+                     "events_per_1000": float(events.sum() / exposure.sum() * 1000)})
+    table = pd.DataFrame(rows)
+    reference_months = [m for m in spec["reference_months"] if m in months]
+    if table.empty or not reference_months:
+        return {"available": False, "reason": "no reference month passed the completeness gate", "role": "reported, not blocking"}
+    reference = table[table["month"].isin(reference_months)].groupby("state")["events_per_1000"].mean()
+    table["reference_events_per_1000"] = table["state"].map(reference)
+    table["ratio_to_reference"] = table["events_per_1000"] / table["reference_events_per_1000"]
+    table["flagged"] = table["ratio_to_reference"] < float(spec["flag_below_ratio"])
+    return {"available": True, "role": "reported, not blocking", "reference_months": reference_months,
+            "flag_below_ratio": float(spec["flag_below_ratio"]), "rows": table.round(6).to_dict("records")}
+
+
+def reported_not_deciding(predictors: dict, months: dict[str, pd.DataFrame], results: pd.DataFrame) -> dict:
+    """Two items the pre-registration lists under `reported_not_deciding` that the results table does not hold."""
+    primary = results[(results["metric"] == config.PRIMARY_METRIC) & (results["population"] == ALL) & (results["service"] == ALL)
+                      & (results["month"] != POOLED)]
+    dispersion = (primary.groupby("candidate")["value"].agg(minimum="min", maximum="max")
+                  .assign(range=lambda t: t["maximum"] - t["minimum"]).round(10).reset_index().to_dict("records"))
+    frames = pd.concat(list(months.values()), ignore_index=True)
+    observed = frames.groupby(config.STATE_COLUMN)["claim_count"].sum()
+    calibration = []
+    for name, predict in predictors.items():
+        expected = pd.Series(np.asarray(predict(frames), dtype=float) * frames[config.EXPOSURE_COLUMN].to_numpy(float) / 1000,
+                             index=frames.index).groupby(frames[config.STATE_COLUMN]).sum()
+        calibration += [{"candidate": name, "state": state, "observed_events": int(observed[state]),
+                         "predicted_events": round(float(expected[state]), 4),
+                         "predicted_over_observed": round(float(expected[state] / observed[state]), 6) if observed[state] else None}
+                        for state in observed.index]
+    return {"dispersion_range": dispersion, "calibration_by_state": calibration}
+
+
+def write_lock_atomic(path: Path, text: str, force: bool = False) -> None:
+    """Write the lock so a crash can never leave a truncated file at its final path.
+
+    The text goes to a temporary file in the same directory, is flushed and fsynced, and only then reaches
+    the final path: by hard link when the lock must not exist yet (which fails if it does), by replace for
+    a deliberate `--force` overwrite.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        with temporary.open("w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if force:
+            os.replace(temporary, path)
+        else:
+            os.link(temporary, path)  # FileExistsError if the lock is already there
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def build_lock(repo: Path, pre: dict, loaded: LoadedMonths, fit_df: pd.DataFrame, results: pd.DataFrame | None,
+               decision: dict, reproduction: pd.DataFrame, git: dict, reporting: dict | None = None) -> dict:
+    """Everything the lock records: the decision, every metric, the reported analyses and the hash of each input."""
     champion = config.load_automl_candidate(repo)
     month_files = {m: repo / PANEL_DIR / PANEL_FILE.format(month=m) for m in config.TEST_MONTHS}
     return {
@@ -400,8 +570,11 @@ def build_lock(repo: Path, pre: dict, loaded: LoadedMonths, fit_df: pd.DataFrame
         "status": "frozen; the test is scored once and this file is never overwritten except by a reported protocol deviation (--force)",
         "git": git,
         "preregistration": {"path": str(config.PREREGISTRATION_PATH), "sha256_lf": sha256_lf(repo / config.PREREGISTRATION_PATH)},
+        "sensitivity_declaration": {"path": str(config.SENSITIVITY_DECLARATION_PATH),
+                                    "sha256_lf": sha256_lf(repo / config.SENSITIVITY_DECLARATION_PATH)},
         "automl_search": {"path": str(config.AUTOML_SEARCH_PATH), "sha256_lf": sha256_lf(repo / config.AUTOML_SEARCH_PATH),
                           "estimator": champion["estimator"] if champion else None},
+        "split_manifest": {"path": str(config.SPLIT_MANIFEST_PATH), "sha256_lf": sha256_lf(repo / config.SPLIT_MANIFEST_PATH)},
         "fit": {"month": config.FIT_MONTH, "rows": int(len(fit_df)),
                 "municipalities": int(fit_df[config.GROUP_COLUMN].nunique()),
                 "source_sha256_lf": sha256_lf(repo / FIT_FILE)},
@@ -412,5 +585,6 @@ def build_lock(repo: Path, pre: dict, loaded: LoadedMonths, fit_df: pd.DataFrame
         "blocked_months": loaded.blocked,
         "reproduction_of_art7_development_scores": reproduction.round(10).to_dict("records"),
         "decision": decision,
-        "results": results.round(10).to_dict("records"),
+        "reported_not_deciding": reporting or {},
+        "results": [] if results is None else results.round(10).to_dict("records"),
     }

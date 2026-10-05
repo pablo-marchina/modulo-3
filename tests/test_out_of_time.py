@@ -4,6 +4,8 @@ Nothing here reads data/ or any real panel file:
     python -m unittest discover -s tests -p test_out_of_time.py
 """
 
+import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -33,8 +35,8 @@ def make_manifest() -> pd.DataFrame:
 def make_month(manifest: pd.DataFrame, split_in_file: str = oot.DEVELOPMENT) -> pd.DataFrame:
     rows = []
     for _, m in manifest.iterrows():
-        for category in config.SERVICES[:2]:
-            for age in ("<40", "70+"):
+        for category in config.SERVICES:
+            for age in oot.AGE_BUCKETS[:5]:
                 for sex in oot.SEXES:
                     rows.append({config.GROUP_COLUMN: m[config.GROUP_COLUMN], config.STATE_COLUMN: m[config.STATE_COLUMN],
                                  "category": category, "age_bucket": age, "SEXO": sex,
@@ -48,8 +50,13 @@ class LoaderTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.repo = Path(self._tmp.name)
         (self.repo / PANEL).mkdir()
+        (self.repo / config.SEALED_LOCK_PATH).parent.mkdir(parents=True)
+        shutil.copy(Path(__file__).resolve().parents[1] / config.SEALED_LOCK_PATH, self.repo / config.SEALED_LOCK_PATH)
         self.manifest = make_manifest()
         self.manifest.to_csv(self.repo / MANIFEST, index=False)
+        patcher = mock.patch.object(oot, "EXPECTED_MUNICIPALITIES", 100)  # the synthetic split has 100 municipalities
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -141,6 +148,52 @@ class LoaderTest(unittest.TestCase):
         self.write_all({"202509": lambda d: d.assign(**{config.TARGET_COLUMN: 51.0})})
         self.assertIn("does not equal claim_count", self.blocked_reasons(self.load(), "202509"))
 
+    def test_a_month_missing_a_whole_service_is_blocked(self):
+        self.write_all({"202509": lambda d: d[d["category"] != "breast_imaging"]})
+        reasons = self.blocked_reasons(self.load(), "202509")
+        self.assertIn("do not carry all 5 services", reasons)
+        self.assertIn("services absent from the month: ['breast_imaging']", reasons)
+
+    def test_a_cell_missing_one_service_is_blocked(self):
+        self.write_all({"202510": lambda d: d.drop(d.index[0])})
+        self.assertIn("do not carry all 5 services", self.blocked_reasons(self.load(), "202510"))
+
+    def test_a_missing_age_and_sex_stratum_is_blocked(self):
+        self.write_all({"202511": lambda d: d[~((d["age_bucket"] == "60-69") & (d["SEXO"] == "Masculino"))]})
+        reasons = self.blocked_reasons(self.load(), "202511")
+        self.assertIn("strata are missing", reasons)
+        self.assertIn("60-69", reasons)
+
+    def test_the_unknown_age_bucket_may_be_absent(self):
+        self.write_all({"202508": lambda d: d[d["age_bucket"] != "Unknown"]})
+        self.assertEqual(self.load().blocked, [])
+
+    def test_exposure_must_be_one_value_per_cell_across_services(self):
+        def vary(d):
+            d = d.copy()
+            first = d[d["category"] == "radiotherapy"].index[0]
+            d.loc[first, config.EXPOSURE_COLUMN] = 41
+            d.loc[first, config.TARGET_COLUMN] = d.loc[first, "claim_count"] / 41 * 1000
+            d.loc[first, "rate_per_link"] = d.loc[first, config.TARGET_COLUMN] / 1000
+            return d
+        self.write_all({"202512": vary})
+        self.assertIn("different exposure in different services", self.blocked_reasons(self.load(), "202512"))
+
+    def test_rate_per_link_is_validated(self):
+        self.write_all({"202508": lambda d: d.assign(rate_per_link=0.5)})
+        self.assertIn("rate_per_link * 1000", self.blocked_reasons(self.load(), "202508"))
+
+    def test_the_manifest_must_hold_the_expected_municipalities_and_sealed_count(self):
+        with mock.patch.object(oot, "EXPECTED_MUNICIPALITIES", 450):
+            with self.assertRaisesRegex(ValueError, "expected 450"):
+                self.load()
+        lock = self.repo / config.SEALED_LOCK_PATH
+        recorded = json.loads(lock.read_text(encoding="utf-8"))
+        recorded["n_municipalities"] = 92
+        lock.write_text(json.dumps(recorded), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "sealed-holdout lock records 92"):
+            self.load()
+
     def test_only_test_months_are_ever_read(self):
         self.write_all()
         # a July file that is garbage must not matter: it is never opened
@@ -165,10 +218,11 @@ def synthetic_frame(seed: int, municipalities: int = 60, sealed: int = 20) -> pd
     rows = []
     for i in range(municipalities):
         split = oot.SEALED if i >= municipalities - sealed else oot.DEVELOPMENT
+        cell_exposure = {(age, sex): int(rng.integers(20, 200)) for age in oot.AGE_BUCKETS[:5] for sex in oot.SEXES}  # one per cell
         for category in config.SERVICES:
-            for age in oot.AGE_BUCKETS[:3]:
+            for age in oot.AGE_BUCKETS[:5]:
                 for sex in oot.SEXES:
-                    exposure = int(rng.integers(20, 200))
+                    exposure = cell_exposure[(age, sex)]
                     claims = int(abs(base[category] * (1 + 0.2 * (sex == "Feminino")) + rng.normal(0, 0.5)) * exposure / 1000 + 0.5)
                     rate = claims / exposure * 1000  # the grain invariant, so the loader accepts the frame
                     rows.append({config.GROUP_COLUMN: f"{120000 + i}", config.STATE_COLUMN: STATES[i % 7],

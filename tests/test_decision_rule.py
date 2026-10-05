@@ -108,6 +108,26 @@ class DecisionRuleTests(unittest.TestCase):
         self.assertEqual(out["selected"], TABLE)
         self.assertLess(out["challengers"]["random_forest"]["improvement"], 0)
 
+    def test_infinite_results_are_refused(self):
+        monthly, pooled = results(self.base, {"hgb_poisson": [1.0] * 5})
+        for bad_pooled in ({TABLE: float("inf")}, {"hgb_poisson": float("inf")}, {"hgb_poisson": float("-inf")}):
+            broken = pooled.copy()
+            for name, value in bad_pooled.items():
+                broken[name] = value
+            with self.assertRaises(ValueError):
+                dr.decide(monthly, broken, RULE)
+        inf_month = monthly.copy()
+        inf_month.loc[inf_month["candidate"] == "hgb_poisson", "value"] = float("inf")
+        with self.assertRaises(ValueError):
+            dr.decide(inf_month, pooled, RULE)
+
+    def test_no_month_at_all_falls_back_to_the_table(self):
+        out = dr.no_month_decision(RULE, blocked_months=["202508", "202509"])
+        self.assertEqual(out["selected"], TABLE)
+        self.assertEqual(out["n_months"], 0)
+        self.assertEqual(out["blocked_months"], ["202508", "202509"])
+        self.assertIn("no test month", out["reason"])
+
     def test_bad_inputs_raise(self):
         monthly, pooled = results(self.base, {"hgb_poisson": [1.0] * 5})
         with self.assertRaises(ValueError):
