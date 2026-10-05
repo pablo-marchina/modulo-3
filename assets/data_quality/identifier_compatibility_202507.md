@@ -1,7 +1,9 @@
 # Identifier compatibility gate -- 202507 (issue #207)
 
-Thresholds: `config/gates_v1.json` (v1). Counts only; no provider names.
+Thresholds: `config/gates_v2.json` (v2).
 
+- Graded scope: hospitalar network only; the non-hospitalar export is extracted but not graded.
+- Classification: Counts only; no provider names or identifiers. Aggregate counts derived from the PARTNER_CONFIDENTIAL export, allowed by the #207 scope and classified by the §4.1.8 privacy update (#214).
 - Verdict: **WARN** -- 2131 of 5779 census plans matched the network (36.9% of plans, 77.3% of exposure); 429 census vs 273 network operators
 - Census plans: 5,779 (429 operators)
 - Network plans: 6,707 (273 operators)

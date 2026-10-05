@@ -1,9 +1,11 @@
 {
   "gate": "network_semantics",
-  "version": "v1",
+  "version": "v2",
   "reference_month": "202507",
-  "verdict": "PASS",
-  "reason": "6707 plans, provider counts 1-256; 0 of 139853 plan cells claim more than the whole universe (0.0%); 0 repeating provider key(s) carry conflicting shares; 163 cells sum to the whole",
+  "graded_scope": "hospitalar network only; the non-hospitalar export is extracted but not graded",
+  "classification": "Counts only; no provider names or identifiers. Aggregate counts derived from the PARTNER_CONFIDENTIAL export, allowed by the #207 scope and classified by the \u00a74.1.8 privacy update (#214).",
+  "verdict": "BLOCK",
+  "reason": "6707 plans, provider counts 1-256; 4919 of 139853 plan cells declare a provider share (3.5%); 0 cells claim more than the whole (0.0%); 0 repeating provider key(s) carry conflicting shares",
   "plans": 6707,
   "cells": 139853,
   "providers_per_plan_min": 1,
@@ -17,12 +19,16 @@
   "conflict_cell_share": 0.0,
   "zero_share_cells": 136530,
   "full_share_cells": 163,
+  "declared_share_cells": 4919,
+  "declared_share_cell_share": 0.03517264556355602,
   "duplicate_conflict_keys": 0,
   "duplicate_conflict_share": 0.0,
   "thresholds": {
     "share_sum_tolerance": 0.01,
-    "pass_max_conflict_plan_share": 0.0,
-    "warn_max_conflict_plan_share": 0.05,
+    "pass_min_declared_share_cell_share": 0.5,
+    "warn_min_declared_share_cell_share": 0.05,
+    "pass_max_conflict_cell_share": 0.0,
+    "warn_max_conflict_cell_share": 0.05,
     "pass_max_duplicate_conflict_share": 0.0,
     "warn_max_duplicate_conflict_share": 0.05
   }

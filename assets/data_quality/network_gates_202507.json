@@ -1,15 +1,17 @@
 {
   "gate": "network_gates",
   "reference_month": "202507",
-  "verdict": "WARN",
+  "graded_scope": "hospitalar network only; the non-hospitalar export is extracted but not graded",
+  "classification": "Counts only; no provider names or identifiers. Aggregate counts derived from the PARTNER_CONFIDENTIAL export, allowed by the #207 scope and classified by the \u00a74.1.8 privacy update (#214).",
+  "verdict": "BLOCK",
   "gates": {
     "identifier_compatibility": {
       "verdict": "WARN",
       "reason": "2131 of 5779 census plans matched the network (36.9% of plans, 77.3% of exposure); 429 census vs 273 network operators"
     },
     "network_semantics": {
-      "verdict": "PASS",
-      "reason": "6707 plans, provider counts 1-256; 0 of 139853 plan cells claim more than the whole universe (0.0%); 0 repeating provider key(s) carry conflicting shares; 163 cells sum to the whole"
+      "verdict": "BLOCK",
+      "reason": "6707 plans, provider counts 1-256; 4919 of 139853 plan cells declare a provider share (3.5%); 0 cells claim more than the whole (0.0%); 0 repeating provider key(s) carry conflicting shares"
     }
   }
 }

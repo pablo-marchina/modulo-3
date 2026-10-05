@@ -1,7 +1,9 @@
 {
   "gate": "identifier_compatibility",
-  "version": "v1",
+  "version": "v2",
   "reference_month": "202507",
+  "graded_scope": "hospitalar network only; the non-hospitalar export is extracted but not graded",
+  "classification": "Counts only; no provider names or identifiers. Aggregate counts derived from the PARTNER_CONFIDENTIAL export, allowed by the #207 scope and classified by the \u00a74.1.8 privacy update (#214).",
   "verdict": "WARN",
   "reason": "2131 of 5779 census plans matched the network (36.9% of plans, 77.3% of exposure); 429 census vs 273 network operators",
   "census_plans": 5779,
@@ -17,8 +19,6 @@
   "max_plans_per_operator": 387,
   "thresholds": {
     "pass_min_exposure_weighted_match": 0.9,
-    "warn_min_exposure_weighted_match": 0.7,
-    "pass_min_row_match": 0.9,
-    "warn_min_row_match": 0.7
+    "warn_min_exposure_weighted_match": 0.7
   }
 }
