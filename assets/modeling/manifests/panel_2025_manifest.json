@@ -5242,6 +5242,7 @@
     "months_blocked": 0
   },
   "july_equals_locked": true,
+  "july_full_frame_equal": true,
   "locked_july_sha256": "59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f",
   "part1_overall_complete": true
 }

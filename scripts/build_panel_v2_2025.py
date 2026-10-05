@@ -218,6 +218,19 @@ def july_matches_locked(rebuilt, locked) -> tuple[bool, list[str]]:
     return not failures, failures
 
 
+def july_full_frame_equal(rebuilt, locked) -> bool:
+    """Stronger-than-DoD diagnostic: every value, not only rows/exposure/events."""
+    import pandas as pd
+
+    try:
+        pd.testing.assert_frame_equal(
+            rebuilt.reset_index(drop=True), locked.reset_index(drop=True)
+        )
+        return True
+    except AssertionError:
+        return False
+
+
 def prepare_sandbox(repo: Path, panel_dir: Path, month: str, sandbox: Path) -> None:
     """Lay the month's raw files out in the exact tree the historical cells read."""
     tuss_src = repo / "data" / "raw" / "ans" / "tuss" / "extracted"
@@ -294,11 +307,18 @@ def stack_months(out_dir: Path, months: list[str]):
     return pd.concat(frames, ignore_index=True)
 
 
-def build_manifest_payload(report: dict, month_records: dict, july_equal: bool, locked_hash: str | None) -> dict:
+def build_manifest_payload(
+    report: dict,
+    month_records: dict,
+    months: list[str],
+    july_equal: bool,
+    july_full_frame_equal: bool | None,
+    locked_hash: str | None,
+) -> dict:
     return {
         "artifact": "panel_2025 V2 modeling tables",
         "issue": "#205",
-        "reference_months": MONTHS,
+        "reference_months": sorted(months),
         "generator": {
             "commit": rebuild.COMMIT,
             "notebook": rebuild.NOTEBOOK_PATH,
@@ -321,11 +341,12 @@ def build_manifest_payload(report: dict, month_records: dict, july_equal: bool, 
         ),
         "months": month_records,
         "totals": {
-            "months": len(MONTHS),
+            "months": len(months),
             "months_built": sum(1 for m in month_records.values() if m["status"] == "built"),
             "months_blocked": sum(1 for m in month_records.values() if m["status"] == "BLOCK"),
         },
         "july_equals_locked": july_equal,
+        "july_full_frame_equal": july_full_frame_equal,
         "locked_july_sha256": locked_hash,
         "part1_overall_complete": bool(report.get("overall_complete")),
     }
@@ -375,6 +396,7 @@ def main(argv: list[str] | None = None) -> int:
             "source_files": records,
         }
         if status == "BLOCK":
+            (out_dir / f"modeling_dataset_v2_{month}.csv").unlink(missing_ok=True)
             print(f"[BLOCK] {month}: {reason}")
             month_records[month] = {**entry, "rows": None, "exposure": None, "events": None, "zero_row_share": None}
             continue
@@ -382,6 +404,7 @@ def main(argv: list[str] | None = None) -> int:
             monthly = build_month(repo, panel_dir, out_dir, month, recipe_manifest, split_manifest)
         except Exception as exc:  # noqa: BLE001 - a bad month is reported, not fatal to the panel
             reason = f"build failed: {type(exc).__name__}: {exc}"
+            (out_dir / f"modeling_dataset_v2_{month}.csv").unlink(missing_ok=True)
             print(f"[BLOCK] {month}: {reason}")
             month_records[month] = {
                 **entry, "status": "BLOCK", "reason": reason,
@@ -397,6 +420,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     july_equal = False
+    july_full = None
     locked_hash = None
     if JULY in built_months:
         locked_path = repo / LOCKED_JULY_REL
@@ -407,8 +431,12 @@ def main(argv: list[str] | None = None) -> int:
         july_equal, failures = july_matches_locked(rebuilt, locked)
         if not july_equal:
             raise SystemExit("Rebuilt July does not match the locked V2 table:\n- " + "\n- ".join(failures))
+        july_full = july_full_frame_equal(rebuilt, locked)
         locked_hash = rebuild.sha256_file(locked_path)
-        print(f"[check] rebuilt July equals the locked table (sha256 {locked_hash[:12]}...)")
+        print(
+            f"[check] rebuilt July equals the locked table on rows/exposure/events "
+            f"(full-frame identical: {july_full}); locked sha256 {locked_hash[:12]}..."
+        )
 
     stacked = None
     if built_months:
@@ -417,7 +445,7 @@ def main(argv: list[str] | None = None) -> int:
         stacked.to_csv(stacked_path, index=False)
         print(f"[stack] {len(stacked):,} rows -> {stacked_path}")
 
-    payload = build_manifest_payload(report, month_records, july_equal, locked_hash)
+    payload = build_manifest_payload(report, month_records, months, july_equal, july_full, locked_hash)
     manifest_path = repo / MANIFEST_REL
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(payload, indent=2, sort_keys=False) + "\n", encoding="utf-8")

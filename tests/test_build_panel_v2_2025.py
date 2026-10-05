@@ -258,12 +258,19 @@ class ManifestTests(unittest.TestCase):
             "202502": {"status": "BLOCK", "reason": "missing"},
         }
         payload = build.build_manifest_payload(
-            {"overall_complete": False}, month_records, july_equal=True, locked_hash="abc"
+            {"overall_complete": False},
+            month_records,
+            months=["202501", "202502"],
+            july_equal=True,
+            july_full_frame_equal=True,
+            locked_hash="abc",
         )
         self.assertEqual(payload["issue"], "#205")
         self.assertEqual(payload["generator"]["commit"], build.rebuild.COMMIT)
-        self.assertEqual(payload["totals"], {"months": len(build.MONTHS), "months_built": 1, "months_blocked": 1})
+        self.assertEqual(payload["reference_months"], ["202501", "202502"])
+        self.assertEqual(payload["totals"], {"months": 2, "months_built": 1, "months_blocked": 1})
         self.assertTrue(payload["july_equals_locked"])
+        self.assertTrue(payload["july_full_frame_equal"])
         self.assertEqual(payload["locked_july_sha256"], "abc")
         self.assertFalse(payload["storage_policy"]["commit_rows"])
 
