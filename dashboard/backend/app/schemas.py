@@ -3,6 +3,14 @@ from datetime import date
 from pydantic import BaseModel, Field
 
 
+class GateOut(BaseModel):
+    """The release gate as the #185 contract exposes it, kept for compatibility."""
+
+    open: bool
+    reason: str
+    provisional: bool = True
+
+
 class LayerGateOut(BaseModel):
     """Whether a data layer can be shown, and why not when it cannot."""
 
@@ -13,6 +21,17 @@ class LayerGateOut(BaseModel):
 
 class LayerGatesOut(BaseModel):
     plans: LayerGateOut
+
+
+class PlanFiltersOut(BaseModel):
+    """The operator and plan identifiers a period can be filtered by.
+
+    Split out of ``GET /meta``, which every view calls: the plan grain holds thousands of codes,
+    so carrying them there made the metadata payload heavy for callers that never filter plans.
+    """
+
+    operators: list[str]
+    plans: list[str]
 
 
 class PlanCityOut(BaseModel):
@@ -36,7 +55,7 @@ class PlanCityOut(BaseModel):
     age_bucket: str
     exposure: float
     predicted_expected_events: float
-    evidence_type: str
+    predicted_evidence_type: str
     model_version: str | None = None
     support_n: int
     support_level: str
@@ -57,6 +76,20 @@ class CoverageOut(BaseModel):
     dropped_rows: int
 
 
+class PlansTotalsOut(BaseModel):
+    """The basket totals behind a slice.
+
+    ``exposure`` is counted once per (municipality, sex, age bucket): the V2 table repeats a
+    cell's exposure across its services, so summing the plan rows would inflate it by the number
+    of counted services. ``predicted_expected_events`` is summed over the counted services and
+    the selected plans. With every service and no operator/plan filter, ``exposure`` equals any
+    single service's exposure and does not grow with the basket.
+    """
+
+    exposure: float
+    predicted_expected_events: float
+
+
 class PlansOut(BaseModel):
     """The plans layer envelope.
 
@@ -70,6 +103,9 @@ class PlansOut(BaseModel):
     ``operator_scope`` and ``plan_scope`` are ``AGGREGATE`` when the filter was absent and
     ``SELECTED`` when values were given, so a client can tell a basket-wide figure from a
     single operator's without inferring it from the row count.
+
+    ``totals`` is the basket figure the card asks for, so a client does not have to page the
+    600k rows to add them up or deduplicate the exposure it repeats.
     """
 
     available: bool
@@ -78,6 +114,7 @@ class PlansOut(BaseModel):
     operator_scope: str
     plan_scope: str
     coverage: CoverageOut
+    totals: PlansTotalsOut
     total: int
     limit: int
     offset: int
@@ -124,8 +161,7 @@ class MetaOut(BaseModel):
     evidence_types: list[str]
     prediction_origins: list[str]
     models: list[str]
-    operators: list[str]
-    plans: list[str]
+    gate: GateOut
     gates: LayerGatesOut
 
 

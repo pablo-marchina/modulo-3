@@ -18,7 +18,7 @@ from .. import domain, planstrat
 from ..deps import DbSession
 from ..gates import BLOCKED, evaluate_plans_gate
 from ..models import Period, PlanMix, Potential
-from ..schemas import CoverageOut, PlanCityOut, PlansOut
+from ..schemas import CoverageOut, PlanCityOut, PlanFiltersOut, PlansOut, PlansTotalsOut
 
 router = APIRouter(tags=["plans"])
 
@@ -61,6 +61,50 @@ def _mix_conditions(cd_operadora: list[str] | None, cd_plano: list[str] | None) 
     if cd_plano:
         conditions.append(PlanMix.cd_plano.in_(cd_plano))
     return conditions
+
+
+def _basket_totals(db: DbSession, cell_conditions: list, mix_conditions: list) -> tuple[float, float]:
+    """The slice's exposure (once per profile) and expected events (per counted service).
+
+    One modelled cell is repeated across services with the same exposure, so summing the plan
+    rows would multiply exposure by the number of counted services. The rows are collapsed to
+    one per (profile, plan) first, which keeps ``cell_exposure * share`` counted once per
+    profile, while ``predicted_expected_events * share`` stays summed over the services the
+    caller asked for. With every service and no operator/plan filter the shares in a profile
+    sum to 1, so ``exposure`` equals any single service's exposure.
+    """
+    per_plan = (
+        select(
+            Potential.period_id.label("period_id"),
+            Potential.cd_municipio.label("cd_municipio"),
+            Potential.sexo.label("sexo"),
+            Potential.age_bucket.label("age_bucket"),
+            func.max(Potential.exposure).label("cell_exposure"),
+            PlanMix.share.label("share"),
+            func.sum(Potential.predicted_expected_events * PlanMix.share).label("expected_events"),
+        )
+        .select_from(Potential)
+        .join(PlanMix, planstrat.profile_join())
+        .join(Period, Potential.period_id == Period.id)
+        .where(*cell_conditions, *mix_conditions)
+        .group_by(
+            Potential.period_id,
+            Potential.cd_municipio,
+            Potential.sexo,
+            Potential.age_bucket,
+            PlanMix.cd_operadora,
+            PlanMix.cd_plano,
+            PlanMix.share,
+        )
+        .subquery()
+    )
+    exposure, expected = db.execute(
+        select(
+            func.coalesce(func.sum(per_plan.c.cell_exposure * per_plan.c.share), 0.0),
+            func.coalesce(func.sum(per_plan.c.expected_events), 0.0),
+        ).select_from(per_plan)
+    ).one()
+    return float(exposure), float(expected)
 
 
 def _resolve_period(db: DbSession, period: str | None) -> tuple[bool, str | None]:
@@ -199,6 +243,7 @@ def list_plans(
                 uncovered_strata=int(uncovered_strata),
                 dropped_rows=int(dropped_rows),
             ),
+            totals=PlansTotalsOut(exposure=0.0, predicted_expected_events=0.0),
             total=0,
             limit=limit,
             offset=offset,
@@ -212,6 +257,8 @@ def list_plans(
         .join(Period, Potential.period_id == Period.id)
         .where(*cell_conditions, *mix_conditions)
     ).scalar_one()
+
+    exposure_total, expected_total = _basket_totals(db, cell_conditions, mix_conditions)
 
     support_table, support_n_column, _ = planstrat.support_columns()
     statement = (
@@ -276,7 +323,7 @@ def list_plans(
                 predicted_expected_events=round(
                     float(record.predicted_expected_events or 0.0), 6
                 ),
-                evidence_type="POST_STRATIFIED",
+                predicted_evidence_type="POST_STRATIFIED",
                 model_version=record.model_version,
                 support_n=support_n,
                 support_level=domain.support_level(support_n),
@@ -295,8 +342,47 @@ def list_plans(
             uncovered_strata=int(uncovered_strata),
             dropped_rows=int(dropped_rows),
         ),
+        totals=PlansTotalsOut(
+            exposure=round(exposure_total, 6),
+            predicted_expected_events=round(expected_total, 6),
+        ),
         total=int(total),
         limit=limit,
         offset=offset,
         rows=rows,
     )
+
+
+@router.get("/plans/filters", response_model=PlanFiltersOut)
+def list_plan_filters(
+    db: DbSession,
+    period: str | None = Query(default=None),
+) -> PlanFiltersOut:
+    """The operators and plans present in a period's loaded mix.
+
+    This is the filter vocabulary ``GET /plans`` validates ``cd_operadora``/``cd_plano``
+    against, served separately so ``GET /meta`` does not carry thousands of plan codes.
+    """
+    mix_loaded, period_code = _resolve_period(db, period)
+    if not mix_loaded:
+        return PlanFiltersOut(operators=[], plans=[])
+    condition = Period.period_code == period_code
+    operators = sorted(
+        db.execute(
+            select(PlanMix.cd_operadora)
+            .select_from(PlanMix)
+            .join(Period, PlanMix.period_id == Period.id)
+            .where(condition)
+            .distinct()
+        ).scalars()
+    )
+    plans = sorted(
+        db.execute(
+            select(PlanMix.cd_plano)
+            .select_from(PlanMix)
+            .join(Period, PlanMix.period_id == Period.id)
+            .where(condition)
+            .distinct()
+        ).scalars()
+    )
+    return PlanFiltersOut(operators=operators, plans=plans)

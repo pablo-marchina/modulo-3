@@ -30,6 +30,8 @@ assets/model_comparison/figures/_archive/
 
 # dashboard backend local artifacts (#185)
 dashboard/backend/.env
+dashboard/backend/.env.local
+dashboard/backend/.vercel/
 dashboard/backend/*.db
 
 # Artifact 8 (#177): row-level bootstrap draws (~200). Reproducible from the seed;

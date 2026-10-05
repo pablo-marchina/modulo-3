@@ -33,7 +33,9 @@ def test_meta_exposes_dimensions(client):
     assert body["ufs"] == list(domain.NORTH_STATES)
     assert body["evidence_types"] == list(domain.EVIDENCE_TYPES)
     assert list(body["prediction_origins"]) == list(domain.PREDICTION_ORIGINS)
-    assert body["operators"] and body["plans"]
+    # `gate` stays the #185 release-gate shape for the existing frontend; `gates` adds the layers.
+    assert set(body["gate"]) == {"open", "reason", "provisional"}
+    assert "operators" not in body and "plans" not in body
     assert body["gates"]["plans"]["status"] in domain.GATE_STATUSES
     assert body["gates"]["plans"]["available"] is True
 
@@ -220,7 +222,7 @@ def test_plans_serves_post_stratified_rows(client):
     assert row["cd_municipio"] == AMPLE_MUNICIPALITY
     assert row["cd_operadora"] and row["cd_plano"]
     assert row["category"] and row["sexo"] and row["age_bucket"]
-    assert row["evidence_type"] == "POST_STRATIFIED"
+    assert row["predicted_evidence_type"] == "POST_STRATIFIED"
 
 
 def test_plans_gate_passes_on_ample_support(client):
@@ -371,6 +373,62 @@ def test_plans_total_matches_unpaged_filtered_count(client):
     ).json()
     assert body["total"] == full["total"]
     assert len(full["rows"]) == body["total"]
+
+
+def test_plans_returns_basket_totals(client):
+    """The basket total counts exposure once and expected events over the counted services."""
+    body = client.get(
+        "/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 5000}
+    ).json()
+    rows = body["rows"]
+    assert len(rows) == body["total"]
+    assert {r["category"] for r in rows} == set(domain.SERVICES)
+    # expected events sum over every served row: services x plans.
+    assert body["totals"]["predicted_expected_events"] == pytest.approx(
+        sum(r["predicted_expected_events"] for r in rows), abs=1e-3
+    )
+    # exposure is counted once per profile, so it does not grow with the five services.
+    per_service = client.get(
+        "/plans",
+        params={"municipality": AMPLE_MUNICIPALITY, "service": "breast_imaging", "limit": 5000},
+    ).json()["totals"]["exposure"]
+    assert body["totals"]["exposure"] == pytest.approx(per_service, abs=1e-6)
+
+
+def test_plans_filters_endpoint_lists_operators_and_plans(client):
+    filters = client.get("/plans/filters").json()
+    assert filters["operators"] and filters["plans"]
+    row = client.get("/plans", params={"limit": 1}).json()["rows"][0]
+    assert row["cd_operadora"] in filters["operators"]
+    assert row["cd_plano"] in filters["plans"]
+
+
+def test_plans_gate_passes_when_thin_exposure_is_immaterial():
+    status = gates.evaluate_plans_gate(
+        strata=100,
+        thin_strata=70,
+        thin_exposure=1.0,
+        served_exposure=100.0,
+        period_code="202507",
+        mix_loaded=True,
+        release=gates.GateStatus("PASS", "test"),
+    )
+    assert status.status == "PASS"
+    assert "1.0%" in status.reason
+
+
+def test_plans_gate_warns_when_thin_exposure_is_material():
+    status = gates.evaluate_plans_gate(
+        strata=100,
+        thin_strata=70,
+        thin_exposure=50.0,
+        served_exposure=100.0,
+        period_code="202507",
+        mix_loaded=True,
+        release=gates.GateStatus("PASS", "test"),
+    )
+    assert status.status == "WARN"
+    assert "50.0%" in status.reason
 
 
 def test_plans_orders_deterministically(client):
@@ -550,7 +608,7 @@ def test_plans_rows_carry_evidence_and_model_version(client):
     body = client.get("/plans", params={"municipality": AMPLE_MUNICIPALITY, "limit": 20}).json()
     assert body["rows"]
     for row in body["rows"]:
-        assert row["evidence_type"] == "POST_STRATIFIED"
+        assert row["predicted_evidence_type"] == "POST_STRATIFIED"
         assert row["model_version"], f"row missing model_version: {row}"
 
 

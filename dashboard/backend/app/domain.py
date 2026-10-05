@@ -27,14 +27,22 @@ PREDICTION_ORIGINS = (
 
 GATE_STATUSES = ("PASS", "WARN", "BLOCK")
 
-# How many census members a (municipality, sex, age bucket) stratum must carry before its
-# plan shares are treated as supported. The census is an exact 1/5 uniform subsample of the
-# V2 population, so a stratum's shares are proportionally exact at any support; the
-# threshold exists because a stratum resting on one or two members cannot be shown without
-# telling the reader so. Measured on 202507, 30 members covers 53.9% of the exposure.
+# How many census members a (municipality, sex, age bucket) stratum must carry before its plan
+# shares are treated as supported. On 202507 the census exposure equals the V2 exposure in every
+# stratum (the V2-to-census ratio is 1.0), so a stratum's shares are exact; what varies is the
+# member count behind them. The threshold exists because a stratum resting on one or two members
+# cannot be shown without telling the reader so: those thin strata hold 1.1% of the served
+# exposure, which is why the gate grades their *exposure share* rather than their count.
 MIN_CENSUS_SUPPORT = 30
 
 SUPPORT_LEVELS = ("ADEQUATE", "THIN")
+
+# Census-support gate config. The gate is graded per request on the share of the served exposure
+# that rests on thin strata, so a warning means the reader is actually exposed to thin support
+# rather than that some stratum somewhere is thin. Bump PLANS_GATE_CONFIG_VERSION whenever a
+# value here changes, so the served behaviour is traceable to one config version.
+PLANS_GATE_CONFIG_VERSION = "202507-1"
+PLANS_THIN_EXPOSURE_SHARE_MAX = 0.05
 
 # The plan-grain expansion of one period is 616,950 rows for 202507, so /plans is paged.
 DEFAULT_PLANS_LIMIT = 200

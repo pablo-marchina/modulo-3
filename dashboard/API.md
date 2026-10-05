@@ -87,15 +87,18 @@ While the release gate is closed the plans layer is `BLOCK`ed. A closed release 
 `BLOCK`, never `WARN`: serving post-stratified rows before Artifact 7 is signed off is not a
 presentation decision. `/health` and the other read endpoints stay open.
 
-**Census-support gate** (per request). Every stratum the response touches is graded on how many
-census members back it. The census is an exact uniform 1/5 subsample of the modelled population,
-so a plan's share of its stratum is proportionally exact; what varies is how much of it there
-is. Support is therefore the whole profile's member count, never an individual plan's.
+**Census-support gate** (per request). A *thin* stratum is one backed by fewer than
+`MIN_CENSUS_SUPPORT` (30) census members. On 202507 the census exposure equals the V2 exposure in
+every stratum, so a plan's share of its stratum is exact; what varies is how many members back it.
+The gate grades the **share of served exposure that sits in thin strata**, not the count of thin
+strata: 70% of the 202507 strata are thin but they hold only 1.1% of the exposure, so a count rule
+warns almost always and says nothing. The threshold lives in a versioned config
+(`domain.PLANS_GATE_CONFIG_VERSION`, `PLANS_THIN_EXPOSURE_SHARE_MAX`).
 
 | Status | Condition |
 |---|---|
-| `PASS` | no stratum in the slice has fewer than 30 census members |
-| `WARN` | at least one thin stratum; the reason states how many and what share of the served exposure they carry |
+| `PASS` | no thin stratum, or thin strata carry at most 5% of the served exposure |
+| `WARN` | thin strata carry more than 5% of the served exposure; the reason states how many strata and what share |
 | `BLOCK` | no plan mix loaded for the period, or the requested slice matches no stratum |
 
 The gate is graded on the slice the request actually asks for, not on the period as a whole, so
@@ -103,8 +106,8 @@ filtering to a well-supported municipality can pass while the unfiltered period 
 endpoint still returns **200** with `available: false` when the layer is blocked, so a client can
 render the reason and its filters instead of a bare error.
 
-Gate state is always available from `GET /meta` -> `gates.plans`, which describes the whole
-current period.
+The release gate remains at `GET /meta` -> `gate`; the per-layer statuses (including the plans
+layer for the whole current period) are at `GET /meta` -> `gates`.
 
 ## Authentication
 
@@ -146,17 +149,19 @@ canonical order, not alphabetical.
   "prediction_origins": ["OOF_DEVELOPMENT", "SEALED_HOLDOUT", "OUT_OF_TIME", "OPERATIONAL"],
   "models": ["decision_tree", "gradient_boosting", "hgb_poisson", "poisson_regression",
              "random_forest", "stratified_rate_benchmark"],
-  "operators": ["OP001", "OP002"],
-  "plans": ["PL0001", "PL0002"],
+  "gate": { "open": true, "reason": "release manifest present and sealed holdout decision is final",
+            "provisional": true },
   "gates": {
-    "plans": { "status": "WARN", "available": true,
-               "reason": "2787 of 3976 served strata rest on fewer than 30 census members, covering 1.1% of the served exposure" }
+    "plans": { "status": "PASS", "available": true,
+               "reason": "2787 of 3976 served strata rest on fewer than 30 census members but carry only 1.1% of the served exposure (at most 5%)" }
   }
 }
 ```
 
-`operators` and `plans` are the identifiers present in the loaded census for the current period,
-which is what the `GET /plans` filters validate against.
+`gate` is the release gate in the #185 contract shape. `gates.plans` adds the plans layer for the
+whole current period without breaking that shape. The operator and plan filter vocabulary is not
+in `/meta` (thousands of plan codes would make every view's payload heavy); it is at
+`GET /plans/filters`.
 
 ### `GET /potential`
 
@@ -257,20 +262,21 @@ distinguishable from a slice that legitimately has no rows. More than 200 filter
 ```json
 {
   "available": true,
-  "gate": { "status": "WARN", "available": true,
-            "reason": "2787 of 3976 served strata rest on fewer than 30 census members, covering 1.1% of the served exposure" },
+  "gate": { "status": "PASS", "available": true,
+            "reason": "2787 of 3976 served strata rest on fewer than 30 census members but carry only 1.1% of the served exposure (at most 5%)" },
   "counted_services": ["biopsy_diagnostic", "breast_imaging", "hormonal_targeted_therapy",
                        "other_procedural", "radiotherapy"],
   "operator_scope": "AGGREGATE",
   "plan_scope": "AGGREGATE",
   "coverage": { "rule": "DROP", "modelled_strata": 3976, "uncovered_strata": 0, "dropped_rows": 0 },
+  "totals": { "exposure": 2016477.0, "predicted_expected_events": 25436.2 },
   "total": 616950, "limit": 200, "offset": 0,
   "rows": [
     { "period_code": "202507", "cd_municipio": "130260", "sg_uf": "PA", "nm_municipio": "Belem",
       "cd_operadora": "000582", "cd_plano": "436525019", "modalidade": "Ambulatorial",
       "category": "biopsy_diagnostic", "sexo": "Feminino", "age_bucket": "40-49",
       "exposure": 1.0, "predicted_expected_events": 0.000219,
-      "evidence_type": "POST_STRATIFIED", "model_version": "202507",
+      "predicted_evidence_type": "POST_STRATIFIED", "model_version": "202507",
       "support_n": 35049, "support_level": "ADEQUATE" }
   ]
 }
@@ -284,6 +290,12 @@ between one service and all five.
 values were given, so a client can tell a basket-wide figure from a single operator's without
 inferring it from the row count.
 
+`totals` is the basket figure, so a client does not page 600k rows to add them up or
+deduplicate the exposure the rows repeat. `totals.exposure` is counted once per (municipality,
+sex, age bucket); `totals.predicted_expected_events` is summed over the counted services and the
+selected plans. With every service and no operator/plan filter, `totals.exposure` equals any
+single service's exposure and does not grow with the basket.
+
 `exposure` and `predicted_expected_events` are the cell's values multiplied by the plan's
 `share`, so they are the figures attributable to that plan rather than a second, plan-wide
 estimate. Rates stay on the profile and are not restated per plan: with a mean stratum share of
@@ -295,6 +307,16 @@ number of profiles behind it.
 
 `model_version` is the model card behind the profile, so every value is traceable to the model
 that produced it.
+
+### `GET /plans/filters`
+
+The operators and plans present in a period's loaded mix, so a client can populate the
+`cd_operadora`/`cd_plano` filters without `/meta` carrying thousands of plan codes. Optional
+`period` param; defaults to the latest period with a mix.
+
+```json
+{ "operators": ["000582", "000701"], "plans": ["111", "222", "436525019"] }
+```
 
 ### Coverage rule
 

@@ -8,9 +8,20 @@ The mix is service independent by construction, which is why ``category`` is abs
 join: that is what expands a period's modelled cells into the plan grain instead of needing a
 separate table per service.
 
-The census is an exact 1/5 uniform subsample of the V2 population, so a plan's share of its
-stratum is proportionally exact. What varies is how many census members back that stratum, so
-the stratum's support travels with each row and drives the gate.
+The public census is the same population the V2 table models: on 202507 the V2-to-census exposure
+ratio is 1.0 in every stratum, so a plan's share of its stratum is exact and the profile exposure
+is not restated by the split. What varies is how many census members back a stratum, so the
+stratum's support travels with each row and drives the gate.
+
+This expansion is the served-database equivalent of ``src/business/post_stratify_plan_potential.py``
+(#206): both apply the same rule, a plan carries its profile's rate split in proportion to its
+census members, and both make the profile's plan rows conserve the profile's exposure and expected
+events. #206 runs on the census files and writes an artifact; this module runs on the loaded
+``Potential`` and ``PlanMix`` rows. The only difference is how the profile rows are scored: the
+served rows carry the #193 origins (out-of-fold development, dev-fit sealed), while #206 scores
+the census cells with the single July development table. The split rule itself is identical, and a
+data-free parity test (``tests/test_planstrat_parity.py``) checks the two agree on the same fixture
+given the same scoring, so the rule cannot drift unnoticed.
 
 Support is aggregated in its own subquery rather than as a correlated scalar. A correlated
 subquery would be auto-correlated to the outer ``plan_mix`` once that table is in the query's

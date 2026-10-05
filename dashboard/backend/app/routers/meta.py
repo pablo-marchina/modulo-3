@@ -3,9 +3,9 @@ from sqlalchemy import func, select
 
 from .. import domain, planstrat
 from ..deps import DbSession
-from ..gates import evaluate_plans_gate
+from ..gates import evaluate_plans_gate, evaluate_release_gate
 from ..models import ModelCard, Period, PlanMix, Potential
-from ..schemas import LayerGateOut, LayerGatesOut, MetaOut, PeriodOut
+from ..schemas import GateOut, LayerGateOut, LayerGatesOut, MetaOut, PeriodOut
 
 router = APIRouter(tags=["meta"])
 
@@ -85,6 +85,7 @@ def get_meta(db: DbSession) -> MetaOut:
         for period in db.execute(select(Period).order_by(Period.period_code)).scalars()
     ]
     models = list(db.execute(select(ModelCard.model_id).order_by(ModelCard.model_id)).scalars())
+    release = evaluate_release_gate()
     return MetaOut(
         periods=periods,
         services=domain.ordered(_distinct(db, Potential.category), domain.SERVICES),
@@ -94,7 +95,8 @@ def get_meta(db: DbSession) -> MetaOut:
         evidence_types=list(domain.EVIDENCE_TYPES),
         prediction_origins=list(domain.PREDICTION_ORIGINS),
         models=models,
-        operators=_distinct(db, PlanMix.cd_operadora),
-        plans=_distinct(db, PlanMix.cd_plano),
+        # `gate` stays the release gate the #185/#199 frontend reads; `gates` adds the per-layer
+        # statuses without breaking that shape. The operator/plan lists moved to /plans/filters.
+        gate=GateOut(open=release.open, reason=release.reason, provisional=True),
         gates=LayerGatesOut(plans=_plans_gate(db, _current_period_code(db))),
     )

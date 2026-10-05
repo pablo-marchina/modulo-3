@@ -10,11 +10,12 @@ strong enough to show. It is tri-state, because a plan share is proportionally e
 rest on very few census members, and the reader has to be told which case they are in:
 
 ``PASS``
-    every stratum served by the request carries at least
-    :data:`~app.domain.MIN_CENSUS_SUPPORT` census members.
+    no served stratum is thin, or the thin ones carry at most
+    :data:`~app.domain.PLANS_THIN_EXPOSURE_SHARE_MAX` of the served exposure, so the thin support
+    is not material to what the reader is shown.
 ``WARN``
-    at least one served stratum is thin. Rows are served, each carrying its own
-    ``support_n`` and ``support_level``, so the caveat travels with the data.
+    thin strata carry more than that share of the served exposure. Rows are served, each carrying
+    its own ``support_n`` and ``support_level``, so the caveat travels with the data.
 ``BLOCK``
     nothing can be served: the release gate is closed, no plan mix is loaded for the period,
     or the requested slice matches no stratum at all.
@@ -27,7 +28,7 @@ import json
 from dataclasses import dataclass
 
 from . import art7
-from .domain import GATE_STATUSES, MIN_CENSUS_SUPPORT
+from .domain import GATE_STATUSES, MIN_CENSUS_SUPPORT, PLANS_THIN_EXPOSURE_SHARE_MAX
 
 BLOCKED = "BLOCK"
 PASSED = "PASS"
@@ -138,9 +139,20 @@ def evaluate_plans_gate(
             PASSED,
             f"all {strata} served strata carry at least {MIN_CENSUS_SUPPORT} census members",
         )
-    share = (thin_exposure / served_exposure * 100) if served_exposure else 0.0
+    # Thickness is graded by the exposure at stake, not by the count of thin strata: on 202507
+    # 70% of the strata are thin but hold only 1.1% of the exposure, so a count rule warns almost
+    # always and says nothing. A warning means the thin support is material to the served slice.
+    share = (thin_exposure / served_exposure) if served_exposure else 0.0
+    if share <= PLANS_THIN_EXPOSURE_SHARE_MAX:
+        return GateStatus(
+            PASSED,
+            f"{thin_strata} of {strata} served strata rest on fewer than {MIN_CENSUS_SUPPORT} "
+            f"census members but carry only {share * 100:.1f}% of the served exposure "
+            f"(at most {PLANS_THIN_EXPOSURE_SHARE_MAX * 100:.0f}%)",
+        )
     return GateStatus(
         WARNED,
         f"{thin_strata} of {strata} served strata rest on fewer than {MIN_CENSUS_SUPPORT} "
-        f"census members, covering {share:.1f}% of the served exposure",
+        f"census members, covering {share * 100:.1f}% of the served exposure "
+        f"(more than {PLANS_THIN_EXPOSURE_SHARE_MAX * 100:.0f}%)",
     )
