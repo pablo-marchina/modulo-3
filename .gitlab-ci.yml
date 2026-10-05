@@ -118,6 +118,19 @@ post-stratify-conservation-tests:
   script:
     - pixi run test-post-stratify
 
+# Artifact 8 (#207). Data-free: the identifier and network gate tests build synthetic fixtures
+# and the self-checks never read the PARTNER_CONFIDENTIAL tree, so CI runs the same command a
+# developer runs. Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
+network-gates-selftest:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-network-gates
+
 # Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
 # Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name
 # conflict on merge. scipy + scikit-learn are needed because uncertainty.py imports

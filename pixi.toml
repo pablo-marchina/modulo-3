@@ -50,6 +50,14 @@ post-stratify-plan = "python src/business/post_stratify_plan_potential.py"
 # same command a developer runs.
 test-post-stratify = "python -m unittest discover -s tests -p test_post_stratify_conservation.py"
 
+# Artifact 8 (#207): identifier and network gates. `extract-network` re-extracts the
+# PARTNER_CONFIDENTIAL market share keeping the plan axis (no averaging) into the Git-ignored
+# data/interim/network/; `network-gates` grades it PASS/WARN/BLOCK against config/gates_v1.json and
+# writes counts-only reports to assets/data_quality/. Data-free self-checks run in CI.
+extract-network = "python src/audit/extract_network.py"
+network-gates = "python src/audit/identifier_compatibility.py && python src/audit/network_semantics.py"
+test-network-gates = "python -m unittest discover -s tests -p test_network_gates.py && python src/audit/extract_network.py --selfcheck && python src/audit/identifier_compatibility.py --selfcheck && python src/audit/network_semantics.py --selfcheck"
+
 
 # Artifact 8 (#191): data-free tests of the scoring contract plus the overfitting module's synthetic
 # self-check. Nothing here reads data/, so CI runs the same command.
