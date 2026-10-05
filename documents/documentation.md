@@ -498,7 +498,7 @@ The solution does not collect personal data from end users. In terms of the two 
 Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
 Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
 
-The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
+The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a Google Drive folder, whose handling is set out in item 9. These datasets contain aggregated and anonymized information and do not identify individual patients.
 
 **3. Purpose of Processing**
 
@@ -529,6 +529,36 @@ Under the LGPD, data subjects have the right to access, correct, delete, and wit
 
 - Name: Leonardo Guedes Paiva Blagevitch
 - Email: leonardo.blagevitch@sou.inteli.edu.br
+
+**9. Data Classification and Publication Rules**
+
+Every artifact of the project carries one of three classes. The class follows from what the artifact was built from, not from where it is stored.
+
+- PUBLIC_ACADEMIC: built only from the public ANS data [23] (the TISS/TUSS claims, the beneficiary census and the plan registry) or from the project's own code. It may be published and may be deployed on the public dashboard.
+- PROJECT_INTERNAL: the team's working material (code, configuration, notebooks, documentation and logs). It stays in the private repository and is not published as a data product.
+- PARTNER_CONFIDENTIAL: anything built from the partner's market-share export, in whole or in part. Its rows, provider names, provider identifiers and shares are never committed to git, never deployed publicly and never shown on the dashboard. The one exception is a counts-only quality report: aggregate counts with no provider name, no provider identifier and no per-provider share may be committed to the private repository. It keeps the class PARTNER_CONFIDENTIAL and is never deployable.
+
+What may be deployed publicly: only PUBLIC_ACADEMIC artifacts. The dashboard backend enforces this before anything reaches its database: it refuses the columns `MARKET_SHARE_PCT`, `MARKET_SHARE_PCT_INT`, `CD_CNES` and `NM_ESTABELECIMENTO_SAUDE`, and any source path under `data/raw/partner`, `data/interim/market_share` or `data/interim/market_structure`.
+
+What stays local: the whole `data/` tree. `.gitignore` blocks `*.csv`, `*.xls`, `*.xlsx`, `*.tsv`, `*.db` and `*.sql`, which keeps raw and partner data out of git. Executed notebook outputs are cleared in the release commit, so that an output showing partner rows is never published.
+
+How the team's copy of the partner export is shared: the partner does not restrict its own Drive folder, so the team keeps its copy in a separate Drive folder shared only with accounts of the Inteli domain, never with "anyone with the link". The repository contains no link to either folder. Each team member downloads the zip once into `data/raw/partner/`, which is git-ignored, or, on Colab, reads it through a Drive shortcut named `partner_restricted`. Access is granted per account.
+
+The table below gives the class of every output of the final model, the dashboard and the data pipeline.
+
+| Output | Location | Class | Public deployment |
+|---|---|---|---|
+| Raw ANS sources (TISS/TUSS claims, beneficiary census, plan registry) | `data/raw/ans/`, git-ignored | PUBLIC_ACADEMIC | No, kept local |
+| Partner market-share export (zip and extracted files) | `data/raw/partner/`, git-ignored, and the Inteli-restricted Drive folder | PARTNER_CONFIDENTIAL | No |
+| Tables derived from the partner export (market share, market structure, network extract) | `data/interim/market_*` and `data/interim/network/`, git-ignored | PARTNER_CONFIDENTIAL | No |
+| Analysis-ready ANS tables, the V2 modeling table and the monthly 2025 panel | `data/interim/`, git-ignored | PUBLIC_ACADEMIC | Aggregates only, through the dashboard store |
+| Model results and evidence: pre-registration, AutoML search, metrics by service, uncertainty, segmentation, learning curve, overfitting diagnostics, out-of-time lock, model comparison, hypotheses and exploration figures | `assets/final_model/`, `assets/model_comparison/`, `assets/modeling/`, `assets/hypotheses/`, `assets/data_exploration/`, `assets/data_preprocessing/` | PUBLIC_ACADEMIC | Yes |
+| Plan by municipality potential (census post-stratification) | `assets/business/`, `src/business/` | PUBLIC_ACADEMIC | Yes |
+| Prediction base and dashboard data (database, API responses, uploaded months) | the dashboard store and the delivered Excel/CSV files | PUBLIC_ACADEMIC | Yes |
+| Identifier and network gate reports (counts only) | `assets/data_quality/` | PARTNER_CONFIDENTIAL | No |
+| Any provider-level or allocation output that uses the market share | local only | PARTNER_CONFIDENTIAL | No |
+| Code, configuration and notebooks | `src/`, `scripts/`, `config/`, `notebooks/`, `dashboard/` | PROJECT_INTERNAL | Dashboard application code only; it holds no data |
+| Documentation and team logs | `documents/` | PROJECT_INTERNAL | No |
 
 The TAPI project reaffirms its commitment to the ethical and secure use of data, ensuring that it is processed exclusively for the proposed purposes and deleted at the end of the established period.
 
