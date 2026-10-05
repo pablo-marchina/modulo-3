@@ -55,14 +55,22 @@ dashboard-load-tests:
 # The public deployment installs only dashboard/backend/requirements.txt on Python 3.14 and ships
 # neither the scoring stack nor src/. This rebuilds that exact bundle in a clean directory and
 # imports the app, so a dependency added to the request path without a matching pin (or a stray
-# heavy import) fails here rather than on the live Vercel deploy.
+# heavy import) fails here rather than on the live Vercel deploy. The import runs with the deployed
+# configuration (ENVIRONMENT=production, DASHBOARD_MODE=public), which is what turns uploads off:
+# without it the default local mode mounts the datasets router and needs python-multipart, which
+# the light bundle deliberately omits.
 dashboard-public-bundle:
   stage: check
   image: python:3.14-slim
   script:
     - cp -r dashboard/backend /tmp/bundle
     - pip install --quiet -r /tmp/bundle/requirements.txt
-    - cd /tmp/bundle && PYTHONPATH=. python -c "from app.main import app; print('imported', len(app.routes), 'routes')"
+    - >
+      cd /tmp/bundle &&
+      PYTHONPATH=. ENVIRONMENT=production DASHBOARD_MODE=public
+      DATABASE_URL="postgresql://user:pass@localhost/db?sslmode=require"
+      DASHBOARD_API_KEY=ci-bundle-check
+      python -c "from app.main import app; print('imported', len(app.routes), 'routes')"
   rules:
     - changes:
         - dashboard/backend/**
