@@ -42,6 +42,8 @@ A key is missing when it is null or out of domain (age `Unknown` counts as missi
 
 | reason | cells | plan exposure |
 |---|---:|---:|
+| missing_municipality | 0 | 0 |
+| missing_state | 0 | 0 |
 | missing_operator | 0 | 0 |
 | missing_plan | 0 | 0 |
 | missing_age | 3 | 3 |
@@ -75,7 +77,7 @@ Plan-level totals across all services and municipalities. IDs only: no provider 
 | Conservation holds per profile (plans sum to rate x exposure) | PASS: 20,005 profiles, max abs deviation 2.842e-14 against atol=1e-06, rtol=1e-09. |
 | Missing-key exposure is counted, not dropped | 3 cells carry at least one missing key; complete + distinct = 123,433 + 3 = 123,436 sums to the census scope (reconciles). |
 | No provider names in this summary | The provider-name column is excluded from the census read; the rendered text is checked by `assert_no_provider_names` before the file is written. |
-| The output flags the assumption | `plan_behavior_modeled`=False, `post_stratification_assumption`=shared_rate_within_profile on every row. |
+| The output flags the assumption | `plan_behavior_modeled`=false, `post_stratification_assumption`=shared_rate_within_profile on every row. In the CSV the flag is a real boolean column; this markdown renders it lowercase. |
 | Conservation is enforced before any write | `main` calls `enforce_conservation` and only then writes the rows, the missing table and this summary; a violation raises and no artifact is written. |
 
 Regenerate with `pixi run post-stratify-plan`; run the data-free conservation tests with `pixi run test-post-stratify`.

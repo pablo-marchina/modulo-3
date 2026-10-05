@@ -15,10 +15,13 @@ behavior; no plan-level model is fitted or refit here.
 
 Conservation is a hard gate: inside a profile (`CD_MUNICIPIO`, `category`, `age_bucket`, `SEXO`)
 every plan must carry the same rate, and the plan-level expected events must sum to
-`rate/1000 * exposure`. If either fails the run aborts and nothing is written. Exposure whose
-operator, plan, age or sex key is missing is tagged by reason and imputed with a sentinel so the
-cell stays conservable; it is never silently dropped. The committed provider name `NM_RAZAO_SOCIAL`
-is never read into an analysis frame and never reaches the summary.
+`rate/1000 * exposure`. If either fails the run aborts and nothing is written. Before scoring, a
+row with complete keys whose stratum is absent from the rate table also aborts: `scoring.predict`
+would silently apply its table-mean fallback, which conserves by construction and would mask a
+broken rate join. Exposure whose municipality, state, operator, plan, age or sex key is missing is
+tagged by reason and imputed with a sentinel so the cell stays conservable; it is never silently
+dropped. The committed provider name `NM_RAZAO_SOCIAL` is never read into an analysis frame and
+never reaches the summary.
 
 Outputs
     outputs/business/post_stratified_plan_city_202507.csv   plan-level rows (git-ignored, *.csv)
@@ -98,9 +101,20 @@ COMPETENCE_COLUMN = "ID_CMPT_MOVEL"
 PROVIDER_NAME_COLUMN = "NM_RAZAO_SOCIAL"
 
 # The reason codes for a missing/out-of-domain key cell. `missing_age` also covers the harmonized
-# `Unknown` bucket, which is a preserved "age unavailable" signal, not a real age band.
-MISSING_REASONS = ("missing_operator", "missing_plan", "missing_age", "missing_sex")
+# `Unknown` bucket, which is a preserved "age unavailable" signal, not a real age band. Geography is
+# included so a null municipality/state is counted here rather than silently scoring at the
+# table-mean fallback; `assert_supported_strata` still guards the rate lookup for complete keys.
+MISSING_REASONS = (
+    "missing_municipality",
+    "missing_state",
+    "missing_operator",
+    "missing_plan",
+    "missing_age",
+    "missing_sex",
+)
 # Sentinels written in place of a missing key so every cell keeps a conservable profile.
+MUNICIPALITY_SENTINEL = "UNKNOWN_MUNICIPALITY"
+STATE_SENTINEL = "UNKNOWN_STATE"
 OPERATOR_SENTINEL = "UNKNOWN_OPERATOR"
 PLAN_SENTINEL = "UNKNOWN_PLAN"
 SEX_SENTINEL = "Unknown"
@@ -128,6 +142,8 @@ OUTPUT_COLUMNS = [
 ]
 
 TOP_N_PLANS = 10
+# Cap on how many offending strata/municipalities an error message lists before eliding the rest.
+UNSEEN_STRATA_REPORT_LIMIT = 10
 
 # Harmonization to reuse from `notebooks/2_data_pipeline.ipynb` (census cell, execution_count 23:
 # `AGE_BAND_HARMONIZATION`, and the canonical V2 cell, execution_count 24: `AGE_BUCKET_MAP` and
@@ -168,6 +184,10 @@ AGE_BUCKET_MAP = {
     "60 a 69 anos": "60-69",
     "70 a 79 anos": "70+",
     "80 anos ou mais": "70+",
+    # Retained for parity with the canonical notebook map. `_harmonize_age` runs
+    # `AGE_BAND_HARMONIZATION` first, and the raw ICB label "Informada Incorr" harmonizes to
+    # "Nao identificado", so this full-length key is normally unreachable here; it stays so the map
+    # matches the notebook and covers a source that emits the full label directly.
     "Informada Incorretamente": "Unknown",
     "Nao identificado": "Unknown",
 }
@@ -213,6 +233,11 @@ def _normalize_identifier(series: pd.Series) -> pd.Series:
     )
 
 
+def _normalize_state(series: pd.Series) -> pd.Series:
+    """`SG_UF` to a clean uppercase code; a stray space or case must not cause a silent fallback."""
+    return _normalize_identifier(series).str.upper()
+
+
 def _harmonize_age(raw: pd.Series) -> pd.Series:
     """Raw `DE_FAIXA_ETARIA` -> 10-year band -> modeling `age_bucket`; a bad band is `Unknown`."""
     band = raw.map(AGE_BAND_HARMONIZATION)
@@ -230,6 +255,33 @@ def _single_member(archive: zipfile.ZipFile, path: Path) -> str:
     return members[0]
 
 
+def assert_municipality_single_state(census: pd.DataFrame) -> None:
+    """Abort if one municipality code maps to more than one state in the census.
+
+    The state-keyed benchmark rate is ambiguous if a municipality straddles states, so the
+    pipeline's single-state assumption is asserted here rather than assumed. Null geography is
+    excluded: those cells are counted by reason and never scored against a state rate.
+    """
+    known = census.dropna(subset=[GROUP_COLUMN, CENSUS_STATE_COLUMN])
+    if known.empty:
+        return
+    states_per_municipality = known.groupby(GROUP_COLUMN, observed=True)[
+        CENSUS_STATE_COLUMN
+    ].nunique()
+    offenders = states_per_municipality[states_per_municipality > 1]
+    if len(offenders):
+        detail = ", ".join(
+            f"{municipality}: {int(count)} states"
+            for municipality, count in offenders.head(
+                UNSEEN_STRATA_REPORT_LIMIT
+            ).items()
+        )
+        raise ValueError(
+            f"{len(offenders)} municipality(ies) map to more than one state ({detail}); "
+            "the state-keyed rate would be ambiguous"
+        )
+
+
 def load_census(
     states=NORTH_STATES,
     reference_month=REFERENCE_MONTH,
@@ -239,9 +291,9 @@ def load_census(
 
     Reads each state's zip member with a `usecols` list that excludes `NM_RAZAO_SOCIAL`, asserts the
     ICB competence is the expected month, drops dental-only rows, harmonizes age/sex, normalizes the
-    identifiers to strings, and aggregates `QT_BENEFICIARIO_ATIVO` with `dropna=False` so source
-    missingness is preserved for `classify_missing_keys`. `zips_dir` is injectable so tests can feed
-    fixture archives and never read `data/`.
+    identifiers and `SG_UF` to clean strings, and aggregates `QT_BENEFICIARIO_ATIVO` with
+    `dropna=False` so source missingness is preserved for `classify_missing_keys`. `zips_dir` is
+    injectable so tests can feed fixture archives and never read `data/`.
     """
     icb_month = f"{reference_month[:4]}-{reference_month[4:]}"
     zips_dir = Path(zips_dir)
@@ -286,6 +338,7 @@ def load_census(
         frame["SEXO"] = frame["TP_SEXO"].map(SEX_MAP)
         for identifier in ("CD_MUNICIPIO", "CD_OPERADORA", "CD_PLANO"):
             frame[identifier] = _normalize_identifier(frame[identifier])
+        frame[CENSUS_STATE_COLUMN] = _normalize_state(frame[CENSUS_STATE_COLUMN])
         frame[EXPOSURE_COLUMN] = pd.to_numeric(frame[EXPOSURE_COLUMN], errors="raise")
         cell = frame.groupby(
             CENSUS_CELL_KEYS,
@@ -302,17 +355,20 @@ def load_census(
     census = census.groupby(
         CENSUS_CELL_KEYS, as_index=False, dropna=False, observed=True
     )[EXPOSURE_COLUMN].sum()
+    assert_municipality_single_state(census)
     return census
 
 
 def classify_missing_keys(census: pd.DataFrame) -> pd.DataFrame:
     """Add one boolean column per missing reason to the census cells.
 
-    A key is missing when it is null or out of domain: operator/plan null, age null or the
-    harmonized `Unknown`, sex null or not one of `SEX_LEVELS`. Reasons are not mutually exclusive:
-    a cell can fail two keys and is then counted under both.
+    A key is missing when it is null or out of domain: municipality/state/operator/plan null, age
+    null or the harmonized `Unknown`, sex null or not one of `SEX_LEVELS`. Reasons are not mutually
+    exclusive: a cell can fail two keys and is then counted under both.
     """
     classified = census.copy()
+    classified["missing_municipality"] = classified[GROUP_COLUMN].isna()
+    classified["missing_state"] = classified[CENSUS_STATE_COLUMN].isna()
     classified["missing_operator"] = classified["CD_OPERADORA"].isna()
     classified["missing_plan"] = classified["CD_PLANO"].isna()
     classified["missing_age"] = classified["age_bucket"].isna() | (
@@ -331,6 +387,8 @@ def impute_missing_keys(classified: pd.DataFrame) -> pd.DataFrame:
     rather than dropped. The reason string is empty exactly when the cell is complete.
     """
     tagged = classified.copy()
+    tagged[GROUP_COLUMN] = tagged[GROUP_COLUMN].fillna(MUNICIPALITY_SENTINEL)
+    tagged[CENSUS_STATE_COLUMN] = tagged[CENSUS_STATE_COLUMN].fillna(STATE_SENTINEL)
     tagged["CD_OPERADORA"] = tagged["CD_OPERADORA"].fillna(OPERATOR_SENTINEL)
     tagged["CD_PLANO"] = tagged["CD_PLANO"].fillna(PLAN_SENTINEL)
     tagged["age_bucket"] = tagged["age_bucket"].fillna(AGE_UNKNOWN)
@@ -411,10 +469,42 @@ def build_profile_frame(census_tagged: pd.DataFrame, services=SERVICES) -> pd.Da
     return profile[keep].reset_index(drop=True)
 
 
+def assert_supported_strata(
+    profile_frame: pd.DataFrame, table: scoring.RateTable
+) -> None:
+    """Fail closed if a complete-key row's stratum is absent from the fitted rate table.
+
+    `scoring.predict` silently assigns its table-mean fallback to any unseen stratum
+    (`evaluation_benchmark.py`), which would make a broken rate join conserve by construction.
+    Rows whose keys were imputed from a missing value are allowed to fall back; rows with no
+    missing key must resolve to a real stratum, otherwise the join is broken and the run aborts
+    before scoring or writing anything.
+    """
+    keys = pd.MultiIndex.from_frame(profile_frame[scoring.STRATUM_KEYS])
+    unseen = ~keys.isin(table.rates.index)
+    complete = profile_frame["missing_key_reasons"].eq("").to_numpy()
+    unseen_complete = unseen & complete
+    if not unseen_complete.any():
+        return
+    distinct = profile_frame.loc[
+        unseen_complete, scoring.STRATUM_KEYS
+    ].drop_duplicates()
+    listed = [
+        tuple(row)
+        for row in distinct.head(UNSEEN_STRATA_REPORT_LIMIT).itertuples(index=False)
+    ]
+    raise ValueError(
+        f"rate join is broken: {len(distinct)} complete-key stratum/strata are absent from the "
+        f"fitted rate table (first {len(listed)}: {listed}); refusing to score them with the "
+        "table-mean fallback"
+    )
+
+
 def score_plan_rows(
     profile_frame: pd.DataFrame, table: scoring.RateTable
 ) -> pd.DataFrame:
     """Score the profile frame with `scoring.predict` and attach the plan/assumption columns."""
+    assert_supported_strata(profile_frame, table)
     contract = scoring.predict(
         profile_frame, table, DEFAULT_PREDICTION_ORIGIN, evidence_type=EVIDENCE_TYPE
     )
@@ -705,8 +795,9 @@ def render_summary(summary: dict) -> str:
     verification_rows = [
         [
             "Conservation holds per profile (plans sum to rate x exposure)",
-            f"PASS: {summary['profile_count']:,} profiles, max abs deviation "
-            f"{max_dev:.3e} against atol={tolerance['atol']:.0e}, rtol={tolerance['rtol']:.0e}.",
+            f"{'PASS' if conservation_pass else 'FAIL'}: {summary['profile_count']:,} profiles, "
+            f"max abs deviation {max_dev:.3e} against atol={tolerance['atol']:.0e}, "
+            f"rtol={tolerance['rtol']:.0e}.",
         ],
         [
             "Missing-key exposure is counted, not dropped",
@@ -722,8 +813,9 @@ def render_summary(summary: dict) -> str:
         ],
         [
             "The output flags the assumption",
-            f"`plan_behavior_modeled`={PLAN_BEHAVIOR_MODELED}, "
-            f"`post_stratification_assumption`={POST_STRATIFICATION_ASSUMPTION} on every row.",
+            f"`plan_behavior_modeled`={str(PLAN_BEHAVIOR_MODELED).lower()}, "
+            f"`post_stratification_assumption`={POST_STRATIFICATION_ASSUMPTION} on every row. In "
+            "the CSV the flag is a real boolean column; this markdown renders it lowercase.",
         ],
         [
             "Conservation is enforced before any write",
@@ -915,6 +1007,9 @@ def main(argv=None) -> int:
     )
     markdown = render_summary(summary)
 
+    # The provider-name guard runs before any write: a leak aborts with nothing on disk.
+    assert_no_provider_names(markdown, provider_names)
+
     write_rows(scored, rows_out)
     write_missing(missing_table, missing_out)
     write_summary(markdown, summary_out, provider_names)
@@ -931,6 +1026,13 @@ def main(argv=None) -> int:
     print(
         f"  missing cells {recon['distinct_missing']:,} distinct "
         f"({recon['complete']:,} complete; reconciles={recon['reconciles']})"
+    )
+    fallback = scored["fallback_level"].eq(scoring.FALLBACK_TABLE_MEAN)
+    fallback_complete = int((fallback & scored["missing_key_reasons"].eq("")).sum())
+    fallback_imputed = int((fallback & scored["missing_key_reasons"].ne("")).sum())
+    print(
+        f"  unseen strata {fallback_complete:,} complete (must be 0; fail-closed), "
+        f"{fallback_imputed:,} imputed (fallback allowed)"
     )
     return 0
 

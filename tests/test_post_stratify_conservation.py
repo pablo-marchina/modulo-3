@@ -82,6 +82,41 @@ def write_fixture_zip(zips_dir: Path, state: str = "AC") -> str:
     return provider_name
 
 
+def write_null_key_fixture_zip(zips_dir: Path) -> None:
+    """A one-state zip whose six rows each drop exactly one key, including null geography."""
+    header = (
+        "ID_CMPT_MOVEL;CD_OPERADORA;SG_UF;CD_MUNICIPIO;TP_SEXO;DE_FAIXA_ETARIA;"
+        "CD_PLANO;COBERTURA_ASSIST_PLAN;QT_BENEFICIARIO_ATIVO"
+    )
+    rows = [
+        "2025-07;;AC;110001;F;40 a 44 anos;111;Médico-hospitalar;100",  # null operator
+        "2025-07;000701;AC;110001;;40 a 44 anos;111;Médico-hospitalar;50",  # null sex
+        "2025-07;000701;AC;110001;M;40 a 44 anos;;Médico-hospitalar;25",  # null plan
+        "2025-07;000701;AC;110001;F;;111;Médico-hospitalar;10",  # null age
+        "2025-07;000701;AC;;F;40 a 44 anos;111;Médico-hospitalar;5",  # null municipality
+        "2025-07;000701;;110001;F;40 a 44 anos;111;Médico-hospitalar;3",  # null state
+    ]
+    payload = ("\n".join([header, *rows]) + "\n").encode("utf-8-sig")
+    with zipfile.ZipFile(zips_dir / "pda-024-icb-AC-2025_07.zip", "w") as archive:
+        archive.writestr("pda-024-icb-AC-2025_07.csv", payload)
+
+
+def one_cell_census(state: str, sex: str, age: str = "40-49") -> pd.DataFrame:
+    """A single complete-or-imputable census cell at the aggregate grain."""
+    return pd.DataFrame(
+        [("990001", state, "000701", "111", age, sex, 10.0)],
+        columns=[
+            "CD_MUNICIPIO",
+            "SG_UF",
+            "CD_OPERADORA",
+            "CD_PLANO",
+            "age_bucket",
+            "SEXO",
+            EXPOSURE,
+        ],
+    )
+
+
 class MissingKeyTests(unittest.TestCase):
     def test_missing_keys_are_classified_by_reason(self):
         classified = ps.classify_missing_keys(synthetic_census())
@@ -270,6 +305,89 @@ class CensusFixtureTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(FileNotFoundError):
                 ps.load_census(("AC",), ps.REFERENCE_MONTH, Path(tmp))
+
+    def test_null_keys_survive_load_census_and_are_counted_by_reason(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            zips_dir = Path(tmp)
+            write_null_key_fixture_zip(zips_dir)
+            loaded = ps.load_census(("AC",), ps.REFERENCE_MONTH, zips_dir)
+            # `dropna=False` keeps every null-key cell: six rows in, six cells out, none dropped.
+            self.assertEqual(len(loaded), 6)
+            tagged = ps.impute_missing_keys(ps.classify_missing_keys(loaded))
+            missing = ps.missing_key_table(tagged).set_index("reason")
+            for reason in (
+                "missing_municipality",
+                "missing_state",
+                "missing_operator",
+                "missing_plan",
+                "missing_age",
+                "missing_sex",
+            ):
+                self.assertEqual(int(missing.loc[reason, "n_cells"]), 1, reason)
+            self.assertEqual(int(missing.loc["distinct_missing", "n_cells"]), 6)
+            self.assertEqual(int(missing.loc["complete", "n_cells"]), 0)
+
+    def test_municipality_split_across_states_aborts(self):
+        frame = pd.DataFrame(
+            [("110001", "AC"), ("110001", "RO")], columns=["CD_MUNICIPIO", "SG_UF"]
+        )
+        with self.assertRaises(ValueError):
+            ps.assert_municipality_single_state(frame)
+
+    def test_one_municipality_one_state_is_accepted(self):
+        frame = pd.DataFrame(
+            [("110001", "AC"), ("120002", "RO"), ("110001", None)],
+            columns=["CD_MUNICIPIO", "SG_UF"],
+        )
+        ps.assert_municipality_single_state(frame)  # null state excluded, no raise
+
+
+class UnseenStratumTests(unittest.TestCase):
+    """The real broken-join tripwire: a complete-key stratum absent from the fitted rate table."""
+
+    def test_complete_key_stratum_absent_from_table_aborts(self):
+        table = synthetic_table(("AC",))
+        tagged = ps.impute_missing_keys(
+            ps.classify_missing_keys(one_cell_census("ZZ", "Feminino"))
+        )
+        profile = ps.build_profile_frame(tagged, ps.SERVICES)
+        with self.assertRaises(ValueError) as ctx:
+            ps.score_plan_rows(profile, table)
+        self.assertIn("ZZ", str(ctx.exception))
+        self.assertIn("rate join is broken", str(ctx.exception))
+
+    def test_assert_supported_strata_is_the_tripwire(self):
+        table = synthetic_table(("AC",))
+        unseen = ps.impute_missing_keys(
+            ps.classify_missing_keys(one_cell_census("ZZ", "Feminino"))
+        )
+        with self.assertRaises(ValueError):
+            ps.assert_supported_strata(
+                ps.build_profile_frame(unseen, ps.SERVICES), table
+            )
+        supported = ps.impute_missing_keys(
+            ps.classify_missing_keys(one_cell_census("AC", "Feminino"))
+        )
+        ps.assert_supported_strata(
+            ps.build_profile_frame(supported, ps.SERVICES), table
+        )  # supported complete row passes silently
+
+    def test_imputed_missing_key_may_fall_back_without_aborting(self):
+        table = synthetic_table(("AC",))
+        # Sex "X" is out of domain -> tagged missing_sex and imputed, so the unseen stratum is allowed.
+        tagged = ps.impute_missing_keys(
+            ps.classify_missing_keys(one_cell_census("AC", "X"))
+        )
+        self.assertIn("missing_sex", tagged["missing_key_reasons"].iloc[0])
+        scored = ps.score_plan_rows(ps.build_profile_frame(tagged, ps.SERVICES), table)
+        self.assertTrue(
+            scored["fallback_level"].eq(ps.scoring.FALLBACK_TABLE_MEAN).all()
+        )
+        np.testing.assert_allclose(
+            scored["predicted_rate_per_1000"].astype(float), table.fallback_rate
+        )
+        # The fallback still conserves: plans sum to rate x exposure for the imputed profile.
+        ps.enforce_conservation(scored)
 
 
 class SelfcheckTests(unittest.TestCase):
