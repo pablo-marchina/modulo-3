@@ -54,6 +54,8 @@ from network_common import (  # noqa: E402
     NETWORK_HOSPITALAR_REL,
     REPO_ROOT,
     assert_no_provider_names,
+    load_thresholds,
+    normalise_code,
 )
 
 REFERENCE_MONTH = "202507"
@@ -133,19 +135,9 @@ OUTPUT_COLUMNS = [
 ]
 
 
-def _normalize_identifier(series: pd.Series) -> pd.Series:
-    """Same normalizer as #206/#207: strip, drop a trailing `.0`, empty/`nan` -> NA."""
-    return (
-        series.astype("string")
-        .str.strip()
-        .str.replace(r"\.0$", "", regex=True)
-        .replace({"": pd.NA, "<NA>": pd.NA, "nan": pd.NA})
-    )
-
-
-def load_gate(repo: Path = REPO_ROOT) -> dict:
+def load_gate(path: Path = REPO_ROOT / GATE_REL) -> dict:
     """Read the combined #207 gate report the card branches on."""
-    path = Path(repo) / GATE_REL
+    path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
             f"combined gate report missing: {path}. Run `pixi run network-gates` first."
@@ -157,11 +149,14 @@ def gate_allows(verdict: str) -> bool:
     return verdict in ALLOWED_GATE_VERDICTS
 
 
-def render_blocked(gate: dict, month: str = REFERENCE_MONTH) -> str:
+def render_blocked(gate: dict, month: str | None = None) -> str:
     """The card's BLOCK stop: state the gate reason and point at the plans-by-city fallback."""
+    month = month or gate.get("reference_month") or REFERENCE_MONTH
     reasons = []
     for name, payload in sorted(gate.get("gates", {}).items()):
-        reasons.append(f"- `{name}`: **{payload['verdict']}** -- {payload['reason']}")
+        verdict = payload.get("verdict", "BLOCK")
+        reason = payload.get("reason", "no reason recorded")
+        reasons.append(f"- `{name}`: **{verdict}** -- {reason}")
     reason_block = "\n".join(reasons) if reasons else "- (no per-gate detail in the report)"
     return (
         f"# Provider allocation scenario -- BLOCKED -- {month} (issue #208)\n\n"
@@ -196,8 +191,10 @@ def load_plan_city_potential(path: Path) -> pd.DataFrame:
             STATE_COLUMN: "string",
         },
     )
+    # Both sides of the join use the gate's normalizer (leading zeros stripped), so a zero-padded
+    # plan-city key and a zero-padded network key still meet.
     for column in ("CD_OPERADORA", "CD_PLANO", MUNICIPALITY_COLUMN):
-        frame[column] = _normalize_identifier(frame[column])
+        frame[column] = normalise_code(frame[column])
     frame[POTENTIAL_COLUMN] = pd.to_numeric(frame[POTENTIAL_COLUMN], errors="raise")
     frame[EXPOSURE_COLUMN] = pd.to_numeric(frame[EXPOSURE_COLUMN], errors="raise")
     grouped = (
@@ -238,8 +235,15 @@ def load_network_shares(path: Path, tolerance: float = SHARE_TOLERANCE):
     )
     assert_no_name_column(network)
     for column in ("CD_OPERADORA", "CD_PLANO", MUNICIPALITY_COLUMN):
-        network[column] = _normalize_identifier(network[column])
-    network["_share"] = network[SHARE_RAW_COLUMN].astype(float) / 100.0
+        network[column] = normalise_code(network[column])
+    network["_share"] = pd.to_numeric(network[SHARE_RAW_COLUMN], errors="coerce") / 100.0
+    # A non-finite share would multiply a zero potential into NaN, which the groupby sum skips and
+    # `np.isclose(0, 0)` accepts, writing an unvalidated row. Refuse it at the source.
+    non_finite = ~np.isfinite(network["_share"].to_numpy(dtype=float))
+    if non_finite.any():
+        raise ValueError(
+            f"{int(non_finite.sum())} network row(s) carry a non-finite {SHARE_RAW_COLUMN}"
+        )
 
     # The export repeats a provider within a plan cell; collapse it to one share before summing, or
     # the provider would count as many times as it repeats.
@@ -261,7 +265,10 @@ def load_network_shares(path: Path, tolerance: float = SHARE_TOLERANCE):
         how="left",
     )
     providers = providers.loc[providers["declared_sum"] > tolerance].copy()
+    # declared_sum clears the tolerance, so it is never zero here.
     providers["share_within_plan"] = providers["_share"] / providers["declared_sum"]
+    if not np.isfinite(providers["share_within_plan"].to_numpy(dtype=float)).all():
+        raise ValueError("non-finite share_within_plan after normalization")
     return providers, cells
 
 
@@ -271,6 +278,19 @@ def assert_no_name_column(frame: pd.DataFrame) -> None:
         raise ValueError(
             f"provider name column {PROVIDER_NAME_COLUMN!r} leaked into the analysis frame"
         )
+
+
+def _normalise_profile_keys(frame: pd.DataFrame) -> pd.DataFrame:
+    """Normalise the plan-cell keys with the gate's normalizer, so both sides of a join agree.
+
+    `load_plan_city_potential` and `load_network_shares` already do this; re-applying it here makes
+    `allocate`/`reconcile_out_of_scope` robust to a caller that passes raw keys.
+    """
+    frame = frame.copy()
+    for column in ("CD_OPERADORA", "CD_PLANO", MUNICIPALITY_COLUMN):
+        if column in frame.columns:
+            frame[column] = normalise_code(frame[column])
+    return frame
 
 
 def allocate(
@@ -284,10 +304,17 @@ def allocate(
     Undeclared plan cells (no declared provider) produce no rows: nothing is invented for them. The
     out-of-scope and over-declared fractions ride along on every provider row as caveats.
     """
-    merged = potential.merge(providers, on=PLAN_CELL_KEYS, how="inner", suffixes=("", "_provider"))
+    merged = _normalise_profile_keys(potential).merge(
+        _normalise_profile_keys(providers),
+        on=PLAN_CELL_KEYS,
+        how="inner",
+        suffixes=("", "_provider"),
+    )
     merged["provider_potential_events"] = (
         merged["plan_city_potential_events"] * merged["share_within_plan"]
     )
+    if not np.isfinite(merged["provider_potential_events"].to_numpy(dtype=float)).all():
+        raise ValueError("non-finite provider potential after allocation")
     merged["reference_month"] = month
     merged["gate_status"] = gate_status
     merged["approximate_static_snapshot"] = APPROXIMATE_STATIC_SNAPSHOT
@@ -339,27 +366,45 @@ def enforce_conservation(allocated: pd.DataFrame) -> pd.DataFrame:
 
 
 def reconcile_out_of_scope(potential: pd.DataFrame, allocated: pd.DataFrame) -> dict:
-    """Reconcile total potential = allocated potential + undeclared-cell potential.
+    """Reconcile the plan-city potential: allocated vs undeclared, plus the caveated remainder.
 
-    A profile with at least one declared provider is fully allocated (rescaled within the declared
-    universe); a profile with no declared provider has no rows and its potential is out of scope.
-    The per-row ``out_of_scope_share`` is a caveat on a rescaled allocation, not a subtraction here.
+    ``undeclared_cell_potential`` is the potential of profiles with **no** declared provider (no
+    rows). ``caveated_out_of_scope_potential`` is the separate mass `Σ potential × out_of_scope_share`
+    on the rescaled allocations: a partially-declared cell is fully allocated, so that mass is a
+    caveat, not a subtraction. ``reconciles`` restates conservation
+    (``allocated + undeclared == total``), which `enforce_conservation` already guarantees; it is a
+    consistency echo, not an independent check.
     """
+    potential = _normalise_profile_keys(potential)
     total = float(potential["plan_city_potential_events"].sum())
-    allocated_total = float(allocated["provider_potential_events"].sum()) if not allocated.empty else 0.0
-    allocated_profiles = (
-        allocated[PROFILE_KEYS].drop_duplicates() if not allocated.empty else potential.iloc[0:0][PROFILE_KEYS]
-    )
+    if allocated.empty:
+        allocated_total = 0.0
+        allocated_profiles = potential.iloc[0:0][PROFILE_KEYS]
+        caveated = 0.0
+    else:
+        allocated = _normalise_profile_keys(allocated)
+        allocated_total = float(allocated["provider_potential_events"].sum())
+        allocated_profiles = allocated[PROFILE_KEYS].drop_duplicates()
+        # The caveat is per profile: one potential and one out-of-scope share per cell, not once per
+        # provider row (which would multiply the mass by the provider count).
+        per_profile = allocated[
+            [*PROFILE_KEYS, "plan_city_potential_events", "out_of_scope_share"]
+        ].drop_duplicates(PROFILE_KEYS)
+        caveated = float(
+            (per_profile["plan_city_potential_events"] * per_profile["out_of_scope_share"]).sum()
+        )
     marked = potential.merge(allocated_profiles, on=PROFILE_KEYS, how="left", indicator=True)
-    undeclared = marked.loc[marked["_merge"] == "left_only", "plan_city_potential_events"].sum()
-    undeclared = float(undeclared)
+    undeclared = float(
+        marked.loc[marked["_merge"] == "left_only", "plan_city_potential_events"].sum()
+    )
     reconciles = bool(
         np.isclose(allocated_total + undeclared, total, atol=CONSERVATION_ATOL, rtol=CONSERVATION_RTOL)
     )
     return {
         "total_potential": total,
         "allocated_potential": allocated_total,
-        "out_of_scope_potential": undeclared,
+        "undeclared_cell_potential": undeclared,
+        "caveated_out_of_scope_potential": caveated,
         "reconciles": reconciles,
     }
 
@@ -388,6 +433,7 @@ def _selfcheck() -> None:
         [
             {"CD_OPERADORA": "0001", "CD_PLANO": "111", "CD_MUNICIPIO": "110001", "category": "breast_imaging", "SG_UF": "AC", "plan_city_potential_events": 100.0, "plan_city_exposure": 1000.0},
             {"CD_OPERADORA": "0001", "CD_PLANO": "222", "CD_MUNICIPIO": "110001", "category": "breast_imaging", "SG_UF": "AC", "plan_city_potential_events": 50.0, "plan_city_exposure": 500.0},
+            {"CD_OPERADORA": "0001", "CD_PLANO": "333", "CD_MUNICIPIO": "110001", "category": "breast_imaging", "SG_UF": "AC", "plan_city_potential_events": 70.0, "plan_city_exposure": 700.0},
             {"CD_OPERADORA": "0001", "CD_PLANO": "444", "CD_MUNICIPIO": "110001", "category": "breast_imaging", "SG_UF": "AC", "plan_city_potential_events": 30.0, "plan_city_exposure": 300.0},
         ]
     )
@@ -399,6 +445,9 @@ def _selfcheck() -> None:
             # plan 222 under-declared (0.5 + 0.2 = 0.7) -> out_of_scope 0.3
             {"SG_UF": "AC", "CD_OPERADORA": "0001", "CD_PLANO": "222", "CD_MUNICIPIO": "110001", "CD_CNES": "1", SHARE_RAW_COLUMN: 50.0},
             {"SG_UF": "AC", "CD_OPERADORA": "0001", "CD_PLANO": "222", "CD_MUNICIPIO": "110001", "CD_CNES": "2", SHARE_RAW_COLUMN: 20.0},
+            # plan 333 over-declared (0.8 + 0.5 = 1.3) -> over_declared 0.3, shares rescaled
+            {"SG_UF": "AC", "CD_OPERADORA": "0001", "CD_PLANO": "333", "CD_MUNICIPIO": "110001", "CD_CNES": "1", SHARE_RAW_COLUMN: 80.0},
+            {"SG_UF": "AC", "CD_OPERADORA": "0001", "CD_PLANO": "333", "CD_MUNICIPIO": "110001", "CD_CNES": "2", SHARE_RAW_COLUMN: 50.0},
             # plan 444 declares nothing -> undeclared, no provider rows
             {"SG_UF": "AC", "CD_OPERADORA": "0001", "CD_PLANO": "444", "CD_MUNICIPIO": "110001", "CD_CNES": "1", SHARE_RAW_COLUMN: 0.0},
         ]
@@ -411,9 +460,9 @@ def _selfcheck() -> None:
         providers, cells = load_network_shares(network_path)
 
     # plan 444 is undeclared: no provider rows.
-    assert set(providers["CD_PLANO"]) == {"111", "222"}
-    assert len(providers) == 4
-    # shares are normalized within the declared universe and sum to 1 per cell.
+    assert set(providers["CD_PLANO"]) == {"111", "222", "333"}
+    assert len(providers) == 6
+    # shares are normalized within the declared universe and sum to 1 per cell, over-declared too.
     sums = providers.groupby(PLAN_CELL_KEYS)["share_within_plan"].sum()
     assert np.allclose(sums.to_numpy(), 1.0)
     # out-of-scope flag: 0 for the full cell, 0.3 for the under-declared one.
@@ -422,13 +471,19 @@ def _selfcheck() -> None:
     cell111 = cells.loc[cells["CD_PLANO"] == "111"].iloc[0]
     assert np.isclose(cell111["out_of_scope_share"], 0.0)
     assert np.isclose(cell111["declared_share"], 1.0)
+    # over-declared cell: over_declared 0.3, no out-of-scope, and its shares still sum to 1.
+    cell333 = cells.loc[cells["CD_PLANO"] == "333"].iloc[0]
+    assert np.isclose(cell333["over_declared_share"], 0.3)
+    assert np.isclose(cell333["out_of_scope_share"], 0.0)
+    assert np.isclose(providers.loc[providers["CD_PLANO"] == "333", "share_within_plan"].sum(), 1.0)
 
     allocated = allocate(potential, providers, "PASS")
     assert list(allocated.columns) == OUTPUT_COLUMNS
     # provider rows sum to the plan-city potential per profile, including the under-declared cell.
     by_profile = allocated.groupby(PROFILE_KEYS)["provider_potential_events"].sum()
     targets = (
-        potential.set_index(PROFILE_KEYS)["plan_city_potential_events"]
+        _normalise_profile_keys(potential)
+        .set_index(PROFILE_KEYS)["plan_city_potential_events"]
         .reindex(by_profile.index)
     )
     assert np.allclose(by_profile.to_numpy(), targets.to_numpy())
@@ -445,12 +500,22 @@ def _selfcheck() -> None:
     conservation = enforce_conservation(allocated)
     assert conservation["within_tolerance"].all()
     assert float(conservation["abs_deviation"].max()) <= CONSERVATION_ATOL
-    assert len(conservation) == 2  # plans 111 and 222; 444 is undeclared
+    assert len(conservation) == 3  # plans 111, 222, 333; 444 is undeclared
 
     recon = reconcile_out_of_scope(potential, allocated)
     assert recon["reconciles"] is True
-    assert np.isclose(recon["allocated_potential"], 150.0)  # 100 + 50
-    assert np.isclose(recon["out_of_scope_potential"], 30.0)  # plan 444
+    assert np.isclose(recon["allocated_potential"], 220.0)  # 100 + 50 + 70
+    assert np.isclose(recon["undeclared_cell_potential"], 30.0)  # plan 444, no rows
+    # the caveat mass is the rescaled remainder on the under-declared cell: 50 x 0.3 = 15.
+    assert np.isclose(recon["caveated_out_of_scope_potential"], 15.0)
+
+    # empty allocation (no declared provider anywhere) reconciles with zero allocated rows.
+    empty = allocate(potential, providers.iloc[0:0], "PASS")
+    empty_recon = reconcile_out_of_scope(potential, empty)
+    assert empty_recon["allocated_potential"] == 0.0
+    assert np.isclose(empty_recon["undeclared_cell_potential"], recon["total_potential"])
+    assert empty_recon["caveated_out_of_scope_potential"] == 0.0
+    assert empty_recon["reconciles"] is True
 
     # conservation tripwire: corrupt one event so the sum no longer matches.
     broken = allocated.copy()
@@ -495,8 +560,18 @@ def main(argv=None) -> int:
     parser.add_argument("--gate", type=Path, default=None)
     parser.add_argument("--plan-city", type=Path, default=None)
     parser.add_argument("--network", type=Path, default=None)
-    parser.add_argument("--out", type=Path, default=None)
-    parser.add_argument("--blocked-out", type=Path, default=None)
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="test-only override; the default writes under <repo>/outputs",
+    )
+    parser.add_argument(
+        "--blocked-out",
+        type=Path,
+        default=None,
+        help="test-only override; the default writes under <repo>/outputs",
+    )
     args = parser.parse_args(argv)
 
     if args.selfcheck:
@@ -510,7 +585,7 @@ def main(argv=None) -> int:
     out = args.out or (repo / SCENARIO_OUT)
     blocked_out = args.blocked_out or (repo / BLOCKED_OUT)
 
-    gate = json.loads(Path(gate_path).read_text(encoding="utf-8"))
+    gate = load_gate(gate_path)
     verdict = gate.get("verdict", "BLOCK")
     if not gate_allows(verdict):
         report = render_blocked(gate)
@@ -519,9 +594,14 @@ def main(argv=None) -> int:
         print(f"  reason -> {blocked_out}")
         return 0
 
+    # The declared/undeclared boundary is the gate's own tolerance, read from the same config the
+    # network gate used, so the allocation cannot drift from the criterion that let it run.
+    thresholds = load_thresholds(repo)
+    tolerance = float(thresholds["network_semantics"]["share_sum_tolerance"])
+
     print(f"Gate {verdict}: loading the plan-city potential and the network ...", flush=True)
     potential = load_plan_city_potential(plan_city)
-    providers, _cells = load_network_shares(network)
+    providers, _cells = load_network_shares(network, tolerance)
     allocated = allocate(potential, providers, verdict)
 
     print(f"Allocating {len(allocated):,} provider rows. Enforcing conservation ...", flush=True)
@@ -540,7 +620,9 @@ def main(argv=None) -> int:
     )
     print(
         f"  potential {recon['total_potential']:,.1f} = allocated {recon['allocated_potential']:,.1f} "
-        f"+ out-of-scope {recon['out_of_scope_potential']:,.1f} (reconciles={recon['reconciles']})"
+        f"+ undeclared cells {recon['undeclared_cell_potential']:,.1f} "
+        f"(caveated {recon['caveated_out_of_scope_potential']:,.1f}; "
+        f"reconciles={recon['reconciles']})"
     )
     return 0
 

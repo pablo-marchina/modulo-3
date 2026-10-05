@@ -90,6 +90,20 @@ def read_network(path: Path):
     return pd.read_csv(path, dtype={"CD_MUNICIPIO": "string", "CD_PLANO": "string"})
 
 
+def normalise_code(series):
+    """Strip, drop a trailing ``.0`` and leading zeros, so ``0000111`` matches ``111``.
+
+    The one normalizer the identifier gate (#207) and the provider allocation (#208) share. Both
+    sides of any cross-source join must use it, or a zero-padded key silently fails to match.
+    """
+    return (
+        series.astype("string")
+        .str.strip()
+        .str.replace(r"\.0$", "", regex=True)
+        .str.replace(r"^0+(?=\d)", "", regex=True)
+    )
+
+
 def census_plan_exposure(repo: Path = REPO_ROOT, month: str = REFERENCE_MONTH):
     """Exposure per (CD_OPERADORA, CD_PLANO) from the public ICB census, dental-only dropped.
 
