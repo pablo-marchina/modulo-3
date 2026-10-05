@@ -90,6 +90,7 @@ pixi run -e dashboard dashboard-seed      # model cards (real) + synthetic fixtu
 pixi run -e dashboard dashboard-dev       # uvicorn on http://127.0.0.1:8000
 pixi run -e dashboard dashboard-test      # pytest, in-memory SQLite
 pixi run -e dashboard dashboard-bundle-art7  # refresh the committed ART-7 snapshot
+pixi run -e dashboard-load dashboard-load-neon  # load the real July development rows
 ```
 
 The Neon Postgres connection string lives only in `dashboard/backend/.env` locally and in

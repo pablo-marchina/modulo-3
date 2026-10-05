@@ -85,12 +85,24 @@ def load_fixture() -> dict:
     return data
 
 
-def is_empty(session) -> bool:
-    return session.execute(select(func.count(Period.id))).scalar_one() == 0
+def has_model_cards(session) -> bool:
+    return session.execute(select(func.count(ModelCard.id))).scalar_one() > 0
 
 
-def seed_database(session) -> None:
-    if not is_empty(session):
+def has_periods(session) -> bool:
+    return session.execute(select(func.count(Period.id))).scalar_one() > 0
+
+
+def seed_model_cards(session) -> None:
+    if has_model_cards(session):
+        return
+    for card in load_model_cards():
+        session.add(ModelCard(**card))
+    session.flush()
+
+
+def seed_synthetic_fixture(session) -> None:
+    if has_periods(session):
         return
 
     data = load_fixture()
@@ -103,9 +115,6 @@ def seed_database(session) -> None:
         is_current=bool(period_row.get("is_current")),
     )
     session.add(period)
-
-    for card in load_model_cards():
-        session.add(ModelCard(**card))
     session.flush()
 
     for row in data["potential"]:
@@ -114,6 +123,14 @@ def seed_database(session) -> None:
         session.add(Segment(period_id=period.id, **row))
     for row in data["plan_city"]:
         session.add(PlanCity(period_id=period.id, **row))
+
+
+def seed_database(session) -> None:
+    from .config import get_settings
+
+    seed_model_cards(session)
+    if get_settings().seeds_synthetic:
+        seed_synthetic_fixture(session)
     session.commit()
 
 

@@ -10,8 +10,10 @@ The backend runs in its own pixi environment, so the notebook environment is unt
 pixi install -e dashboard
 ```
 
-Dependencies: FastAPI, uvicorn, pydantic, pydantic-settings, SQLAlchemy, psycopg, Alembic,
-pytest and httpx. Defined in `pixi.toml` under `[feature.dashboard]`.
+The served `dashboard` environment is minimal: FastAPI, uvicorn, pydantic, pydantic-settings,
+SQLAlchemy, psycopg, Alembic, pytest and httpx, defined under `[feature.dashboard]`. It opts
+out of the notebook stack with `no-default-feature`, so pandas and scikit-learn stay out of a
+serverless bundle. The heavier `dashboard-load` environment carries the one-off loader.
 
 ## Configuration
 
@@ -29,7 +31,8 @@ pixi run -e dashboard dashboard-migrate   # alembic upgrade head
 pixi run -e dashboard dashboard-seed      # model cards (real) + synthetic fixture
 pixi run -e dashboard dashboard-dev       # uvicorn --reload on 127.0.0.1:8000
 pixi run -e dashboard dashboard-test      # pytest, in-memory SQLite
-pixi run -e dashboard dashboard-bundle-art7  # refresh the committed ART-7 snapshot
+pixi run -e dashboard dashboard-bundle-art7    # refresh the committed Artifact 7 snapshot
+pixi run -e dashboard-load dashboard-load-neon # load the real scored rows
 ```
 
 The ART-7 inputs (gate status and model cards) are read live from `ART7_RESULTS_DIR`, which
@@ -60,7 +63,8 @@ app/
   seed.py             loads real model cards + synthetic fixture
   routers/            meta, potential, rankings, plans, segments, model, datasets
   fixtures/           synthetic_202507.json (+ builder)
-  data/               committed ART-7 snapshot (gate + model cards)
+  data/               committed Artifact 7 snapshot (gate + model cards)
+load_neon.py          one-off loader of the scored rows into Neon
 alembic/              migrations
 scripts/              bundle_art7_inputs.py
 tests/                pytest suite, one test per acceptance criterion

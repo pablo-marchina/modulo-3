@@ -34,6 +34,22 @@ dashboard-tests:
         - pixi.lock
         - assets/model_comparison/results/**
 
+dashboard-load-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-dashboard
+    paths:
+      - .pixi
+  script:
+    - pixi run -e dashboard-load dashboard-load-test
+  rules:
+    - changes:
+        - dashboard/**
+        - pixi.toml
+        - pixi.lock
+        - src/evaluation/**
+
 qa-harness-selftest:
   extends: .python
   script:
@@ -86,6 +102,19 @@ panel-v2-tests:
       - .pixi
   script:
     - pixi run test-panel-v2-2025
+
+# Artifact 8 (#206). Data-free: the plan x city post-stratification tests build synthetic fixtures
+# and never read the git-ignored project data, so this runs the same pixi task a developer runs.
+# Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
+post-stratify-conservation-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-post-stratify
 
 # Artifact 8 (#177): data-free uncertainty self-check, so it never runs on a runner.
 # Kept separate from MR !168's (#191) `final-model-tests` job to avoid a duplicate-name
