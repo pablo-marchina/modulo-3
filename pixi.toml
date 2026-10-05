@@ -41,6 +41,10 @@ automl-search = "python scripts/run_automl_search_202507.py"
 # Artifact 8 (#178): descriptive municipality segmentation on the July development fit set.
 # Regenerates the JSON, the per-municipality label CSV, the markdown report and the figure.
 segment-municipalities = "python src/final_model/segmentation.py"
+# Artifact 8 (#179): descriptive 2025 monthly seasonality scan. The analysis is descriptive and is
+# never used by the model; it writes assets/final_model/seasonality_2025.{json,md} and the figure.
+seasonality-2025 = "python src/final_model/seasonality.py"
+test-seasonality = "python -m unittest discover -s tests -p test_seasonality.py"
 
 # Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
 # census and modeling data, then writes outputs/business/*.csv plus the committed summary
