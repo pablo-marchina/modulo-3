@@ -37,7 +37,7 @@
     "reason": "Monthly V2 tables and the stacked panel are row-level and stay Git-ignored; only this manifest is committed."
   },
   "source_hash_algorithm": "sha256",
-  "source_hashes_note": "Hashes are copied from the part-1 completeness report. `used` marks the three sources the recipe reads per state; the hospitalar pair is recorded for provenance.",
+  "source_hashes_note": "Hashes are copied from the part-1 completeness report. `used` marks the three sources the recipe reads per state; the hospitalar pair is recorded for provenance. The on-disk re-check is size-only, so a same-size replacement would pass; the intended guard for a swapped source is #201's per-month volume check.",
   "months": {
     "202501": {
       "status": "built",

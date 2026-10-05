@@ -106,7 +106,13 @@ def load_completeness(panel_dir: Path) -> dict:
 
 
 def month_source_records(month: str, panel_dir: Path, index: dict) -> list[dict]:
-    """One record per expected archive for the month, with the on-disk validity folded in."""
+    """One record per expected archive for the month, with the on-disk validity folded in.
+
+    The `sha256` is taken from the part-1 completeness report; the on-disk re-check is
+    size-only, so a file replaced by another of the same size would still pass. Hashing every
+    archive on every run was deliberately left out (1 GB re-read); #201's per-month volume
+    check is the intended guard against a swapped-but-same-size source.
+    """
     records = []
     for state in STATES:
         for source in panel.expected_sources(state, month):
@@ -337,7 +343,9 @@ def build_manifest_payload(
         "source_hash_algorithm": "sha256",
         "source_hashes_note": (
             "Hashes are copied from the part-1 completeness report. `used` marks the three "
-            "sources the recipe reads per state; the hospitalar pair is recorded for provenance."
+            "sources the recipe reads per state; the hospitalar pair is recorded for provenance. "
+            "The on-disk re-check is size-only, so a same-size replacement would pass; the "
+            "intended guard for a swapped source is #201's per-month volume check."
         ),
         "months": month_records,
         "totals": {
