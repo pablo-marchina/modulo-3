@@ -542,7 +542,7 @@ What may be deployed publicly: only PUBLIC_ACADEMIC artifacts. The dashboard bac
 
 What stays local: the whole `data/` tree. `.gitignore` blocks `*.csv`, `*.xls`, `*.xlsx`, `*.tsv`, `*.db` and `*.sql`, which keeps raw and partner data out of git. Executed notebook outputs are cleared in the release commit, so that an output showing partner rows is never published.
 
-How the team's copy of the partner export is shared: the partner does not restrict its own Drive folder, so the team keeps its copy in a separate Drive folder shared only with accounts of the Inteli domain, never with "anyone with the link". The repository contains no link to either folder. Each team member downloads the zip once into `data/raw/partner/`, which is git-ignored, or, on Colab, reads it through a Drive shortcut named `partner_restricted`. Access is granted per account.
+How the team's copy of the partner export is shared: the partner does not restrict its own Drive folder, so the team keeps its copy in a separate Drive folder restricted to named Inteli accounts, which are the team members and the supervising professors. It is not open to the whole Inteli domain and never to "anyone with the link", and an Inteli account that is not on the list is denied. The repository contains no link to either folder. Each team member downloads the zip once into `data/raw/partner/`, which is git-ignored, or, on Colab, reads it through a Drive shortcut named `partner_restricted`. Access is granted per account.
 
 The table below gives the class of every output of the final model, the dashboard and the data pipeline.
 
