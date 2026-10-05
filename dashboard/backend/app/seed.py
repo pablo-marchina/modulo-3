@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from . import art7
 from .confidentiality import assert_public_columns, assert_public_path
 from .db import Base, get_engine, get_session_factory
-from .models import ModelCard, Period, PlanCity, Potential, Segment
+from .models import ModelCard, Period, PlanMix, Potential, Segment
 
 FIXTURE_PATH = Path(__file__).with_name("fixtures") / "synthetic_202507.json"
 
@@ -82,6 +82,8 @@ def load_fixture() -> dict:
     data = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     for row in data.get("potential", []):
         assert_public_columns(row.keys())
+    for row in data.get("plan_mix", []):
+        assert_public_columns(row.keys())
     return data
 
 
@@ -121,8 +123,8 @@ def seed_synthetic_fixture(session) -> None:
         session.add(Potential(period_id=period.id, split="development", **row))
     for row in data["segments"]:
         session.add(Segment(period_id=period.id, **row))
-    for row in data["plan_city"]:
-        session.add(PlanCity(period_id=period.id, **row))
+    for row in data["plan_mix"]:
+        session.add(PlanMix(period_id=period.id, **row))
 
 
 def seed_database(session) -> None:

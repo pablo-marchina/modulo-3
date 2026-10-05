@@ -31,12 +31,20 @@ metrics-by-service = "python src/final_model/metrics_by_service.py"
 build-panel-2025 = "python scripts/build_monthly_panel_2025.py"
 build-panel-2025-cached = "python scripts/build_monthly_panel_2025.py --no-download"
 test-panel-2025 = "python -m unittest discover -s tests -p test_build_monthly_panel_2025.py"
+# Artifact 8 (#205): 2025 monthly V2 modeling tables, part 2 of the panel. Re-runs the frozen
+# July recipe per month and writes the committed non-row-level manifest.
+build-panel-v2-2025 = "python scripts/build_panel_v2_2025.py"
+test-panel-v2-2025 = "python -m unittest discover -s tests -p test_build_panel_v2_2025.py"
 # Artifact 8 (#176): automatic wider model search on the July development data. Deterministic
 # (fixed seed, time budget and trial cap); writes assets/final_model/automl_search_202507.{json,md}.
 automl-search = "python scripts/run_automl_search_202507.py"
 # Artifact 8 (#178): descriptive municipality segmentation on the July development fit set.
 # Regenerates the JSON, the per-municipality label CSV, the markdown report and the figure.
 segment-municipalities = "python src/final_model/segmentation.py"
+# Artifact 8 (#179): descriptive 2025 monthly seasonality scan. The analysis is descriptive and is
+# never used by the model; it writes assets/final_model/seasonality_2025.{json,md} and the figure.
+seasonality-2025 = "python src/final_model/seasonality.py"
+test-seasonality = "python -m unittest discover -s tests -p test_seasonality.py"
 
 # Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
 # census and modeling data, then writes outputs/business/*.csv plus the committed summary
@@ -107,6 +115,12 @@ psycopg = ">=3.2,<4"
 alembic = ">=1.13,<2"
 pytest = ">=8,<9"
 httpx = ">=0.27,<1"
+# Scoring dependencies: POST /datasets scores the uploaded month with src/final_model/scoring.py.
+pandas = ">=3.0.5,<4"
+numpy = ">=2.5.2,<3"
+scipy = ">=1.18,<2"
+scikit-learn = ">=1.9.0,<2"
+python-multipart = ">=0.0.9,<1"
 
 [feature.dashboard.activation.env]
 PYTHONNOUSERSITE = "1"
@@ -120,6 +134,7 @@ dashboard-test = "python -m pytest dashboard/backend/tests"
 dashboard-bundle-art7 = "python dashboard/backend/scripts/bundle_art7_inputs.py"
 dashboard-load-neon = "python dashboard/backend/load_neon.py"
 dashboard-load-test = "python -m pytest dashboard/backend/tests/test_load_neon.py"
+dashboard-upload-month = "python dashboard/backend/upload_month.py"
 
 [environments]
 default = { features = [], solve-group = "default" }

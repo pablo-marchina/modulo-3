@@ -5,15 +5,25 @@ import { useFilters } from "@/components/filters/filters-context";
 import { MeasureValue } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section, WireframeBlock } from "@/components/layout/wireframe";
 import { QueryState } from "@/components/query-state";
-import { useRankings } from "@/lib/api/hooks";
+import { useRankings, useResolvedFilters } from "@/lib/api/hooks";
+import { rankingExpectedEventsMeasure } from "@/lib/api/measures";
+import type { RankingMeasure } from "@/lib/api/types";
 import { CROSS_SERVICE_UNIT } from "@/lib/domain";
 
 const TOP_N = 5;
 
+const MEASURE_UNITS: Record<RankingMeasure, string> = {
+  service_event_equivalents: CROSS_SERVICE_UNIT,
+  service_expected_events: "expected events",
+};
+
 export function RankingsView() {
-  const { filters } = useFilters();
-  const rankings = useRankings({ level: "city", period: filters.period, service: filters.service, top_n: TOP_N });
-  const unit = filters.service ? "events" : CROSS_SERVICE_UNIT;
+  const { filters: selected } = useFilters();
+  const { filters, ready } = useResolvedFilters(selected);
+  const rankings = useRankings(
+    { level: "city", period: filters.period, service: filters.service, top_n: TOP_N },
+    ready,
+  );
 
   return (
     <>
@@ -61,7 +71,7 @@ export function RankingsView() {
                       </span>
                     )}
                   </span>
-                  <MeasureValue measure={row.predicted_expected_events} unit={unit} />
+                  <MeasureValue measure={rankingExpectedEventsMeasure(row)} unit={MEASURE_UNITS[row.measure]} />
                 </li>
               ))}
             </ol>

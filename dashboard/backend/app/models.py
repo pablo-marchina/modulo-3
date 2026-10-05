@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -123,20 +124,47 @@ class Segment(Base):
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-class PlanCity(Base):
-    __tablename__ = "plan_city"
+class PlanMix(Base):
+    """Public beneficiary census split across operators and plans, per profile stratum.
+
+    One row per (municipality, sex, age bucket, operator, plan). The mix is service
+    independent, which is what lets ``GET /plans`` join it to :class:`Potential` on the
+    profile alone and expand a period's 19,880 modelled cells into its plan grain.
+    ``share`` is the plan's share of its stratum's census members and is materialised by the
+    loader so the request path needs no window scan.
+    """
+
+    __tablename__ = "plan_mix"
+    __table_args__ = (
+        UniqueConstraint(
+            "period_id",
+            "cd_municipio",
+            "sexo",
+            "age_bucket",
+            "cd_operadora",
+            "cd_plano",
+            name="uq_plan_mix_grain",
+        ),
+        Index("ix_plan_mix_period_operator", "period_id", "cd_operadora"),
+        Index("ix_plan_mix_period_plan", "period_id", "cd_plano"),
+        Index(
+            "ix_plan_mix_period_stratum",
+            "period_id",
+            "cd_municipio",
+            "sexo",
+            "age_bucket",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     period_id: Mapped[int] = mapped_column(ForeignKey("periods.id"), index=True)
     cd_municipio: Mapped[str] = mapped_column(String(16), index=True)
     sg_uf: Mapped[str] = mapped_column(String(UF_LENGTH), index=True)
-    nm_municipio: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    tier: Mapped[str] = mapped_column(String(16))
-    score: Mapped[float] = mapped_column(Float, default=0.0)
-    rank: Mapped[int] = mapped_column(Integer, default=0)
-    recommended_service: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    rationale: Mapped[str | None] = mapped_column(String(256), nullable=True)
-    model_id: Mapped[str | None] = mapped_column(
-        ForeignKey("model_card.model_id"), nullable=True
-    )
+    sexo: Mapped[str] = mapped_column(String(16), index=True)
+    age_bucket: Mapped[str] = mapped_column(String(16), index=True)
+    cd_operadora: Mapped[str] = mapped_column(String(32), index=True)
+    cd_plano: Mapped[str] = mapped_column(String(32), index=True)
+    modalidade: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    beneficiarios: Mapped[int] = mapped_column(Integer, default=0)
+    share: Mapped[float] = mapped_column(Float, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

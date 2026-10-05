@@ -16,6 +16,9 @@ assets/model_comparison/figures/_smoke/
 .pixi/*
 !.pixi/config.toml
 
+# opencode working notes (not project documentation)
+.opencode/
+
 # secrets / local config — see .env.example
 .env
 
@@ -30,6 +33,8 @@ assets/model_comparison/figures/_archive/
 
 # dashboard backend local artifacts (#185)
 dashboard/backend/.env
+dashboard/backend/.env.local
+dashboard/backend/.vercel/
 dashboard/backend/*.db
 
 # Vercel CLI project link (created by `vercel link` / `vercel deploy`, #227)

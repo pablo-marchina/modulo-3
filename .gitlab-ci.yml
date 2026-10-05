@@ -32,6 +32,8 @@ dashboard-tests:
         - dashboard/**
         - pixi.toml
         - pixi.lock
+        - src/final_model/**
+        - src/evaluation/**
         - assets/model_comparison/results/**
 
 dashboard-load-tests:
@@ -89,6 +91,32 @@ final-model-segmentation-tests:
       - .pixi
   script:
     - pixi run python src/final_model/segmentation.py --selfcheck
+
+# Artifact 8 2025 panel, part 2 (#205). Data-free: the tests build synthetic zips and
+# DataFrames in a tmp directory and never read the git-ignored project data. Same pinned pixi
+# image and `pixi-default` cache as `final-model-tests`.
+panel-v2-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-panel-v2-2025
+
+# Artifact 8 (#179). Data-free: the seasonality tests build a synthetic panel in memory and never
+# read the git-ignored project data. Same pinned pixi image and `pixi-default` cache as
+# `final-model-tests`.
+seasonality-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-seasonality
 
 # Artifact 8 (#206). Data-free: the plan x city post-stratification tests build synthetic fixtures
 # and never read the git-ignored project data, so this runs the same pixi task a developer runs.
