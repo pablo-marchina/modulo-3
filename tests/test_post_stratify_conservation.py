@@ -372,6 +372,20 @@ class UnseenStratumTests(unittest.TestCase):
             ps.build_profile_frame(supported, ps.SERVICES), table
         )  # supported complete row passes silently
 
+    def test_complete_stratum_with_missing_operator_still_aborts(self):
+        # Operator is not a stratum key, so a missing operator does NOT exempt the row: the
+        # stratum (SG_UF, category, age, sex) is fully specified and unseen, so it must abort.
+        census = one_cell_census("ZZ", "Feminino")
+        census.loc[0, "CD_OPERADORA"] = None
+        table = synthetic_table(("AC",))
+        tagged = ps.impute_missing_keys(ps.classify_missing_keys(census))
+        self.assertIn("missing_operator", tagged["missing_key_reasons"].iloc[0])
+        self.assertNotIn("missing_state", tagged["missing_key_reasons"].iloc[0])
+        profile = ps.build_profile_frame(tagged, ps.SERVICES)
+        with self.assertRaises(ValueError) as ctx:
+            ps.score_plan_rows(profile, table)
+        self.assertIn("ZZ", str(ctx.exception))
+
     def test_imputed_missing_key_may_fall_back_without_aborting(self):
         table = synthetic_table(("AC",))
         # Sex "X" is out of domain -> tagged missing_sex and imputed, so the unseen stratum is allowed.

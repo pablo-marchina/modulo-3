@@ -112,6 +112,10 @@ MISSING_REASONS = (
     "missing_age",
     "missing_sex",
 )
+# Only these reasons impute a benchmark stratum key (`SG_UF_BENEFICIARIO`, `age_bucket`, `SEXO`).
+# Missing operator/plan/municipality leaves the stratum fully specified, so `assert_supported_strata`
+# still checks it and must not exempt it.
+STRATUM_MISSING_REASONS = ("missing_state", "missing_age", "missing_sex")
 # Sentinels written in place of a missing key so every cell keeps a conservable profile.
 MUNICIPALITY_SENTINEL = "UNKNOWN_MUNICIPALITY"
 STATE_SENTINEL = "UNKNOWN_STATE"
@@ -184,10 +188,9 @@ AGE_BUCKET_MAP = {
     "60 a 69 anos": "60-69",
     "70 a 79 anos": "70+",
     "80 anos ou mais": "70+",
-    # Retained for parity with the canonical notebook map. `_harmonize_age` runs
-    # `AGE_BAND_HARMONIZATION` first, and the raw ICB label "Informada Incorr" harmonizes to
-    # "Nao identificado", so this full-length key is normally unreachable here; it stays so the map
-    # matches the notebook and covers a source that emits the full label directly.
+    # Unreachable in this module: `_harmonize_age` maps raw labels through `AGE_BAND_HARMONIZATION`
+    # first, and the raw ICB label "Informada Incorr" becomes "Nao identificado", so this full-length
+    # key is never produced. Retained only for parity with the canonical notebook map.
     "Informada Incorretamente": "Unknown",
     "Nao identificado": "Unknown",
 }
@@ -472,22 +475,26 @@ def build_profile_frame(census_tagged: pd.DataFrame, services=SERVICES) -> pd.Da
 def assert_supported_strata(
     profile_frame: pd.DataFrame, table: scoring.RateTable
 ) -> None:
-    """Fail closed if a complete-key row's stratum is absent from the fitted rate table.
+    """Fail closed if a row with a fully specified stratum is absent from the fitted rate table.
 
     `scoring.predict` silently assigns its table-mean fallback to any unseen stratum
     (`evaluation_benchmark.py`), which would make a broken rate join conserve by construction.
-    Rows whose keys were imputed from a missing value are allowed to fall back; rows with no
-    missing key must resolve to a real stratum, otherwise the join is broken and the run aborts
-    before scoring or writing anything.
+    Only a row whose stratum key was itself imputed (`missing_state`/`missing_age`/`missing_sex`)
+    is allowed to fall back. A stratum that is complete because it was never missing (including a
+    row whose only missing key is a non-stratum one such as operator or plan) must resolve to a
+    real stratum, otherwise the join is broken and the run aborts before scoring or writing.
     """
     keys = pd.MultiIndex.from_frame(profile_frame[scoring.STRATUM_KEYS])
     unseen = ~keys.isin(table.rates.index)
-    complete = profile_frame["missing_key_reasons"].eq("").to_numpy()
-    unseen_complete = unseen & complete
-    if not unseen_complete.any():
+    reasons = profile_frame["missing_key_reasons"]
+    stratum_imputed = reasons.str.contains(
+        "|".join(STRATUM_MISSING_REASONS), regex=True, na=False
+    ).to_numpy()
+    unseen_unexempted = unseen & ~stratum_imputed
+    if not unseen_unexempted.any():
         return
     distinct = profile_frame.loc[
-        unseen_complete, scoring.STRATUM_KEYS
+        unseen_unexempted, scoring.STRATUM_KEYS
     ].drop_duplicates()
     listed = [
         tuple(row)
