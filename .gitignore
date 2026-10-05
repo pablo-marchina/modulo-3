@@ -37,6 +37,7 @@ dashboard/backend/.env.local
 dashboard/backend/.vercel/
 dashboard/backend/*.db
 
-# Artifact 8 (#177): row-level bootstrap draws (~200). Reproducible from the seed;
-# explicitly ignored so the "Git-ignored" claim is intentional, never committed.
-outputs/uncertainty/
+# Artifact 8 local outputs: row-level bootstrap draws (#177), plan-city potential (#206) and the
+# provider allocation scenario plus its BLOCK reason (#208). Reproducible from the seeds and the
+# gate; explicitly ignored so the "Git-ignored" claim is intentional, never committed.
+outputs/
