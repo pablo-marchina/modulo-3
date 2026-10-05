@@ -1,0 +1,1677 @@
+{
+  "artifact": "explainability_final",
+  "issue": "#180",
+  "model_version": "202507",
+  "explained_model": {
+    "selected": "stratified_rate_benchmark",
+    "label": "stratified state x service x age bucket x sex rate table",
+    "role": "the Artifact 8 final model",
+    "selection_rule": "the pre-registered out-of-time decision rule",
+    "selection_reason": "no challenger beats the rate table by more than the margin and in enough months"
+  },
+  "fitted_rate_table": {
+    "fit_recipe": "src/final_model/scoring.py fit_rate_table(fit_df, model_version=f'{config.FIT_MONTH}')",
+    "model_version": "202507",
+    "fit_month": "202507",
+    "stratum_keys": [
+      "SG_UF_BENEFICIARIO",
+      "category",
+      "age_bucket",
+      "SEXO"
+    ],
+    "operational": false,
+    "n_strata": 360,
+    "fallback_rate_per_1000": 3.8611574936350874,
+    "source": {
+      "path": "data/interim/modeling_dataset_v2_202507.csv",
+      "sha256_lf": "59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f",
+      "rows": 15835,
+      "municipalities": 357,
+      "exposure_total": 8896680.0
+    },
+    "lock_source_sha256_lf": "59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f",
+    "matches_lock_source_hash": true
+  },
+  "attribute_effects": {
+    "method": "direct standardization: effect(A=v) = sum_o T_(v,o) * W(o) / sum_o W(o), where o ranges over the other three attributes and W(o) = sum_v' E_(v',o); a level present in only part of the support is renormalized over the strata it has, with no imputation",
+    "baseline_rate_per_1000": 2.426410750976769,
+    "baseline_definition": "exposure-weighted mean of the fitted table: sum_s T_s * E_s / sum_s E_s over the July development strata",
+    "factors": {
+      "SG_UF_BENEFICIARIO": {
+        "n_levels": 7,
+        "levels": [
+          {
+            "level": "AC",
+            "effect_rate_per_1000": 2.010422441125938,
+            "shift": -0.4159883098508308,
+            "ratio": 0.8285581657254973,
+            "n_strata_present": 50,
+            "renormalized_exposure": 8896665.0
+          },
+          {
+            "level": "AM",
+            "effect_rate_per_1000": 1.5453922033130005,
+            "shift": -0.8810185476637684,
+            "ratio": 0.63690461422943,
+            "n_strata_present": 55,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "AP",
+            "effect_rate_per_1000": 3.669633561959805,
+            "shift": 1.243222810983036,
+            "ratio": 1.512371126975335,
+            "n_strata_present": 50,
+            "renormalized_exposure": 8896665.0
+          },
+          {
+            "level": "PA",
+            "effect_rate_per_1000": 2.99252397004714,
+            "shift": 0.5661132190703713,
+            "ratio": 1.233313019587668,
+            "n_strata_present": 55,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "RO",
+            "effect_rate_per_1000": 2.5885691919559983,
+            "shift": 0.16215844097922938,
+            "ratio": 1.066830581307782,
+            "n_strata_present": 50,
+            "renormalized_exposure": 8896665.0
+          },
+          {
+            "level": "RR",
+            "effect_rate_per_1000": 3.9534928869151305,
+            "shift": 1.5270821359383615,
+            "ratio": 1.6293584609792977,
+            "n_strata_present": 50,
+            "renormalized_exposure": 8896665.0
+          },
+          {
+            "level": "TO",
+            "effect_rate_per_1000": 2.5364028130803606,
+            "shift": 0.10999206210359169,
+            "ratio": 1.045331179833964,
+            "n_strata_present": 50,
+            "renormalized_exposure": 8896665.0
+          }
+        ]
+      },
+      "category": {
+        "n_levels": 5,
+        "levels": [
+          {
+            "level": "breast_imaging",
+            "effect_rate_per_1000": 11.937599194306191,
+            "shift": 9.511188443329422,
+            "ratio": 4.9198591745031734,
+            "n_strata_present": 72,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "biopsy_diagnostic",
+            "effect_rate_per_1000": 0.03428245143132045,
+            "shift": -2.3921282995454485,
+            "ratio": 0.014128873859267152,
+            "n_strata_present": 72,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "radiotherapy",
+            "effect_rate_per_1000": 0.04102654023748183,
+            "shift": -2.385384210739287,
+            "ratio": 0.016908324454532813,
+            "n_strata_present": 72,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "hormonal_targeted_therapy",
+            "effect_rate_per_1000": 0.10959144310012273,
+            "shift": -2.316819307876646,
+            "ratio": 0.04516607217306712,
+            "n_strata_present": 72,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "other_procedural",
+            "effect_rate_per_1000": 0.009554125808728647,
+            "shift": -2.41685662516804,
+            "ratio": 0.003937555009959697,
+            "n_strata_present": 72,
+            "renormalized_exposure": 8896680.0
+          }
+        ]
+      },
+      "age_bucket": {
+        "n_levels": 6,
+        "levels": [
+          {
+            "level": "<40",
+            "effect_rate_per_1000": 0.9947072027516491,
+            "shift": -1.4317035482251197,
+            "ratio": 0.409950047555313,
+            "n_strata_present": 70,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "40-49",
+            "effect_rate_per_1000": 4.87425796029869,
+            "shift": 2.4478472093219215,
+            "ratio": 2.008834637060738,
+            "n_strata_present": 70,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "50-59",
+            "effect_rate_per_1000": 5.35626755958791,
+            "shift": 2.929856808611141,
+            "ratio": 2.2074859161548415,
+            "n_strata_present": 70,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "60-69",
+            "effect_rate_per_1000": 4.656527799564025,
+            "shift": 2.2301170485872563,
+            "ratio": 1.919101206458761,
+            "n_strata_present": 70,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "70+",
+            "effect_rate_per_1000": 2.6302724428006745,
+            "shift": 0.20386169182390557,
+            "ratio": 1.0840177994355817,
+            "n_strata_present": 70,
+            "renormalized_exposure": 8896680.0
+          },
+          {
+            "level": "Unknown",
+            "effect_rate_per_1000": 0.0,
+            "shift": -2.426410750976769,
+            "ratio": 0.0,
+            "n_strata_present": 10,
+            "renormalized_exposure": 3679865.0
+          }
+        ]
+      },
+      "SEXO": {
+        "n_levels": 2,
+        "levels": [
+          {
+            "level": "Feminino",
+            "effect_rate_per_1000": 4.557850696515112,
+            "shift": 2.1314399455383435,
+            "ratio": 1.878433276262198,
+            "n_strata_present": 175,
+            "renormalized_exposure": 8896665.0
+          },
+          {
+            "level": "Masculino",
+            "effect_rate_per_1000": 0.142739504493389,
+            "shift": -2.28367124648338,
+            "ratio": 0.05882742830575088,
+            "n_strata_present": 185,
+            "renormalized_exposure": 8896680.0
+          }
+        ]
+      }
+    }
+  },
+  "service_rate_summary": [
+    {
+      "service": "breast_imaging",
+      "observed_rate_per_1000": 11.937599194306191,
+      "standardized_rate_per_1000": 11.937599194306191,
+      "standardized_shift": 9.511188443329422,
+      "standardized_ratio": 4.9198591745031734,
+      "n_rows": 3167,
+      "exposure": 1779336.0,
+      "n_strata": 72
+    },
+    {
+      "service": "biopsy_diagnostic",
+      "observed_rate_per_1000": 0.03428245143132045,
+      "standardized_rate_per_1000": 0.03428245143132045,
+      "standardized_shift": -2.3921282995454485,
+      "standardized_ratio": 0.014128873859267152,
+      "n_rows": 3167,
+      "exposure": 1779336.0,
+      "n_strata": 72
+    },
+    {
+      "service": "radiotherapy",
+      "observed_rate_per_1000": 0.04102654023748185,
+      "standardized_rate_per_1000": 0.04102654023748183,
+      "standardized_shift": -2.385384210739287,
+      "standardized_ratio": 0.016908324454532813,
+      "n_rows": 3167,
+      "exposure": 1779336.0,
+      "n_strata": 72
+    },
+    {
+      "service": "hormonal_targeted_therapy",
+      "observed_rate_per_1000": 0.10959144310012274,
+      "standardized_rate_per_1000": 0.10959144310012273,
+      "standardized_shift": -2.316819307876646,
+      "standardized_ratio": 0.04516607217306712,
+      "n_rows": 3167,
+      "exposure": 1779336.0,
+      "n_strata": 72
+    },
+    {
+      "service": "other_procedural",
+      "observed_rate_per_1000": 0.009554125808728648,
+      "standardized_rate_per_1000": 0.009554125808728647,
+      "standardized_shift": -2.41685662516804,
+      "standardized_ratio": 0.003937555009959697,
+      "n_rows": 3167,
+      "exposure": 1779336.0,
+      "n_strata": 72
+    }
+  ],
+  "out_of_time_errors": {
+    "candidate": "stratified_rate_benchmark",
+    "population": "all",
+    "months": [
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512",
+      "pooled"
+    ],
+    "services": [
+      "all",
+      "breast_imaging",
+      "biopsy_diagnostic",
+      "radiotherapy",
+      "hormonal_targeted_therapy",
+      "other_procedural"
+    ],
+    "metrics": [
+      "exposure_weighted_mae",
+      "event_count_mae"
+    ],
+    "entries": [
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.4558363651,
+        "source": "lock:results[0]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.2324099363,
+        "source": "lock:results[1]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 2.1119554353,
+        "source": "lock:results[3]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.0767886588,
+        "source": "lock:results[4]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0294993871,
+        "source": "lock:results[6]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0150403768,
+        "source": "lock:results[7]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0425586438,
+        "source": "lock:results[9]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0216986894,
+        "source": "lock:results[10]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0795739485,
+        "source": "lock:results[12]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.0405710858,
+        "source": "lock:results[13]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0155944109,
+        "source": "lock:results[15]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202508",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0079508708,
+        "source": "lock:results[16]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.5373335012,
+        "source": "lock:results[54]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.274999687,
+        "source": "lock:results[55]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 2.5113218272,
+        "source": "lock:results[57]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.2852589962,
+        "source": "lock:results[58]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0325872157,
+        "source": "lock:results[60]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0166776762,
+        "source": "lock:results[61]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0409868334,
+        "source": "lock:results[63]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0209764817,
+        "source": "lock:results[64]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0838590992,
+        "source": "lock:results[66]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.042917901,
+        "source": "lock:results[67]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0179125306,
+        "source": "lock:results[69]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202509",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0091673799,
+        "source": "lock:results[70]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.4956953527,
+        "source": "lock:results[108]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.2547123022,
+        "source": "lock:results[109]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 2.3212256917,
+        "source": "lock:results[111]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.192758287,
+        "source": "lock:results[112]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0327463479,
+        "source": "lock:results[114]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.016826661,
+        "source": "lock:results[115]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0332420213,
+        "source": "lock:results[117]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.017081362,
+        "source": "lock:results[118]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.075742111,
+        "source": "lock:results[120]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.0389199684,
+        "source": "lock:results[121]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0155205916,
+        "source": "lock:results[123]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202510",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0079752324,
+        "source": "lock:results[124]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.7769892331,
+        "source": "lock:results[162]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.398008054,
+        "source": "lock:results[163]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 3.7287633585,
+        "source": "lock:results[165]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.910036568,
+        "source": "lock:results[166]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0306455032,
+        "source": "lock:results[168]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0156979744,
+        "source": "lock:results[169]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0361731252,
+        "source": "lock:results[171]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0185294655,
+        "source": "lock:results[172]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0772330075,
+        "source": "lock:results[174]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.0395621428,
+        "source": "lock:results[175]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0121311713,
+        "source": "lock:results[177]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202511",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0062141194,
+        "source": "lock:results[178]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 1.0586477151,
+        "source": "lock:results[216]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.5421430416,
+        "source": "lock:results[217]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 5.1236999572,
+        "source": "lock:results[219]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 2.6238929528,
+        "source": "lock:results[220]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0271300474,
+        "source": "lock:results[222]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0138935419,
+        "source": "lock:results[223]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0337717353,
+        "source": "lock:results[225]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0172948102,
+        "source": "lock:results[226]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0964435311,
+        "source": "lock:results[228]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.049389602,
+        "source": "lock:results[229]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0121933041,
+        "source": "lock:results[231]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "202512",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.006244301,
+        "source": "lock:results[232]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.665174184,
+        "source": "lock:results[270]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.3405479774,
+        "source": "lock:results[271]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 3.1607732889,
+        "source": "lock:results[273]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.6182151631,
+        "source": "lock:results[274]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.03052251,
+        "source": "lock:results[276]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0156265521,
+        "source": "lock:results[277]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.037337457,
+        "source": "lock:results[279]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0191155877,
+        "source": "lock:results[280]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0825701411,
+        "source": "lock:results[282]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.04227328,
+        "source": "lock:results[283]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.014667523,
+        "source": "lock:results[285]"
+      },
+      {
+        "candidate": "stratified_rate_benchmark",
+        "month": "pooled",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0075093042,
+        "source": "lock:results[286]"
+      }
+    ]
+  },
+  "challenger_out_of_time_errors": {
+    "candidate": "automl_champion",
+    "population": "all",
+    "months": [
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512",
+      "pooled"
+    ],
+    "services": [
+      "all",
+      "breast_imaging",
+      "biopsy_diagnostic",
+      "radiotherapy",
+      "hormonal_targeted_therapy",
+      "other_procedural"
+    ],
+    "metrics": [
+      "exposure_weighted_mae",
+      "event_count_mae"
+    ],
+    "entries": [
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.4533395446,
+        "source": "lock:results[1944]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.2311369227,
+        "source": "lock:results[1945]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 2.0744512267,
+        "source": "lock:results[1947]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.0576669928,
+        "source": "lock:results[1948]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0338669075,
+        "source": "lock:results[1950]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0172671739,
+        "source": "lock:results[1951]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0462952759,
+        "source": "lock:results[1953]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0236038257,
+        "source": "lock:results[1954]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0858912939,
+        "source": "lock:results[1956]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.0437920089,
+        "source": "lock:results[1957]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0261930189,
+        "source": "lock:results[1959]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202508",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0133546121,
+        "source": "lock:results[1960]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.5451210283,
+        "source": "lock:results[1998]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.2789852332,
+        "source": "lock:results[1999]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 2.525583759,
+        "source": "lock:results[2001]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.2925580512,
+        "source": "lock:results[2002]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0376644525,
+        "source": "lock:results[2004]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0192761341,
+        "source": "lock:results[2005]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0450711573,
+        "source": "lock:results[2007]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0230667809,
+        "source": "lock:results[2008]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0881124132,
+        "source": "lock:results[2010]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.045094687,
+        "source": "lock:results[2011]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0291733595,
+        "source": "lock:results[2013]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202509",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0149305128,
+        "source": "lock:results[2014]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.5083374464,
+        "source": "lock:results[2052]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.2612084227,
+        "source": "lock:results[2053]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 2.3526423468,
+        "source": "lock:results[2055]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.2089016873,
+        "source": "lock:results[2056]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.039247398,
+        "source": "lock:results[2058]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0201672157,
+        "source": "lock:results[2059]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0399197429,
+        "source": "lock:results[2061]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0205126991,
+        "source": "lock:results[2062]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0825081734,
+        "source": "lock:results[2064]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.0423966993,
+        "source": "lock:results[2065]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0273695709,
+        "source": "lock:results[2067]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202510",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0140638123,
+        "source": "lock:results[2068]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.7752606397,
+        "source": "lock:results[2106]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.3971225925,
+        "source": "lock:results[2107]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 3.6914828678,
+        "source": "lock:results[2109]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.8909398612,
+        "source": "lock:results[2110]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0352802449,
+        "source": "lock:results[2112]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0180720929,
+        "source": "lock:results[2113]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0427049222,
+        "source": "lock:results[2115]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0218753391,
+        "source": "lock:results[2116]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0830436551,
+        "source": "lock:results[2118]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.0425386121,
+        "source": "lock:results[2119]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0237915086,
+        "source": "lock:results[2121]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202511",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0121870569,
+        "source": "lock:results[2122]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 1.0603059327,
+        "source": "lock:results[2160]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.5429922298,
+        "source": "lock:results[2161]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 5.1037304523,
+        "source": "lock:results[2163]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 2.6136663892,
+        "source": "lock:results[2164]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0344426468,
+        "source": "lock:results[2166]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.01763839,
+        "source": "lock:results[2167]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0390678726,
+        "source": "lock:results[2169]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.0200070098,
+        "source": "lock:results[2170]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0999397636,
+        "source": "lock:results[2172]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.0511800542,
+        "source": "lock:results[2173]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0243489282,
+        "source": "lock:results[2175]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "202512",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0124693057,
+        "source": "lock:results[2176]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "all",
+        "metric": "exposure_weighted_mae",
+        "value": 0.668752951,
+        "source": "lock:results[2214]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "all",
+        "metric": "event_count_mae",
+        "value": 0.3423801921,
+        "source": "lock:results[2215]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "exposure_weighted_mae",
+        "value": 3.1509837992,
+        "source": "lock:results[2217]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "breast_imaging",
+        "metric": "event_count_mae",
+        "value": 1.6132032565,
+        "source": "lock:results[2218]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0361028131,
+        "source": "lock:results[2220]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "biopsy_diagnostic",
+        "metric": "event_count_mae",
+        "value": 0.0184834894,
+        "source": "lock:results[2221]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.042605723,
+        "source": "lock:results[2223]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "radiotherapy",
+        "metric": "event_count_mae",
+        "value": 0.021812772,
+        "source": "lock:results[2224]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "exposure_weighted_mae",
+        "value": 0.0878987519,
+        "source": "lock:results[2226]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "hormonal_targeted_therapy",
+        "metric": "event_count_mae",
+        "value": 0.0450013589,
+        "source": "lock:results[2227]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "exposure_weighted_mae",
+        "value": 0.026173668,
+        "source": "lock:results[2229]"
+      },
+      {
+        "candidate": "automl_champion",
+        "month": "pooled",
+        "population": "all",
+        "service": "other_procedural",
+        "metric": "event_count_mae",
+        "value": 0.0134000836,
+        "source": "lock:results[2230]"
+      }
+    ]
+  },
+  "decision_summary": {
+    "selected": "stratified_rate_benchmark",
+    "reference": "stratified_rate_benchmark",
+    "reason": "no challenger beats the rate table by more than the margin and in enough months",
+    "margin": 0.040714056953725236,
+    "n_months": 5,
+    "required_wins": 4,
+    "months": [
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512"
+    ],
+    "reference_pooled": 0.6651741839822929,
+    "challengers": {
+      "automl_champion": {
+        "pooled": 0.6687529510485849,
+        "improvement": -0.00357876706629201,
+        "months_won": 2,
+        "qualifies": false
+      },
+      "decision_tree": {
+        "pooled": 0.7023414485299818,
+        "improvement": -0.03716726454768893,
+        "months_won": 0,
+        "qualifies": false
+      },
+      "gradient_boosting": {
+        "pooled": 1.0763716243855954,
+        "improvement": -0.4111974404033025,
+        "months_won": 0,
+        "qualifies": false
+      },
+      "hgb_poisson": {
+        "pooled": 0.6712162659318918,
+        "improvement": -0.0060420819495988765,
+        "months_won": 2,
+        "qualifies": false
+      },
+      "poisson_regression": {
+        "pooled": 0.7580094736743559,
+        "improvement": -0.092835289692063,
+        "months_won": 0,
+        "qualifies": false
+      },
+      "random_forest": {
+        "pooled": 0.8556279710086215,
+        "improvement": -0.19045378702632865,
+        "months_won": 0,
+        "qualifies": false
+      }
+    },
+    "best_challenger": "automl_champion"
+  }
+}

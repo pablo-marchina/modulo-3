@@ -49,6 +49,12 @@ segment-municipalities = "python src/final_model/segmentation.py"
 # never used by the model; it writes assets/final_model/seasonality_2025.{json,md} and the figure.
 seasonality-2025 = "python src/final_model/seasonality.py"
 test-seasonality = "python -m unittest discover -s tests -p test_seasonality.py"
+# Artifact 8 (#180): explain how the final model decides. Refits the frozen rate table and writes the
+# traceable JSON and four figures; `--selfcheck` is data-free, so CI runs the same command.
+explain-final-model = "python scripts/build_final_model_explainability.py"
+# Data-free: the verifier checks the report against the generator JSON, the frozen lock and the
+# committed Artifact 7 files, and never reads data/, so CI runs the same command a developer runs.
+test-explainability = "python scripts/validate_art8_explainability.py"
 
 # MVP prediction base: consolidates the frozen model's out-of-fold and sealed evidence into the
 # partner-facing table. It refits nothing and rescores no decision: it reproduces the frozen
