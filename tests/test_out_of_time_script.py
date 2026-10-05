@@ -95,6 +95,11 @@ class PreregistrationTest(unittest.TestCase):
         with self.assertRaises(ValueError):  # the pattern is exact, not just "sealed" plus a number
             oot.registered_sealed_count(loose)
 
+    def test_a_missing_git_binary_is_a_failure_not_uncommitted(self):
+        with mock.patch.object(oot.subprocess, "run", side_effect=FileNotFoundError("git")):
+            with self.assertRaises(RuntimeError):
+                oot.git_state(ROOT, [config.PREREGISTRATION_PATH])
+
     def test_a_git_failure_is_not_reported_as_uncommitted(self):
         with tempfile.TemporaryDirectory() as tmp:  # not a git repository
             with self.assertRaises(RuntimeError):
@@ -177,6 +182,7 @@ class PreregistrationTest(unittest.TestCase):
             self.assertEqual(oot.sha256_lf(a), oot.sha256_lf(b))
 
 
+@unittest.skipUnless(shutil.which("git"), "the one-shot tests build a throwaway git repository and need the git binary")
 class OneShotTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
