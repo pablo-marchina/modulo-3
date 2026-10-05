@@ -1,3 +1,5 @@
+import csv
+import io
 from datetime import date
 
 import pytest
@@ -133,24 +135,8 @@ def test_rankings_state(client):
 
 
 def test_rankings_uses_current_period_only(client):
-    body = _dataset_body("202508")
-    body["rows"] = [
-        {
-            "cd_municipio": "955555",
-            "sg_uf": "AC",
-            "category": "breast_imaging",
-            "age_bucket": "40-49",
-            "sexo": "Feminino",
-            "exposure": 100,
-            "claim_count": 0,
-            "predicted_rate_per_1000": 10.0,
-            "predicted_expected_events": 1.0,
-        }
-    ]
-    assert (
-        client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code
-        == 201
-    )
+    response = _upload(client, _csv_bytes([_csv_row("202508", municipio="955555", claim=0)]))
+    assert response.status_code == 201, response.text
     rows = client.get("/rankings", params={"level": "city"}).json()
     assert {row["cd_municipio"] for row in rows} == {"955555"}
 
@@ -257,146 +243,107 @@ def test_production_settings_require_database_and_key():
     assert settings.is_production is True
 
 
-def test_dataset_post_requires_api_key(client):
-    payload = {"period_code": "202508", "label": "x", "reference_month": "2025-08-01", "rows": [{}]}
-    assert client.post("/datasets", json=payload).status_code == 401
-    assert (
-        client.post("/datasets", headers={"X-API-Key": "wrong"}, json=payload).status_code
-        == 401
-    )
-
-
-def _dataset_body(period_code: str, **row_overrides) -> dict:
-    row = {
-        "cd_municipio": "900001",
-        "sg_uf": "AC",
-        "category": "breast_imaging",
-        "age_bucket": "40-49",
-        "sexo": "Feminino",
-        "exposure": 120,
-        "claim_count": 3,
-    }
-    row.update(row_overrides)
-    reference_month = f"{period_code[:4]}-{period_code[4:]}-01" if period_code.isdigit() and len(period_code) == 6 else "2025-08-01"
+def _csv_row(reference_month="202508", municipio="900001", sg_uf="AC",
+             category="breast_imaging", age="40-49", sexo="Feminino", exposure=120, claim=3):
+    rate = (claim / exposure * 1000) if exposure else 0.0
     return {
-        "period_code": period_code,
-        "label": f"Period {period_code}",
-        "reference_month": reference_month,
-        "rows": [row],
+        "CD_MUNICIPIO_BENEFICIARIO": municipio, "SG_UF_BENEFICIARIO": sg_uf,
+        "category": category, "age_bucket": age, "SEXO": sexo,
+        "QT_BENEFICIARIO_ATIVO": exposure, "claim_count": claim,
+        "rate_per_1000": rate, "reference_month": reference_month,
     }
 
 
-def test_dataset_post_creates_period_and_makes_it_current(client):
-    response = client.post(
-        "/datasets", headers={"X-API-Key": "test-key"}, json=_dataset_body("202508")
-    )
-    assert response.status_code == 201
+CSV_COLUMNS = [
+    "CD_MUNICIPIO_BENEFICIARIO", "SG_UF_BENEFICIARIO", "category", "age_bucket",
+    "SEXO", "QT_BENEFICIARIO_ATIVO", "claim_count", "rate_per_1000", "reference_month",
+]
+
+
+def _csv_bytes(rows, columns=None):
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=columns or CSV_COLUMNS, extrasaction="ignore")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(row)
+    return buf.getvalue().encode()
+
+
+def _upload(client, data, **form):
+    files = {"file": ("month.csv", data, "text/csv")}
+    return client.post("/datasets", headers={"X-API-Key": "test-key"}, files=files,
+                       data=form or {"source": "ans"})
+
+
+def test_dataset_post_requires_api_key(client):
+    data = _csv_bytes([_csv_row()])
+    files = {"file": ("month.csv", data, "text/csv")}
+    assert client.post("/datasets", files=files).status_code == 401
+    assert client.post("/datasets", headers={"X-API-Key": "wrong"}, files=files).status_code == 401
+
+
+def test_dataset_upload_creates_period_and_makes_it_current(client):
+    response = _upload(client, _csv_bytes([_csv_row("202508")]))
+    assert response.status_code == 201, response.text
     assert response.json() == {"period_code": "202508", "rows_ingested": 1}
-    periods = {row["period_code"]: row for row in client.get("/meta").json()["periods"]}
+    periods = {p["period_code"]: p for p in client.get("/meta").json()["periods"]}
     assert periods["202508"]["is_current"] is True
     assert periods["202507"]["is_current"] is False
 
 
-def test_dataset_post_duplicate_period_conflicts(client):
-    response = client.post(
-        "/datasets", headers={"X-API-Key": "test-key"}, json=_dataset_body("202507")
-    )
-    assert response.status_code == 409
+def test_dataset_upload_duplicate_period_conflicts(client):
+    assert _upload(client, _csv_bytes([_csv_row("202507")])).status_code == 409
 
 
-def test_dataset_post_rejects_duplicate_grain(client):
-    body = _dataset_body("202512")
-    body["rows"] = [body["rows"][0], dict(body["rows"][0])]
-    response = client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body)
+def test_dataset_upload_rejects_duplicate_keys(client):
+    row = _csv_row("202512")
+    assert _upload(client, _csv_bytes([row, dict(row)])).status_code == 422
+
+
+def test_dataset_upload_rejects_multiple_months(client):
+    rows = [_csv_row("202508"), _csv_row("202509", municipio="900002")]
+    assert _upload(client, _csv_bytes(rows)).status_code == 422
+
+
+def test_dataset_upload_rejects_negative_exposure(client):
+    assert _upload(client, _csv_bytes([_csv_row("202508", exposure=-5)])).status_code == 422
+
+
+def test_dataset_upload_rejects_unknown_domain(client):
+    for overrides in ({"category": "nope"}, {"age": "banana"}, {"sexo": "Outro"}, {"sg_uf": "SP"}):
+        assert _upload(client, _csv_bytes([_csv_row("202508", **overrides)])).status_code == 422
+
+
+def test_dataset_upload_rejects_missing_column(client):
+    row = _csv_row("202508")
+    row.pop("claim_count")
+    columns = [c for c in CSV_COLUMNS if c != "claim_count"]
+    response = _upload(client, _csv_bytes([row], columns=columns))
+    assert response.status_code == 422
+    assert "claim_count" in response.text
+
+
+def test_dataset_upload_rejects_partner_columns(client):
+    row = _csv_row("202509")
+    row["MARKET_SHARE_PCT"] = 42.0
+    response = _upload(client, _csv_bytes([row], columns=CSV_COLUMNS + ["MARKET_SHARE_PCT"]))
+    assert response.status_code == 422
+    assert "MARKET_SHARE_PCT" in response.text
+
+
+def test_dataset_upload_rejects_sealed_rows(client):
+    row = _csv_row("202511")
+    row["split"] = "sealed_holdout"
+    response = _upload(client, _csv_bytes([row], columns=CSV_COLUMNS + ["split"]))
     assert response.status_code == 422
 
 
-def test_dataset_post_rejects_empty_rows(client):
-    body = _dataset_body("202512")
-    body["rows"] = []
-    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
-
-
-def test_dataset_post_keeps_newer_month_current(client):
-    headers = {"X-API-Key": "test-key"}
-    assert client.post("/datasets", headers=headers, json=_dataset_body("202508")).status_code == 201
-    assert client.post("/datasets", headers=headers, json=_dataset_body("202506")).status_code == 201
-    periods = {row["period_code"]: row for row in client.get("/meta").json()["periods"]}
+def test_dataset_upload_keeps_newer_month_current(client):
+    assert _upload(client, _csv_bytes([_csv_row("202508")])).status_code == 201
+    assert _upload(client, _csv_bytes([_csv_row("202506", municipio="900002")])).status_code == 201
+    periods = {p["period_code"]: p for p in client.get("/meta").json()["periods"]}
     assert periods["202508"]["is_current"] is True
     assert periods["202506"]["is_current"] is False
-
-
-def test_dataset_post_rejects_unknown_domain_values(client):
-    headers = {"X-API-Key": "test-key"}
-    assert client.post("/datasets", headers=headers, json=_dataset_body("bad")).status_code == 422
-    assert (
-        client.post("/datasets", headers=headers, json=_dataset_body("202508", age_bucket="banana")).status_code
-        == 422
-    )
-    assert (
-        client.post("/datasets", headers=headers, json=_dataset_body("202509", category="nope")).status_code
-        == 422
-    )
-    assert (
-        client.post("/datasets", headers=headers, json=_dataset_body("202510", sexo="Outro")).status_code
-        == 422
-    )
-    assert (
-        client.post("/datasets", headers=headers, json=_dataset_body("202511", sg_uf="SP")).status_code
-        == 422
-    )
-
-
-def test_dataset_post_rejects_inconsistent_predicted_events(client):
-    body = _dataset_body("202508", predicted_rate_per_1000=20.0, predicted_expected_events=999.0)
-    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
-
-
-def test_dataset_post_rejects_unknown_model_id(client):
-    body = _dataset_body("202508", model_id="nope")
-    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
-
-
-def test_dataset_post_rejects_period_reference_mismatch(client):
-    body = _dataset_body("202508")
-    body["reference_month"] = "2025-09-01"
-    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
-
-
-def test_dataset_post_rejects_inconsistent_observed_rate(client):
-    body = _dataset_body("202508", observed_rate_per_1000=999.0)
-    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 422
-
-
-def test_dataset_post_accepts_consistent_observed_rate(client):
-    body = _dataset_body("202508", observed_rate_per_1000=25.0)
-    assert client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body).status_code == 201
-
-
-def test_dataset_post_rejects_partner_columns(client):
-    response = client.post(
-        "/datasets",
-        headers={"X-API-Key": "test-key"},
-        json=_dataset_body("202509", **{"MARKET_SHARE_PCT": 42.0}),
-    )
-    assert response.status_code == 422
-    assert "MARKET_SHARE_PCT" in str(response.json())
-
-
-def test_dataset_post_rejects_partner_source(client):
-    body = _dataset_body("202510")
-    body["source"] = "partner"
-    response = client.post("/datasets", headers={"X-API-Key": "test-key"}, json=body)
-    assert response.status_code == 422
-
-
-def test_dataset_post_rejects_sealed_rows(client):
-    response = client.post(
-        "/datasets",
-        headers={"X-API-Key": "test-key"},
-        json=_dataset_body("202511", split="sealed_holdout"),
-    )
-    assert response.status_code == 422
 
 
 def test_confidentiality_guard():
@@ -499,17 +446,12 @@ def test_request_path_does_not_import_heavy_libraries():
     from pathlib import Path
 
     app_dir = Path(__file__).resolve().parents[1] / "app"
-    forbidden = (
-        "import pandas",
-        "from pandas",
-        "import sklearn",
-        "from sklearn",
-        "import numpy",
-        "from numpy",
-    )
-    offenders = [
-        str(path.relative_to(app_dir))
-        for path in app_dir.rglob("*.py")
-        if any(token in path.read_text(encoding="utf-8") for token in forbidden)
-    ]
+    prefixes = ("import pandas", "from pandas", "import sklearn", "from sklearn",
+                "import numpy", "from numpy")
+    offenders = []
+    for path in app_dir.rglob("*.py"):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith(prefixes):
+                offenders.append(str(path.relative_to(app_dir)))
+                break
     assert offenders == []

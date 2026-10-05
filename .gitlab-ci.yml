@@ -32,6 +32,8 @@ dashboard-tests:
         - dashboard/**
         - pixi.toml
         - pixi.lock
+        - src/final_model/**
+        - src/evaluation/**
         - assets/model_comparison/results/**
 
 dashboard-load-tests:

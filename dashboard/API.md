@@ -17,7 +17,8 @@ In production, `potential` is loaded from the canonical V2 table
 (`data/interim/modeling_dataset_v2_202507.csv`) by `dashboard/backend/load_neon.py`
 (`pixi run -e dashboard-load dashboard-load-neon`), one row per
 (municipality x service category x age bucket x sex). The loader scores every row with the
-operational benchmark and marks sealed-holdout rows with `prediction_origin`.
+operational benchmark and marks sealed-holdout rows with `prediction_origin`. A later month is
+added through `POST /datasets` (see below), which validates, scores and writes it as a new period.
 
 The Artifact 7 inputs are read live from `ART7_RESULTS_DIR` when that directory contains the
 frozen comparison and holdout lock (default: the repository's `assets/model_comparison/results/`).
@@ -267,41 +268,50 @@ Model cards. Numbers come from the frozen Artifact 7 evidence.
 
 ### `POST /datasets`
 
-Registers a new month and makes it the current period. Requires `X-API-Key`. Rejects partner
-columns, `source = "partner"`, `sealed_holdout` rows, and an empty `rows` list. A period that
-already exists returns **409**.
+Scores and registers a new reference month from a V2-shaped CSV. Requires `X-API-Key`. The file
+is a multipart upload whose columns are:
 
-Request:
-
-```json
-{
-  "period_code": "202508",
-  "label": "August 2025",
-  "reference_month": "2025-08-01",
-  "source": "ans",
-  "rows": [
-    { "cd_municipio": "900001", "sg_uf": "AC", "category": "breast_imaging",
-      "age_bucket": "40-49", "sexo": "Feminino", "exposure": 120, "claim_count": 3,
-      "observed_rate_per_1000": 25.0, "predicted_rate_per_1000": 23.4,
-      "predicted_expected_events": 2.808, "observed_evidence_type": "OBSERVED",
-      "predicted_evidence_type": "MODEL_PREDICTED", "prediction_origin": "OPERATIONAL",
-      "model_id": "stratified_rate_benchmark" }
-  ]
-}
 ```
+CD_MUNICIPIO_BENEFICIARIO, SG_UF_BENEFICIARIO, category, age_bucket, SEXO,
+QT_BENEFICIARIO_ATIVO, claim_count, rate_per_1000, reference_month
+```
+(optional: `nm_municipio`, `rate_per_link`).
+
+The file must hold a single `reference_month`. The month is validated (required columns, a single
+month, numeric non-empty municipality codes, non-negative exposure, known state/service/age/sex, no
+duplicate municipality x service x age x sex keys, no partner-confidential column). It is scored
+with `src/final_model/scoring.py` using a rate table fit on the periods *before* the uploaded month
+(the base rows already in the store, or the July V2 file when the data files are present), so the
+model that scores a month never saw it. The scored month is written as a new period that
+`GET /meta` lists. It becomes the current period when it is the latest reference month. An existing
+period returns **409**.
+
+Multipart fields: `file` (the CSV), and optional `label`, `source` (`ans` or `synthetic`),
+`model_version` and `prediction_origin`.
+
+`prediction_origin` defaults from the month's own `reference_month`: the out-of-time test window
+`202508`–`202512` is scored `OUT_OF_TIME` and every other month `OPERATIONAL`. Send the field
+explicitly to override either way.
 
 Response `201`:
 
 ```json
-{ "period_code": "202508", "rows_ingested": 1 }
+{ "period_code": "202508", "rows_ingested": 19880 }
 ```
 
-Errors: `401` missing or wrong key, `409` period exists or conflicting grain, `422` forbidden
-column, `source` outside `ans`/`synthetic`, sealed row, empty rows, duplicate grain in the
-payload, unknown `category`/`age_bucket`/`sexo`/`evidence type`/`model_id`, `period_code` that
-does not match `reference_month`, `observed_rate_per_1000` that does not equal
-`claim_count / exposure * 1000`, `period_code` that is not six digits, `sg_uf` that is not two
-uppercase letters, or a malformed row.
+Errors are readable and name the column, the row and the rule: `401` missing or wrong key, `409`
+period already exists, `422` for a missing column, more than one `reference_month`, a negative or
+non-numeric exposure, an unknown state/service/age/sex, duplicate keys, a `sealed_holdout` row, a
+partner-confidential column, an invalid `source` or `prediction_origin`, or an unreadable CSV.
+
+The same validation, scoring and write is available as a CLI:
+
+```bash
+pixi run -e dashboard-load dashboard-upload-month path/to/month.csv
+```
+
+The CLI takes the same optional flags (`--label`, `--source`, `--model-version`,
+`--prediction-origin`) and applies the same default origin.
 
 ---
 
@@ -319,12 +329,14 @@ pixi run -e dashboard dashboard-dev       # uvicorn on http://127.0.0.1:8000
 pixi run -e dashboard dashboard-test      # pytest against in-memory SQLite
 pixi run -e dashboard dashboard-bundle-art7    # refresh the committed Artifact 7 snapshot
 pixi run -e dashboard-load dashboard-load-neon # load the real scored rows
+pixi run -e dashboard-load dashboard-upload-month path/to/month.csv # load one new month
 ```
 
-The `dashboard` environment is deliberately minimal (FastAPI, SQLAlchemy, psycopg, pydantic) so
-a deployed serverless function stays light; `pandas` and `scikit-learn` live only in the
-`dashboard-load` environment, which the one-off loader needs. The served request path never
-imports them.
+The `dashboard` environment carries the scoring stack (`pandas`, `numpy`, `scipy`,
+`scikit-learn`) alongside FastAPI, SQLAlchemy, psycopg and pydantic, because `POST /datasets`
+scores the uploaded month on the request path. A dashboard-only deployment must therefore also
+ship `src/final_model` and `src/evaluation`, which `app/ingest.py` adds to `sys.path`. The heavier
+`dashboard-load` environment is the same feature used for the one-off loader.
 
 With no `DATABASE_URL`, the app uses a local SQLite file and seeds itself on startup, so the
 frontend has a working API with the synthetic fixture out of the box. Outside `local`/`test`,

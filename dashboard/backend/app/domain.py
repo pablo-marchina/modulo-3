@@ -22,6 +22,9 @@ PREDICTION_ORIGINS = (
     "OPERATIONAL",
 )
 
+# The out-of-time test window lives in src/final_model/config.py (TEST_MONTHS), the pre-registered
+# source of truth, and is read by app/ingest.py so the two cannot drift.
+
 GATE_STATUSES = ("PASS", "WARN", "BLOCK")
 
 AGE_BUCKET_ORDER = ("<40", "40-49", "50-59", "60-69", "70+", "Unknown")
