@@ -69,29 +69,45 @@ into Neon, in whole or in part. Enforced in `app/confidentiality.py`:
 - `POST /datasets` with `source = "partner"` is rejected.
 
 Only ANS-derived aggregates and model outputs at the municipality/service/age/sex grain are
-served. No operator identifier is exposed by any endpoint.
+served. Operator and plan identifiers come exclusively from the public ANS beneficiary census
+(parashares), which carries no partner market share; no partner identifier is exposed by any
+endpoint.
 
-## The release/holdout gate (provisional)
+## The gates
 
-`GET /plans` is provisional. The sprint plan reshapes `plan_city` as potential by operator and
-plan, gated by `PASS`, `WARN` and `BLOCK`, so this endpoint and its gate will change.
+Two gates are graded independently.
 
-Today the gate opens when both hold:
+**Release gate** (provisional). `GET /plans` opens only when both hold:
 
 1. `assets/model_comparison/results/art7_release_manifest_202507.json` exists, and
 2. `assets/model_comparison/results/sealed_holdout_lock_202507.json` has
    `holdout_decision.status == "final"`.
 
-When the gate is closed, `GET /plans` returns **409** with:
+While the release gate is closed the plans layer is `BLOCK`ed. A closed release gate is
+`BLOCK`, never `WARN`: serving post-stratified rows before Artifact 7 is signed off is not a
+presentation decision. `/health` and the other read endpoints stay open.
 
-```json
-{
-  "detail": "plans are gated",
-  "gate": { "open": false, "reason": "art7 release manifest is missing", "provisional": true }
-}
-```
+**Census-support gate** (per request). A *thin* stratum is one backed by fewer than
+`MIN_CENSUS_SUPPORT` (30) census members. On 202507 the census exposure equals the V2 exposure in
+every stratum, so a plan's share of its stratum is exact; what varies is how many members back it.
+The gate grades the **share of served exposure that sits in thin strata**, not the count of thin
+strata: 70% of the 202507 strata are thin but they hold only 1.1% of the exposure, so a count rule
+warns almost always and says nothing. The threshold lives in a versioned config
+(`domain.PLANS_GATE_CONFIG_VERSION`, `PLANS_THIN_EXPOSURE_SHARE_MAX`).
 
-The current gate status is always available from `GET /meta` -> `gate`.
+| Status | Condition |
+|---|---|
+| `PASS` | no thin stratum, or thin strata carry at most 5% of the served exposure |
+| `WARN` | thin strata carry more than 5% of the served exposure; the reason states how many strata and what share |
+| `BLOCK` | no plan mix loaded for the period, or the requested slice matches no stratum |
+
+The gate is graded on the slice the request actually asks for, not on the period as a whole, so
+filtering to a well-supported municipality can pass while the unfiltered period warns. The
+endpoint still returns **200** with `available: false` when the layer is blocked, so a client can
+render the reason and its filters instead of a bare error.
+
+The release gate remains at `GET /meta` -> `gate`; the per-layer statuses (including the plans
+layer for the whole current period) are at `GET /meta` -> `gates`.
 
 ## Authentication
 
@@ -134,9 +150,18 @@ canonical order, not alphabetical.
   "models": ["decision_tree", "gradient_boosting", "hgb_poisson", "poisson_regression",
              "random_forest", "stratified_rate_benchmark"],
   "gate": { "open": true, "reason": "release manifest present and sealed holdout decision is final",
-            "provisional": true }
+            "provisional": true },
+  "gates": {
+    "plans": { "status": "PASS", "available": true,
+               "reason": "2787 of 3976 served strata rest on fewer than 30 census members but carry only 1.1% of the served exposure (at most 5%)" }
+  }
 }
 ```
+
+`gate` is the release gate in the #185 contract shape. `gates.plans` adds the plans layer for the
+whole current period without breaking that shape. The operator and plan filter vocabulary is not
+in `/meta` (thousands of plan codes would make every view's payload heavy); it is at
+`GET /plans/filters`.
 
 ### `GET /potential`
 
@@ -213,21 +238,112 @@ The Pareto frontier maximises both `observed_rate_per_1000` and `exposure`; ever
 
 ### `GET /plans`
 
-Provisional (see the gate section). Returns **409** when the gate is closed.
+Post-stratified potential: every modelled cell expanded to the operator and plan grain from the
+public census, with the plan's share of its stratum. Always **200**; the envelope's `available`
+and `gate` say whether the slice may be shown.
 
 | Query param | Type | Description |
 |---|---|---|
-| `period` | string | optional period filter |
+| `period` | string | optional period filter, e.g. `202507` |
+| `municipality` | string, repeatable | `cd_municipio` filter |
+| `uf` | string | `sg_uf` filter |
+| `service` | string, repeatable | `category` filter, e.g. `biopsy_diagnostic` |
+| `age_bucket` | string, repeatable | e.g. `40-49` |
+| `sex` | string, repeatable | `M` or `F` |
+| `cd_operadora` | string, repeatable | operator filter, e.g. `OP001` |
+| `cd_plano` | string, repeatable | plan filter, e.g. `PL0001` |
+| `limit` | int | 1..5000, default 200 |
+| `offset` | int | default 0 |
+
+An unknown `cd_operadora` or `cd_plano` returns **422** rather than an empty page, so a typo is
+distinguishable from a slice that legitimately has no rows. More than 200 filter values returns
+**422** as well.
 
 ```json
-[
-  { "period_code": "202507", "cd_municipio": "900001", "sg_uf": "AC",
-    "nm_municipio": "Municipio Sintetico AC-1", "tier": "high", "score": 1.0, "rank": 1,
-    "recommended_service": "biopsy_diagnostic",
-    "rationale": "Synthetic prioritisation for frontend development.",
-    "model_id": "stratified_rate_benchmark" }
-]
+{
+  "available": true,
+  "gate": { "status": "PASS", "available": true,
+            "reason": "2787 of 3976 served strata rest on fewer than 30 census members but carry only 1.1% of the served exposure (at most 5%)" },
+  "counted_services": ["biopsy_diagnostic", "breast_imaging", "hormonal_targeted_therapy",
+                       "other_procedural", "radiotherapy"],
+  "operator_scope": "AGGREGATE",
+  "plan_scope": "AGGREGATE",
+  "coverage": { "rule": "DROP", "modelled_strata": 3976, "uncovered_strata": 0, "dropped_rows": 0 },
+  "totals": { "exposure": 2016477.0, "predicted_expected_events": 25436.2 },
+  "total": 616950, "limit": 200, "offset": 0,
+  "rows": [
+    { "period_code": "202507", "cd_municipio": "130260", "sg_uf": "PA", "nm_municipio": "Belem",
+      "cd_operadora": "000582", "cd_plano": "436525019", "modalidade": "Ambulatorial",
+      "category": "biopsy_diagnostic", "sexo": "Feminino", "age_bucket": "40-49",
+      "exposure": 1.0, "predicted_expected_events": 0.000219,
+      "predicted_evidence_type": "POST_STRATIFIED", "model_version": "202507",
+      "support_n": 35049, "support_level": "ADEQUATE" }
+  ]
+}
 ```
+
+`counted_services` names the basket the figures cover: all five when no `service` was requested,
+otherwise exactly the subset. Without it a client cannot label a figure, and "total" is ambiguous
+between one service and all five.
+
+`operator_scope` and `plan_scope` are `AGGREGATE` when the filter was absent and `SELECTED` when
+values were given, so a client can tell a basket-wide figure from a single operator's without
+inferring it from the row count.
+
+`totals` is the basket figure, so a client does not page 600k rows to add them up or
+deduplicate the exposure the rows repeat. `totals.exposure` is counted once per (municipality,
+sex, age bucket); `totals.predicted_expected_events` is summed over the counted services and the
+selected plans. With every service and no operator/plan filter, `totals.exposure` equals any
+single service's exposure and does not grow with the basket.
+
+`exposure` and `predicted_expected_events` are the cell's values multiplied by the plan's
+`share`, so they are the figures attributable to that plan rather than a second, plan-wide
+estimate. Rates stay on the profile and are not restated per plan: with a mean stratum share of
+`0.2` a 5-plan stratum would otherwise print a per-1000 rate that reads as a real disease rate.
+
+`support_n` and `support_level` travel with every row so a client can badge individual rows
+without re-deriving the slice. `total` is the post-stratified row count for the slice, not the
+number of profiles behind it.
+
+`model_version` is the model card behind the profile, so every value is traceable to the model
+that produced it.
+
+### `GET /plans/filters`
+
+The operators and plans present in a period's loaded mix, so a client can populate the
+`cd_operadora`/`cd_plano` filters without `/meta` carrying thousands of plan codes. Optional
+`period` param; defaults to the latest period with a mix.
+
+```json
+{ "operators": ["000582", "000701"], "plans": ["111", "222", "436525019"] }
+```
+
+### Coverage rule
+
+The census does not line up with the modelled strata one-to-one, so a rule is required rather
+than left to the implementation. The rule is **DROP**: a stratum the census does not cover has no
+share to distribute, so it is left out of the expansion instead of being back-filled with a
+municipality-level or national share. A fabricated share would be indistinguishable from a
+measured one in the response, and the whole point of carrying `support_n` per row is that a
+reader can see how thin the evidence is. Dropping keeps every served row traceable to a census
+count.
+
+The alternative, BLOCK, was rejected: the real census covers every modelled stratum once
+`FAIXA_ETARIA` is mapped onto the V2 buckets, so a block would be a rule that never fires and
+would still need a fallback for a future month.
+
+`coverage` reports the rule's effect rather than merely applying it, so a partial month is
+visible instead of silently shorter:
+
+| Field | Meaning |
+|---|---|
+| `rule` | the rule in force, currently `DROP` |
+| `modelled_strata` | distinct (municipality, sex, age bucket) cells in the slice |
+| `uncovered_strata` | of those, how many have no census mix |
+| `dropped_rows` | modelled cells removed by the rule |
+
+`dropped_rows` counts modelled cells lost: an uncovered stratum has no plans in the mix, so no
+post-stratified row could have been built from it even in principle.
 
 ### `GET /segments`
 

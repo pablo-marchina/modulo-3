@@ -19,7 +19,7 @@ OUT_PATH = Path(__file__).with_name("synthetic_202507.json")
 MODEL_ID = "stratified_rate_benchmark"
 MODEL_VERSION = "202507"
 CLUSTER_LABELS = ["Baixa demanda", "Media-baixa", "Media-alta", "Alta demanda"]
-TIERS = ["high", "medium", "low"]
+MODALIDADES = ["AMBULATORIAL", "HOSPITALAR", "REFERENCIADO", "MISTA", "INTEGRADA"]
 
 
 def _municipalities() -> list[dict]:
@@ -44,9 +44,10 @@ def _potential(municipalities: list[dict]) -> list[dict]:
             for a_index, age_bucket in enumerate(domain.AGE_BUCKET_ORDER):
                 for x_index, sexo in enumerate(domain.SEXES):
                     # Exposure is a property of the (municipality, age, sex) cell and is repeated across
-                    # services, exactly as the real V2 table does.
+                    # services, exactly as the real V2 table does. The support gate relies on it:
+                    # a stratum's served exposure is one cell's exposure, not the sum across services.
                     exposure = 50 + ((m_index * 37 + a_index * 11 + x_index * 7) * 13) % 4800
-                    observed_rate = (0.4 + s_index * 0.35 + a_index * 0.12)
+                    observed_rate = 0.4 + s_index * 0.35 + a_index * 0.12
                     claim_count = int(round(exposure * observed_rate / 1000))
                     observed = round(claim_count / exposure * 1000, 6)
                     predicted = round(0.6 + s_index * 0.4 + a_index * 0.15 + (m_index % 3) * 0.05, 6)
@@ -99,23 +100,40 @@ def _segments(municipalities: list[dict]) -> list[dict]:
     return segments
 
 
-def _plan_city(municipalities: list[dict]) -> list[dict]:
-    plans = []
-    for index, municipality in enumerate(municipalities[:6]):
-        plans.append(
-            {
-                "cd_municipio": municipality["cd_municipio"],
-                "sg_uf": municipality["sg_uf"],
-                "nm_municipio": municipality["nm_municipio"],
-                "tier": TIERS[index % len(TIERS)],
-                "score": round(1.0 - index * 0.1, 6),
-                "rank": index + 1,
-                "recommended_service": domain.SERVICES[index % len(domain.SERVICES)],
-                "rationale": "Synthetic prioritisation for frontend development.",
-                "model_id": MODEL_ID,
-            }
-        )
-    return plans
+def _plan_mix(municipalities: list[dict]) -> list[dict]:
+    rows = []
+    ample = {municipality["cd_municipio"] for municipality in municipalities[:4]}
+    absent = {municipality["cd_municipio"] for municipality in municipalities[-2:]}
+    thin = domain.MIN_CENSUS_SUPPORT - 4
+
+    for m_index, municipality in enumerate(municipalities):
+        code = municipality["cd_municipio"]
+        if code in absent:
+            continue
+        for a_index, age_bucket in enumerate(domain.AGE_BUCKET_ORDER):
+            for x_index, sexo in enumerate(domain.SEXES):
+                is_thin = code not in ample and (m_index + a_index + x_index) % 2 == 0
+                base = thin if is_thin else 60 + ((m_index * 13 + a_index * 7 + x_index) % 40)
+                plan_total = 2 + (m_index + a_index + x_index) % 3
+                weights = [((offset + 1) * (plan_total - offset)) for offset in range(plan_total)]
+                weight_sum = sum(weights)
+                for p_index in range(plan_total):
+                    cd_operadora = f"OP{((m_index + p_index) % 3) + 1:03d}"
+                    cd_plano = f"PL{((m_index + p_index) % 3) + 1:03d}-{p_index + 1:02d}"
+                    rows.append(
+                        {
+                            "cd_municipio": code,
+                            "sg_uf": municipality["sg_uf"],
+                            "sexo": sexo,
+                            "age_bucket": age_bucket,
+                            "cd_operadora": cd_operadora,
+                            "cd_plano": cd_plano,
+                            "modalidade": MODALIDADES[(m_index + p_index) % len(MODALIDADES)],
+                            "beneficiarios": base * weights[p_index] // weight_sum,
+                            "share": round(weights[p_index] / weight_sum, 6),
+                        }
+                    )
+    return rows
 
 
 def build() -> dict:
@@ -132,7 +150,7 @@ def build() -> dict:
         "municipalities": municipalities,
         "potential": _potential(municipalities),
         "segments": _segments(municipalities),
-        "plan_city": _plan_city(municipalities),
+        "plan_mix": _plan_mix(municipalities),
     }
 
 
