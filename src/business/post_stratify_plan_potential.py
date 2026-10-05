@@ -242,8 +242,19 @@ def _normalize_state(series: pd.Series) -> pd.Series:
 
 
 def _harmonize_age(raw: pd.Series) -> pd.Series:
-    """Raw `DE_FAIXA_ETARIA` -> 10-year band -> modeling `age_bucket`; a bad band is `Unknown`."""
+    """Raw `DE_FAIXA_ETARIA` -> 10-year band -> modeling `age_bucket`.
+
+    A null source band stays `Unknown`, a legitimate missing key. A non-null band absent from
+    `AGE_BAND_HARMONIZATION` is a source-contract change, not missing data, so it aborts naming the
+    unmapped band(s), mirroring `notebooks/2_data_pipeline.ipynb` cell 50.
+    """
     band = raw.map(AGE_BAND_HARMONIZATION)
+    unmapped = raw.notna() & band.isna()
+    if unmapped.any():
+        offenders = sorted(str(value) for value in raw[unmapped].unique())
+        raise ValueError(
+            f"Unmapped age bands found; update AGE_BAND_HARMONIZATION: {offenders}"
+        )
     bucket = band.map(AGE_BUCKET_MAP)
     return bucket.fillna(AGE_UNKNOWN)
 
@@ -698,6 +709,21 @@ def _markdown_table(headers, rows, right_align=None):
     return "\n".join(lines)
 
 
+def count_plan_keys_by_category(scored: pd.DataFrame, services=SERVICES) -> pd.Series:
+    """Distinct `(CD_OPERADORA, CD_PLANO)` pairs per service, the card key used by `plan_count`.
+
+    Counting `CD_PLANO` alone understates the key: the same plan code can appear under different
+    operators and would collapse to one, so section 3 must count the pair like section 2 does.
+    """
+    return (
+        scored.drop_duplicates(subset=["category", *PLAN_KEY])
+        .groupby("category", observed=True)
+        .size()
+        .reindex(list(services), fill_value=0)
+        .astype(int)
+    )
+
+
 def aggregate_summary(
     scored: pd.DataFrame,
     conservation: pd.DataFrame,
@@ -714,10 +740,11 @@ def aggregate_summary(
             exposure=(EXPOSURE_COLUMN, "sum"),
             allocated_events=("predicted_expected_events", "sum"),
             n_municipalities=(GROUP_COLUMN, "nunique"),
-            n_plans=("CD_PLANO", "nunique"),
         )
         .reindex(list(services))
     )
+    # `n_plans` is the distinct card key `(CD_OPERADORA, CD_PLANO)`, matching `plan_count` below.
+    coverage["n_plans"] = count_plan_keys_by_category(scored, services)
     plan_totals = (
         scored.groupby(["CD_OPERADORA", "CD_PLANO"], observed=True)
         .agg(
@@ -870,7 +897,8 @@ def render_summary(summary: dict) -> str:
         "",
         f"- Profiles checked: {summary['profile_count']:,}",
         f"- Row count: {summary['row_count']:,} across {summary['municipality_count']:,} "
-        f"municipalities and {summary['plan_count']:,} plan keys",
+        f"municipalities and {summary['plan_count']:,} plan keys "
+        "`(CD_OPERADORA, CD_PLANO)`",
         f"- Max absolute deviation: {max_dev:.3e} expected events",
         f"- Tolerance: atol={tolerance['atol']:.0e}, rtol={tolerance['rtol']:.0e}",
         f"- Result: {'PASS' if conservation_pass else 'FAIL'}",
@@ -885,7 +913,7 @@ def render_summary(summary: dict) -> str:
                 "service",
                 "rows",
                 "municipalities",
-                "plan keys",
+                "plan keys (CD_OPERADORA, CD_PLANO)",
                 "exposure",
                 "allocated events",
             ],

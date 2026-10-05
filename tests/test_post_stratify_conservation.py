@@ -101,6 +101,18 @@ def write_null_key_fixture_zip(zips_dir: Path) -> None:
         archive.writestr("pda-024-icb-AC-2025_07.csv", payload)
 
 
+def write_age_band_fixture_zip(zips_dir: Path, band: str) -> None:
+    """A one-state zip with a single medical row carrying the given raw `DE_FAIXA_ETARIA`."""
+    header = (
+        "ID_CMPT_MOVEL;CD_OPERADORA;SG_UF;CD_MUNICIPIO;TP_SEXO;DE_FAIXA_ETARIA;"
+        "CD_PLANO;COBERTURA_ASSIST_PLAN;QT_BENEFICIARIO_ATIVO"
+    )
+    row = f"2025-07;000701;AC;110001;F;{band};111;Médico-hospitalar;100"
+    payload = ("\n".join([header, row]) + "\n").encode("utf-8-sig")
+    with zipfile.ZipFile(zips_dir / "pda-024-icb-AC-2025_07.zip", "w") as archive:
+        archive.writestr("pda-024-icb-AC-2025_07.csv", payload)
+
+
 def one_cell_census(state: str, sex: str, age: str = "40-49") -> pd.DataFrame:
     """A single complete-or-imputable census cell at the aggregate grain."""
     return pd.DataFrame(
@@ -327,6 +339,26 @@ class CensusFixtureTests(unittest.TestCase):
             self.assertEqual(int(missing.loc["distinct_missing", "n_cells"]), 6)
             self.assertEqual(int(missing.loc["complete", "n_cells"]), 0)
 
+    def test_unmapped_age_band_aborts_during_load_census(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            zips_dir = Path(tmp)
+            write_age_band_fixture_zip(zips_dir, "123 a 456 anos")
+            with self.assertRaises(ValueError) as ctx:
+                ps.load_census(("AC",), ps.REFERENCE_MONTH, zips_dir)
+            message = str(ctx.exception)
+            self.assertIn("AGE_BAND_HARMONIZATION", message)
+            self.assertIn("123 a 456 anos", message)
+
+    def test_null_age_band_is_missing_age_not_an_abort(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            zips_dir = Path(tmp)
+            write_age_band_fixture_zip(zips_dir, "")  # empty field -> null source band
+            loaded = ps.load_census(("AC",), ps.REFERENCE_MONTH, zips_dir)
+            self.assertEqual(len(loaded), 1)
+            self.assertEqual(loaded["age_bucket"].iloc[0], ps.AGE_UNKNOWN)
+            tagged = ps.impute_missing_keys(ps.classify_missing_keys(loaded))
+            self.assertTrue(bool(tagged["missing_age"].iloc[0]))
+
     def test_municipality_split_across_states_aborts(self):
         frame = pd.DataFrame(
             [("110001", "AC"), ("110001", "RO")], columns=["CD_MUNICIPIO", "SG_UF"]
@@ -340,6 +372,52 @@ class CensusFixtureTests(unittest.TestCase):
             columns=["CD_MUNICIPIO", "SG_UF"],
         )
         ps.assert_municipality_single_state(frame)  # null state excluded, no raise
+
+
+class CoveragePlanKeyTests(unittest.TestCase):
+    """Section 3 counts the card key `(CD_OPERADORA, CD_PLANO)`, not `CD_PLANO` alone."""
+
+    def test_helper_counts_pairs_when_plan_codes_repeat_across_operators(self):
+        scored = pd.DataFrame(
+            [
+                ("breast_imaging", "000701", "111"),
+                (
+                    "breast_imaging",
+                    "000702",
+                    "111",
+                ),  # same plan code, different operator
+                ("breast_imaging", "000702", "111"),  # duplicate pair
+                ("breast_imaging", "000701", "222"),
+            ],
+            columns=["category", "CD_OPERADORA", "CD_PLANO"],
+        )
+        counts = ps.count_plan_keys_by_category(scored)
+        self.assertEqual(int(counts.loc["breast_imaging"]), 3)  # 3 distinct pairs
+        self.assertEqual(
+            int(scored["CD_PLANO"].nunique()), 2
+        )  # the old definition would say 2
+        self.assertEqual(
+            int(counts.loc["radiotherapy"]), 0
+        )  # absent service present as zero
+
+    def test_coverage_uses_the_pair_not_the_plan_code(self):
+        tagged, scored = scored_frame()
+        conservation = ps.enforce_conservation(scored)
+        summary = ps.aggregate_summary(
+            scored,
+            conservation,
+            ps.missing_key_table(tagged),
+            synthetic_census(),
+            ("AC", "RO", "AM", "PA"),
+            ps.SERVICES,
+        )
+        pair_count = int(scored.drop_duplicates(["CD_OPERADORA", "CD_PLANO"]).shape[0])
+        code_count = int(scored["CD_PLANO"].nunique())
+        self.assertNotEqual(
+            pair_count, code_count
+        )  # the two definitions differ on this fixture
+        for record in summary["coverage"]:
+            self.assertEqual(int(record["n_plans"]), pair_count, record["category"])
 
 
 class UnseenStratumTests(unittest.TestCase):

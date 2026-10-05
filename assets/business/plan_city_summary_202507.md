@@ -19,7 +19,7 @@
 Every profile is the tuple `(CD_MUNICIPIO, category, age_bucket, SEXO)`. Inside a profile all plans must share one rate, and the plan expected events must sum to `rate/1000 * exposure`. The run aborts on any violation and writes nothing.
 
 - Profiles checked: 20,005
-- Row count: 617,180 across 456 municipalities and 5,779 plan keys
+- Row count: 617,180 across 456 municipalities and 5,779 plan keys `(CD_OPERADORA, CD_PLANO)`
 - Max absolute deviation: 2.842e-14 expected events
 - Tolerance: atol=1e-06, rtol=1e-09
 - Result: PASS
@@ -28,13 +28,13 @@ Every profile is the tuple `(CD_MUNICIPIO, category, age_bucket, SEXO)`. Inside 
 
 Exposure is the census `QT_BENEFICIARIO_ATIVO` summed at this grain; expected events are the plan-level `predicted_expected_events` summed.
 
-| service | rows | municipalities | plan keys | exposure | allocated events |
+| service | rows | municipalities | plan keys (CD_OPERADORA, CD_PLANO) | exposure | allocated events |
 |---|---:|---:|---:|---:|---:|
-| breast_imaging | 123436 | 456 | 5676 | 2,016,539 | 24,148.0 |
-| biopsy_diagnostic | 123436 | 456 | 5676 | 2,016,539 | 67.0 |
-| radiotherapy | 123436 | 456 | 5676 | 2,016,539 | 81.3 |
-| hormonal_targeted_therapy | 123436 | 456 | 5676 | 2,016,539 | 219.3 |
-| other_procedural | 123436 | 456 | 5676 | 2,016,539 | 21.1 |
+| breast_imaging | 123436 | 456 | 5779 | 2,016,539 | 24,148.0 |
+| biopsy_diagnostic | 123436 | 456 | 5779 | 2,016,539 | 67.0 |
+| radiotherapy | 123436 | 456 | 5779 | 2,016,539 | 81.3 |
+| hormonal_targeted_therapy | 123436 | 456 | 5779 | 2,016,539 | 219.3 |
+| other_procedural | 123436 | 456 | 5779 | 2,016,539 | 21.1 |
 
 ## 4. Missing-key exposure
 
