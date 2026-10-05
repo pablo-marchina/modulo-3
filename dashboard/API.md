@@ -372,10 +372,13 @@ QT_BENEFICIARIO_ATIVO, claim_count, rate_per_1000, reference_month
 (optional: `nm_municipio`, `rate_per_link`).
 
 The file must hold a single `reference_month`. The month is validated (required columns, a single
-month, non-negative exposure, known state/service/age/sex, no duplicate municipality x service x
-age x sex keys, no partner-confidential column), scored with `src/final_model/scoring.py` (the
-operational fit), and written as a new period that `GET /meta` lists. It becomes the current
-period when it is the latest reference month. An existing period returns **409**.
+month, numeric non-empty municipality codes, non-negative exposure, known state/service/age/sex, no
+duplicate municipality x service x age x sex keys, no partner-confidential column). It is scored
+with `src/final_model/scoring.py` using a rate table fit on the periods *before* the uploaded month
+(the base rows already in the store, or the July V2 file when the data files are present), so the
+model that scores a month never saw it. The scored month is written as a new period that
+`GET /meta` lists. It becomes the current period when it is the latest reference month. An existing
+period returns **409**.
 
 Multipart fields: `file` (the CSV), and optional `label`, `source` (`ans` or `synthetic`),
 `model_version` and `prediction_origin`.
@@ -387,7 +390,7 @@ explicitly to override either way.
 Response `201`:
 
 ```json
-{ "period_code": "202508", "rows_ingested": 19980 }
+{ "period_code": "202508", "rows_ingested": 19880 }
 ```
 
 Errors are readable and name the column, the row and the rule: `401` missing or wrong key, `409`
@@ -423,10 +426,11 @@ pixi run -e dashboard-load dashboard-load-neon # load the real scored rows
 pixi run -e dashboard-load dashboard-upload-month path/to/month.csv # load one new month
 ```
 
-The `dashboard` environment is deliberately minimal (FastAPI, SQLAlchemy, psycopg, pydantic) so
-a deployed serverless function stays light; `pandas` and `scikit-learn` live only in the
-`dashboard-load` environment, which the one-off loader needs. The served request path never
-imports them.
+The `dashboard` environment carries the scoring stack (`pandas`, `numpy`, `scipy`,
+`scikit-learn`) alongside FastAPI, SQLAlchemy, psycopg and pydantic, because `POST /datasets`
+scores the uploaded month on the request path. A dashboard-only deployment must therefore also
+ship `src/final_model` and `src/evaluation`, which `app/ingest.py` adds to `sys.path`. The heavier
+`dashboard-load` environment is the same feature used for the one-off loader.
 
 With no `DATABASE_URL`, the app uses a local SQLite file and seeds itself on startup, so the
 frontend has a working API with the synthetic fixture out of the box. Outside `local`/`test`,

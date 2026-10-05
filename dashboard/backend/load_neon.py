@@ -18,8 +18,10 @@ partner's market-share export, and :func:`mix_rows_from_frame` keeps the two apa
 is an exact 1/5 uniform subsample of the V2 population, so a plan's share of its stratum
 carries onto the modelled exposure proportionally exactly.
 
-The served request path must not import pandas or scikit-learn, so those imports are lazy and
-live only inside :func:`read_frame`, :func:`score_operational` and :func:`read_exposure_mix`.
+The loader runs in the ``dashboard-load`` environment; pandas and scikit-learn are imported lazily
+inside :func:`read_frame`, :func:`score_operational` and :func:`read_exposure_mix`. The served
+request path now scores uploads too, so the ``dashboard`` environment also carries pandas and
+scikit-learn.
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ from sqlalchemy import delete, select, update
 from app.confidentiality import assert_public_columns, assert_public_path
 from app.config import get_settings
 from app.db import Base, get_engine, get_session_factory
+from app.ingest import month_label
 from app.models import Period, PlanMix, Potential, Segment
 from app.seed import seed_model_cards
 
@@ -314,7 +317,7 @@ def load_into(
     if period is None:
         period = Period(
             period_code=period_code,
-            label=f"{reference_month:%B %Y}",
+            label=month_label(period_code),
             reference_month=reference_month,
             source=source,
             is_current=True,
