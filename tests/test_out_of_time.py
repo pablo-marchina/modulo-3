@@ -8,11 +8,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "final_model"))
 import config  # noqa: E402
+import decision_rule  # noqa: E402
 import out_of_time as oot  # noqa: E402
 
 PANEL = Path("panel")
@@ -153,6 +156,100 @@ class LoaderTest(unittest.TestCase):
         bad.to_csv(self.repo / MANIFEST, index=False)
         with self.assertRaises(ValueError):
             self.load()
+
+
+def synthetic_frame(seed: int, municipalities: int = 60, sealed: int = 20) -> pd.DataFrame:
+    """A small V2-shaped month: every municipality x service x age x sex cell, the last `sealed` municipalities sealed."""
+    rng = np.random.default_rng(seed)
+    base = dict(zip(config.SERVICES, (4.0, 2.0, 1.0, 6.0, 3.0)))
+    rows = []
+    for i in range(municipalities):
+        split = oot.SEALED if i >= municipalities - sealed else oot.DEVELOPMENT
+        for category in config.SERVICES:
+            for age in oot.AGE_BUCKETS[:3]:
+                for sex in oot.SEXES:
+                    exposure = int(rng.integers(20, 200))
+                    claims = int(abs(base[category] * (1 + 0.2 * (sex == "Feminino")) + rng.normal(0, 0.5)) * exposure / 1000 + 0.5)
+                    rate = claims / exposure * 1000  # the grain invariant, so the loader accepts the frame
+                    rows.append({config.GROUP_COLUMN: f"{120000 + i}", config.STATE_COLUMN: STATES[i % 7],
+                                 "category": category, "age_bucket": age, "SEXO": sex,
+                                 config.EXPOSURE_COLUMN: exposure, "claim_count": claims, "rate_per_link": rate / 1000,
+                                 config.TARGET_COLUMN: rate, config.SPLIT_COLUMN: split})
+    return pd.DataFrame(rows)
+
+
+class ScoringTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        frame = synthetic_frame(0)
+        cls.fit_df = frame[frame[config.SPLIT_COLUMN] == oot.DEVELOPMENT].reset_index(drop=True)
+        cls.months = {"202508": synthetic_frame(1), "202509": synthetic_frame(2), "202510": synthetic_frame(3)}
+        cls.predictors = oot.fit_candidates(cls.fit_df)
+        cls.results = oot.score_months(cls.predictors, cls.months)
+
+    def value(self, candidate, month, population=oot.ALL, service=oot.ALL, metric=config.PRIMARY_METRIC):
+        r = self.results
+        row = r[(r.candidate == candidate) & (r.month == month) & (r.population == population)
+                & (r.service == service) & (r.metric == metric)]
+        self.assertEqual(len(row), 1)
+        return float(row["value"].iloc[0])
+
+    def test_all_seven_candidates_are_scored_everywhere(self):
+        self.assertEqual(set(self.results.candidate), {config.BENCHMARK, *oot.MODEL_CLASSES, decision_rule.AUTOML})
+        self.assertEqual(set(self.results.month), {*self.months, oot.POOLED})
+        self.assertEqual(set(self.results.population), set(oot.POPULATIONS))
+        self.assertEqual(set(self.results.service), {oot.ALL, *config.SERVICES})
+        self.assertEqual(set(self.results.metric), {config.PRIMARY_METRIC, *config.SECONDARY_METRICS})
+        self.assertTrue(np.isfinite(self.results["value"]).all())
+
+    def test_refitting_twice_gives_identical_numbers(self):
+        again = oot.score_months(oot.fit_candidates(self.fit_df), self.months)
+        pd.testing.assert_frame_equal(self.results, again)
+
+    def test_pooled_primary_metric_is_the_exposure_weighted_mae_over_every_row(self):
+        frames = pd.concat(self.months.values(), ignore_index=True)
+        pred = self.predictors[config.BENCHMARK](frames)
+        w = frames[config.EXPOSURE_COLUMN].to_numpy(float)
+        expected = float(np.sum(w * np.abs(frames[config.TARGET_COLUMN].to_numpy(float) - pred)) / w.sum())
+        self.assertAlmostEqual(self.value(config.BENCHMARK, oot.POOLED), expected, places=10)
+
+    def test_populations_add_up_to_the_pooled_total(self):
+        weight = {p: sum(df.loc[(df[config.SPLIT_COLUMN] == p) if p != oot.ALL else slice(None), config.EXPOSURE_COLUMN].sum()
+                         for df in self.months.values()) for p in oot.POPULATIONS}
+        for candidate in self.predictors:
+            total = self.value(candidate, oot.POOLED) * weight[oot.ALL]
+            parts = sum(self.value(candidate, oot.POOLED, population=p) * weight[p] for p in (oot.DEVELOPMENT, oot.SEALED))
+            self.assertAlmostEqual(total, parts, places=6)
+
+    def test_predictions_do_not_depend_on_the_scored_months_targets(self):
+        month = self.months["202508"]
+        altered = month.assign(**{config.TARGET_COLUMN: month[config.TARGET_COLUMN] * 3 + 1})
+        for name, predict in self.predictors.items():
+            np.testing.assert_array_equal(predict(month), predict(altered), err_msg=name)
+
+    def test_decision_inputs_feed_the_decision_rule(self):
+        monthly, pooled = oot.primary_inputs(self.results)
+        self.assertEqual(set(monthly.columns), {"candidate", "month", "value"})
+        self.assertEqual(len(monthly), 7 * len(self.months))
+        decision = decision_rule.decide(monthly, pooled, decision_rule.load_rule())
+        self.assertIsInstance(decision, dict)
+
+    def test_the_fit_frame_must_be_development_only(self):
+        with self.assertRaises(ValueError):
+            oot.fit_candidates(synthetic_frame(0))  # carries sealed rows
+        with self.assertRaises(KeyError):
+            oot.fit_candidates(self.fit_df.drop(columns=[config.SPLIT_COLUMN]))
+
+    def test_a_missing_automl_file_stops_the_run_unless_allowed(self):
+        with mock.patch.object(config, "load_automl_candidate", return_value=None):
+            with self.assertRaises(FileNotFoundError):
+                oot.fit_candidates(self.fit_df)
+            self.assertNotIn(decision_rule.AUTOML, oot.fit_candidates(self.fit_df, require_automl=False))
+
+    def test_a_subset_with_no_rows_is_skipped(self):
+        only_sealed = {"202508": synthetic_frame(1).query("split == 'sealed_holdout'")}
+        result = oot.score_months(self.predictors, only_sealed)
+        self.assertEqual(set(result.population), {oot.ALL, oot.SEALED})
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
-"""Month loader for the Artifact 8 out-of-time test.
+"""Month loader and candidate scoring for the Artifact 8 out-of-time test.
 
-`load_test_months` reads the five test months (202508 to 202512) from the 2025 panel and checks each
+Part 1, the loader (#201). `load_test_months` reads the five test months (202508 to 202512) from the 2025 panel and checks each
 one before anything is scored. A month that fails any check is blocked and dropped with its reasons,
 never repaired and never zero-filled (`preregistration_art8.json`, `test_scope.month_gate`). The caller
 applies the rest of the rule: with fewer than 3 months passing, no challenger can replace the table.
@@ -14,21 +14,40 @@ What the loader does and does not touch:
   carries, so the sealed municipalities are the same 93 in every month and are never recomputed;
 - it fits and scores nothing.
 
+Part 2, the scoring (#202). `fit_candidates` fits the seven pre-registered candidates once on the July
+development rows (the stratified rate table through `scoring.py`, the five frozen Artifact 7
+configurations, and the AutoML champion through `best_model.refit_code`), and `score_months` scores them
+on the loaded months and pooled, for the primary and the two secondary metrics, on all municipalities,
+the development subset and the sealed subset, and per service. Nothing is tuned and no Aug-Dec row ever
+reaches a fit: the fit functions take only the July frame. This module applies no decision rule and
+writes no lock; `primary_inputs` reshapes the results for `decision_rule.decide`.
+
     python -m unittest discover -s tests -p test_out_of_time.py
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
+import subprocess
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import GradientBoostingRegressor, HistGradientBoostingRegressor, RandomForestRegressor
+from sklearn.linear_model import PoissonRegressor
+from sklearn.model_selection import GroupKFold
+from sklearn.tree import DecisionTreeRegressor
 
 try:
-    from . import config
+    from . import config, decision_rule, scoring
 except ImportError:  # run outside the package
     import config  # type: ignore[no-redef]
+    import decision_rule  # type: ignore[no-redef]
+    import scoring  # type: ignore[no-redef]
+eb = scoring.eb  # the shared evaluation module scoring.py already puts on sys.path
 
 PANEL_DIR = Path("data/interim/panel_2025")
 PANEL_FILE = "modeling_dataset_v2_{month}.csv"
@@ -157,3 +176,241 @@ def load_test_months(repo: Path = config.REPO_ROOT, months=config.TEST_MONTHS, p
         df[config.SPLIT_COLUMN] = df[config.GROUP_COLUMN].map(label_of)  # from the manifest, never recomputed
         result.months[month] = df
     return result
+
+
+# --- Part 2: fit once on July development, score the months --------------------------------------
+FIT_FILE = Path("data/interim") / f"modeling_dataset_v2_{config.FIT_MONTH}.csv"
+MODEL_CLASSES = {
+    "poisson_regression": PoissonRegressor,
+    "decision_tree": DecisionTreeRegressor,
+    "random_forest": RandomForestRegressor,
+    "hgb_poisson": HistGradientBoostingRegressor,
+    "gradient_boosting": GradientBoostingRegressor,
+}
+POOLED, ALL = "pooled", "all"
+POPULATIONS = (ALL, DEVELOPMENT, SEALED)
+METRIC_FUNCTIONS = {
+    "exposure_weighted_mae": eb.exposure_weighted_mae,
+    "event_count_mae": eb.event_count_mae,
+    "poisson_deviance": lambda y, p, w: eb.safe_mean_poisson_deviance(y, p),
+}
+# Reproducing the Artifact 7 development scores: the Poisson solver differs in late decimals across
+# machines (the committed notebook records 1.1368 to 1.1408 on the same data), the other models do not.
+REPRODUCTION_TOLERANCE = {"poisson_regression": 5e-3}
+DEFAULT_REPRODUCTION_TOLERANCE = 1e-4
+
+
+def load_fit_frame(repo: Path = config.REPO_ROOT, path: Path = FIT_FILE,
+                   manifest_path: Path = config.SPLIT_MANIFEST_PATH) -> pd.DataFrame:
+    """The July development rows every candidate is fit on (the sealed rows are dropped on load)."""
+    manifest = load_split_manifest(repo / manifest_path)
+    df = pd.read_csv(repo / path, dtype={config.GROUP_COLUMN: str})
+    label_of = manifest.set_index(config.GROUP_COLUMN)[config.SPLIT_COLUMN]
+    if not (df[config.GROUP_COLUMN].map(label_of) == df[config.SPLIT_COLUMN]).all():
+        raise ValueError(f"{path.name} carries split labels that differ from the manifest")
+    return df.loc[df[config.SPLIT_COLUMN] == DEVELOPMENT].reset_index(drop=True)
+
+
+def _check_fit_frame(fit_df: pd.DataFrame) -> None:
+    if config.SPLIT_COLUMN not in fit_df.columns:
+        raise KeyError("the fit frame needs the split column so the development-only boundary can be checked")
+    if fit_df.empty or (fit_df[config.SPLIT_COLUMN] != DEVELOPMENT).any():
+        raise ValueError("candidates are fit on development rows only; the fit frame is empty or holds other rows")
+
+
+def encode(df: pd.DataFrame, columns=None) -> pd.DataFrame:
+    """One-hot features exactly as Artifact 7 builds them; `columns` aligns a scored frame to the fit."""
+    x = pd.get_dummies(df[config.FEATURE_COLS], columns=config.FEATURE_COLS).astype(float)
+    return x if columns is None else x.reindex(columns=columns, fill_value=0.0)
+
+
+def make_estimator(name: str, params: dict):
+    return MODEL_CLASSES[name](**config.FIXED_SETTINGS[name], **params)
+
+
+def fit_candidates(fit_df: pd.DataFrame, repo: Path = config.REPO_ROOT, require_automl: bool = True) -> dict:
+    """Fit every pre-registered candidate once on `fit_df` (July development rows) and freeze it.
+
+    Returns candidate name -> a function that maps a frame to its predicted `rate_per_1000`. The
+    candidates are the rate table, the five frozen Artifact 7 configurations and the AutoML champion.
+    """
+    _check_fit_frame(fit_df)
+    y = fit_df[config.TARGET_COLUMN].to_numpy(float)
+    weight = fit_df[config.EXPOSURE_COLUMN].to_numpy(float)
+
+    table = scoring.fit_rate_table(fit_df, model_version=config.FIT_MONTH)
+    predictors = {config.BENCHMARK: lambda df: scoring.predict(df, table, "OUT_OF_TIME")["predicted_rate_per_1000"].to_numpy(float)}
+
+    x = encode(fit_df)
+    for name, params in config.load_frozen_candidates(repo).items():
+        model = make_estimator(name, params).fit(x, y, sample_weight=weight)
+        predictors[name] = lambda df, m=model, c=tuple(x.columns): m.predict(encode(df, c))
+
+    champion = config.load_automl_candidate(repo)
+    if champion is None:
+        if require_automl:
+            raise FileNotFoundError(f"{config.AUTOML_SEARCH_PATH} is missing; the AutoML slot cannot be filled")
+    else:
+        namespace = {"train_df": fit_df}
+        exec(champion["refit_code"], namespace)  # the file's own refit recipe, params exactly as saved
+        predictors[decision_rule.AUTOML] = lambda df, ns=namespace: ns["model"].predict(ns["encode"](df))
+    return predictors
+
+
+def _metrics(y, pred, weight) -> dict:
+    return {name: float(fn(y, pred, weight)) for name, fn in METRIC_FUNCTIONS.items()}
+
+
+def score_months(predictors: dict, months: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Score every candidate on each month and pooled over all of them.
+
+    Long table with columns candidate, month (a month code or "pooled"), population ("all",
+    "development" or "sealed_holdout"), service ("all" or one of the five), metric, value. A subset with
+    no rows (for example the development population of a frame that only holds sealed rows) is skipped.
+    """
+    if not months:
+        raise ValueError("no month to score")
+    frames = pd.concat([df.assign(_month=month) for month, df in sorted(months.items())], ignore_index=True)
+    rows = []
+    for name, predict in predictors.items():
+        pred = np.asarray(predict(frames), dtype=float)
+        if not np.isfinite(pred).all():
+            raise ValueError(f"{name}: non-finite predictions; refusing to score")
+        for scope in [*sorted(months), POOLED]:
+            in_scope = np.ones(len(frames), bool) if scope == POOLED else (frames["_month"] == scope).to_numpy()
+            for population in POPULATIONS:
+                in_pop = in_scope if population == ALL else in_scope & (frames[config.SPLIT_COLUMN] == population).to_numpy()
+                for service in (ALL, *config.SERVICES):
+                    keep = in_pop if service == ALL else in_pop & (frames["category"] == service).to_numpy()
+                    if not keep.any():
+                        continue
+                    values = _metrics(frames.loc[keep, config.TARGET_COLUMN].to_numpy(float), pred[keep],
+                                      frames.loc[keep, config.EXPOSURE_COLUMN].to_numpy(float))
+                    rows.extend({"candidate": name, "month": scope, "population": population, "service": service,
+                                 "metric": metric, "value": value} for metric, value in values.items())
+    return pd.DataFrame(rows)
+
+
+def primary_inputs(results: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
+    """The decision inputs: the primary metric on all municipalities, per month and pooled."""
+    primary = results[(results["metric"] == config.PRIMARY_METRIC) & (results["population"] == ALL)
+                      & (results["service"] == ALL)]
+    monthly = primary.loc[primary["month"] != POOLED, ["candidate", "month", "value"]].reset_index(drop=True)
+    pooled = primary.loc[primary["month"] == POOLED].set_index("candidate")["value"]
+    return monthly, pooled
+
+
+def score_candidates(fit_df: pd.DataFrame, months: dict[str, pd.DataFrame], repo: Path = config.REPO_ROOT) -> pd.DataFrame:
+    """Fit once on `fit_df`, then score the months: the one call the out-of-time script makes."""
+    return score_months(fit_candidates(fit_df, repo), months)
+
+
+def reproduce_art7_development(fit_df: pd.DataFrame, repo: Path = config.REPO_ROOT) -> pd.DataFrame:
+    """Re-score the frozen configurations and the rate table with the Artifact 7 development CV (July only).
+
+    Compares each cv_test_mae with the value in `decision_rule_preholdout_202507.json`. This reads no
+    month other than the fit frame, so it can be run freely while the scoring is being built.
+    """
+    _check_fit_frame(fit_df)
+    art7 = json.loads((repo / config.DECISION_RULE_PATH).read_text(encoding="utf-8"))
+    y = fit_df[config.TARGET_COLUMN].to_numpy(float)
+    weight = fit_df[config.EXPOSURE_COLUMN].to_numpy(float)
+    groups = fit_df[config.GROUP_COLUMN].to_numpy()
+    x = encode(fit_df)
+    reference = dict(art7["development_cv_test_mae"])
+    reference[config.BENCHMARK] = art7["benchmark_development_cv_test_mae"]
+
+    def benchmark_fit_predict(train_idx, val_idx):
+        table = eb.fit_stratified_rate_benchmark(fit_df.iloc[train_idx], split_col=None)
+        return (eb.predict_stratified_rate_benchmark(table, fit_df.iloc[train_idx]),
+                eb.predict_stratified_rate_benchmark(table, fit_df.iloc[val_idx]))
+
+    rows = []
+    _, summary = eb.grouped_oof_evaluation(benchmark_fit_predict, y, groups, weight, split=fit_df[config.SPLIT_COLUMN])
+    rows.append((config.BENCHMARK, summary["cv_test_mae"]))
+    for name, params in config.load_frozen_candidates(repo).items():
+        _, summary = eb.estimator_oof_evaluation(lambda n=name, p=params: make_estimator(n, p), x, y, groups, weight,
+                                                 split=fit_df[config.SPLIT_COLUMN])
+        rows.append((name, summary["cv_test_mae"]))
+    out = pd.DataFrame(rows, columns=["candidate", "reproduced"])
+    out["art7"] = out["candidate"].map(reference)
+    out["abs_diff"] = (out["reproduced"] - out["art7"]).abs()
+    out["tolerance"] = out["candidate"].map(lambda n: REPRODUCTION_TOLERANCE.get(n, DEFAULT_REPRODUCTION_TOLERANCE))
+    out["within_tolerance"] = out["abs_diff"] <= out["tolerance"]
+    return out
+
+
+# --- Part 3: preflight, hashes and the lock (used by scripts/evaluate_out_of_time_once.py) -------
+def sha256_lf(path: Path) -> str:
+    """sha256 of the file with CRLF read as LF, the convention of the pre-registration's hashes."""
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def check_preregistration(repo: Path = config.REPO_ROOT) -> dict:
+    """Check that the pre-registration and `config.py` still say the same thing; raise listing every mismatch.
+
+    Returns the pre-registration. The margin and tie order are cross-checked by `decision_rule.load_rule`.
+    """
+    pre = json.loads((repo / config.PREREGISTRATION_PATH).read_text(encoding="utf-8"))
+    candidates = pre["candidates"]
+    expected = {
+        "test months": (pre["test_scope"]["months"], list(config.TEST_MONTHS)),
+        "fit month": (pre["fit_scope"]["reference_month"], config.FIT_MONTH),
+        "features": (pre["features"], list(config.FEATURE_COLS)),
+        "target": (pre["target"], config.TARGET_COLUMN),
+        "exposure": (pre["exposure"], config.EXPOSURE_COLUMN),
+        "primary metric": (pre["metrics"]["primary"], config.PRIMARY_METRIC),
+        "secondary metrics": (pre["metrics"]["secondary"], list(config.SECONDARY_METRICS)),
+        "frozen configurations": (candidates["frozen_artifact7_configs"], config.load_frozen_candidates(repo)),
+        "fixed settings": (candidates["fixed_settings"], config.FIXED_SETTINGS),
+        "AutoML source": (candidates["automl_slot"]["source"], str(config.AUTOML_SEARCH_PATH)),
+        "sealed municipalities": (EXPECTED_SEALED_MUNICIPALITIES, EXPECTED_SEALED_MUNICIPALITIES),
+    }
+    problems = [f"{name}: pre-registration {got!r} != config {want!r}" for name, (got, want) in expected.items() if got != want]
+    for name, entry in pre["art7_inputs"].items():
+        path = repo / entry["path"]
+        if not path.is_file() or sha256_lf(path) != entry["sha256_lf"]:
+            problems.append(f"Artifact 7 input {name} is missing or differs from its registered hash")
+    decision_rule.load_rule(repo)  # margin against the ART 7 files, month rule and tie order
+    if problems:
+        raise ValueError("the pre-registration and the code disagree:\n  " + "\n  ".join(problems))
+    return pre
+
+
+def git_state(repo: Path, paths) -> dict:
+    """HEAD commit and whether each path is tracked and unmodified (the registration predates the test)."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True).stdout.strip()
+    state = {"commit": git("rev-parse", "HEAD") or None, "clean": {}}
+    for path in paths:
+        tracked = bool(git("ls-files", "--error-unmatch", str(path)))
+        state["clean"][str(path)] = tracked and not git("status", "--porcelain", "--", str(path))
+    return state
+
+
+def build_lock(repo: Path, pre: dict, loaded: LoadedMonths, fit_df: pd.DataFrame, results: pd.DataFrame,
+               decision: dict, reproduction: pd.DataFrame, git: dict) -> dict:
+    """Everything the lock records: the decision, every metric, and the hash of each input."""
+    champion = config.load_automl_candidate(repo)
+    month_files = {m: repo / PANEL_DIR / PANEL_FILE.format(month=m) for m in config.TEST_MONTHS}
+    return {
+        "artifact": "out_of_time_lock",
+        "issue": "#203",
+        "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "status": "frozen; the test is scored once and this file is never overwritten except by a reported protocol deviation (--force)",
+        "git": git,
+        "preregistration": {"path": str(config.PREREGISTRATION_PATH), "sha256_lf": sha256_lf(repo / config.PREREGISTRATION_PATH)},
+        "automl_search": {"path": str(config.AUTOML_SEARCH_PATH), "sha256_lf": sha256_lf(repo / config.AUTOML_SEARCH_PATH),
+                          "estimator": champion["estimator"] if champion else None},
+        "fit": {"month": config.FIT_MONTH, "rows": int(len(fit_df)),
+                "municipalities": int(fit_df[config.GROUP_COLUMN].nunique()),
+                "source_sha256_lf": sha256_lf(repo / FIT_FILE)},
+        "months": {m: {"path": str(PANEL_DIR / PANEL_FILE.format(month=m)), "sha256_lf": sha256_lf(p) if p.is_file() else None,
+                       "rows": int(len(loaded.months[m])) if m in loaded.months else None,
+                       "passed_completeness_gate": m in loaded.months}
+                   for m, p in month_files.items()},
+        "blocked_months": loaded.blocked,
+        "reproduction_of_art7_development_scores": reproduction.round(10).to_dict("records"),
+        "decision": decision,
+        "results": results.round(10).to_dict("records"),
+    }
