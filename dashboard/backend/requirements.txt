@@ -1,8 +1,13 @@
 # Runtime dependencies for the Vercel deployment of the dashboard backend (issue #227).
-# Deliberately minimal: no pandas, scikit-learn, uvicorn or alembic, so the serverless bundle
-# stays light. Versions follow the bounds declared in the root pixi.toml [feature.dashboard].
-fastapi>=0.115,<1
-pydantic>=2.7,<3
-pydantic-settings>=2.2,<3
-SQLAlchemy>=2.0,<3
-psycopg[binary]>=3.2,<4
+#
+# Pinned to the exact versions resolved in the root pixi.lock under [feature.dashboard] running on
+# Python 3.14, so a Vercel deploy installs what local and CI already test (see .python-version).
+#
+# Uploads are off in the public deployment: /datasets answers 503 (app/main.py), so the scoring
+# stack that POST /datasets needs -- pandas, numpy, scipy, scikit-learn, python-multipart -- and
+# the repo's src/ tree are deliberately NOT shipped in this bundle.
+fastapi==0.142.2
+pydantic==2.13.5
+pydantic-settings==2.15.0
+SQLAlchemy==2.1.1
+psycopg[binary]==3.3.4

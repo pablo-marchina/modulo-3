@@ -8,3 +8,4 @@ alembic/
 alembic.ini
 scripts/
 load_neon.py
+upload_month.py

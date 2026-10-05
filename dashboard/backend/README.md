@@ -14,9 +14,12 @@ The served `dashboard` environment carries FastAPI, uvicorn, pydantic, pydantic-
 SQLAlchemy, psycopg, Alembic, pytest and httpx, defined under `[feature.dashboard]`, plus the
 scoring stack (`pandas`, `numpy`, `scipy`, `scikit-learn`, `python-multipart`) because
 `POST /datasets` scores the uploaded month on the request path. It opts out of the notebook
-stack with `no-default-feature`. A dashboard-only deployment must also ship `src/final_model`
-and `src/evaluation`. The `dashboard-load` environment is the same feature, used for the one-off
-loader.
+stack with `no-default-feature`. The `dashboard-load` environment is the same feature, used for
+the one-off loader.
+
+The **public deployment does not ship the scoring stack nor `src/`**: uploads are off there and
+`POST /datasets` answers `503` (see *Deploy*). `requirements.txt` pins only the light runtime
+deps to the versions in `pixi.lock` on Python 3.14, so the serverless bundle stays small.
 
 ## Configuration
 
@@ -56,6 +59,9 @@ DASHBOARD_API_KEY=your-api-key
 ALLOWED_ORIGINS=https://<frontend-url>
 ENVIRONMENT=production
 DASHBOARD_MODE=public
+# Uploads are off in the public deployment, so /datasets answers 503. Setting ENABLE_UPLOADS=true
+# would serve POST /datasets, but only if the bundle also ships the scoring stack and src/.
+ENABLE_UPLOADS=false
 ```
 
 Deploy with the Vercel CLI:
@@ -64,10 +70,12 @@ Deploy with the Vercel CLI:
 vercel deploy --prod --token <VERCEL_TOKEN>    # run from dashboard/backend, or set Root Directory
 ```
 
-`GET /health` runs `select 1`, so it is also the keep-alive target: an external monitor
-(UptimeRobot) pings `https://g03-dashboard-api.vercel.app/health` every 5 minutes so the Vercel
-function and the Neon compute (which scales to zero after 5 minutes of inactivity on the Free
-plan) stay warm.
+`GET /health` runs `select 1` and also reports the active `environment`, `DASHBOARD_MODE`
+(`mode`) and whether uploads are served (`uploads`). An external monitor (UptimeRobot) pings
+`https://g03-dashboard-api.vercel.app/health` every 5 minutes, which keeps the Neon compute
+(which scales to zero after 5 minutes of inactivity on the Free plan) awake around the clock and
+therefore spends the monthly compute allowance. The ping does **not** guarantee Vercel keeps the
+function instance warm.
 
 - Monitor: UptimeRobot `G03 dashboard API` (id `804172924`), HTTP, `300s` interval, owner
   `@matheus.almeida`.
