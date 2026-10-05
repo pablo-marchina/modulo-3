@@ -32,9 +32,9 @@ GRADED_SCOPE = "hospitalar network only; the non-hospitalar export is extracted 
 # plan), with no provider name or identifier; the #207 scope asks for counts-only reports under
 # assets/data_quality/, and the §4.1.8 privacy update (#214) classifies this content.
 CLASSIFICATION_NOTE = (
-    "Counts only; no provider names or identifiers. Aggregate counts derived from the "
-    "PARTNER_CONFIDENTIAL export, allowed by the #207 scope and classified by the §4.1.8 "
-    "privacy update (#214)."
+    "Aggregate counts only; no provider names or identifiers. Derived from the "
+    "PARTNER_CONFIDENTIAL export. Committing these counts is requested by the #207 scope; the "
+    "§4.1.8 privacy update (#214) has not classified this content yet."
 )
 PARTNER_RAW_DIR = Path("data") / "raw" / "partner" / "extracted"
 NETWORK_DIR = Path("data") / "interim" / "network"

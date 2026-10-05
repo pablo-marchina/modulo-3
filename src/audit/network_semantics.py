@@ -60,9 +60,10 @@ def plan_semantics(network, share_sum_tolerance: float) -> dict:
     n_over = int((cell_sum > 1.0 + share_sum_tolerance).sum())
     n_zero = int((cell_sum <= share_sum_tolerance).sum())
     n_full = int(((cell_sum - 1.0).abs() <= share_sum_tolerance).sum())
-    # A cell is "declared" when at least one of its providers carries a non-zero share: the export
-    # is only useful for the provider layer where a plan's providers are declared at all.
-    n_declared = int((cell_sum > 0).sum())
+    # A cell is "declared" when its summed share clears the same tolerance `zero_share_cells` is
+    # measured against, so the two counts partition the cells exactly (declared + zero == cells).
+    # The export is only useful for the provider layer where a plan's providers are declared.
+    n_declared = int((cell_sum > share_sum_tolerance).sum())
 
     # A provider that repeats inside one plan cell with more than one share is a conflict.
     n_duplicate_keys = int(len(provider_nunique))
@@ -186,6 +187,8 @@ def _selfcheck() -> None:
     assert metrics["full_share_cells"] == 1
     assert metrics["declared_share_cells"] == 3
     assert abs(metrics["declared_share_cell_share"] - 0.75) < 1e-9
+    # The two counts partition the cells: no cell is both declared and zero-share.
+    assert metrics["declared_share_cells"] + metrics["zero_share_cells"] == metrics["cells"]
     assert metrics["duplicate_conflict_keys"] == 1
 
     thresholds = {
