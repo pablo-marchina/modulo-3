@@ -41,7 +41,8 @@ Every invariant below runs on every build and the script exits non-zero if one f
 8.  frozen evidence -- three independent ties to artifacts this script only ever reads. The
     out-of-fold fold-mean primary metric reproduces `benchmark_development_cv_test_mae` from the
     pre-holdout decision rule; the sealed metrics reproduce every value pinned in the
-    sealed-holdout lock; and the out-of-fold dispersion coverage reproduces the committed
+    sealed-holdout lock, and a pinned metric that cannot be recomputed at all fails on its own
+    rather than being skipped; and the out-of-fold dispersion coverage reproduces the committed
     uncertainty artifact, at its frozen seed and draw count. Together these are what prove the
     frozen model, the sealed-holdout definition and the dispersion ranges are unchanged -- on the
     July 2025 data all three reproduce to the last bit;
@@ -92,6 +93,38 @@ from evaluation_benchmark import (  # noqa: E402  (sys.path set up by the scorin
     compute_metrics,
     grouped_oof_evaluation,
 )
+
+# `config`, `scoring` and `uncertainty` are generic top-level names, reached by putting their
+# directories on sys.path the way notebook 7 and the other scripts do. A different `config.py`
+# earlier on sys.path would shadow the pre-registration and this script would run happily against
+# the wrong fit month, so every module is pinned to the file it must have come from. Checked at
+# import time, before any constant below is read from one of them.
+_EXPECTED_MODULE_FILES = {
+    "config": REPO_ROOT / "src" / "final_model" / "config.py",
+    "scoring": REPO_ROOT / "src" / "final_model" / "scoring.py",
+    "uncertainty": REPO_ROOT / "src" / "final_model" / "uncertainty.py",
+    "xlsx_writer": REPO_ROOT / "src" / "reporting" / "xlsx_writer.py",
+    "evaluation_benchmark": REPO_ROOT / "src" / "evaluation" / "evaluation_benchmark.py",
+}
+
+
+def _assert_module_provenance() -> None:
+    """Fail loudly if any of the flat module names resolved to a file outside this repository."""
+    shadowed = {}
+    for name, expected in _EXPECTED_MODULE_FILES.items():
+        module = sys.modules.get(name)
+        imported = getattr(module, "__file__", None) if module is not None else None
+        resolved = Path(imported).resolve() if imported else None
+        if resolved != expected.resolve():
+            shadowed[name] = {"expected": str(expected), "imported": str(resolved)}
+    if shadowed:
+        raise SystemExit(
+            "A module was shadowed by another file of the same name on sys.path, so this run would "
+            f"use the wrong definitions: {shadowed}"
+        )
+
+
+_assert_module_provenance()
 
 REFERENCE_MONTH = config.FIT_MONTH
 PERIOD = f"{REFERENCE_MONTH[:4]}-{REFERENCE_MONTH[4:]}"
@@ -388,6 +421,24 @@ def score_sealed(development: pd.DataFrame, sealed: pd.DataFrame):
 
 
 # --- assembly -----------------------------------------------------------------------------------
+def _as_counts(name: str, values: np.ndarray) -> np.ndarray:
+    """Return `values` as int64, raising rather than truncating if any is not a whole number.
+
+    Used for the columns the dictionary types as counts (exposure, claim count, training-support
+    exposure). All three are sums of whole things in the source data, so a fractional value means
+    something upstream changed and should stop the build, not be silently rounded into the
+    partner's table.
+    """
+    bad = ~np.isfinite(values) | (values != np.floor(values))
+    if bad.any():
+        first = int(np.flatnonzero(bad)[0])
+        raise ValueError(
+            f"{name}: {int(bad.sum())} value(s) are not whole numbers (first at row {first}: "
+            f"{values[first]!r}); refusing to write a count column that would need rounding"
+        )
+    return values.astype(np.int64)
+
+
 def build_base(
     frame: pd.DataFrame,
     segments: pd.Series,
@@ -415,6 +466,11 @@ def build_base(
     folds = pd.Series(pd.NA, index=frame.index, dtype="Int64")
     folds.loc[development_positions] = development_folds
 
+    # Rates and expected events are genuinely fractional, so they stay float. Exposure, the claim
+    # count and the training-support exposure are counts of whole things, and the column dictionary
+    # types them as counts, so they are emitted as integers rather than rendering "4.0" for four
+    # claims. `_as_counts` refuses to truncate: a value that is not already whole is a data problem
+    # and raises instead of being quietly rounded. The float copies below are only for arithmetic.
     exposure = frame[EXPOSURE_COLUMN].to_numpy(dtype=float)
     observed_rate = frame[TARGET_COLUMN].to_numpy(dtype=float)
     predicted_rate = scored["predicted_rate_per_1000"].to_numpy(dtype=float)
@@ -430,8 +486,8 @@ def build_base(
         "service": frame["category"].to_numpy(),
         "age_bucket": frame["age_bucket"].to_numpy(),
         "sex": frame["SEXO"].to_numpy(),
-        "exposure_active_beneficiaries": exposure,
-        "observed_claim_count": observed_count,
+        "exposure_active_beneficiaries": _as_counts(EXPOSURE_COLUMN, exposure),
+        "observed_claim_count": _as_counts(COUNT_COLUMN, observed_count),
         "observed_rate_per_1000": observed_rate,
         "predicted_rate_per_1000": predicted_rate,
         "predicted_expected_events": predicted_events,
@@ -453,7 +509,10 @@ def build_base(
         # plain numpy array would turn the whole column into floats and print "3.0" for fold 3.
         "oof_fold": folds,
         "training_support_n": scored["training_support_n"].to_numpy(),
-        "training_support_exposure": scored["training_support_exposure"].to_numpy(),
+        "training_support_exposure": _as_counts(
+            "training_support_exposure",
+            scored["training_support_exposure"].to_numpy(dtype=float),
+        ),
         "fallback_level": scored["fallback_level"].to_numpy(),
         "out_of_support_flag": scored["out_of_support_flag"].to_numpy(),
         "segment_label": frame[GROUP_COLUMN].map(segments).to_numpy(),
@@ -725,18 +784,35 @@ def assert_frozen_evidence(
         sealed["predicted_rate_per_1000"].to_numpy(dtype=float),
         exposure=sealed["exposure_active_beneficiaries"].to_numpy(dtype=float),
     )
+    # Every metric the lock pins must actually be recomputable. A pinned name that `compute_metrics`
+    # does not produce -- because it was renamed, or dropped from the metric set -- would otherwise
+    # be skipped while the check below still claimed that all of them matched, which would let the
+    # frozen evidence drift unverified. So the unrecomputable ones are collected and failed on their
+    # own, before anything is said about agreement.
     drifted = {}
+    unrecomputable = {}
+    compared = []
     for locked_name, locked_value in frozen["sealed_metrics"].items():
         metric = locked_name.removeprefix("sealed_")
         if metric not in metrics:
+            unrecomputable[locked_name] = sorted(metrics)
             continue
+        compared.append(metric)
         gap = abs(float(metrics[metric]) - locked_value)
         if gap > METRIC_TOLERANCE:
             drifted[metric] = {"recomputed": float(metrics[metric]), "locked": locked_value, "delta": gap}
+
+    pinned = len(frozen["sealed_metrics"])
+    _check(results, "every_pinned_sealed_metric_can_be_recomputed", not unrecomputable,
+           f"{len(unrecomputable)} of {pinned} metric(s) pinned in "
+           f"{frozen['sealed_lock_artifact']} are not produced by compute_metrics, so they cannot "
+           f"be verified: {unrecomputable}" if unrecomputable
+           else f"all {pinned} pinned metric(s) are produced by compute_metrics")
+
     _check(results, "sealed_metrics_reproduce_the_sealed_holdout_lock", not drifted,
            f"drift against {frozen['sealed_lock_artifact']}: {drifted}" if drifted
-           else f"all {len(frozen['sealed_metrics'])} pinned metric(s) match within "
-                f"{METRIC_TOLERANCE:g}")
+           else f"all {len(compared)} of {pinned} pinned metric(s) match within "
+                f"{METRIC_TOLERANCE:g} ({', '.join(sorted(compared))})")
 
     # The dispersion draws must also be the frozen ones: same seed, same draw count, and the same
     # out-of-fold coverage the uncertainty artifact committed.

@@ -217,9 +217,14 @@
       "detail": "fold-mean exposure-weighted MAE 1.1023167089651962 vs frozen 1.1023167089651962 (delta 0.00e+00, tolerance 1e-09)"
     },
     {
+      "invariant": "every_pinned_sealed_metric_can_be_recomputed",
+      "passed": true,
+      "detail": "all 6 pinned metric(s) are produced by compute_metrics"
+    },
+    {
       "invariant": "sealed_metrics_reproduce_the_sealed_holdout_lock",
       "passed": true,
-      "detail": "all 6 pinned metric(s) match within 1e-09"
+      "detail": "all 6 of 6 pinned metric(s) match within 1e-09 (event_count_mae, exposure_weighted_mae, mae, poisson_deviance, r2, rmse)"
     },
     {
       "invariant": "dispersion_draws_use_the_frozen_seed_and_count",
