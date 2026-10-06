@@ -1247,7 +1247,7 @@ Text-code integration. Each claim above maps to a specific executed location: th
 
 ### 4.5. Evaluation
 
-The estimator recommended by the July comparison is the stratified-rate benchmark described in §4.4.3 and §4.4.5. The pre-registered out-of-time test of Section 2.2 confirms or replaces that choice, and this section is updated with its result. It is the exposure-weighted mean observed claim rate per beneficiary state, service category, age bucket, and sex, applied as a lookup table: it fits no parameters, needs no machine-learning runtime, and every figure it produces can be audited against the input table. Section 4.4.5 shows why it is the recommended estimator: none of the five tuned challengers beats it by the predeclared margin, on the development folds or on the sealed municipality holdout, and the nearest challenger is a practical tie rather than an improvement.
+The estimator recommended by the July comparison is the stratified-rate benchmark described in §4.4.3 and §4.4.5. The pre-registered out-of-time test of Section 2.2 confirmed that choice, and §4.5.2 reports the evidence. The estimator is the exposure-weighted mean observed claim rate per beneficiary state, service category, age bucket, and sex, applied as a lookup table: it fits no parameters, needs no machine-learning runtime, and every figure it produces can be audited against the input table. Section 4.4.5 shows why it is the recommended estimator: none of the five tuned challengers beats it by the predeclared margin, on the development folds or on the sealed municipality holdout, and the nearest challenger is a practical tie rather than an improvement.
 
 Why this is the right solution for the business problem. Section 4.1 frames the partner's need as prioritizing municipalities and service categories in a non-vertically-integrated market without a reliable way to observe true patient demand. The benchmark answers that question at the granularity the data supports: it estimates the observed utilization rate per stratum and ranks municipalities by expected claim volume, which is what a planner uses to allocate attention. It keeps the geographic axis, the axis a market-access decision is organized by, transparent enough that a regional lead can read the estimate back to the observed rate and challenge it.
 
@@ -1313,6 +1313,215 @@ Every value the system serves carries exactly one evidence type, so a reader can
 - **Demand that was never billed.** A valid zero means no observed claim, not no clinical need; care paid out of pocket or delivered in the public system (SUS) is outside the data.
 
 Each layer adds an assumption to the one before it, so its figures carry more uncertainty than the layer it builds on. A `POST_STRATIFIED` or `SCENARIO_ALLOCATED` figure is never more certain than the `MODEL_PREDICTED` value it was split from, and it should not be read with the precision its decimals suggest (R10).
+
+#### 4.5.2. Evaluating the Final Model
+
+This subsection reports the evidence behind the final model. The sealed municipality holdout was used once in §4.4.5, so it cannot also choose the final model. The final choice is therefore made by a pre-registered, one-shot out-of-time test on August to December 2025. The decision file `assets/final_model/final_model_decision_art8.{json,md}` records the result, and every figure from the test is read from the lock that the test wrote, `assets/final_model/out_of_time_lock_2025.json`. Each paragraph and table below names the asset file its numbers come from. None of them is entered by hand or recomputed for this text.
+
+##### Pre-registration
+
+The test was fixed before any month after July 2025 was scored. `assets/final_model/preregistration_art8.{json,md}` was committed on 2026-09-29. The out-of-time lock was written on 2026-10-05 (`created_utc` 22:31 UTC in the lock) and records the SHA-256 of the pre-registration, the AutoML search file and the sensitivity declaration. All three hashes match the committed files. The pre-registration fixes:
+
+- **Fit scope.** Every candidate is fit once on the July 2025 development rows (15,835 rows, 357 municipalities), as in §4.4, and then frozen. Nothing is refit or tuned on any later month.
+- **Candidates.** The stratified rate table is the reference. The challengers are the five frozen §4.4 configurations, read from `decision_rule_preholdout_202507.json`, and one AutoML champion taken from `automl_search_202507.json` as it stood on 2026-09-30.
+- **Test scope.** The test covers the months 202508 to 202512, scored once by `scripts/evaluate_out_of_time_once.py` (`pixi run evaluate-out-of-time`). The primary population is all North Region municipalities, pooled over the months. The development and sealed municipalities are also reported separately, and those subsets do not decide. A month that fails the ANS completeness check is dropped, never filled with zeros.
+- **Decision rule.** A challenger replaces the table only if two conditions hold. First, its pooled exposure-weighted MAE is lower than the table's by more than a **margin of 0.040714**. Second, it is strictly lower in at least 4 of the 5 months. The margin is 0.1 times the table's development fold standard deviation (0.4071). It is one fixed bar for every challenger. In §4.4.5, by contrast, each challenger's bar depended on its own fold spread. The pre-registration also records that the AutoML development gain over the table (0.0485) was already known and is larger than this margin.
+
+A second file, `assets/final_model/sensitivity_declaration_art8.json`, was committed on 2026-10-05, before any candidate was scored on Aug–Dec. It declares two additions, both reported next to the decision and neither able to change it: an Aug–Oct sensitivity analysis and a volume diagnostic per state and month. It also discloses why they were added. The claim volume of the test months had already been seen to fall in November and December, although no model had been scored on them.
+
+The protocol was carried out with one disclosed deviation. `assets/final_model/out_of_time_run_report_2025.md` reports that the script ran a second time, three minutes after the first, on a reviewer's clone that did not yet contain the first lock. The first run's lock is the official record. Both runs select the same model. Five of the seven candidates' results are identical. Poisson Regression and Random Forest differ in 348 of 2,268 metric entries, by at most 0.0255 (in one sealed-subset cell), and the pooled Poisson Regression value differs by 0.0004. Before scoring, the lock also reproduces every §4.4 development score. Six candidates match exactly or within 2.23 × 10⁻⁸. Poisson Regression differs by 0.00031, inside its registered 0.005 tolerance for the platform-dependent solver (§4.4.2).
+
+##### Out-of-time results
+
+All five months pass the completeness gate (19,865 to 19,920 rows each, per the `months` block of the lock), so the rule runs with n = 5 and needs 4 month wins. The tables below are read from the `results` and `decision` blocks of `out_of_time_lock_2025.json` and match `final_model_decision_art8.md`.
+
+| Candidate | 2025-08 | 2025-09 | 2025-10 | 2025-11 | 2025-12 | Pooled Aug–Dec |
+|---|---:|---:|---:|---:|---:|---:|
+| **Stratified rate table** | **0.4558** | **0.5373** | **0.4957** | 0.7770 | 1.0586 | **0.6652** |
+| AutoML champion (`histgb`) | 0.4533 | 0.5451 | 0.5083 | 0.7753 | 1.0603 | 0.6688 |
+| HGB-Poisson | 0.4637 | 0.5591 | 0.5325 | 0.7734 | 1.0260 | 0.6712 |
+| Decision Tree | 0.4673 | 0.5847 | 0.5397 | 0.8137 | 1.1048 | 0.7023 |
+| Poisson Regression | 0.5679 | 0.6532 | 0.6024 | 0.8441 | 1.1194 | 0.7576 |
+| Random Forest | 0.7496 | 0.8024 | 0.7869 | 0.8738 | 1.0649 | 0.8556 |
+| Gradient Boosting | 0.9304 | 1.0453 | 0.9942 | 1.0880 | 1.3231 | 1.0764 |
+
+*Out-of-time exposure-weighted MAE on `rate_per_1000`, all North Region municipalities (`population = all`, `service = all`), per month and pooled. Every candidate was fit on July 2025 development rows only. Lower is better. Source: `results` in `out_of_time_lock_2025.json`.*
+
+| Challenger | Pooled MAE | Improvement over the table | Months won | Margin met | Wins met | Qualifies |
+|---|---:|---:|---:|:---:|:---:|:---:|
+| AutoML champion | 0.6688 | −0.0036 | 2 of 5 | no | no | no |
+| HGB-Poisson | 0.6712 | −0.0060 | 2 of 5 | no | no | no |
+| Decision Tree | 0.7023 | −0.0372 | 0 of 5 | no | no | no |
+| Poisson Regression | 0.7576 | −0.0925 | 0 of 5 | no | no | no |
+| Random Forest | 0.8556 | −0.1905 | 0 of 5 | no | no | no |
+| Gradient Boosting | 1.0764 | −0.4112 | 0 of 5 | no | no | no |
+
+*Application of the pre-registered rule (margin 0.040714, 4 of 5 wins required). A negative improvement means the challenger is worse than the table. Source: `decision.challengers` in `out_of_time_lock_2025.json`, restated in `final_model_decision_art8.md`.*
+
+**Decision.** No challenger qualifies, so the **stratified rate table is the final model** (`decision.selected = stratified_rate_benchmark`). No challenger meets either condition, let alone both. Every challenger's pooled error is higher than the table's, so the margin is never reached. The two closest challengers, the AutoML champion and HGB-Poisson, each win 2 of the 5 months. The AutoML champion wins August and November and HGB-Poisson wins November and December, by margins of 0.0017 to 0.0327 per month. The table wins the other months.
+
+**Secondary metrics.** The secondary metrics are read from the same lock. Pooled event-count MAE ranks the table first (0.3405, against 0.3424 for AutoML and 0.3436 for HGB-Poisson). Pooled Poisson deviance repeats the pattern of §4.4.5: the table's 10.8183 is the second highest, behind only Gradient Boosting's 11.2460, and Random Forest has the lowest at 10.0045. The deviance penalizes the table's zero-rate strata whenever an event occurs in them. It explains part of the ranking and does not decide it.
+
+**Error over the months.** The table's monthly MAE ranges from 0.4558 to 1.0586, a range of 0.6028 (`dispersion_range` in the lock). Every candidate follows the same pattern, low from August to October and rising in November and December. That shared rise is a property of the months, not of any one model.
+
+**Reported, not deciding.** The lock holds three further analyses.
+
+- *Aug–Oct sensitivity.* The registered rule applied to August–October alone (3 of 3 wins required) also selects the table: 0.4963, against 0.5023 for AutoML with 1 month won and 0.5185 for HGB-Poisson with 0 (`reported_not_deciding.sensitivity`). This window was chosen after the November–December drop was seen, so it is a consistency check, not an independent confirmation.
+- *Volume diagnostic.* The all-states claim volume per 1,000 links, as a ratio to its own Aug–Oct average, is 1.0004, 0.983, 1.0166, 0.787 and 0.6521 for August to December. Seventeen rows of the diagnostic are flagged below the registered 0.8 threshold. Fifteen are state-months, including Acre from September and Roraima at 0.131 in December, and the other two are the all-states totals for November and December (`reported_not_deciding.volume_diagnostics`). This pattern is consistent with claims for the latest months still being reported. The flags never drop a month, so November and December stay in the decision.
+- *Calibration by state.* Pooled over Aug–Dec, the table predicts more events than are observed in every one of the seven states. The ratios run from 1.14 in Pará to 2.46 in Acre and 2.42 in Roraima. Summed over the seven states, it predicts 124,169 events against 102,307 observed, a ratio of 1.21 (`reported_not_deciding.calibration_by_state`). Every challenger shows the same over-prediction in Acre and Roraima, so this is a level shift between the fit month and the test months, not a weakness of one model. The seasonality scan below explains most of it.
+
+##### Comparison with the development and sealed results
+
+The decision file keeps three exposure-weighted MAE values apart, because each answers a different question (`final_model_decision_art8.md`, "Evidence, kept apart"):
+
+| Evidence | Table's MAE | What it measures | Source |
+|---|---:|---|---|
+| Development, out of fold (§4.4.5) | 1.1023 (fold std 0.4071) | Mean of five fold scores on held-out July development municipalities | `decision_rule_preholdout_202507.json` |
+| Sealed municipality holdout (§4.4.5) | 0.8088 | One pooled score on 93 July municipalities never used for fitting or selection | `sealed_holdout_lock_202507.json` |
+| Out of time, Aug–Dec 2025 | 0.6652 | One pooled score on five later months, all municipalities | `out_of_time_lock_2025.json` |
+
+These three numbers are not a trend, and a falling sequence does not mean the model improves over time. They differ in population, in month and in statistic. The development figure is a mean of fold scores. `metrics_by_service_202507.md` shows that the same out-of-fold predictions pooled once give 0.9093 instead of 1.1023. The out-of-time figure also mixes two kinds of municipality. The 357 development municipalities were in the July fit, so for them the test is out of time but not out of place. The 93 sealed municipalities are out of both. The lock reports the two subsets separately:
+
+| Candidate | Development municipalities, pooled | Months won (development) | Sealed municipalities, pooled | Months won (sealed) |
+|---|---:|---:|---:|---:|
+| **Stratified rate table** | **0.6145** | reference | **1.0454** | reference |
+| AutoML champion | 0.6222 | 0 of 5 | 1.0180 | 3 of 5 |
+| HGB-Poisson | 0.6194 | 2 of 5 | 1.0602 | 1 of 5 |
+| Decision Tree | 0.6133 | 2 of 5 | 1.3703 | 0 of 5 |
+| Poisson Regression | 0.7213 | 0 of 5 | 1.0303 | 4 of 5 |
+| Random Forest | 0.8371 | 0 of 5 | 0.9945 | 2 of 5 |
+| Gradient Boosting | 1.0338 | 0 of 5 | 1.3960 | 0 of 5 |
+
+*Out-of-time exposure-weighted MAE by municipality subset, pooled Aug–Dec 2025 (`population = development` and `population = sealed_holdout` in the `results` of `out_of_time_lock_2025.json`). Months won count the months in which the challenger's monthly MAE is strictly lower than the table's within the same subset, using the same lock entries. These subsets are reported, not deciding.*
+
+On the sealed municipalities the table's error rises from 0.8088 in July to 1.0454 out of time. That is the honest figure for a municipality the table has never seen, in a month it has never seen. Three challengers score below the table on this subset, but none would meet both registered conditions there either.
+
+- Random Forest's advantage (0.0509) is larger than the margin. However, it wins only November and December, the two months the volume diagnostic flags, and loses August to October.
+- Poisson Regression wins 4 of 5 months, but its pooled advantage of 0.0151 is well inside the margin.
+- The AutoML champion's advantage is 0.0274, with 3 months won, so it misses both conditions.
+
+On the development municipalities the Decision Tree is 0.0012 below the table, about thirty times smaller than the margin, and it wins 2 of 5 months.
+
+The ranking of the challengers changes across all three pieces of evidence, while the table keeps its place. In development the table ranks first and HGB-Poisson second, a 0.0047 near-tie. On the sealed holdout Poisson Regression leads, 0.0363 below the table and inside its own threshold. Out of time the table ranks first again, with AutoML and HGB-Poisson closest. Gradient Boosting ranks last every time. Every time, the table is either first or within the predeclared tie band of whichever challenger leads, and no challenger leads in more than one of the three. That pattern supports the table as the final model.
+
+##### Overfitting diagnostics
+
+`assets/final_model/overfitting_diagnostics_202507.md` (`pixi run overfitting-diagnostics`) repeats the generalization checks on the July development rows only.
+
+- **Train–validation gap.** The table's gap is 0.7692 (training 0.3331, validation 1.1023), ranging from 0.2899 to 1.5611 across folds. The Decision Tree has the widest gap at 0.8900. The table fits no parameters beyond stratum means, so its gap cannot come from model flexibility. The report attributes it mostly to estimation noise in strata observed in few municipalities, though it does not test that.
+- **Repeated grouped folds.** Over 5 seeds × 5 folds (25 scores per candidate), the three best means are HGB-Poisson at 1.0299, the table at 1.0768 and Poisson Regression at 1.0996. All three lie within 0.070 of each other, while the scores' standard deviation is about 0.35, so the development order among them is not reliable. The out-of-time test is what settles it.
+- **Learning curve.** The table's validation MAE falls from 2.5029 with 10% of the training municipalities (29 on average) to 1.1023 with 100% (286). It plateaus after 75% (1.1127), with a change of 0.010 against a threshold of 0.102. With few municipalities the table is the worst candidate, and it catches up from about 50%. The table therefore needs broad municipality coverage, which is a requirement of the refresh plan below.
+
+![Learning curve by number of training municipalities](../assets/final_model/learning_curve_202507.png)
+*Figure 4.5.2a - Validation exposure-weighted MAE against the number of training municipalities per fold, July 2025 development rows (`assets/final_model/learning_curve_202507.png`). The bands are one standard deviation.*
+
+![Train vs validation gap by fold](../assets/final_model/overfitting_gap_by_fold_202507.png)
+*Figure 4.5.2b - Train-minus-validation gap per fold and candidate (`assets/final_model/overfitting_gap_by_fold_202507.png`).*
+
+##### Metrics by service
+
+The aggregate metric hides very different services. `assets/final_model/metrics_by_service_202507.md` (`pixi run metrics-by-service`) decomposes the pooled out-of-fold development score by service. The out-of-time lock reports the same breakdown for Aug–Dec.
+
+| Service | Share of events (dev) | Dev MAE | Dev MAE ÷ observed rate | Share of aggregate MAE | Out-of-time pooled MAE |
+|---|---:|---:|---:|---:|---:|
+| `breast_imaging` | 98.40% | 4.2886 | 0.359 | 94.3% | 3.1608 |
+| `biopsy_diagnostic` | — | 0.0382 | 1.114 | 0.8% | 0.0305 |
+| `hormonal_targeted_therapy` | — | 0.0977 | 0.892 | 2.1% | 0.0826 |
+| `other_procedural` | — | 0.0255 | 2.664 | 0.6% | 0.0147 |
+| `radiotherapy` | — | 0.0965 | 2.351 | 2.1% | 0.0373 |
+
+*The stratified rate table by service. The development columns are pooled out-of-fold scores on July development rows (`metrics_by_service_202507.{md,json}`, `records`), and their aggregate is 0.9093. The out-of-time column is pooled over Aug–Dec 2025 for all municipalities (`results` of `out_of_time_lock_2025.json`, `service ≠ all`). The imaging event share is the `imaging_event_share_pct` in the same JSON.*
+
+There are two readings of this table.
+
+- **Absolute error.** Breast imaging carries 98.40% of the development events but only 20% of the exposure, because every service shares the same exposure by construction (§4.5.1). It therefore accounts for 94.3% of the table's aggregate error. The headline MAE is mostly an imaging MAE, averaged with four services whose rates are close to zero.
+- **Error relative to the service's own rate.** Measured this way, imaging is the best-estimated service (0.36). The error exceeds the service's own rate for `other_procedural` (2.66), `radiotherapy` (2.35) and `biopsy_diagnostic` (1.11), and `hormonal_targeted_therapy` is at 0.89. The report finds that both therapy services are estimated worse than imaging under all six estimators. Their figures should be read as orders of magnitude, not planning-grade counts.
+
+The overlap audit (`assets/final_model/service_overlap_202507.md`) finds 5 of 25,967 distinct events (0.02%) counted under two services. All five are shared between biopsy and imaging, and no therapy event is shared, so double counting does not affect the comparison above. Out of time, the table has the lowest error on biopsy, hormonal therapy and radiotherapy. It is narrowly beaten on imaging by AutoML (3.1510 against 3.1608) and on `other_procedural` by Random Forest (0.0127) and Poisson Regression (0.0140), against 0.0147 (`results` in the lock). Imaging is also the service whose error grows across the test months, from 2.1120 in August to 5.1237 in December, which matches the imaging volume drop described under seasonality.
+
+##### Dispersion coverage
+
+Every prediction carries a **dispersion range**, built in `assets/final_model/uncertainty_202507.{md,json}` (`pixi run uncertainty-202507`). The development municipalities are resampled with replacement 200 times (seed 42), the table is refit on each draw, and the 5th and 95th percentiles of each stratum rate become that stratum's range. The resampling unit is the municipality, so the range describes how much the estimated rate moves between municipalities. It is not a confidence or prediction interval, and the documentation never calls it one.
+
+Coverage is checked out of fold: the range and the point prediction are built from each fold's training municipalities and tested on its held-out ones.
+
+- Over all 15,835 development rows, the range contains the observed rate for 83.8% of rows (13,275), or 78.7% weighted by exposure.
+- Of those rows, 59.4% have a zero-width range, because their stratum is all zeros in every draw, and they are covered by construction. On the 6,429 rows with a positive-width range, coverage is 61.3% of rows and 74.4% by exposure. That is the figure that shows how much the range carries, and it is below the nominal 90%.
+- By service, coverage is lowest for breast imaging: 40.8% of rows and 60.2% by exposure, with a median width of 3.09 per 1,000. Radiotherapy reaches 97.0% and `other_procedural` 99.7%, mostly because of zero-width strata.
+- Ten rows fall in strata fed by fewer than 3 municipalities. These are male rows with an unknown age band in Amazonas and Pará, flagged `insufficient_support`, and they are not covered.
+
+On the 93 sealed municipalities, the prediction base reports a coverage of 82.5% (`dispersion_covers_observed_share.SEALED_HOLDOUT` in `assets/final_model/prediction_base_202507.json`), close to the 83.8% out-of-fold figure. Coverage stays below the nominal 90%, most of all for imaging, so the range understates the uncertainty of a single municipality's estimate and should be read as a lower bound on it.
+
+##### AutoML
+
+`assets/final_model/automl_search_202507.{md,json}` (`pixi run automl-search`) records an automatic search that tested whether a wider search would find what the five hand-tuned families missed. FLAML searched 9 classical learners (no deep learning) on the development municipalities only, with the same four features, the same municipality `GroupKFold(5)` and the same primary metric as §4.4. It used seed 42, a 300-second budget and a 90-trial cap. The champion is a `HistGradientBoostingRegressor` with squared-error loss, 49 iterations, `max_leaf_nodes` 925 and `l2_regularization` 126.1. It scored **1.0538** in development, 0.0485 better than the table's 1.1023. LightGBM came second at 1.0674. Two independent runs picked the same champion with an identical leaderboard, and a refit from the saved parameters reproduces 1.053840 exactly.
+
+The development gain was larger than the 0.0407 margin, and the pre-registration records that this was known when the margin was set. The gain did not survive the test. Out of time, the champion's pooled MAE is 0.6688, 0.0036 worse than the table, and it wins 2 of 5 months. On the Aug–Oct window it wins 1 of 3. The champion is the clearest case for the protocol. Of all the challengers it had the largest development advantage, and it was found by the broadest search, which is exactly the situation in which selection on development data overstates performance [45,46]. A test registered before the AutoML champion was scored shows that its advantage was a product of the search, not of the data.
+
+##### Segmentation and seasonality
+
+Neither analysis below feeds any model. Both describe the data that the final model is applied to.
+
+**Municipality segmentation.** `assets/final_model/municipality_segmentation_202507.{md,json}` (`pixi run segment-municipalities`) runs KMeans on 19 municipality features: observed and predicted rate per service, age and sex shares, and log exposure. Scaler, k and centroids are fitted on the 52 development municipalities with at least 1,000 active beneficiaries, and all 450 municipalities are then assigned. k = 3 has the highest silhouette, 0.2178, which indicates weak structure: the segments are a useful summary, not natural clusters.
+
+| Segment | Municipalities | Share of exposure | Mean gap (observed − predicted, per 1,000) | Female share |
+|---|---:|---:|---:|---:|
+| S1 | 144 | 76.07% | +0.1639 | 52.06% |
+| S2 | 264 | 16.07% | −1.6276 | 42.10% |
+| S3 | 42 | 7.86% | −0.4280 | 53.11% |
+
+*Segment statistics, July 2025 (`municipality_segmentation_202507.md`, "Segment stats"). The labels per municipality are in `municipality_segment_labels_202507.json`.*
+
+For the business the segmentation means two things. First, the 264 smaller municipalities of S2 hold 16% of the exposure, and the table predicts 1.63 more events per 1,000 there than are observed, almost entirely in imaging (−1.64). A planner should treat the potential of small municipalities as an upper estimate. Second, the segments cannot separate on service mix, because exposure is shared equally across the five services, so they separate on size, age and sex mix and rate level. The segment label is joined to the prediction base and served by the dashboard's segments view.
+
+![Municipality segmentation](../assets/final_model/figures/municipality_segmentation_202507.png)
+*Figure 4.5.2c - KMeans segmentation of the 450 North Region municipalities, July 2025 (`assets/final_model/figures/municipality_segmentation_202507.png`).*
+
+**Seasonality.** `assets/final_model/seasonality_2025.{md,json}` (`pixi run seasonality-2025`) scans the twelve 2025 months against a constant-rate Poisson null for each service. Breast imaging moves far beyond sampling noise: the ratio of observed to noise standard deviation is 17.85, with φ = 321.74. However, 74.5% of its chi-square comes from November (index 0.836) and December (0.689). From January to October imaging sits on a plateau, with July the highest month of the year (index 1.130). Biopsy (2.66), `other_procedural` (1.54) and hormonal therapy (1.50) move modestly beyond noise. Radiotherapy (1.42) stays within it. Recomputing on development rows alone moves no annual rate by more than 15.8%.
+
+This scan explains the calibration result above. The table was fit on July, the year's highest imaging month, and tested on months that include the year-end drop, so it was bound to over-predict out of time, and imaging accounts for 98% of the events. One year cannot separate a year-end slowdown from a reporting lag. The report notes that hormonal therapy *rises* in December (1.094) while imaging falls, which is hard to explain with a pure reporting lag. No seasonal law is claimed. The seasonal index is offered only as an optional dashboard scenario input, labelled `SCENARIO_ALLOCATED`.
+
+![Seasonal index by service, 2025](../assets/final_model/figures/seasonality_2025.png)
+*Figure 4.5.2d - Seasonal index by service, and the breast-imaging rate against its exposure-expected noise band, 2025 (`assets/final_model/figures/seasonality_2025.png`).*
+
+##### Why this is the right solution for the business
+
+The partner needs to know where breast-cancer-journey utilization sits across the North Region, by municipality and service, in a form that a commercial planner can defend (§4.1.3, §4.1.6). The evidence above supports the rate table for that purpose on four grounds.
+
+1. **No challenger is more accurate.** Three separate tests were run: development folds, sealed municipalities and five later months. None of the six challengers, including the broadest automatic search, beat the table by the predeclared margin in any of them, and the order among the challengers changed from one test to the next.
+2. **The rule was fixed before the test.** The choice comes from a rule written before the test months were scored and applied once. It was not chosen by looking at the results. If the partner asks whether a more complex model was tried, the answer is yes, under a rule that would have selected it.
+3. **Every number can be audited.** Each estimate is an observed rate for a state, service, age bucket and sex, which a regional lead can trace back to the input table (`operational_rate_table_2025.json`). That supports the governance role described in §4.1.6 and the confidentiality limits of §4.1.8, since no opaque model artifact has to be shipped or explained.
+4. **The weak points are known and stated.** The table over-predicts small municipalities (segment S2) and the year-end months, and its therapy-service estimates are weak relative to their own rates. Its dispersion ranges cover about three-quarters of the exposure out of fold. These are properties of the data at this grain, shared by every challenger, and they are stated next to every figure rather than hidden behind a lower headline error.
+
+The table supports one use: ranking and sizing municipalities and services by expected billed utilization. It does not produce patient counts, verified clinical demand or month-ahead forecasts, as stated in §4.5.1.
+
+##### Refresh and contingency plan
+
+**Two versions of the model.** The decision file keeps two versions apart (`final_model_decision_art8.md`, "Evaluation version and operational version").
+
+- The **evaluation version** (`202507`) is the table fit on the 15,835 July development rows. It is frozen, and all the evidence above refers to it.
+- The **operational version** (`2025`, `prediction_origin = OPERATIONAL`) is the same estimator refit on all 238,220 rows of the twelve 2025 months and all 450 municipalities (`assets/final_model/operational_rate_table_2025.json`). Its fallback rate for an unseen stratum is 3.1221 per 1,000. It feeds the prediction base and the dashboard. It is in-sample by construction, and no performance figure is ever quoted for it.
+
+**Refresh, which is built.** A new month published by ANS enters through `POST /datasets` on the dashboard API, or through the CLI `pixi run -e dashboard-load dashboard-upload-month <file>` (`dashboard/API.md`). The upload is validated: required columns, a single month, known categories, no duplicate keys, no sealed or partner-confidential columns. It is then scored with a rate table fit only on the periods before it, so every new month is itself scored out of time before it joins the base. `pixi run build-final-decision` then rewrites the decision record, the operational rate table and the operational prediction base. It reads the frozen lock and rescores nothing.
+
+**Refresh, which is planned operating practice.** The following rules are proposed for the partner's team and are not automated:
+
+- *Cadence.* Refresh monthly, as ANS publishes. Given the volume diagnostic, treat the latest two months as provisional. A month whose state volume falls below 0.8 of that state's reference average, the registered flag of `sensitivity_declaration_art8.json`, is not used to refit until a later publication restores it.
+- *Monitoring.* For each new month, compare the scored month's exposure-weighted MAE with the out-of-time range of the evaluation version (0.4558 to 1.0586), and its predicted-to-observed ratio by state with the calibration ratios above. A month outside that range, or a state that moves well away from its calibration ratio, is reviewed before its figures are used.
+- *Re-opening the comparison.* The model comparison is reopened only when the inputs change: a new feature such as provider-side data, a new region, or at least a full additional year of months. A challenger can then replace the table only under a **new** pre-registration with a fresh test window, such as months of 2026 not yet scored. The sealed municipalities and Aug–Dec 2025 have both been used once and cannot choose a model again.
+
+**Contingency.** Because the model is a lookup table, its failures are data failures, not training failures. The responses are as follows.
+
+| Failure | Detection | Response |
+|---|---|---|
+| A stratum never observed | `fallback_level = table_mean` (10 rows in July, `prediction_base_202507.json`) | Serve the fallback rate, flag the row as out of support, and do not quote it precisely |
+| A stratum fed by fewer than 3 municipalities | `dispersion_status = insufficient_support` (`uncertainty_202507.md`) | Show the range, but keep it out of aggregate evidence |
+| A month fails the completeness gate | Gate in `scripts/evaluate_out_of_time_once.py` and the upload validation | Block the month and never fill it with zeros |
+| A state's volume collapses (e.g. Acre, Roraima at year end) | Volume diagnostic below 0.8 | Keep the month out of the refit and label the state's figures provisional |
+| The operational table drifts from new months | Monitoring against the out-of-time range and calibration ratios | Revert to the last accepted operational table, or to the frozen evaluation version `202507`, while the cause is investigated |
+| The partner needs a finer or different grain | Request outside §4.5.1's layers | Add it as a new, labelled layer (`POST_STRATIFIED` or `SCENARIO_ALLOCATED`), never by silently changing the table |
+
+Every response keeps the evidence chain intact. The frozen locks are never rescored, a refresh never rewrites the out-of-time evidence, and any change of model goes through a new pre-registration.
 
 ## <a name="c5"></a>5. Conclusions and Recommendations
 
