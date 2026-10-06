@@ -23,11 +23,12 @@ export function useMeta() {
  * from the metadata when none is selected. `ready` is false until the metadata has loaded,
  * so views never query every period at once by accident.
  */
-export function useResolvedFilters(filters: Filters): { filters: Filters; ready: boolean } {
+export function useResolvedFilters(filters: Filters) {
   const meta = useMeta();
   const current = meta.data?.periods.find((period) => period.is_current)?.period_code;
   const period = filters.period ?? current;
-  return { filters: { ...filters, period }, ready: period !== undefined };
+  // `meta` is returned so a view can show its error on the blocks that wait for the period.
+  return { filters: { ...filters, period }, ready: period !== undefined, meta };
 }
 
 /**

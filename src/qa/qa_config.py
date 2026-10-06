@@ -121,7 +121,7 @@ PRIVATE_URL_PATTERNS = [
 DELIVERABLE_TEXT_PATHS = [
     "README.md",
     "documents/documentation.md",
-    "documents/evidence_framework_4_4.md",
+    "documents/extras/evidence_framework_4_4.md",
     "notebooks/1_data_download.ipynb",
     "notebooks/7_model_comparison.ipynb",
 ]
