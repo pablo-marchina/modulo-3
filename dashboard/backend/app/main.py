@@ -40,6 +40,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_origins=settings.cors_origins,
             allow_methods=["GET", "POST"],
             allow_headers=["*"],
+            # A browser only reads a response header if CORS exposes it. Without this the
+            # frontend cannot see the X-Total-Count the overview needs to detect truncation.
+            expose_headers=["X-Total-Count"],
         )
 
     @app.exception_handler(GateClosedError)

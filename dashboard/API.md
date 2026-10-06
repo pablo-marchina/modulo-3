@@ -181,7 +181,8 @@ Filtered rows at the (municipality x service x age bucket x sex) grain, ordered 
 | `limit` | int | default 25000, max 100000 |
 
 The response always carries an `X-Total-Count` header with the number of matching rows before
-`limit` is applied, so the caller can detect truncation.
+`limit` is applied, so the caller can detect truncation. CORS exposes that header, so a browser
+can read it across origins.
 
 ```json
 [
