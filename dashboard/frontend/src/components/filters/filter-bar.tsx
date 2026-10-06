@@ -135,7 +135,7 @@ export function FilterBar({ fields = ALL_FIELDS }: { fields?: FilterField[] }) {
                 id="filter-evidence"
                 label="Values shown"
                 value={filters.evidence_type}
-                allLabel="All evidence types"
+                allLabel="All types"
                 options={evidenceOptions}
                 onChange={(value) => setFilter("evidence_type", value as EvidenceType | undefined)}
               />

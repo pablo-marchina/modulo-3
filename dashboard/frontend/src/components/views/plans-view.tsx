@@ -79,7 +79,6 @@ function GateMessage({ response }: { response: PlansResponse }) {
 
 function Totals({ response }: { response: PlansResponse }) {
   const services = response.counted_services;
-  const unit = services.length === 1 ? "expected events" : CROSS_SERVICE_UNIT;
   const scope = (value: string, kind: string) => (value === "SELECTED" ? `selected ${kind}` : `all ${kind}s`);
   // Over every operator and plan the plan shares add up to one, so the totals are the municipality's
   // own figures: the observed beneficiary count and the model's expected events. Only a selection of
@@ -106,7 +105,7 @@ function Totals({ response }: { response: PlansResponse }) {
           caption={services.length === 1 ? `Predicted ${serviceLabel(services[0]).toLowerCase()} events.` : `Summed over the basket, in ${CROSS_SERVICE_UNIT}. Events are not distinct people.`}
         >
           <span className="text-2xl font-semibold">
-            <MeasureValue measure={events} digits={1} unit={unit} />
+            <MeasureValue measure={events} digits={1} />
           </span>
         </StatTile>
       </div>
@@ -160,10 +159,10 @@ function PlanTable({ rows }: { rows: PlanCityRow[] }) {
                 <td className="px-3 py-2 font-mono text-xs">{row.cd_plano}</td>
                 <td className="px-3 py-2">{row.modalidade ?? "Not recorded"}</td>
                 <td className="px-3 py-2">{serviceLabel(row.category)}</td>
-                <td className="px-3 py-2">{row.age_bucket}</td>
+                <td className="whitespace-nowrap px-3 py-2">{row.age_bucket}</td>
                 <td className="px-3 py-2">{sexLabel(row.sexo)}</td>
                 <td className="px-3 py-2">
-                  <MeasureValue measure={postStratified(row.exposure)} compact />
+                  <MeasureValue measure={postStratified(row.exposure)} digits={0} compact />
                 </td>
                 <td className="px-3 py-2">
                   <MeasureValue measure={{ value: row.predicted_expected_events, evidence_type: row.predicted_evidence_type }} digits={3} compact />

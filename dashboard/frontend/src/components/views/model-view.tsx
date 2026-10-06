@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { COLORS } from "@/lib/colors";
-import { BadgeKey, EvidenceLegend, MeasureValue } from "@/components/evidence/evidence-badge";
+import { BadgeKey, EvidenceLegend, MeasureValue, formatNumber, formatTick } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section } from "@/components/layout/wireframe";
-import { PendingBlock } from "@/components/pending-block";
+import { MetricsByService, OutOfTimeResult } from "@/components/views/final-model-evidence";
 import { QueryState } from "@/components/query-state";
 import { TileEmpty } from "@/components/stat-tile";
 import { useModels } from "@/lib/api/hooks";
@@ -34,9 +34,9 @@ function ComparisonChart({ models }: { models: ModelCard[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
-            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
             <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11, fill: COLORS.axis }} />
-            <Tooltip formatter={(value) => Number(value).toFixed(METRIC_DIGITS)} />
+            <Tooltip formatter={(value) => formatNumber(Number(value), METRIC_DIGITS)} />
             <Bar isAnimationActive={false} dataKey="development" name="Development (grouped folds)" fill={COLORS.predicted} radius={[0, 3, 3, 0]} />
             <Bar isAnimationActive={false} dataKey="sealed" name="Sealed municipality holdout" fill={COLORS.neutral} radius={[0, 3, 3, 0]} />
           </BarChart>
@@ -212,16 +212,10 @@ export function ModelView() {
         </QueryState>
       </Section>
 
-      <Section title="Further results">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <PendingBlock title="Out-of-time result">
-            The pre-registered test on August to December 2025, scored once. It appears here when the dashboard API serves
-            the locked result.
-          </PendingBlock>
-          <PendingBlock title="Metrics by service">
-            Validation error for each of the five services, from the same out-of-fold predictions. It appears here when the
-            dashboard API serves it.
-          </PendingBlock>
+      <Section title="How the final model was chosen">
+        <div className="flex flex-col gap-3">
+          <OutOfTimeResult />
+          <MetricsByService />
         </div>
       </Section>
 
@@ -245,14 +239,6 @@ export function ModelView() {
             <li key={limitation}>{limitation}</li>
           ))}
         </ul>
-      </Section>
-
-      <Section title="Who the estimates cannot see">
-        <PendingBlock title="Private-plan coverage by state">
-          The share of each state&apos;s population with a private health plan, from the ANS Caderno de Informação da Saúde
-          Suplementar. Everyone outside that share is outside these estimates. It appears here when the dashboard API serves
-          the table.
-        </PendingBlock>
       </Section>
 
       <Section title="From claims to potential">

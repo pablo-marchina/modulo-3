@@ -40,8 +40,16 @@ export function SegmentsView() {
       <Section title="Segments">
         <QueryState query={segments} label="segments" dependsOn={meta}>
           {(data) => {
+            if (data.length === 0) {
+              return (
+                <TileEmpty>
+                  The dashboard server has no segments for this period, so there is nothing to group. The estimates in the
+                  other views do not depend on them.
+                </TileEmpty>
+              );
+            }
             const rows = data.filter((segment) => !filters.uf || segment.sg_uf === filters.uf);
-            if (rows.length === 0) return <TileEmpty>No segments for this selection.</TileEmpty>;
+            if (rows.length === 0) return <TileEmpty>No municipality of this state is in a segment for this period.</TileEmpty>;
             return (
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
                 {groupByCluster(rows).map((group) => (

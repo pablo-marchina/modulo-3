@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filters-context";
-import { EvidenceBadge, EvidenceLegend, MeasureValue, formatNumber } from "@/components/evidence/evidence-badge";
+import { EvidenceBadge, EvidenceLegend, MeasureValue, formatNumber, formatTick } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section } from "@/components/layout/wireframe";
 import { QueryState } from "@/components/query-state";
 import { StatTile, TileEmpty, TileSkeleton } from "@/components/stat-tile";
@@ -264,7 +264,7 @@ function Distribution() {
                       margin={{ top: 4, right: 56, bottom: 4, left: 8 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
-                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
                       <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 11, fill: COLORS.axis }} />
                       <Tooltip formatter={(value) => formatNumber(Number(value), 1)} />
                       <Bar dataKey="events" name="Expected events" fill={COLORS.predicted} isAnimationActive={false} radius={[0, 3, 3, 0]}>
@@ -297,7 +297,7 @@ function Distribution() {
                     <BarChart data={byAge} margin={{ top: 4, right: 8, bottom: 4, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={COLORS.grid} />
                       <XAxis dataKey="age" tick={{ fontSize: 12, fill: COLORS.axis }} />
-                      <YAxis tick={{ fontSize: 12, fill: COLORS.axis }} width={44} />
+                      <YAxis tick={{ fontSize: 12, fill: COLORS.axis }} width={44} tickFormatter={(value) => formatTick(Number(value))} />
                       <Tooltip formatter={(value) => formatNumber(Number(value), 2)} />
                       {showObserved && <Bar dataKey="observedRate" name="Observed" fill={COLORS.observed} isAnimationActive={false} radius={[3, 3, 0, 0]} />}
                       {showPredicted && <Bar dataKey="predictedRate" name="Predicted" fill={COLORS.predicted} isAnimationActive={false} radius={[3, 3, 0, 0]} />}
@@ -324,7 +324,7 @@ function Distribution() {
                       margin={{ top: 4, right: 56, bottom: 4, left: 8 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
-                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
                       <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: COLORS.axis }} />
                       <Tooltip formatter={(value) => formatNumber(Number(value), 1)} />
                       <Bar dataKey="events" name="Expected events" fill={COLORS.predicted} isAnimationActive={false} radius={[0, 3, 3, 0]}>

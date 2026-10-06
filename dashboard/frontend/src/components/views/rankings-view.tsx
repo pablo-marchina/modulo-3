@@ -5,6 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  LabelList,
   ResponsiveContainer,
   Scatter,
   ScatterChart,
@@ -17,7 +18,7 @@ import { COLORS } from "@/lib/colors";
 import { ExportButton } from "@/components/export-button";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filters-context";
-import { BadgeKey, EvidenceBadge, MeasureValue, formatNumber } from "@/components/evidence/evidence-badge";
+import { BadgeKey, EvidenceBadge, MeasureValue, formatNumber, formatTick } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section } from "@/components/layout/wireframe";
 import { QueryState } from "@/components/query-state";
 import { TileEmpty } from "@/components/stat-tile";
@@ -107,12 +108,19 @@ function RankingChart({ rows, service }: { rows: RankingRow[]; service: string |
       </figcaption>
       <div className="w-full" style={{ height: Math.max(160, data.length * 28 + 40) }}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 64, bottom: 4, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
-            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
             <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11, fill: COLORS.axis }} />
-            <Tooltip formatter={(value) => Number(value).toFixed(1)} />
-            <Bar isAnimationActive={false} dataKey="events" name="Expected events" fill={COLORS.predicted} radius={[0, 3, 3, 0]} />
+            <Tooltip formatter={(value) => formatNumber(Number(value), 1)} />
+            <Bar isAnimationActive={false} dataKey="events" name="Expected events" fill={COLORS.predicted} radius={[0, 3, 3, 0]}>
+              <LabelList
+                dataKey="events"
+                position="right"
+                formatter={(value) => formatNumber(Number(value), 1)}
+                style={{ fontSize: 11, fill: COLORS.axis }}
+              />
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -156,7 +164,7 @@ function ParetoChart({ rows }: { rows: RankingRow[] }) {
               domain={[1, ticks[ticks.length - 1]]}
               ticks={ticks}
               tick={{ fontSize: 12, fill: COLORS.axis }}
-              tickFormatter={(value) => formatNumber(Number(value), 0)}
+              tickFormatter={(value) => formatTick(Number(value))}
               label={{ value: "Beneficiaries (log scale)", position: "insideBottom", offset: -12, fontSize: 12, fill: COLORS.axis }}
             />
             <YAxis

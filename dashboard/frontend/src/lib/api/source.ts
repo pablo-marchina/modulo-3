@@ -4,6 +4,7 @@ import type {
   ExportFile,
   ExportRequest,
   Filters,
+  Health,
   Meta,
   ModelCard,
   PlanFilters,
@@ -31,6 +32,7 @@ export type DataSource = {
   getPlanFilters(period?: string): Promise<PlanFilters>;
   getSegments(period?: string): Promise<Segment[]>;
   getModels(): Promise<ModelCard[]>;
+  getHealth(): Promise<Health>;
   /** `POST /datasets`. Error responses come back as an outcome, not an exception, so the view can list them. */
   uploadDataset(request: UploadRequest): Promise<UploadOutcome>;
 };
