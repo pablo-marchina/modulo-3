@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +28,17 @@ ADOPTION_REL = Path("config") / "temporal_adoption.json"
 
 def load_rules(repo=REPO_ROOT) -> dict:
     return json.loads((Path(repo) / ADOPTION_REL).read_text(encoding="utf-8"))
+
+
+def required_improved(fraction: float, n: int) -> int:
+    """The smallest integer count that satisfies "improve in >= ``fraction`` of ``n`` windows".
+
+    The config stores 0.6666666667 for 2/3, so float arithmetic makes the common case
+    ``2 >= 0.6666666667 * 3 = 2.0000000001`` fail. Recovering the exact rational (2/3) and comparing
+    integers makes the documented ``>= 2 of 3`` rule hold.
+    """
+    frac = Fraction(str(fraction)).limit_denominator(1000)
+    return -(-frac.numerator * n // frac.denominator)  # ceil(num*n / den)
 
 
 def gate(observed: list[dict], rules: dict) -> dict:
@@ -40,7 +52,12 @@ def gate(observed: list[dict], rules: dict) -> dict:
     for candidate, improvements in by_candidate.items():
         n = len(improvements)
         improved = sum(1 for value in improvements if value > g)
-        out[candidate] = {"windows": n, "improved": improved, "pass": n > 0 and improved >= fraction * n}
+        out[candidate] = {
+            "windows": n,
+            "improved": improved,
+            "required": required_improved(fraction, n),
+            "pass": n > 0 and improved >= required_improved(fraction, n),
+        }
     return out
 
 

@@ -6,6 +6,7 @@ developer runs.
 """
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,10 +15,14 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from temporal import (  # noqa: E402
+    adopt,
     diagnostics,
     evaluate,
+    final_eval,
+    final_lock,
     gate,
     global_models,
+    hybrids,
     metrics,
     models,
     panel,
@@ -330,6 +335,128 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertEqual(diag["n_series"], 1)
         self.assertEqual(diag["n_months"], 12)
         self.assertEqual(diag["all_zero_share"], 0.0)
+
+
+def _final_panel():
+    """Four synthetic years; December is a low month except 2025-12, which is a huge outlier.
+
+    If the burned 2025-12 ever entered the factor, the December factor would blow up, so the tests
+    below catch a burn leak as a number, not just as a flag.
+    """
+    rows = []
+    for year in (2023, 2024, 2025, 2026):
+        for month in range(1, 13):
+            rate = 10.0 * (0.7 if month == 12 else 1.0)
+            if year == 2025 and month == 12:
+                rate = 1000.0
+            rows.append(
+                {
+                    "reference_month": f"{year}{month:02d}",
+                    "CD_MUNICIPIO_BENEFICIARIO": "110001",
+                    "SG_UF_BENEFICIARIO": "AC",
+                    "category": "breast_imaging",
+                    "age_bucket": "40-49",
+                    "SEXO": "Feminino",
+                    protocol.EXPOSURE_COLUMN: 1000.0,
+                    protocol.CLAIM_COUNT_COLUMN: rate,
+                    protocol.TARGET_COLUMN: rate,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+class AdoptGateTests(unittest.TestCase):
+    def test_required_improved_recovers_the_documented_two_of_three(self):
+        # The bug: 0.6666666667 * 3 = 2.0000000001, so `2 >= fraction * 3` was False.
+        self.assertEqual(adopt.required_improved(0.6666666667, 3), 2)
+        self.assertEqual(adopt.required_improved(2 / 3, 3), 2)
+        self.assertEqual(adopt.required_improved(0.6666666667, 2), 2)
+        self.assertEqual(adopt.required_improved(0.5, 3), 2)
+
+    def test_the_real_config_passes_two_improved_of_three(self):
+        rules = adopt.load_rules()["rules"]
+        observed = [
+            {"candidate": "V8", "window": "202509", "relative_improvement": 0.04},
+            {"candidate": "V8", "window": "202510", "relative_improvement": 0.03},
+            {"candidate": "V8", "window": "202511", "relative_improvement": 0.01},
+        ]
+        result = adopt.gate(observed, rules)
+        self.assertEqual(result["V8"]["improved"], 2)
+        self.assertEqual(result["V8"]["required"], 2)
+        self.assertTrue(result["V8"]["pass"])
+        # One improved of three still fails.
+        failed = adopt.gate(observed[:1] + observed[2:], rules)
+        self.assertFalse(failed["V8"]["pass"])
+
+
+class FinalEvalTests(unittest.TestCase):
+    def _path(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "panel.csv"
+        _final_panel().to_csv(path, index=False)
+        return path
+
+    def _lock(self, months=("202612",)):
+        return {"months": list(months), "sha256": final_lock.final_hash(_final_panel(), list(months))}
+
+    def test_the_burned_december_is_excluded_from_the_factor(self):
+        long = hybrids._long(_final_panel())
+        months = sorted(long["ym"].unique())
+        train = final_eval.allowed_history(
+            months, "202612", "202301", "202611", {"202512", "202612"}
+        )
+        self.assertNotIn("202512", train)
+        factor = hybrids.corrected_seasonal_factor(long[long["ym"].isin(train)])
+        # Dec ratio to the year mean: 7 / ((11*10 + 7)/12). Only 2023-12 and 2024-12 contribute; with
+        # the 2025-12 outlier the factor would be several times this.
+        expected = 7.0 / ((11 * 10 + 7) / 12)
+        self.assertAlmostEqual(float(factor.get(("breast_imaging", "12"))), expected, places=6)
+        self.assertLess(float(factor.get(("breast_imaging", "12"))), 1.0)
+
+    def test_run_scores_the_locked_final_and_excludes_the_burned_month(self):
+        result = final_eval.run(
+            self._path(), ["202612"], history_start="202301", history_end="202611",
+            n_bootstrap=50, lock=self._lock(),
+        )
+        self.assertEqual(result["candidates"]["V6"]["windows_total"], 1)
+        self.assertIn("202512", result["excluded"])
+
+    def test_run_refuses_a_short_history_instead_of_returning_empty(self):
+        with self.assertRaises(final_eval.FinalEvalError):
+            final_eval.run(
+                self._path(), ["202612"], history_start="202602", n_bootstrap=50, lock=self._lock()
+            )
+
+    def test_run_refuses_a_final_month_missing_from_the_panel(self):
+        with self.assertRaises(final_eval.FinalEvalError):
+            final_eval.run(
+                self._path(), ["202701"], history_start="202301", n_bootstrap=50,
+                verify_lock=False,
+            )
+
+    def test_run_refuses_a_lock_mismatch(self):
+        with self.assertRaises(final_eval.FinalEvalError):
+            final_eval.run(
+                self._path(), ["202612"], history_start="202301", n_bootstrap=50,
+                lock={"months": ["202612"], "sha256": "0" * 64},
+            )
+
+    def test_adopt_payload_carries_the_required_candidate_fields(self):
+        result = final_eval.run(
+            self._path(), ["202612"], history_start="202301", history_end="202611",
+            candidates=("V6", "V8"), n_bootstrap=50, lock=self._lock(),
+        )
+        payload = final_eval.adopt_payload(
+            result, [{"candidate": "V8", "window": "202509", "relative_improvement": 0.03}]
+        )
+        self.assertEqual({row["candidate"] for row in payload["final"]}, {"V6", "V8"})
+        for row in payload["final"]:
+            for key in (
+                "relative_improvement", "ci_low", "ci_high", "win_rate_weighted",
+                "win_rate_unweighted", "concentration", "windows_improved", "windows_total", "sign",
+            ):
+                self.assertIn(key, row)
 
 
 if __name__ == "__main__":

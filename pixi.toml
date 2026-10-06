@@ -119,12 +119,15 @@ temporal-factor-reliability = "python src/temporal/factor_reliability.py"
 temporal-adopt = "python src/temporal/adopt.py"
 # Lock the clean final slice (sha256 + access log) before scoring it once.
 temporal-final-lock = "python src/temporal/final_lock.py"
+# Score the locked clean final once, with an explicit allowed-history window and the burned
+# months excluded by construction (no 2025-12 in the 2026 December factor).
+temporal-final-eval = "python src/temporal/final_eval.py"
 # Multi-year ANS panel download + V2 build (needs a longer history for seasonality).
 panel-multi = "python scripts/build_multi_year_panel.py"
 panel-multi-v2 = "python scripts/build_panel_v2_multi.py"
 # Data-free: every self-check and test builds synthetic series and never reads data/ or the
 # validation/final partitions, so CI runs the same command a developer runs.
-test-temporal = "python -m unittest discover -s tests -p test_temporal.py && python src/temporal/run.py --selfcheck && python scripts/build_multi_year_panel.py --selfcheck && python scripts/build_panel_v2_multi.py --selfcheck"
+test-temporal = "python -m unittest discover -s tests -p test_temporal.py && python src/temporal/run.py --selfcheck && python src/temporal/adopt.py --selfcheck && python src/temporal/final_eval.py --selfcheck && python scripts/build_multi_year_panel.py --selfcheck && python scripts/build_panel_v2_multi.py --selfcheck"
 
 # Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
 # census and modeling data, then writes outputs/business/*.csv plus the committed summary

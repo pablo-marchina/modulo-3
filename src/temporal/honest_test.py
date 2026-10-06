@@ -70,7 +70,12 @@ def run(panel_path, eval_years=("2019", "2020", "2021", "2022"), min_history=12,
                 }
             )
         )
-    data = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    if not frames:
+        raise ValueError(
+            "honest test scored no month: no eval year in "
+            f"{tuple(eval_years)} has at least {min_history} months of history in {panel_path}"
+        )
+    data = pd.concat(frames, ignore_index=True)
     result = robustness.analyze(data)
     result["bootstrap"] = robustness.cluster_bootstrap(data, n_bootstrap=2000, seed=42)
     result["raw"] = data

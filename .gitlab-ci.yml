@@ -223,8 +223,9 @@ network-gates-selftest:
     - pixi run test-network-gates
 
 # Temporal forecasting extension (mission comparison-autoetl-arima, plan v3). Data-free: the tests
-# build synthetic 2025 series and never read the panel or the validation/final partitions, so CI
-# runs the same command a developer runs. Same pinned pixi image and `pixi-default` cache.
+# build synthetic series and never read the panel or the validation/final partitions, so CI runs the
+# same command a developer runs. The explicit `rules` put it on the merge-request pipeline as well as
+# the branch one, so the temporal suite gates the merge instead of only running on push.
 temporal-selftest:
   stage: check
   image: ghcr.io/prefix-dev/pixi:0.77.1
@@ -234,6 +235,9 @@ temporal-selftest:
       - .pixi
   script:
     - pixi run test-temporal
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
 
 # Artifact 8 (#236). Data-free: the ranking tests build synthetic prediction-base, plan and network
 # fixtures and the module self-check reads nothing from disk, so CI runs the same command a
