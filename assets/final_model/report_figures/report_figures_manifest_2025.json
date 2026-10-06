@@ -1,0 +1,276 @@
+{
+  "artifact": "final_report_figures_manifest",
+  "reference_month": "202507",
+  "scope": "one consistent-style regenerable chart set for the final report and slides",
+  "records": [
+    {
+      "figure": "assets/final_model/report_figures/test_month_errors_by_candidate_2025.png",
+      "sha256": "13d31424b5b86cef97fc6d7135a99e2cde82ab7aadefd26fb0da8ac925b5b310",
+      "sources": [
+        {
+          "path": "assets/final_model/out_of_time_lock_2025.json",
+          "sha256": "4b8ab0f6d0c3e607761976cb46e9436f65f9b8e6340a3c7689122704fa6e5a6c"
+        }
+      ],
+      "captions": {
+        "title": "exposure_weighted_mae by test month and candidate (202508-202512, pooled)",
+        "xlabel": "test month",
+        "ylabel": "exposure_weighted_mae",
+        "series": [
+          "stratified_rate_benchmark",
+          "automl_champion",
+          "decision_tree",
+          "gradient_boosting",
+          "hgb_poisson",
+          "poisson_regression",
+          "random_forest"
+        ]
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/test_month_decision_margin_2025.png",
+      "sha256": "a96c4923e303f8ee9be8d8136d703ce5b85d48b627ece915494da4a34db350da",
+      "sources": [
+        {
+          "path": "assets/final_model/out_of_time_lock_2025.json",
+          "sha256": "4b8ab0f6d0c3e607761976cb46e9436f65f9b8e6340a3c7689122704fa6e5a6c"
+        }
+      ],
+      "captions": {
+        "title": "Pooled exposure_weighted_mae: challenger improvement over stratified_rate_benchmark against margin 0.0407",
+        "xlabel": "improvement in exposure_weighted_mae over stratified_rate_benchmark (positive = challenger better)",
+        "ylabel": "candidate",
+        "series": [
+          "stratified_rate_benchmark",
+          "automl_champion",
+          "decision_tree",
+          "gradient_boosting",
+          "hgb_poisson",
+          "poisson_regression",
+          "random_forest"
+        ],
+        "reference_label": "stratified_rate_benchmark (pooled 0.6652)",
+        "margin_label": "margin 0.0407"
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/train_vs_validation_gap_202507.png",
+      "sha256": "47c249912390d120ac88bdd72ff1c8a3a96248d052303e5daa1b26a323bd66ca",
+      "sources": [
+        {
+          "path": "assets/final_model/overfitting_diagnostics_202507.md",
+          "sha256": "a58b0b1bce9956bd78d5d3b402dd1677a1eb7388076e3b456cc494066cd31914"
+        }
+      ],
+      "captions": {
+        "title": "Train vs validation MAE by candidate",
+        "xlabel": "candidate",
+        "ylabel": "exposure-weighted MAE",
+        "series": [
+          "train MAE",
+          "validation MAE"
+        ]
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/train_validation_gap_learning_curve_202507.png",
+      "sha256": "be8faac41c6728d45e71aff4711045cd7a39f73435448eaa362508a543cbb89e",
+      "sources": [
+        {
+          "path": "assets/final_model/overfitting_diagnostics_202507.md",
+          "sha256": "a58b0b1bce9956bd78d5d3b402dd1677a1eb7388076e3b456cc494066cd31914"
+        }
+      ],
+      "captions": {
+        "title": "Learning curve: validation MAE by training-municipality share",
+        "xlabel": "share of training municipalities (%)",
+        "ylabel": "validation MAE",
+        "series": [
+          "rate table",
+          "Poisson Regression",
+          "Decision Tree",
+          "Random Forest",
+          "HGB-Poisson",
+          "Gradient Boosting"
+        ]
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/service_errors_202507.png",
+      "sha256": "647e969a8f2d4d90b9e607e1c5889dc75997ac6d334cffb71d8d8f2fcc873489",
+      "sources": [
+        {
+          "path": "assets/final_model/metrics_by_service_202507.json",
+          "sha256": "8d760b22c376a25d14d5bc618943ed86cb7b6c41bacb872275175c9b00205eba"
+        }
+      ],
+      "captions": {
+        "title": "exposure_weighted_mae by service and model",
+        "xlabel": "service",
+        "ylabel": "exposure_weighted_mae",
+        "series": [
+          "stratified_rate_benchmark",
+          "poisson_regression",
+          "decision_tree",
+          "random_forest",
+          "hgb_poisson",
+          "gradient_boosting"
+        ]
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/service_errors_relative_202507.png",
+      "sha256": "b23f893ebcd75d57d13924f08e1b289e21ba1a61d48e3998c7b5cd8e40652812",
+      "sources": [
+        {
+          "path": "assets/final_model/metrics_by_service_202507.json",
+          "sha256": "8d760b22c376a25d14d5bc618943ed86cb7b6c41bacb872275175c9b00205eba"
+        }
+      ],
+      "captions": {
+        "title": "MAE relative to observed rate by service and model",
+        "xlabel": "service",
+        "ylabel": "mae_to_observed_rate",
+        "series": [
+          "stratified_rate_benchmark",
+          "poisson_regression",
+          "decision_tree",
+          "random_forest",
+          "hgb_poisson",
+          "gradient_boosting"
+        ],
+        "imaging_note": "breast_imaging: 98.4% of events, 20.0% of exposure"
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/seasonal_index_by_service_2025.png",
+      "sha256": "d0ac289ad5cd262e4555b882118cb62fab6c700efc882f759730b559d2801db9",
+      "sources": [
+        {
+          "path": "assets/final_model/seasonality_2025.json",
+          "sha256": "be62b2866ea9ed3fd6fa1ddbe496b390bd9d38ad3d399ba61f3a42ccc4fc8630"
+        }
+      ],
+      "captions": {
+        "title": "Seasonal index by service (2025-01 to 2025-12)",
+        "xlabel": "month",
+        "ylabel": "seasonal index",
+        "series": [
+          "breast_imaging",
+          "biopsy_diagnostic",
+          "radiotherapy",
+          "hormonal_targeted_therapy",
+          "other_procedural"
+        ],
+        "reference_label": "annual average"
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/october_breast_imaging_check_2025.png",
+      "sha256": "1df55760210529ab027acf6403e0cc4a2a6135dfceba46e3279972d14ab11faa",
+      "sources": [
+        {
+          "path": "assets/final_model/seasonality_2025.json",
+          "sha256": "be62b2866ea9ed3fd6fa1ddbe496b390bd9d38ad3d399ba61f3a42ccc4fc8630"
+        }
+      ],
+      "captions": {
+        "title": "breast_imaging monthly rate per 1,000: 2025-10 against the constant-rate null band",
+        "xlabel": "month",
+        "ylabel": "breast_imaging rate per 1,000",
+        "series": [
+          "breast_imaging"
+        ],
+        "band_label": "constant-rate null band",
+        "null_label": "constant-rate null center",
+        "marker_label": "2025-10"
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/municipality_segment_sizes_202507.png",
+      "sha256": "d116a0a7c90e1e8ccfb24f6a636d3fabf79d9aaf42b07b3034cea2e57d9e843b",
+      "sources": [
+        {
+          "path": "assets/final_model/municipality_segmentation_202507.json",
+          "sha256": "23447f25a545d9dc6010cc4fde61280dc1b3963b22e7d3961b056a1209b208ca"
+        }
+      ],
+      "captions": {
+        "title": "Municipality segment sizes (202507)",
+        "xlabel": "segment",
+        "ylabel": "n_municipalities",
+        "share_ylabel": "exposure_share",
+        "series": [
+          "n_municipalities",
+          "exposure_share"
+        ]
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/municipality_segment_rate_gap_202507.png",
+      "sha256": "ee069db64933ec10ed396eb11b18a9264c0e1ade888245c3d0a1ee74b6e000f2",
+      "sources": [
+        {
+          "path": "assets/final_model/municipality_segmentation_202507.json",
+          "sha256": "23447f25a545d9dc6010cc4fde61280dc1b3963b22e7d3961b056a1209b208ca"
+        }
+      ],
+      "captions": {
+        "title": "Observed vs predicted rate gap by segment and service (202507)",
+        "xlabel": "segment",
+        "ylabel": "service",
+        "series": [
+          "breast_imaging",
+          "biopsy_diagnostic",
+          "radiotherapy",
+          "hormonal_targeted_therapy",
+          "other_procedural"
+        ],
+        "colorbar_label": "gap (observed rate - predicted rate), events per 1,000"
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/prediction_range_coverage_by_service_202507.png",
+      "sha256": "4ea577a69d85d51f5a50c6f0b91baf05b7b047b22b331ef3e70472a855bfe4fa",
+      "sources": [
+        {
+          "path": "assets/final_model/uncertainty_202507.json",
+          "sha256": "44a29cdd09e1dcd76c053e1256afaa87166adaaa49fd76cc12bfaf0a3d675b4b"
+        }
+      ],
+      "captions": {
+        "title": "Prediction dispersion range coverage by service (2025-07)",
+        "xlabel": "service",
+        "ylabel": "coverage",
+        "series": [
+          "row_coverage",
+          "exposure_weighted_coverage"
+        ],
+        "overall_row_label": "overall row coverage 0.8383",
+        "overall_exposure_label": "overall exposure-weighted coverage 0.7871",
+        "terminology_note": "dispersion range, not a confidence interval"
+      }
+    },
+    {
+      "figure": "assets/final_model/report_figures/prediction_range_coverage_by_exposure_band_202507.png",
+      "sha256": "72d43bfb2cec897f0f4f46712f5b1ffe55ecdb8254e743b226630c69282168b2",
+      "sources": [
+        {
+          "path": "assets/final_model/uncertainty_202507.json",
+          "sha256": "44a29cdd09e1dcd76c053e1256afaa87166adaaa49fd76cc12bfaf0a3d675b4b"
+        }
+      ],
+      "captions": {
+        "title": "Prediction dispersion range coverage by exposure band (2025-07)",
+        "xlabel": "exposure band (active beneficiaries)",
+        "ylabel": "coverage",
+        "series": [
+          "row_coverage",
+          "exposure_weighted_coverage"
+        ]
+      }
+    }
+  ],
+  "hash_contract": "sha256; text sources normalized to LF line endings, figures as raw bytes",
+  "determinism": "Fixed dpi and stripped PNG metadata, figures built in the declared CHART_MODULES order with no timestamps, so repeated runs are byte-stable within the pinned pixi environment."
+}

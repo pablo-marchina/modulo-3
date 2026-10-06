@@ -161,6 +161,26 @@ seasonality-tests:
   script:
     - pixi run test-seasonality
 
+# Artifact 10 (#182). Data-free: the final-report figure tests run the build, hash and
+# caption invariants against a synthetic repo, and the real-manifest contract test skips
+# when the committed figures are absent. Same pinned pixi image and `pixi-default` cache
+# as `final-model-tests`, so it runs the same pixi task a developer runs.
+final-figures-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-final-figures
+  rules:
+    - changes:
+        - src/reporting/**
+        - tests/**
+        - assets/final_model/**
+        - pixi.toml
+
 # Artifact 8 (#206). Data-free: the plan x city post-stratification tests build synthetic fixtures
 # and never read the git-ignored project data, so this runs the same pixi task a developer runs.
 # Same pinned pixi image and `pixi-default` cache as `final-model-tests`.

@@ -26,6 +26,17 @@ evaluate-out-of-time = "python scripts/evaluate_out_of_time_once.py"
 # Not project data, so it is downloaded on demand rather than committed.
 download-ans-caderno = "python scripts/download_ans_caderno.py"
 
+# Artifact 10 (#182): regenerate the final-report figures from the already-finished results in
+# assets/final_model/, in one shared style, into assets/final_model/report_figures/. It computes
+# no result; the checksum manifest is a later step.
+build-final-figures = "python src/reporting/final_figures/build.py"
+# Re-render into a throwaway directory and compare the hashes with the committed manifest;
+# writes nothing into the committed report_figures/ folder and fails on any drift.
+build-final-figures-check = "python src/reporting/final_figures/build.py --check"
+# Data-free: the build, hash and caption invariants run against a synthetic repo, so CI reads
+# none of the committed result files; the real-manifest contract test skips when they are absent.
+test-final-figures = "python -m unittest discover -s tests -p test_final_figures.py"
+
 # Per-service breakdown of the frozen development evidence, plus the event/service overlap audit.
 # Development-only: it re-scores out of fold and never touches the sealed holdout.
 metrics-by-service = "python src/final_model/metrics_by_service.py"

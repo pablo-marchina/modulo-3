@@ -56,6 +56,20 @@ RELEASE_MANIFEST = "assets/model_comparison/results/art7_release_manifest_202507
 # Where the root cause of the recorded count is written down.
 FINDING_DOC = "documents/artifact8_qa_harness.md"
 
+# --- Final-report figure lock (#182) ------------------------------------------
+# The manifest the figure build writes; the checksum must stay byte-for-byte the
+# Artifact 7 contract, so a figure lock and the frozen visual lock agree.
+REPORT_FIGURES_MANIFEST = (
+    "assets/final_model/report_figures/report_figures_manifest_2025.json"
+)
+REPORT_FIGURES_HASH_CONTRACT = (
+    "sha256; text sources normalized to LF line endings, figures as raw bytes"
+)
+# The submission-facing document the figures must eventually be cited in. The
+# citation sub-check is soft until the final report carries them (out of scope
+# for the figure issue), so it skips rather than fails.
+FINAL_DOC = "documents/documentation.md"
+
 # --- ANS Caderno de Informação da Saúde Suplementar ---------------------------
 # External authoritative reference, published quarterly with a one-quarter lag,
 # so the September edition reports June and the December edition reports
