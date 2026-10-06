@@ -69,6 +69,42 @@ CENSUS_COLUMNS = [
     "QT_BENEFICIARIO_ATIVO",
 ]
 
+# The D4 prediction base (#230, `scripts/build_prediction_base.py`): Maria Clara's consolidated
+# table, already scored by `scoring.py` with truthful prediction origins. The load check (#228)
+# reads it to prove the served predictions match scoring.py on the full base.
+PREDICTION_BASE_REL = REPO_ROOT / "outputs" / "prediction_base_202507.csv"
+# Its public column names mapped onto the vocabulary `rows_from_frame` understands.
+PREDICTION_BASE_RENAME = {
+    "municipality_code": "CD_MUNICIPIO_BENEFICIARIO",
+    "municipality_name": "nm_municipio",
+    "state": "SG_UF_BENEFICIARIO",
+    "service": "category",
+    "sex": "SEXO",
+    "exposure_active_beneficiaries": "QT_BENEFICIARIO_ATIVO",
+    "observed_claim_count": "claim_count",
+    "observed_rate_per_1000": "rate_per_1000",
+    "predicted_evidence_type": "evidence_type",
+}
+PREDICTION_BASE_REQUIRED = [
+    "CD_MUNICIPIO_BENEFICIARIO",
+    "SG_UF_BENEFICIARIO",
+    "QT_BENEFICIARIO_ATIVO",
+    "category",
+    "age_bucket",
+    "SEXO",
+    "claim_count",
+    "rate_per_1000",
+    "predicted_rate_per_1000",
+    "evidence_type",
+    "prediction_origin",
+    "model_version",
+    "training_support_n",
+    "training_support_exposure",
+    "fallback_level",
+    "out_of_support_flag",
+    "split",
+]
+
 
 def read_frame(table_path=DEFAULT_TABLE, exposure_path=DEFAULT_EXPOSURE):
     import pandas as pd
@@ -91,6 +127,30 @@ def read_frame(table_path=DEFAULT_TABLE, exposure_path=DEFAULT_EXPOSURE):
             .set_index("CD_MUNICIPIO")["NM_MUNICIPIO"]
         )
         frame["nm_municipio"] = frame["CD_MUNICIPIO_BENEFICIARIO"].map(names)
+    return frame
+
+
+def read_prediction_base(path=PREDICTION_BASE_REL):
+    """Read the D4 prediction base into the loader frame shape `rows_from_frame` expects.
+
+    The base already carries `scoring.py`'s per-row predictions and origins, so this only renames
+    its public columns; nothing is recomputed. The name column is public geography, and the
+    PARTNER_CONFIDENTIAL guard still runs on the columns as read.
+    """
+    import pandas as pd
+
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"prediction base missing: {path}. Run `pixi run build-prediction-base` first."
+        )
+    assert_public_path(path)
+    frame = pd.read_csv(path)
+    assert_public_columns(frame.columns)
+    frame = frame.rename(columns=PREDICTION_BASE_RENAME)
+    missing = [column for column in PREDICTION_BASE_REQUIRED if column not in frame.columns]
+    if missing:
+        raise KeyError(f"{path} is missing column(s): {', '.join(missing)}")
     return frame
 
 
