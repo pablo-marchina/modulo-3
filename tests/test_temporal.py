@@ -234,6 +234,14 @@ class MultiYearTests(unittest.TestCase):
         self.assertEqual(out_rel.as_posix(), "data/interim/panel_2023_2024")
 
 
+class MultiYearProtocolTests(unittest.TestCase):
+    def test_multiyear_protocol_is_frozen_and_targets_the_seasonal_peak(self):
+        proto = protocol.load_protocol("config/temporal_protocol_multiyear.json")
+        self.assertTrue(proto.is_frozen())
+        self.assertEqual(proto.val_months, ("202411", "202412"))
+        self.assertEqual(proto.reference_months[0], "202301")
+
+
 class DiagnosticsTests(unittest.TestCase):
     def test_intermittency_fields(self):
         rows = []

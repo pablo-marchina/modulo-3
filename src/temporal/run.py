@@ -112,17 +112,19 @@ def main(argv=None) -> int:
         help="score the global count models (fork A) over validation",
     )
     parser.add_argument("--repo", type=Path, default=REPO_ROOT)
+    parser.add_argument("--protocol", type=Path, default=None, help="override the protocol config")
+    parser.add_argument("--panel", type=Path, default=None, help="override the panel CSV path")
     args = parser.parse_args(argv)
 
     if args.selfcheck:
         _run_selfchecks()
         return 0
 
-    proto = load_protocol()
+    proto = load_protocol(args.protocol)
 
     if args.global_stage:
         proto.assert_stage_allowed("e2")
-        panel_frame = panel.load_panel(args.repo)
+        panel_frame = panel.load_panel(args.repo, path=args.panel)
         frame = global_models.evaluate_validation(panel_frame, proto)
         aggregate = frame.groupby("model", observed=True).agg(
             mean_wmae=("wmae", "mean"),

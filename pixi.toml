@@ -71,6 +71,8 @@ temporal-freeze = "python src/temporal/run.py --freeze"
 temporal-report = "python src/temporal/report.py"
 # Fork A: global count/seasonal models (Poisson GLM) vs the benchmark, over validation.
 temporal-global = "python src/temporal/run.py --global"
+# Fork A on the multi-year (2023-2024) panel, evaluated on the seasonal peak (202411/202412).
+temporal-global-multi = "python src/temporal/run.py --global --protocol config/temporal_protocol_multiyear.json --panel data/interim/panel_2023_2024/modeling_panel_v2_2023_2024.csv"
 # Multi-year ANS panel download + V2 build (needs a longer history for seasonality).
 panel-multi = "python scripts/build_multi_year_panel.py"
 panel-multi-v2 = "python scripts/build_panel_v2_multi.py"

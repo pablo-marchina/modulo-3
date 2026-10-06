@@ -38,11 +38,14 @@ REQUIRED_COLUMNS = [
 ]
 
 
-def load_panel(repo: Path = REPO_ROOT) -> "object":
-    """Read the stacked 2025 panel, asserting the columns the study needs."""
+def load_panel(repo: Path = REPO_ROOT, path: Path | None = None) -> "object":
+    """Read a stacked panel, asserting the columns the study needs.
+
+    `path` overrides the default 2025 panel, so the multi-year panel can be loaded too.
+    """
     import pandas as pd
 
-    path = Path(repo) / PANEL_REL
+    path = Path(path) if path is not None else (Path(repo) / PANEL_REL)
     if not path.exists():
         raise FileNotFoundError(
             f"2025 panel missing: {path}. Run `pixi run build-panel-v2-2025` first."
