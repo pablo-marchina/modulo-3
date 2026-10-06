@@ -10,6 +10,15 @@ to design the model, expanding-origin, no tuning. Benchmark = official exposure-
 - Cluster bootstrap CI (95%): +4.41% .. +13.83%
 - Drop top 5% heaviest series: +9.01%
 
+## Error metrics (out-of-sample)
+
+| metric | official benchmark | V6 | change |
+|---|---:|---:|---:|
+| WMAE (exposure-weighted) | 0.1983 | 0.1807 | +8.90% |
+| MAE (per series) | 0.4327 | 0.3970 | +8.24% |
+| RMSE | 1.7009 | 1.5326 | +9.89% |
+| R^2 | 0.9723 | 0.9775 | +0.0052 |
+
 ## By calendar month
 
 | month | pooled rel. |

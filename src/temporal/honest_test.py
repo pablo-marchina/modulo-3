@@ -63,13 +63,19 @@ def run(panel_path, eval_years=("2019", "2020", "2021", "2022"), min_history=12)
         base = benchmark_forecast(tr, te)
         v6 = v6_forecast(tr, te, long[long["ym"].isin(train)], actual.index, target)
         index = actual.index
+        base_i = base.reindex(index).fillna(0.0).to_numpy(dtype=float)
+        cand_i = v6.reindex(index).fillna(0.0).to_numpy(dtype=float)
+        actual_i = actual.to_numpy(dtype=float)
         frames.append(
             pd.DataFrame(
                 {
                     "series": ["|".join(map(str, k)) for k in index],
                     "weight": weight.reindex(index).fillna(0.0).to_numpy(),
-                    "err_base": (actual - base.reindex(index).fillna(0)).abs().to_numpy(),
-                    "err_cand": (actual - v6.reindex(index).fillna(0)).abs().to_numpy(),
+                    "actual": actual_i,
+                    "base": base_i,
+                    "cand": cand_i,
+                    "err_base": np.abs(actual_i - base_i),
+                    "err_cand": np.abs(actual_i - cand_i),
                     "service": [k[1] for k in index],
                     "calendar": target[-2:],
                     "window": target,
@@ -80,7 +86,27 @@ def run(panel_path, eval_years=("2019", "2020", "2021", "2022"), min_history=12)
     result = robustness.analyze(data)
     result["bootstrap"] = robustness.cluster_bootstrap(data, n_bootstrap=2000, seed=42)
     result["raw"] = data
+    result["metrics"] = {
+        "benchmark": error_metrics(data["actual"], data["base"], data["weight"]),
+        "v6": error_metrics(data["actual"], data["cand"], data["weight"]),
+    }
     return result
+
+
+def error_metrics(actual, forecast, weight) -> dict:
+    """Absolute error metrics: pooled WMAE, unweighted MAE/RMSE and R^2 on the rate."""
+    a = np.asarray(actual, dtype=float)
+    f = np.asarray(forecast, dtype=float)
+    w = np.asarray(weight, dtype=float)
+    mask = np.isfinite(a) & np.isfinite(f)
+    a, f, w = a[mask], f[mask], w[mask]
+    weighted = np.isfinite(w) & (w > 0)
+    wmae = float(np.sum(w[weighted] * np.abs(a[weighted] - f[weighted])) / np.sum(w[weighted])) if weighted.any() else float("nan")
+    mae = float(np.mean(np.abs(a - f)))
+    rmse = float(np.sqrt(np.mean((a - f) ** 2)))
+    ss_tot = float(np.sum((a - a.mean()) ** 2))
+    r2 = float(1 - np.sum((a - f) ** 2) / ss_tot) if ss_tot > 0 else float("nan")
+    return {"wmae": wmae, "mae": mae, "rmse": rmse, "r2": r2}
 
 
 def render(result, tag) -> str:
@@ -99,6 +125,22 @@ def render(result, tag) -> str:
         f"- Gain concentration (top 5%): {result['gain_concentration_top5']:.2f}",
         f"- Cluster bootstrap CI (95%): {pct(result['bootstrap']['ci_low'])} .. {pct(result['bootstrap']['ci_high'])}",
         f"- Drop top 5% heaviest series: {pct(result['drop_top5pct_relative'])}",
+        "",
+        "## Error metrics (out-of-sample)",
+        "",
+        "| metric | official benchmark | V6 | change |",
+        "|---|---:|---:|---:|",
+    ]
+    b, v = result["metrics"]["benchmark"], result["metrics"]["v6"]
+    def change(base_value, cand_value):
+        if not np.isfinite(base_value) or base_value == 0:
+            return "n/a"
+        return f"{(base_value - cand_value) / base_value:+.2%}"
+    lines += [
+        f"| WMAE (exposure-weighted) | {b['wmae']:.4f} | {v['wmae']:.4f} | {change(b['wmae'], v['wmae'])} |",
+        f"| MAE (per series) | {b['mae']:.4f} | {v['mae']:.4f} | {change(b['mae'], v['mae'])} |",
+        f"| RMSE | {b['rmse']:.4f} | {v['rmse']:.4f} | {change(b['rmse'], v['rmse'])} |",
+        f"| R^2 | {b['r2']:.4f} | {v['r2']:.4f} | {v['r2'] - b['r2']:+.4f} |",
         "",
         "## By calendar month",
         "",

@@ -4,6 +4,17 @@ The pre-registered V6 (seasonally-adjusted level-ETS, alpha=0.3, `addendum-03-fr
 a year **never used** to design it: **2022**, expanding-origin, no tuning. Evidence:
 `assets/temporal/temporal_honest_test.md` (`pixi run temporal-honest --eval-years 2022`).
 
+## Absolute error metrics (out-of-sample, 2022)
+| metric | official benchmark | V6 | change |
+|---|---:|---:|---:|
+| WMAE (exposure-weighted) | 0.1983 | **0.1807** | **+8.90%** |
+| MAE (per series) | 0.4327 | **0.3970** | +8.24% |
+| RMSE | 1.7009 | **1.5326** | +9.89% |
+| R^2 | 0.9723 | **0.9775** | +0.0052 |
+
+(V6 improves every metric. R^2 is high for both because the rate is dominated by the level across
+sparse series; the improvement is the +0.0052.)
+
 ## Result -- positive and statistically significant
 | metric | value |
 |---|---:|
