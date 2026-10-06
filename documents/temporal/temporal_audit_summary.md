@@ -1,0 +1,43 @@
+# Temporal extension -- audit summary (A.1-A.6 + Part B/C)
+
+Short summary of the audit of `documents/temporal/*.md`. Full detail in
+`temporal_audit_a1_a6.md`; the frozen pre-registration is `temporal_addendum_01.md`.
+
+## Verified
+- **A.1 -- 202512 was read.** Never *scored* by the temporal models, but read by the 2025 seasonality
+  scan (#179, all twelve months), the E0 diagnostics and the report hash. **December 2025 is BURNED**
+  for the December hypothesis; a clean final must be after 202512 (2026).
+- **A.2 -- immaturity is plausible, not measurable.** Raw TISS has no submission/processing date;
+  December is low in 2023 and 2024 (reproducible), but the 2025 November/December values are lower
+  than both years and far more recently published, so they are likely partly incomplete.
+- **A.4 -- the `seasonal_factor` November loss (-53.5%) is an estimator flaw**, not a code bug: the
+  month index pools years with different levels and volatile low-count services (hormonal index
+  0.359). Regression test added.
+- **A.6 -- the 17.85 observed-to-noise ratio is defined** (seasonality.py) but contaminated by 202512.
+
+## Refuted
+- **A.3 -- "~1.1% intermittent" was wrong.** That figure is the **lumpy** quadrant; the true
+  intermittent share at the series grain is **58%** of the non-all-zero series. Croston/TSB were
+  excluded on a mislabel and are **reopened**.
+- **A.4 -- the "indexing/offset bug" suspicion is refuted** (no NaN/zero/misalignment); the issue is
+  the estimator.
+
+## Changed
+- Corrected **202512 wording** and removed the "reserve December 2025" suggestion in
+  `temporal_outcomes_deviations.md` (deviations 2, 4-7), `README.md`, `temporal_report_2025.md`,
+  `temporal_multiyear_results.md`, `temporal_multiyear_plan.md`, `temporal_ensemble_verdict.md`.
+- `diagnostics.py` now reports the four Syntetos-Boylan quadrants; E0 regenerated.
+- Global validation reports now carry **per-window** tables; docs note that the series bootstrap
+  understates uncertainty with 2-3 windows and that `X = 0.0` (v3, untouched) is weak.
+- New **pre-registration Addendum 01** (`config/temporal_addendum_01.json`, `temporal_addendum_01.md`)
+  with tag **`addendum-01-frozen`**, created before any candidate run. H1 = restricted level-only ETS;
+  finalists H1, V2 (shrinkage blend), V5 (December overlay, 2023-2024 only); baselines benchmark,
+  trailing mean k=3,6,12, naive, 50/50.
+- **Part C** exploratory (development only): bounded level estimation beats the benchmark by ~15% on
+  development, extreme alphas lose -- consistent with the variance rationale, adoption-disqualifying.
+
+## PENDING
+- **Clean final (2026): PENDING.** The 2026 TISS archives are not yet published (2026 census 01-03
+  exist; TISS 404). Build and lock them before any final run; never substitute a seen month.
+- **No candidate has been run under Addendum 01**; no adoption decision exists.
+- All work is local: 3 audit/addendum/Part C commits + tags, **nothing pushed, no MR**.

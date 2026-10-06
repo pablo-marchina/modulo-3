@@ -45,6 +45,9 @@ DOCS = (
     "temporal_multiyear_plan.md",
     "temporal_multiyear_results.md",
     "temporal_ensemble_verdict.md",
+    "temporal_audit_a1_a6.md",
+    "temporal_audit_summary.md",
+    "temporal_addendum_01.md",
 )
 
 
