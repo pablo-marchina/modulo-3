@@ -94,22 +94,57 @@ REQUIRED_COLUMNS = FILTER_COLUMNS + EVIDENCE_COLUMNS + MEASURE_COLUMNS
 GROUP_PRIORITY = ("service", "age_bucket", "sex", "municipality_code")
 MAX_OPTIONS_IN_MESSAGE = 20
 
+# The label names are read from `scoring`, but their meanings are prose taken from the authoritative
+# column dictionary (`scripts/build_prediction_base.py`) and the dashboard evidence table
+# (`dashboard/API.md`). Each tuple stays parallel to its scoring enum, so a renamed label cannot drift
+# from the wording; `_bullet_legend` fails loudly if the two ever disagree in length.
+_EVIDENCE_MEANINGS = (
+    "a directly observed value, including observed zeros",
+    "a value derived from observed data",
+    "a model estimate",
+    "a value adjusted after stratification",
+    "a value allocated from a scenario",
+)
+_PREDICTION_ORIGIN_MEANINGS = (
+    "scored out of fold by a rate table fit on the other municipality-grouped folds, so no development "
+    "row is predicted by a table that saw its own municipality",
+    "scored by a rate table fit on the development municipalities only, reproducing the one-shot sealed "
+    "holdout evaluation; the sealed municipalities were never in any fitted table",
+    "scored on the pre-registered out-of-time months 202508 to 202512, which no fit ever saw",
+    "the selected estimator refit on all months and all municipalities; in-sample by construction and "
+    "never quoted as independent evidence",
+)
+
+
+def _bullet_legend(labels: tuple, meanings: tuple) -> str:
+    """One Markdown bullet per label, naming it exactly as `scoring` declares it."""
+    if len(labels) != len(meanings):
+        raise ValueError(
+            f"label/meaning mismatch: {len(labels)} label(s), {len(meanings)} meaning(s)"
+        )
+    return "\n".join(
+        f"- `{label}`: {meaning}." for label, meaning in zip(labels, meanings)
+    )
+
+
 INSTRUCTIONS_MD = f"""\
 ### How to use this explorer
 
-1. Each dropdown filters the prediction base; the table and chart update as soon as you change one.
+1. Load the prediction base into `base` first: on Colab, run the loading cell above before calling
+   `build_explorer(base)`.
+2. Each dropdown filters the prediction base; the table and chart update as soon as you change one.
    `{ALL}` means "no constraint" on that field. Start with no filter to see the whole table.
-2. Pick a `State` before a `Municipality`: the municipality list holds only the municipalities of the
+3. Pick a `State` before a `Municipality`: the municipality list holds only the municipalities of the
    chosen state, so it refreshes every time the state changes.
-3. Every row carries two evidence labels, both from `{scoring.EVIDENCE_TYPES}`:
-   `observed_evidence_type` labels the observed count and rate, and `predicted_evidence_type` labels
-   the predicted rate and expected events. The chart legend prints exactly the label present in the
-   selection, so you can tell a measurement from a model output.
-4. `prediction_origin` (one of `{scoring.PREDICTION_ORIGINS}`) says how independent the prediction is.
-   The chart footnote lists the distinct origins in the selection.
-5. If a filter combination has no rows, the panel says so and reports how many rows come back when
+4. Every row carries two evidence labels: `observed_evidence_type` labels the observed count and rate,
+   and `predicted_evidence_type` labels the predicted rate and expected events. The chart legend
+   prints exactly the label present in the selection, so you can tell a measurement from a model
+   output.
+5. `prediction_origin` says how independent the prediction is. The chart footnote lists the distinct
+   origins in the selection.
+6. If a filter combination has no rows, the panel says so and reports how many rows come back when
    each active filter is relaxed, so you can undo the one that is cutting the most.
-6. Without dropdowns, or in a plain Python session, run the same query directly:
+7. Without dropdowns, or in a plain Python session, run the same query directly:
 
        result = explore(base, state="AC", service="breast_imaging")
        result.table
@@ -118,6 +153,14 @@ INSTRUCTIONS_MD = f"""\
 `explore` returns an `ExplorationResult` with `status`, `selection`, `rows`, `table`, `figure` and
 `message`; `status` is `{STATUS_OK}`, `{STATUS_EMPTY}` or `{STATUS_UNKNOWN}`, and `message` always
 explains the result.
+
+#### Evidence labels (`scoring.EVIDENCE_TYPES`)
+
+{_bullet_legend(scoring.EVIDENCE_TYPES, _EVIDENCE_MEANINGS)}
+
+#### Prediction origins (`scoring.PREDICTION_ORIGINS`)
+
+{_bullet_legend(scoring.PREDICTION_ORIGINS, _PREDICTION_ORIGIN_MEANINGS)}
 """
 
 
@@ -177,6 +220,25 @@ def select_rows(base: pd.DataFrame, active: dict) -> pd.DataFrame:
             continue
         mask &= base[column].astype(str) == str(value)
     return base.loc[mask]
+
+
+def municipality_options(
+    base: pd.DataFrame, state: str = ALL
+) -> tuple[tuple[str, str], ...]:
+    """Dropdown options for the municipality field: `(label, value)` pairs with `All` first.
+
+    The value is the IBGE code kept as text, so a leading zero survives selection. The label pairs the
+    code with its `municipality_name`, or shows the bare code when that name is blank or absent. `state`
+    narrows the list the way the state dropdown does, and the list is sorted by name.
+    """
+    subset = select_rows(base, {"state": state}) if _is_active(state) else base
+    names = _municipality_names(subset)
+    codes = (str(code) for code in subset["municipality_code"].dropna().unique())
+    labeled = sorted(
+        (f"{names[code]} ({code})", code) if code in names else (code, code)
+        for code in codes
+    )
+    return ((ALL, ALL), *labeled)
 
 
 def build_table(rows: pd.DataFrame) -> pd.DataFrame:
@@ -346,9 +408,10 @@ def build_explorer(base: pd.DataFrame):
 
     When ipywidgets cannot be imported, the instructions and the exact fallback call are printed and
     the function returns None, so the notebook degrades to `explore` instead of failing. Otherwise the
-    view holds the instructions, the five filter dropdowns and the output panel. The municipality list
-    follows the state, and a single handler renders `explore`'s table and figure, or its message when
-    the selection is empty or unknown, so the panel is never blank.
+    view holds the instructions (rendered as Markdown from `INSTRUCTIONS_MD`), the five filter
+    dropdowns and the output panel. The municipality list follows the state and labels each code with
+    its municipality name, and a single handler renders `explore`'s table and figure, or its message
+    when the selection is empty or unknown, so the panel is never blank.
     """
     try:
         import ipywidgets as widgets
@@ -358,45 +421,55 @@ def build_explorer(base: pd.DataFrame):
         print("    result = explore(base)")
         return None
 
-    from IPython.display import display
+    from IPython.display import Markdown, display
 
     validate_prediction_base(base)
 
     dropdowns = {}
     for column in FILTER_COLUMNS:
+        options = (
+            municipality_options(base)
+            if column == "municipality_code"
+            else available_values(base, column)
+        )
         dropdowns[column] = widgets.Dropdown(
-            options=available_values(base, column),
+            options=options,
             value=ALL,
             description=FILTER_LABELS[column],
             style={"description_width": "120px"},
         )
+    instructions_output = widgets.Output()
+    with instructions_output:
+        display(Markdown(INSTRUCTIONS_MD))
     output = widgets.Output()
     refreshing = {"active": False}
 
     def refreshing_municipalities() -> None:
-        selected = dropdowns["state"].value
-        if _is_active(selected):
-            subset = base[base["state"].astype(str) == str(selected)]
-            options = available_values(subset, "municipality_code")
-        else:
-            options = available_values(base, "municipality_code")
+        options = municipality_options(base, dropdowns["state"].value)
         municipality = dropdowns["municipality_code"]
-        if municipality.value not in options:
+        # The dropdown value is the code string, so compare it against the option values, not the
+        # (label, value) pairs.
+        if municipality.value not in tuple(value for _, value in options):
             municipality.value = ALL
         municipality.options = options
 
     def render() -> None:
-        selection = {column: widget.value for column, widget in dropdowns.items()}
-        result = explore(base, **selection)
         output.clear_output(wait=True)
-        with output:
-            if result.status != STATUS_OK:
-                print(result.message)
-                return
-            display(result.message)
-            display(result.table)
-            if result.figure is not None:
-                display(result.figure)
+        try:
+            selection = {column: widget.value for column, widget in dropdowns.items()}
+            result = explore(base, **selection)
+            with output:
+                if result.status != STATUS_OK:
+                    print(result.message)
+                    return
+                display(result.message)
+                display(result.table)
+                if result.figure is not None:
+                    display(result.figure)
+        except Exception as error:
+            # An exception must reach the panel, never stay silent.
+            with output:
+                print(f"explore failed: {error!r}")
 
     def on_change(change) -> None:
         if refreshing["active"]:
@@ -410,20 +483,24 @@ def build_explorer(base: pd.DataFrame):
     for widget in dropdowns.values():
         widget.observe(on_change, names="value")
 
-    instructions = widgets.HTML(value=_instructions_html())
-    view = widgets.VBox([instructions, *dropdowns.values(), output])
+    view = widgets.VBox([instructions_output, *dropdowns.values(), output])
     render()
     return view
 
 
-def _instructions_html() -> str:
-    """The instructions as an HTML widget body: escaped text, monospaced, preserved line breaks."""
-    import html
+def _municipality_names(subset: pd.DataFrame) -> dict:
+    """Map each municipality code to its name, skipping a missing, blank or absent name column.
 
-    return (
-        "<div style='white-space:pre-wrap; font-family:monospace; "
-        "border:1px solid #ccc; padding:8px'>" + html.escape(INSTRUCTIONS_MD) + "</div>"
-    )
+    A name is display only, so a code without one still gets an option, labelled with the code.
+    """
+    if "municipality_name" not in subset.columns:
+        return {}
+    pairs = subset[["municipality_code", "municipality_name"]].dropna()
+    return {
+        str(code): str(name).strip()
+        for code, name in pairs.itertuples(index=False)
+        if str(name).strip()
+    }
 
 
 def _pinned_label(rows: pd.DataFrame) -> str:

@@ -143,6 +143,48 @@ class ColabExplorerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             colab_explorer.available_values(self.base, "not_a_column")
 
+    def test_municipality_options_labels_values_and_state_filter(self):
+        options = colab_explorer.municipality_options(self.base)
+        self.assertEqual(options[0], ("All", "All"))
+        self.assertEqual(
+            options[1:],
+            (
+                ("M1 (01001)", "01001"),
+                ("M2 (01002)", "01002"),
+                ("M3 (02001)", "02001"),
+                ("M4 (02002)", "02002"),
+            ),
+        )
+        self.assertEqual(
+            options[1][1], "01001"
+        )  # the value is the code text, leading zero kept
+        self.assertEqual(
+            colab_explorer.municipality_options(self.base, state="AM")[1:],
+            (("M3 (02001)", "02001"), ("M4 (02002)", "02002")),
+        )
+
+    def test_municipality_options_falls_back_to_the_code_without_a_name(self):
+        without_names = self.base.drop(columns=["municipality_name"])
+        self.assertEqual(
+            colab_explorer.municipality_options(without_names)[1:],
+            (
+                ("01001", "01001"),
+                ("01002", "01002"),
+                ("02001", "02001"),
+                ("02002", "02002"),
+            ),
+        )
+        blank = self.base.copy()
+        blank["municipality_name"] = ""
+        self.assertEqual(
+            colab_explorer.municipality_options(blank)[1], ("01001", "01001")
+        )
+        missing = self.base.copy()
+        missing.loc[missing["municipality_code"] == "01001", "municipality_name"] = None
+        self.assertEqual(
+            colab_explorer.municipality_options(missing)[1], ("01001", "01001")
+        )
+
     # --- selection semantics ---------------------------------------------------------------------
     def test_select_rows_and_semantics_with_all_sentinel(self):
         self.assertEqual(len(colab_explorer.select_rows(self.base, {})), 8)
