@@ -36,6 +36,7 @@ STAGE_TABLES = {
     "Global count models (multi-year)": "temporal_global_validation_multiyear.md",
     "Robustness of the ensemble (2025)": "temporal_robustness_2025.md",
     "Robustness of the ensemble (multi-year)": "temporal_robustness_multiyear.md",
+    "Metrics comparison (official vs all models)": "temporal_metrics_comparison.md",
 }
 DOCS = (
     "README.md",

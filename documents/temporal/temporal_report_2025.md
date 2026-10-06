@@ -15,6 +15,7 @@ Single index for the `comparison-autoetl-arima` study (plan v3). Protocol: `conf
 - Global count models (multi-year): `../../../assets/temporal/temporal_global_validation_multiyear.md`
 - Robustness of the ensemble (2025): `../../../assets/temporal/temporal_robustness_2025.md`
 - Robustness of the ensemble (multi-year): `../../../assets/temporal/temporal_robustness_multiyear.md`
+- Metrics comparison (official vs all models): `../../../assets/temporal/temporal_metrics_comparison.md`
 
 ## Documents
 
