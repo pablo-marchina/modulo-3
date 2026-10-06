@@ -9,14 +9,18 @@ generator wrote and the lock froze:
 - every table in `explainability_final.md` equals its source in
   `explainability_final_202507.json` (run facts, single-factor effects, service
   summary, out-of-time errors) up to the report's own rounding;
-- the JSON `out_of_time_errors` are exactly the matching filter of
-  `out_of_time_lock_2025.json` `results`, including the `lock:results[i]` pointers;
+- the JSON `out_of_time_errors` and `challenger_out_of_time_errors` are exactly
+  the matching filter of `out_of_time_lock_2025.json` `results`, including the
+  `lock:results[i]` pointers;
+- the raw lock rows the two error figures plot equal the extracted error entries,
+  so the figures cannot drift from the numbers the report quotes;
 - the reused Artifact 7 block equals `feature_importance.md`,
   `explainability_feature_review.md` and `feature_ablation_summary.md`;
 - the four new figures are referenced by the report and exist on disk.
 
-The lock is currently untracked, so this reads it from the working tree. On a
-clean checkout the check fails with a clear message until the lock is committed.
+The lock is not carried by this merge request, so this reads the official one
+from the working tree. On a clean checkout the check fails with a clear message
+naming the merge request that produces it (see `LOCK_PROVENANCE`).
 """
 
 from __future__ import annotations
@@ -30,6 +34,12 @@ REPORT_PATH = Path("assets/final_model/explainability_final.md")
 EXPLAINABILITY_JSON_PATH = Path("assets/final_model/explainability_final_202507.json")
 LOCK_PATH = Path("assets/final_model/out_of_time_lock_2025.json")
 ART7_RESULTS = Path("assets/model_comparison/results")
+
+# The official lock is produced by the single authorized out-of-time run in merge request !191;
+# this merge request deliberately does not carry it, so the verifier reads it from the working tree.
+LOCK_PROVENANCE = (
+    "the official out-of-time lock from the single authorized run in merge request !191"
+)
 
 # Basenames the report must reference; resolved relative to the report's own directory.
 NEW_FIGURES = (
@@ -149,7 +159,13 @@ def check_report_numbers(report_tables: list[dict[str, str]], payload: dict) -> 
     _int(
         {"v": by_quantity["total exposure (beneficiary links)"]},
         "v",
-        int(source["exposure_total"]),
+        int(source["beneficiary_links"]),
+        "run facts",
+    )
+    _int(
+        {"v": by_quantity["exposure weight sum (5 services)"]},
+        "v",
+        int(source["exposure_weight_sum"]),
         "run facts",
     )
     _close(
@@ -379,6 +395,11 @@ def check_decision_numbers(report_text: str, payload: dict) -> int:
         raise AssertionError(
             f"decision summary: report omits the challenger's {best['months_won']} of {months} months"
         )
+    estimator = summary.get("best_challenger_estimator")
+    if estimator and estimator not in report_text:
+        raise AssertionError(
+            f"decision summary: report omits the best challenger's estimator {estimator!r}"
+        )
     for name, record in summary["challengers"].items():
         if record["qualifies"]:
             raise AssertionError(
@@ -387,9 +408,9 @@ def check_decision_numbers(report_text: str, payload: dict) -> int:
     return len(quoted)
 
 
-def check_lock_agreement(payload: dict, lock: dict) -> int:
-    """The JSON out_of_time_errors must be the lock's frozen filter, pointers included."""
-    block = payload["out_of_time_errors"]
+def check_lock_block(payload: dict, lock: dict, block_key: str) -> int:
+    """One error block must be the lock's frozen filter, pointers included."""
+    block = payload[block_key]
     candidate, population = block["candidate"], block["population"]
     months, services, metrics = block["months"], block["services"], block["metrics"]
 
@@ -413,28 +434,96 @@ def check_lock_agreement(payload: dict, lock: dict) -> int:
     ]
     if len(locked) != len(expected):
         raise AssertionError(
-            f"lock: expected {len(expected)} frozen {candidate} rows, found {len(locked)}"
+            f"{block_key}: expected {len(expected)} frozen {candidate} rows, found {len(locked)}"
         )
 
     entries = block["entries"]
     if len(entries) != len(expected):
         raise AssertionError(
-            f"json: expected {len(expected)} error entries, found {len(entries)}"
+            f"{block_key}: expected {len(expected)} error entries, found {len(entries)}"
         )
     for entry, key in zip(entries, expected):
         if (entry["month"], entry["service"], entry["metric"]) != key:
             raise AssertionError(
-                f"json: entry out of order at {key}, got {entry['month']}/{entry['service']}/{entry['metric']}"
+                f"{block_key}: entry out of order at {key}, got "
+                f"{entry['month']}/{entry['service']}/{entry['metric']}"
             )
         value, index = locked[key]
         if abs(entry["value"] - value) > 1e-12:
-            raise AssertionError(f"json: {key} value {entry['value']} != lock {value}")
+            raise AssertionError(
+                f"{block_key}: {key} value {entry['value']} != lock {value}"
+            )
         expected_source = f"lock:results[{index}]"
         if entry["source"] != expected_source:
             raise AssertionError(
-                f"json: {key} source {entry['source']!r} != {expected_source!r}"
+                f"{block_key}: {key} source {entry['source']!r} != {expected_source!r}"
             )
     return len(entries)
+
+
+def check_lock_agreement(payload: dict, lock: dict) -> int:
+    """Both error blocks (selected model and best challenger) must match the lock's frozen filter."""
+    return sum(
+        check_lock_block(payload, lock, key)
+        for key in ("out_of_time_errors", "challenger_out_of_time_errors")
+    )
+
+
+def check_error_figure_inputs(payload: dict, lock: dict) -> int:
+    """The raw lock rows the two error figures plot must equal the extracted JSON entries.
+
+    `plot_error_by_month` reads the lock's primary metric for `population="all"`, `service="all"`
+    across the test months, and `plot_error_by_service` reads the pooled per-service rows.
+    Reproducing those filters and comparing to each block's `entries` proves the figures cannot plot
+    numbers the report does not quote.
+    """
+    checked = 0
+    for block_key in ("out_of_time_errors", "challenger_out_of_time_errors"):
+        block = payload[block_key]
+        candidate = block["candidate"]
+        primary = block["metrics"][0]
+        entries = {
+            (entry["month"], entry["service"]): entry["value"]
+            for entry in block["entries"]
+            if entry["metric"] == primary
+        }
+        # Figure 3: one point per test month, all services.
+        monthly = {
+            row["month"]: float(row["value"])
+            for row in lock["results"]
+            if row["candidate"] == candidate
+            and row["population"] == block["population"]
+            and row["metric"] == primary
+            and row["service"] == "all"
+            and row["month"] != "pooled"
+            and row["month"] in block["months"]
+        }
+        for month, value in monthly.items():
+            if abs(entries[(month, "all")] - value) > 1e-12:
+                raise AssertionError(
+                    f"{block_key}: figure input {month}/all {value} != json "
+                    f"{entries[(month, 'all')]}"
+                )
+            checked += 1
+        # Figure 4: one bar per service, pooled over the months.
+        per_service = {
+            row["service"]: float(row["value"])
+            for row in lock["results"]
+            if row["candidate"] == candidate
+            and row["population"] == block["population"]
+            and row["metric"] == primary
+            and row["month"] == "pooled"
+            and row["service"] in block["services"]
+            and row["service"] != "all"
+        }
+        for service, value in per_service.items():
+            if abs(entries[("pooled", service)] - value) > 1e-12:
+                raise AssertionError(
+                    f"{block_key}: figure input pooled/{service} {value} != json "
+                    f"{entries[('pooled', service)]}"
+                )
+            checked += 1
+    return checked
 
 
 def check_reused_block(report_tables: list[dict[str, str]], results_dir: Path) -> int:
@@ -550,9 +639,10 @@ def validate(repo: Path) -> None:
             )
     if not lock_path.is_file():
         raise SystemExit(
-            f"The out-of-time lock is missing ({LOCK_PATH}); the report's frozen errors cannot be "
-            "checked. The lock is read from the working tree until it is committed. Run "
-            "`pixi run evaluate-out-of-time` to produce it."
+            f"The out-of-time lock is missing ({LOCK_PATH}); {LOCK_PROVENANCE} cannot be checked "
+            "against. This merge request does not carry the lock, so a clean checkout fails until "
+            "!191 is merged (or this branch is rebased onto it). To run the check locally, place "
+            "that official lock at the path above; do not regenerate a duplicate."
         )
 
     payload = json.loads(json_path.read_text(encoding="utf-8"))
@@ -568,6 +658,7 @@ def validate(repo: Path) -> None:
     numbers = check_report_numbers(report_tables, payload)
     decision = check_decision_numbers(report_text, payload)
     locked = check_lock_agreement(payload, lock)
+    figure_inputs = check_error_figure_inputs(payload, lock)
     reused = check_reused_block(report_tables, results_dir)
     figures = check_figures(report_path)
 
@@ -579,6 +670,9 @@ def validate(repo: Path) -> None:
     print(f"  table cells    : {numbers} report values match the JSON")
     print(f"  decision       : {decision} selection numbers match decision_summary")
     print(f"  frozen errors  : {locked} JSON rows match the lock filter and pointers")
+    print(
+        f"  figure inputs  : {figure_inputs} raw-lock rows match the extracted error entries"
+    )
     print(f"  reused ART 7   : {reused} attributes match the three Artifact 7 files")
     print(f"  figures        : {figures} links; 4 new + 2 reused figures present")
 

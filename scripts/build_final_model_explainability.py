@@ -54,6 +54,7 @@ if str(REPO_ROOT / "src" / "final_model") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src" / "final_model"))
 
 import config  # noqa: E402  (fit month, services, the shared column names)
+import decision_rule  # noqa: E402  (the AutoML challenger's candidate name)
 import out_of_time as oot  # noqa: E402  (the July development fit frame, and the LF-normalized hash)
 import scoring  # noqa: E402  (the single scoring path that fits the rate table)
 
@@ -97,6 +98,11 @@ EFFECT_NOTE = (
     "direct standardization: effect(A=v) = sum_o T_(v,o) * W(o) / sum_o W(o), where o ranges over "
     "the other three attributes and W(o) = sum_v' E_(v',o); a level present in only part of the "
     "support is renormalized over the strata it has, with no imputation"
+)
+EXPOSURE_GRAIN_NOTE = (
+    "exposure is one value per (municipality, age bucket, sex) cell, copied into all five service "
+    "rows: beneficiary_links counts each distinct cell once, while exposure_weight_sum is the raw "
+    "five-service row sum that the exposure-weighted metrics weight by"
 )
 
 
@@ -272,8 +278,13 @@ def extract_out_of_time_errors(lock: dict, candidate: str) -> list[dict]:
 
 
 def decision_summary(lock: dict) -> dict:
-    """The lock's selected model, reason and challenger record, plus the best challenger by pooled error."""
+    """The lock's selected model, reason and challenger record, plus the best challenger by pooled error.
+
+    The AutoML champion's estimator (`histgb`) is carried from the lock's `automl_search` block, so the
+    report can cite the challenger model that the error figures overlay.
+    """
     decision = lock["decision"]
+    champion_estimator = (lock.get("automl_search") or {}).get("estimator")
     challengers = {
         name: {
             "pooled": float(entry["pooled"]),
@@ -283,7 +294,10 @@ def decision_summary(lock: dict) -> dict:
         }
         for name, entry in decision["challengers"].items()
     }
-    return {
+    if champion_estimator is not None and decision_rule.AUTOML in challengers:
+        challengers[decision_rule.AUTOML]["estimator"] = str(champion_estimator)
+
+    summary = {
         "selected": decision["selected"],
         "reference": decision["reference"],
         "reason": decision["reason"],
@@ -297,6 +311,9 @@ def decision_summary(lock: dict) -> dict:
             challengers, key=lambda name: challengers[name]["pooled"]
         ),
     }
+    if champion_estimator is not None:
+        summary["best_challenger_estimator"] = str(champion_estimator)
+    return summary
 
 
 # --- figures ------------------------------------------------------------------------------------
@@ -508,11 +525,21 @@ def build_payload(
         (fit_df[config.TARGET_COLUMN] * fit_df[config.EXPOSURE_COLUMN]).sum()
         / fit_df[config.EXPOSURE_COLUMN].sum()
     )
-    if not np.isclose(baseline, observed_weighted, rtol=0, atol=1e-9):
+    if not np.isclose(baseline, observed_weighted, rtol=1e-9, atol=0):
         raise AssertionError(
             f"the fitted-table baseline {baseline!r} does not reproduce the observed July development "
             f"exposure-weighted mean {observed_weighted!r}; the rate table changed"
         )
+
+    # Exposure is one value per (municipality, age bucket, sex) cell shared by the five services, so the
+    # raw row sum counts every beneficiary link once per service (5x). `beneficiary_links` counts the
+    # distinct cells; `exposure_weight_sum` keeps the raw row sum the model weights by, named for what
+    # it is instead of being mislabelled as a link count.
+    exposure_cells = [config.GROUP_COLUMN, "age_bucket", "SEXO"]
+    beneficiary_links = float(
+        fit_df.drop_duplicates(exposure_cells)[config.EXPOSURE_COLUMN].sum()
+    )
+    exposure_weight_sum = float(fit_df[config.EXPOSURE_COLUMN].sum())
 
     effects = {
         factor: attribute_effects(table, factor, baseline)
@@ -536,6 +563,8 @@ def build_payload(
             "role": "the Artifact 8 final model",
             "selection_rule": "the pre-registered out-of-time decision rule",
             "selection_reason": decision["reason"],
+            "best_challenger": decision["best_challenger"],
+            "best_challenger_estimator": decision.get("best_challenger_estimator"),
         },
         "fitted_rate_table": {
             "fit_recipe": "src/final_model/scoring.py fit_rate_table(fit_df, model_version=f'{config.FIT_MONTH}')",
@@ -550,7 +579,9 @@ def build_payload(
                 "sha256_lf": fit_hash,
                 "rows": int(len(fit_df)),
                 "municipalities": int(fit_df[config.GROUP_COLUMN].nunique()),
-                "exposure_total": float(fit_df[config.EXPOSURE_COLUMN].sum()),
+                "beneficiary_links": beneficiary_links,
+                "exposure_weight_sum": exposure_weight_sum,
+                "exposure_grain": EXPOSURE_GRAIN_NOTE,
             },
             "lock_source_sha256_lf": lock["fit"]["source_sha256_lf"],
             "matches_lock_source_hash": fit_hash == lock["fit"]["source_sha256_lf"],
@@ -728,12 +759,53 @@ def _synthetic_lock(best: str = "automl_champion") -> dict:
     }
 
 
+def _partial_support_table() -> scoring.RateTable:
+    """A hand-built table where one category is missing from one other-key stratum.
+
+    The standardization must weight a level by the marginal exposure of the strata it actually has,
+    not by the flat mean of its rates. Category `c1` is absent from the first other-key combination
+    and the strata it has carry different exposures, so its standardized effect is the
+    exposure-weighted mean `310 / 135`, not the flat mean `2.0`. At each shared combination the two
+    categories' exposures sum to the marginal the other-key combination carries (`25`, `45`, `65`),
+    and the combination `c1` is absent from carries only `c2` (marginal `10`).
+    """
+    state = oot.STATES[0]
+    rows = [
+        # (category, age_bucket, sex, rate, exposure)
+        ("c2", "<40", "Feminino", 0.5, 10.0),
+        ("c1", "<40", "Masculino", 1.0, 24.0),
+        ("c2", "<40", "Masculino", 0.5, 1.0),
+        ("c1", "40-49", "Feminino", 2.0, 44.0),
+        ("c2", "40-49", "Feminino", 0.5, 1.0),
+        ("c1", "40-49", "Masculino", 3.0, 64.0),
+        ("c2", "40-49", "Masculino", 0.5, 1.0),
+    ]
+    index = pd.MultiIndex.from_tuples(
+        [(state, category, age, sex) for category, age, sex, _, _ in rows],
+        names=scoring.STRATUM_KEYS,
+    )
+    rates = pd.Series([rate for *_, rate, _ in rows], index=index)
+    support = pd.DataFrame(
+        {
+            "n_rows": [1] * len(rows),
+            "exposure": [exposure for *_, exposure in rows],
+        },
+        index=index,
+    )
+    return scoring.RateTable(
+        rates=rates,
+        support=support,
+        fallback_rate=float(rates.mean()),
+        model_version=config.FIT_MONTH,
+        operational=False,
+    )
+
+
 def _selfcheck() -> int:
     """Run every data-free invariant on synthetic inputs and write the figures to a temp directory.
 
-    Reads no project data: the frame, the lock and the payload are built here, so CI runs the same
-    command a developer runs. The additive frame makes the standardization exact, which is the part
-    a real run cannot check from the JSON alone.
+    Reads no project data: the frame, the lock and the payload are built here. The additive frame
+    makes the standardization exact, which is the part a real run cannot check from the JSON alone.
     """
     import tempfile
 
@@ -801,6 +873,36 @@ def _selfcheck() -> int:
                 f"SEXO={record['level']}: a no-effect factor must standardize to the baseline"
             )
 
+    # Renormalization: a level missing from part of the support is weighted by the marginal exposure
+    # of the strata it has, not by the flat mean of its rates.
+    partial_effects = {
+        record["level"]: record
+        for record in attribute_effects(
+            _partial_support_table(), "category", baseline=1.0
+        )
+    }
+    c1 = partial_effects["c1"]
+    expected_c1 = (1.0 * 25 + 2.0 * 45 + 3.0 * 65) / 135
+    if c1["n_strata_present"] != 3 or c1["renormalized_exposure"] != 135.0:
+        raise AssertionError(
+            f"c1: expected 3 strata over exposure 135, got {c1['n_strata_present']} / "
+            f"{c1['renormalized_exposure']}"
+        )
+    if not np.isclose(c1["effect_rate_per_1000"], expected_c1, atol=1e-12):
+        raise AssertionError(
+            f"c1: renormalized rate {c1['effect_rate_per_1000']} != weighted mean {expected_c1}"
+        )
+    if np.isclose(c1["effect_rate_per_1000"], np.mean([1.0, 2.0, 3.0]), atol=1e-12):
+        raise AssertionError(
+            "c1: the renormalized rate equals the naive mean; the marginal exposure was not applied"
+        )
+    c2 = partial_effects["c2"]
+    if c2["n_strata_present"] != 4 or c2["renormalized_exposure"] != 145.0:
+        raise AssertionError(
+            f"c2: expected 4 strata over exposure 145, got {c2['n_strata_present']} / "
+            f"{c2['renormalized_exposure']}"
+        )
+
     services = service_rate_summary(table, effects["category"], frame)
     if [record["service"] for record in services] != list(config.SERVICES):
         raise AssertionError("service_rate_summary lost or reordered a service")
@@ -857,7 +959,7 @@ def _selfcheck() -> int:
     print("build_final_model_explainability selfcheck OK")
     print(
         f"  baseline {baseline:.4f}; every level matches baseline + effect - factor mean; "
-        "SEXO (flat) standardizes to it"
+        "SEXO (flat) standardizes to it; a partial-support level renormalizes by marginal exposure"
     )
     print(
         f"  {len(services)} services; "

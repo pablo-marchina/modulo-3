@@ -7,7 +7,9 @@
     "label": "stratified state x service x age bucket x sex rate table",
     "role": "the Artifact 8 final model",
     "selection_rule": "the pre-registered out-of-time decision rule",
-    "selection_reason": "no challenger beats the rate table by more than the margin and in enough months"
+    "selection_reason": "no challenger beats the rate table by more than the margin and in enough months",
+    "best_challenger": "automl_champion",
+    "best_challenger_estimator": "histgb"
   },
   "fitted_rate_table": {
     "fit_recipe": "src/final_model/scoring.py fit_rate_table(fit_df, model_version=f'{config.FIT_MONTH}')",
@@ -27,7 +29,9 @@
       "sha256_lf": "59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f",
       "rows": 15835,
       "municipalities": 357,
-      "exposure_total": 8896680.0
+      "beneficiary_links": 1779336.0,
+      "exposure_weight_sum": 8896680.0,
+      "exposure_grain": "exposure is one value per (municipality, age bucket, sex) cell, copied into all five service rows: beneficiary_links counts each distinct cell once, while exposure_weight_sum is the raw five-service row sum that the exposure-weighted metrics weight by"
     },
     "lock_source_sha256_lf": "59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f",
     "matches_lock_source_hash": true
@@ -1639,7 +1643,8 @@
         "pooled": 0.6687529510485849,
         "improvement": -0.00357876706629201,
         "months_won": 2,
-        "qualifies": false
+        "qualifies": false,
+        "estimator": "histgb"
       },
       "decision_tree": {
         "pooled": 0.7023414485299818,
@@ -1672,6 +1677,7 @@
         "qualifies": false
       }
     },
-    "best_challenger": "automl_champion"
+    "best_challenger": "automl_champion",
+    "best_challenger_estimator": "histgb"
   }
 }

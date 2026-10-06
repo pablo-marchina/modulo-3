@@ -9,7 +9,8 @@
 **How to read the source marks.** `NEW` marks evidence produced by the Artifact 8 out-of-time test on
 August to December 2025 (`out_of_time_lock_2025.json`), surfaced through
 `explainability_final_202507.json`. `REUSED` marks Artifact 7 development-fold evidence, read from the
-committed Artifact 7 files and not recomputed here.
+committed Artifact 7 files and not recomputed here. `DESC` marks the Artifact 8 descriptive 2025
+seasonality scan (`seasonality_2025.md`), cited for context only and never used by the model.
 
 ## 1. Which model this explains, and why
 
@@ -20,8 +21,9 @@ model" (`explained_model.label`). It fits no parameters and needs no machine-lea
 
 It won on the pre-registered out-of-time decision rule (`explained_model.selection_rule`). The rule
 selects a challenger only if it beats the rate table on the pooled primary metric by more than the
-margin and wins enough of the five test months. The closest challenger, `automl_champion` (histgb),
-scored **0.6688** pooled against the rate table's **0.6652** and won **2 of 5** months; the margin is
+margin and wins enough of the five test months. The closest challenger, `automl_champion`
+(`explained_model.best_challenger_estimator` = `histgb`), scored **0.6688** pooled against the rate
+table's **0.6652** and won **2 of 5** months; the margin is
 **0.0407** and **4 of 5** months are required (`decision_summary.*`). `hgb_poisson` also won 2 of 5.
 Every one of the six challengers is recorded `qualifies = false`. The lock's reason is
 `no challenger beats the rate table by more than the margin and in enough months`
@@ -41,10 +43,16 @@ Fitted-table facts (`fitted_rate_table.*`, `NEW`):
 | fallback rate /1,000 | 3.8612 |
 | July development rows | 15835 |
 | development municipalities | 357 |
-| total exposure (beneficiary links) | 8896680 |
+| total exposure (beneficiary links) | 1779336 |
+| exposure weight sum (5 services) | 8896680 |
 | baseline rate /1,000 | 2.4264 |
 | fit source sha256 (lf) | `59e75d55ddb24cacc82aba69275f7824ca8003269747310c49635200153e675f` |
 | fit hash matches lock | True |
+
+Exposure is one value per (municipality, age bucket, sex) cell, copied into all five service rows
+(`fitted_rate_table.source.exposure_grain`), so the two exposure rows differ by grain:
+`beneficiary_links` counts each distinct cell once (**1,779,336**), while `exposure_weight_sum` is the
+raw five-service row sum (**8,896,680**) that the exposure-weighted metrics weight by.
 
 The table is refit exactly as the out-of-time test fit it (`src/final_model/scoring.py`,
 `fit_rate_table` on the July development rows). The fit file's LF-normalized sha256 matches the hash
@@ -173,14 +181,18 @@ Source: `explainability_final_202507.json` -> `out_of_time_errors.entries[]`, wh
 *Figure 4 -- Pooled primary error per service for the rate table against the best challenger
 (`NEW`).*
 
-The pooled error is 0.6652 events per 1,000 links, and it rises monotonically from 0.4558 in
-2025-08 to 1.0586 in 2025-12. November and December are the two weakest months, consistent with the
-falling claim volumes reported for those months in `seasonality_2025.md`; both the rate table and the
-challenger degrade there, so the ranking is stable across the five months. The error is concentrated
-in `breast_imaging` (3.1608 pooled), the one service whose observed rate is not near zero; the four
-rare services average well under 0.1, where predicting close to zero is already accurate. The
-per-service figures and the challenger overlay in figures 3 and 4 are drawn from the lock's raw
-`results[]`; the report quotes only the extracted `out_of_time_errors` rows.
+The pooled error is 0.6652 events per 1,000 links, and it rises overall from 0.4558 in 2025-08 to
+1.0586 in 2025-12, with a dip in 2025-10 (0.4957, below 2025-09's 0.5373). November and December are
+the two weakest months, consistent with the year-end dip in breast-imaging activity reported in
+`seasonality_2025.md` (2025-11 seasonal index 0.836, 2025-12 index 0.689, the two months holding
+74.5% of the breast-imaging X2). Both the rate table and the challenger degrade there. The two models
+are close: `automl_champion` wins August (0.4533 vs 0.4558) and November (0.7753 vs 0.7770), while the
+rate table wins September, October and December, so the rate table keeps the pooled lead (0.6652 vs
+0.6688). The error is concentrated in `breast_imaging` (3.1608 pooled), the one service whose observed
+rate is not near zero; the four rare services average well under 0.1, where predicting close to zero
+is already accurate. The per-service figures and the challenger overlay in figures 3 and 4 are drawn
+from the lock's raw `results[]`, and the verifier re-checks that those raw rows equal the extracted
+`out_of_time_errors` and `challenger_out_of_time_errors` entries.
 
 ## 5. Earlier Artifact 7 explainability: `REUSED`, not recalculated
 
@@ -223,16 +235,19 @@ the new-test evidence only for comparison, and it is never recomputed here.
 ## 6. Traceability
 
 Every number in this report maps to a file and a key. `NEW` rows are read from this task's JSON and
-the lock it reads; `REUSED` rows are read from the committed Artifact 7 files.
+the lock it reads; `REUSED` rows are read from the committed Artifact 7 files; `DESC` rows are read
+from the committed Artifact 8 seasonality report.
 
 | report number(s) | source file | key / column | mark |
 |---|---|---|---|
 | fitted strata, fallback, rows, municipalities, exposure, baseline, hash | `assets/final_model/explainability_final_202507.json` | `fitted_rate_table.*`, `attribute_effects.baseline_rate_per_1000`, `explained_model.*` | NEW |
 | attribute effects (sections 1-2) | `assets/final_model/explainability_final_202507.json` | `attribute_effects.factors.<attribute>.levels[]` | NEW |
 | service rate summary (section 3) | `assets/final_model/explainability_final_202507.json` | `service_rate_summary[]` | NEW |
-| errors by month and service (section 4) | `assets/final_model/explainability_final_202507.json` | `out_of_time_errors.entries[]` | NEW |
-| frozen error values behind section 4 | `assets/final_model/out_of_time_lock_2025.json` | `results[]`, one row per `out_of_time_errors.entries[].source` | NEW |
+| errors by month and service (section 4) | `assets/final_model/explainability_final_202507.json` | `out_of_time_errors.entries[]`, `challenger_out_of_time_errors.entries[]` | NEW |
+| frozen error values behind section 4 | `assets/final_model/out_of_time_lock_2025.json` | `results[]`, one row per `entries[].source` in each block | NEW |
 | decision summary and challengers (section 1) | `assets/final_model/explainability_final_202507.json` | `decision_summary.*` | NEW |
+| challenger estimator `histgb` (section 1) | `assets/final_model/explainability_final_202507.json` | `explained_model.best_challenger_estimator` | NEW |
+| year-end breast-imaging dip (section 4) | `assets/final_model/seasonality_2025.md` | section 3 seasonal indexes 0.836 / 0.689 and the 74.5% X2 share | DESC |
 | impurity and permutation means and ranks (section 5) | `assets/model_comparison/results/feature_importance.md` | `impurity_mean`, `permutation_mean`, `impurity_rank`, `permutation_rank` | REUSED |
 | ablation ranks (section 5) | `assets/model_comparison/results/explainability_feature_review.md` | `ablation_rank_min`, `ablation_rank_max` | REUSED |
 | mean MAE rise % (section 5) | `assets/model_comparison/results/feature_ablation_summary.md` | mean of `pct_change_mae` per `dropped_group` | REUSED |
