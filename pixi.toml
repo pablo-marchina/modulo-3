@@ -105,7 +105,7 @@ overfitting-diagnostics = "python scripts/run_overfitting_diagnostics_202507.py"
 # step: it clears every notebook's outputs and then runs the check in final mode, so a submission cannot
 # be prepared and left unchecked.
 check-publication = "python scripts/check_publication.py"
-prepare-publication = "jupyter nbconvert --clear-output --inplace notebooks/*.ipynb && python scripts/check_publication.py --final"
+prepare-publication = "python scripts/clear_notebook_outputs.py && python scripts/check_publication.py --final"
 
 # H2 / regional-comparison reproduction. Notebook 1 refreshes CONS only when the ANS remote
 # validators changed; notebooks 2 and 5 then regenerate the comparison and hypothesis outputs.

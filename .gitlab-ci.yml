@@ -260,4 +260,8 @@ invariant-tests:
 publication-check:
   extends: .python
   script:
+    # --selfcheck first: it needs no repository content and catches rules that contradict each
+    # other (a demo-video host the private-link rule blocks, say), which would otherwise show up
+    # as an unpassable run rather than a wrong one.
+    - python scripts/check_publication.py --selfcheck
     - python scripts/check_publication.py

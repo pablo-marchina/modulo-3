@@ -159,6 +159,7 @@ Both commands are data-free: they run on synthetic fixtures and tracked files on
 pixi run -e dashboard test-invariants   # scoring, post-stratification conservation, Pareto columns, id normalization, upload validation
 pixi run check-publication              # the publication criteria
 pixi run check-publication -- --strict  # the above, failing on the amber rules too
+pixi run check-publication -- --selfcheck  # the rules against each other, not against the repo
 pixi run check-publication -- --final   # the above, plus the release deliverables
 pixi run prepare-publication            # clear every notebook's outputs, then run the check with --final
 ```

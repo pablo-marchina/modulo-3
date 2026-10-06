@@ -37,6 +37,10 @@ Everything is read from tracked files (`git ls-files`) and the working tree, bec
 are what a reader of the published repository actually gets. It needs only the standard library and
 git, so it runs on the same bare image as the other repository guards and needs no project data.
 
+`--selfcheck` grades the rules against each other instead of against the repository, so a
+demo-video host that the private-link rule blocks is caught as a contradiction rather than as an
+unpassable run. It reads no repository content.
+
 `--final` holds the two rules that are release deliverables rather than development hygiene: the
 demo-video link ("to be added at release") and empty notebook outputs. Both are expected to fail
 throughout development, so gating every push on them would block the team.
@@ -153,9 +157,16 @@ DOCUMENTATION_REQUIRED_SECTIONS = (
 )
 
 # A demo video is a release deliverable, so it lives in --final. The grid wants a working link to a
-# streamed video; liveness needs the network, so this checks that a link is there at all.
+# video on a streaming platform ("alocado em plataforma de streaming ex. Youtube"); liveness needs
+# the network, so this checks that a link is there at all.
+#
+# Google Drive is deliberately NOT a host here. The grid asks for a streaming platform, and a Drive
+# URL is exactly what the private-link rule below refuses to let into a tracked file, so accepting
+# one would set two rules of this script against each other: the demo rule would pass a link the
+# private-link rule blocks, and --final could never pass. `--selfcheck` asserts that no host listed
+# here matches a private-link pattern, so this cannot be reintroduced by accident.
 DEMO_SECTION = "demo"
-VIDEO_HOSTS = ("youtube.com", "youtu.be", "vimeo.com", "drive.google.com")
+VIDEO_HOSTS = ("youtube.com", "youtu.be", "vimeo.com")
 
 # Template text that means the licence block was never filled in.
 LICENSE_PLACEHOLDERS = (
@@ -455,6 +466,47 @@ FINAL_CHECKS = (
 )
 
 
+def selfcheck() -> int:
+    """Assert the rules above are consistent with each other. Needs no repository content.
+
+    These are the mistakes that make two checks disagree about the same input, which is worse than
+    either being wrong on its own: the run is then unpassable rather than merely strict.
+    """
+    problems = []
+
+    # A host accepted for the demo video must not be one the private-link rule refuses, or --final
+    # would demand a link that another rule blocks.
+    patterns = [re.compile(pattern) for pattern in PRIVATE_URL_PATTERNS]
+    for host in VIDEO_HOSTS:
+        probe = f"https://{host}/watch?v=example"
+        for pattern in patterns:
+            if pattern.search(probe):
+                problems.append(f"VIDEO_HOSTS accepts {host!r}, which the private-link rule blocks ({pattern.pattern})")
+
+    # Whatever .gitignore is required to block, the tracked-data rule must also recognise.
+    for pattern in OFFICIAL_GITIGNORE_PATTERNS:
+        suffix = pattern.removeprefix("*")
+        if suffix.startswith(".") and suffix not in DATA_SUFFIXES:
+            problems.append(f".gitignore requires {pattern} but DATA_SUFFIXES does not list {suffix}")
+
+    # Section matching lowercases the heading, so an uppercase needle could never match.
+    for label, alternatives in (*REQUIRED_README_SECTIONS, *DOCUMENTATION_REQUIRED_SECTIONS):
+        for alternative in alternatives:
+            if alternative != alternative.lower():
+                problems.append(f"the {label} needle {alternative!r} is not lowercase and can never match")
+
+    if DATA_FOLDER not in REQUIRED_FOLDERS:
+        problems.append(f"{DATA_FOLDER}/ is checked for stray tracked files but is not a required folder")
+
+    for problem in problems:
+        print(f"FAIL   {problem}")
+    if problems:
+        print(f"\nselfcheck: {len(problems)} rule(s) contradict each other.")
+        return 1
+    print("selfcheck: the publication rules are internally consistent.")
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Check the repository against the publication criteria.")
     parser.add_argument(
@@ -467,7 +519,15 @@ def main(argv=None) -> int:
         action="store_true",
         help="fail on the amber rules too, which on the grid do not block publication",
     )
+    parser.add_argument(
+        "--selfcheck",
+        action="store_true",
+        help="check the rules against each other and exit; reads no repository content",
+    )
     args = parser.parse_args(argv)
+
+    if args.selfcheck:
+        return selfcheck()
 
     tracked = tracked_files()
     checks = CHECKS + (FINAL_CHECKS if args.final else ())
