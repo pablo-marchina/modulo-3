@@ -82,6 +82,8 @@ temporal-exploratory = "python src/temporal/exploratory.py"
 temporal-combination = "python src/temporal/combination.py"
 # Exploratory combination search (gated/ramped reliability blends; development-tuned; not adoption).
 temporal-combination-search = "python src/temporal/combination_search.py"
+# Exploratory hybrids (corrected seasonal factor, V-H2 aggregate shape; not adoption).
+temporal-hybrids = "python src/temporal/hybrids.py"
 # Multi-year ANS panel download + V2 build (needs a longer history for seasonality).
 panel-multi = "python scripts/build_multi_year_panel.py"
 panel-multi-v2 = "python scripts/build_panel_v2_multi.py"

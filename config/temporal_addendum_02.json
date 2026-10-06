@@ -1,0 +1,50 @@
+{
+  "addendum": "temporal_addendum_02",
+  "study": "comparison-autoetl-arima",
+  "supersedes": "temporal_addendum_01 (which stays on record)",
+  "protocol_v3_unchanged": true,
+  "status": "frozen",
+  "partitions": {
+    "discovery_months": ["202301", "202302", "202303", "202304", "202305", "202306", "202307", "202308", "202309", "202310", "202311", "202312", "202401", "202402", "202403", "202404", "202405", "202406", "202407", "202408", "202409", "202410", "202411", "202412", "202501", "202502", "202503", "202504", "202505", "202506", "202507", "202508"],
+    "weakly_contaminated_secondary": ["202509", "202510", "202511"],
+    "clean_final": {"status": "PENDING", "rule": "first month(s) after 202512 (2026) once ANS publishes the TISS archives; 2026 census 01-03 exist, 2026 TISS not yet published. Lock (sha256, separate path, single evaluation script, access log) before any final run; never substitute a seen month."}
+  },
+  "primary_hypothesis": {
+    "id": "H1",
+    "statement": "A restricted local ETS (level-only, no trend/seasonality, alpha in [0.05,0.6], chosen on discovery only) has lower aggregate WMAE than the stratified-rate benchmark on the clean final."
+  },
+  "finalists": [
+    {"id": "H1", "model": "restricted_level_ets"},
+    {"id": "V2", "model": "reliability_gated_ramp_blend", "note": "blend the benchmark with a restricted level-ETS, weighted by series reliability (training exposure); the sharp gate and the smooth ramp are both allowed; parameters chosen on discovery only"},
+    {"id": "V5", "model": "corrected_seasonal_overlay", "note": "benchmark x a month factor = mean over prior years of rate(service,month)/rate(service,that year) (ratio to the year mean), computed from discovery years only (never 2025), applied per service"}
+  ],
+  "secondary_variants": [
+    {"id": "VH2", "model": "aggregated_temporal_shape", "note": "temporal factor fitted on the aggregated state x service rate, applied to each stratum's benchmark rate"},
+    {"id": "V3", "model": "aggregated_level_ets", "note": "ETS at state x service, distributed by benchmark shares"},
+    {"id": "V4", "model": "median_and_zero", "note": "quantile 0.5 forecast plus a zero-forecast baseline for sparse series"}
+  ],
+  "baselines_always_reported": ["benchmark", "trailing_mean_k3", "trailing_mean_k6", "trailing_mean_k12", "naive", "average_benchmark_autoets"],
+  "metrics": {
+    "primary": "pooled WMAE, exposure weights known at the origin",
+    "always_report": ["unweighted per-series mean", "per-window", "per-service", "per-horizon", "gain concentration (pooled and unweighted)", "win rate weighted", "win rate unweighted", "failures", "fallbacks", "cost"],
+    "sanitization": "as protocol v3 (clip at zero, sanity cap k=5, non-finite invalid, fallback to benchmark)",
+    "tie_epsilon": 1e-09
+  },
+  "inference": {"cluster_bootstrap": "by series", "two_way_bootstrap_when_m_at_least": 6, "n_bootstrap": 2000, "ci_level": 0.95, "seed": 42},
+  "rules": {
+    "adoption_min_ci_lower": 0.01,
+    "adoption_min_win_rate": 0.5,
+    "gain_concentration_recalibrated": {
+      "uniform_floor_measured": 0.461,
+      "rule": "gain concentration <= uniform_floor + 0.5 * (1 - uniform_floor) (~0.73), reported on the pooled and on the unweighted improvement",
+      "rationale": "the top 5% of series carry 46.1% of the exposure weight, so a uniform improvement already has concentration ~0.46; the old C<=0.5 was near-infeasible"
+    },
+    "adoption_windows_reproduced": [2, 3],
+    "same_sign_on_clean_final": true,
+    "gate_min_improvement": 0.02,
+    "gate_windows": ">= 2/3 of the weakly contaminated validation windows",
+    "if_gate_fails": "stop; outcome B stands"
+  },
+  "max_finalists": 3,
+  "note": "Committed and tagged addendum-02-frozen BEFORE any candidate run on validation/final. Discovery-only tuning; the clean final (2026) decides."
+}
