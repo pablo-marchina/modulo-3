@@ -42,7 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qa8_config as cfg  # noqa: E402
 import xls_reader  # noqa: E402
-from artifact7_qa import FAIL, PASS, SKIP, Report  # noqa: E402
+from artifact7_qa import FAIL, PASS, SKIP, Report, content_sha256  # noqa: E402
 
 
 # --------------------------------------------------------------------------
@@ -631,7 +631,7 @@ def check_caderno_consistency(report, repo: Path, caderno_dir: Path) -> None:
     if not references:
         report.add("caderno_state_totals", CRIT_CADERNO, SKIP,
                    "no ANS Caderno edition is available to compare against",
-                   notes + [f"fetch them with: pixi run download-ans-caderno"])
+                   notes + ["fetch them with: pixi run download-ans-caderno"])
         return
 
     flagged, absent_from_census, unreferenced = compare_against_references(census, references)
@@ -659,6 +659,171 @@ def check_caderno_consistency(report, repo: Path, caderno_dir: Path) -> None:
                f"{cfg.CADERNO_TOLERANCE_PCT:g}% of both ANS reference points "
                f"({', '.join(sorted(references))})",
                notes)
+
+
+# --------------------------------------------------------------------------
+# check: the final-report figure lock (#182)
+# --------------------------------------------------------------------------
+
+CRIT_FIGURES = "Final-report figures (frozen, hash-locked, source-traceable)"
+
+
+def figure_check_name(figure_relative: str) -> str:
+    """The report line for one manifest record: the figure's own file name.
+
+    Naming the record after its figure is what makes a failure point at the file
+    that drifted instead of at one opaque aggregate line.
+    """
+    return Path(figure_relative).name or "(record names no figure)"
+
+
+def check_report_figures(report, repo: Path) -> None:
+    """Verify the committed final-report figure manifest against the files on disk.
+
+    The same shape as `artifact7_qa.check_visual_package`: every figure is hashed
+    as raw bytes and every source through the shared `content_sha256` (LF-normalized
+    for text), so a CRLF checkout and a Linux, macOS or Colab one agree. Each record
+    reports on its own line, so drift names the figure it belongs to.
+
+    The documentation-citation sub-check is soft on purpose: the figures exist before
+    the final report cites them, and editing the report is out of scope here, so a
+    figure that is not named yet SKIPs rather than failing the harness.
+    """
+    manifest_path = repo / cfg.REPORT_FIGURES_MANIFEST
+    if not manifest_path.exists():
+        report.add(
+            "report_figures_manifest",
+            CRIT_FIGURES,
+            SKIP,
+            f"{cfg.REPORT_FIGURES_MANIFEST} is absent",
+        )
+        return
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        report.add(
+            "report_figures_manifest", CRIT_FIGURES, FAIL, f"invalid JSON: {exc}"
+        )
+        return
+
+    records = payload.get("records") or []
+    if not records:
+        report.add(
+            "report_figures_manifest",
+            CRIT_FIGURES,
+            FAIL,
+            "the manifest lists no figure records",
+        )
+    else:
+        report.add(
+            "report_figures_manifest",
+            CRIT_FIGURES,
+            PASS,
+            f"{len(records)} figure records in {Path(cfg.REPORT_FIGURES_MANIFEST).name}",
+        )
+
+    contract = payload.get("hash_contract")
+    if contract == cfg.REPORT_FIGURES_HASH_CONTRACT:
+        report.add(
+            "report_figures_hash_contract",
+            CRIT_FIGURES,
+            PASS,
+            "the manifest carries the Artifact 7 hash contract",
+        )
+    else:
+        report.add(
+            "report_figures_hash_contract",
+            CRIT_FIGURES,
+            FAIL,
+            f"hash contract is {contract!r}, not the Artifact 7 contract "
+            f"{cfg.REPORT_FIGURES_HASH_CONTRACT!r}",
+        )
+
+    csv_paths = sorted(
+        str(source.get("path", ""))
+        for record in records
+        for source in record.get("sources", [])
+        if str(source.get("path", "")).lower().endswith(".csv")
+    )
+    if csv_paths:
+        report.add(
+            "report_figures_no_csv",
+            CRIT_FIGURES,
+            FAIL,
+            "a CSV source is listed; the lock hashes result files, not raw data",
+            csv_paths,
+        )
+    else:
+        report.add(
+            "report_figures_no_csv", CRIT_FIGURES, PASS, "no CSV source is listed"
+        )
+
+    for record in records:
+        figure_relative = record.get("figure", "")
+        name = figure_check_name(figure_relative)
+        if not figure_relative:
+            report.add(name, CRIT_FIGURES, FAIL, "the record names no figure")
+            continue
+        problems = []
+        figure = repo / figure_relative
+        if not figure.is_file():
+            problems.append(f"missing figure: {figure_relative}")
+        elif content_sha256(figure) != record.get("sha256"):
+            problems.append(f"figure hash drift: {figure_relative}")
+        sources = record.get("sources") or []
+        for source in sources:
+            source_relative = str(source.get("path", ""))
+            source_path = repo / source_relative
+            if not source_relative or not source_path.is_file():
+                problems.append(f"missing source: {source_relative or '(unnamed)'}")
+            elif content_sha256(source_path) != source.get("sha256"):
+                problems.append(f"source hash drift: {source_relative}")
+        if problems:
+            detail = (
+                problems[0]
+                if len(problems) == 1
+                else f"{len(problems)} mismatches, first: {problems[0]}"
+            )
+            report.add(name, CRIT_FIGURES, FAIL, detail, problems)
+        else:
+            report.add(
+                name,
+                CRIT_FIGURES,
+                PASS,
+                f"figure and {len(sources)} source(s) match the manifest",
+            )
+
+    doc_path = repo / cfg.FINAL_DOC
+    if not doc_path.is_file():
+        report.add(
+            "report_figures_documented",
+            CRIT_FIGURES,
+            SKIP,
+            f"{cfg.FINAL_DOC} is not present on this machine",
+        )
+        return
+    doc_text = doc_path.read_text(encoding="utf-8")
+    unnamed = [
+        figure_check_name(r.get("figure", ""))
+        for r in records
+        if figure_check_name(r.get("figure", "")) not in doc_text
+    ]
+    if not unnamed:
+        report.add(
+            "report_figures_documented",
+            CRIT_FIGURES,
+            PASS,
+            f"all {len(records)} figures are named in {cfg.FINAL_DOC}",
+        )
+    else:
+        report.add(
+            "report_figures_documented",
+            CRIT_FIGURES,
+            SKIP,
+            f"{len(unnamed)} of {len(records)} figures are not yet named in "
+            f"{cfg.FINAL_DOC}; citing them is out of scope for this issue",
+            unnamed,
+        )
 
 
 # --------------------------------------------------------------------------
@@ -1028,6 +1193,139 @@ def selftest() -> int:
         expect("an absent release manifest skips",
                statuses(report)["release_manifest_holdout_count"] == SKIP)
 
+    print("selftest: the final-report figure lock")
+
+    def make_figure_repo(
+        repo: Path,
+        figure_sha: str | None = None,
+        source_sha: str | None = None,
+        contract: str | None = None,
+        drop_figure: bool = False,
+        csv_source: bool = False,
+    ) -> str:
+        """Write a one-record manifest and the files it lists; return the figure path."""
+        figure_relative = "assets/final_model/report_figures/synthetic_2025.png"
+        source_relative = (
+            "assets/final_model/synthetic_source_2025.csv"
+            if csv_source
+            else "assets/final_model/synthetic_source_2025.json"
+        )
+        figure = repo / figure_relative
+        figure.parent.mkdir(parents=True, exist_ok=True)
+        figure.write_bytes(b"\x89PNG\r\n\x1a\n synthetic figure")
+        source = repo / source_relative
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text('{"synthetic": true}\n', encoding="utf-8")
+        record = {
+            "figure": figure_relative,
+            "sha256": figure_sha or content_sha256(figure),
+            "sources": [
+                {
+                    "path": source_relative,
+                    "sha256": source_sha or content_sha256(source),
+                }
+            ],
+        }
+        payload = {
+            "artifact": "final_report_figures_manifest",
+            "records": [record],
+            "hash_contract": contract or cfg.REPORT_FIGURES_HASH_CONTRACT,
+        }
+        manifest = repo / cfg.REPORT_FIGURES_MANIFEST
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(json.dumps(payload), encoding="utf-8")
+        if drop_figure:
+            figure.unlink()
+        return figure_relative
+
+    def run_figure_check(repo: Path):
+        report = Report()
+        check_report_figures(report, repo)
+        return report
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        figure_relative = make_figure_repo(repo)
+        got = statuses(run_figure_check(repo))
+        expect(
+            "a good synthetic figure manifest passes its record",
+            got[figure_check_name(figure_relative)] == PASS,
+        )
+        expect(
+            "a good synthetic manifest carries the Artifact 7 hash contract",
+            got["report_figures_hash_contract"] == PASS,
+        )
+        expect(
+            "a good synthetic manifest lists no CSV",
+            got["report_figures_no_csv"] == PASS,
+        )
+        expect(
+            "the citation sub-check skips while the final report is not updated",
+            got["report_figures_documented"] == SKIP,
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        figure_relative = make_figure_repo(repo, figure_sha="0" * 64)
+        result = next(
+            r
+            for r in run_figure_check(repo).results
+            if r.name == figure_check_name(figure_relative)
+        )
+        expect(
+            "a figure sha that does not match fails the record", result.status == FAIL
+        )
+        expect(
+            "the figure-sha failure names the drift",
+            any("figure hash drift" in line for line in result.evidence),
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        figure_relative = make_figure_repo(repo, source_sha="1" * 64)
+        result = next(
+            r
+            for r in run_figure_check(repo).results
+            if r.name == figure_check_name(figure_relative)
+        )
+        expect(
+            "a source sha that does not match fails the record", result.status == FAIL
+        )
+        expect(
+            "the source-sha failure names the drift",
+            any("source hash drift" in line for line in result.evidence),
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        figure_relative = make_figure_repo(repo, drop_figure=True)
+        result = next(
+            r
+            for r in run_figure_check(repo).results
+            if r.name == figure_check_name(figure_relative)
+        )
+        expect("a missing figure file fails the record", result.status == FAIL)
+        expect(
+            "the missing-figure failure names the file",
+            any("missing figure" in line for line in result.evidence),
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        make_figure_repo(repo, contract="sha256; something else")
+        expect(
+            "a manifest written under a foreign hash contract fails",
+            statuses(run_figure_check(repo))["report_figures_hash_contract"] == FAIL,
+        )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        make_figure_repo(repo, csv_source=True)
+        expect(
+            "a CSV source is rejected by the manifest",
+            statuses(run_figure_check(repo))["report_figures_no_csv"] == FAIL,
+        )
+
     if failures:
         print(f"\nthe harness did not behave as expected: {', '.join(failures)}")
         return 1
@@ -1061,6 +1359,7 @@ def main() -> int:
     check_release_manifest_agreement(report, repo)
     check_target_formula(report, repo)
     check_caderno_consistency(report, repo, caderno_dir)
+    check_report_figures(report, repo)
 
     print("Artifact 8 QA harness")
     print(f"repository:  {repo}")
