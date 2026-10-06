@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { EvidenceLegend, MeasureValue } from "@/components/evidence/evidence-badge";
+import { COLORS } from "@/lib/colors";
+import { BadgeKey, EvidenceLegend, MeasureValue } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section } from "@/components/layout/wireframe";
 import { PendingBlock } from "@/components/pending-block";
 import { QueryState } from "@/components/query-state";
@@ -32,17 +33,17 @@ function ComparisonChart({ models }: { models: ModelCard[] }) {
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-            <XAxis type="number" tick={{ fontSize: 12, fill: "#475569" }} />
-            <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11, fill: "#475569" }} />
+            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
+            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+            <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11, fill: COLORS.axis }} />
             <Tooltip formatter={(value) => Number(value).toFixed(METRIC_DIGITS)} />
-            <Bar dataKey="development" name="Development (grouped folds)" fill="#0f766e" radius={[0, 3, 3, 0]} />
-            <Bar dataKey="sealed" name="Sealed municipality holdout" fill="#94a3b8" radius={[0, 3, 3, 0]} />
+            <Bar isAnimationActive={false} dataKey="development" name="Development (grouped folds)" fill={COLORS.predicted} radius={[0, 3, 3, 0]} />
+            <Bar isAnimationActive={false} dataKey="sealed" name="Sealed municipality holdout" fill={COLORS.neutral} radius={[0, 3, 3, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
       <p className="text-xs text-slate-500">
-        Teal: development folds grouped by municipality. Grey: the sealed municipality holdout, scored once.
+        Blue: development folds grouped by municipality. Grey: the sealed municipality holdout, scored once.
       </p>
     </figure>
   );
@@ -125,38 +126,41 @@ function SelectedModel({ model }: { model: ModelCard }) {
 
 function ComparisonTable({ models }: { models: ModelCard[] }) {
   return (
-    <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full min-w-[720px] text-left text-sm">
-        <caption className="sr-only">Model comparison</caption>
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">Model</th>
-            <th scope="col" className="px-3 py-2 font-medium">Role</th>
-            <th scope="col" className="px-3 py-2 font-medium">Validation MAE</th>
-            <th scope="col" className="px-3 py-2 font-medium">Spread</th>
-            <th scope="col" className="px-3 py-2 font-medium">Sealed holdout MAE</th>
-            <th scope="col" className="px-3 py-2 font-medium">Recommended</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {models.map((model) => (
-            <tr key={model.model_id}>
-              <td className="px-3 py-2">{model.display_name}</td>
-              <td className="px-3 py-2">{model.role}</td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={metric(model.cv_test_mae)} digits={METRIC_DIGITS} compact />
-              </td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={metric(model.cv_mae_std)} digits={METRIC_DIGITS} compact />
-              </td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={metric(model.sealed_exposure_weighted_mae)} digits={METRIC_DIGITS} compact />
-              </td>
-              <td className="px-3 py-2">{model.recommended ? "Yes" : "No"}</td>
+    <div className="flex flex-col gap-2">
+      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <caption className="sr-only">Model comparison</caption>
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">Model</th>
+              <th scope="col" className="px-3 py-2 font-medium">Role</th>
+              <th scope="col" className="px-3 py-2 font-medium">Validation MAE</th>
+              <th scope="col" className="px-3 py-2 font-medium">Spread</th>
+              <th scope="col" className="px-3 py-2 font-medium">Sealed holdout MAE</th>
+              <th scope="col" className="px-3 py-2 font-medium">Recommended</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {models.map((model) => (
+              <tr key={model.model_id}>
+                <td className="px-3 py-2">{model.display_name}</td>
+                <td className="px-3 py-2">{model.role}</td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={metric(model.cv_test_mae)} digits={METRIC_DIGITS} compact />
+                </td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={metric(model.cv_mae_std)} digits={METRIC_DIGITS} compact />
+                </td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={metric(model.sealed_exposure_weighted_mae)} digits={METRIC_DIGITS} compact />
+                </td>
+                <td className="px-3 py-2">{model.recommended ? "Yes" : "No"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <BadgeKey types={["OBSERVED_DERIVED"]} />
     </div>
   );
 }

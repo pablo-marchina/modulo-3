@@ -24,7 +24,7 @@ function groupByCluster(segments: Segment[]): Group[] {
 
 export function SegmentsView() {
   const { filters: selected } = useFilters();
-  const { filters, ready } = useResolvedFilters(selected);
+  const { filters, ready, meta } = useResolvedFilters(selected);
   const segments = useSegments(filters.period, ready);
   const names = useMunicipalityOptions(filters.period, undefined);
   const nameOf = (code: string) => names.options?.find((option) => option.cd_municipio === code)?.nm_municipio ?? code;
@@ -38,7 +38,7 @@ export function SegmentsView() {
       <FilterBar fields={["period", "uf"]} />
 
       <Section title="Segments">
-        <QueryState query={segments} label="segments">
+        <QueryState query={segments} label="segments" dependsOn={meta}>
           {(data) => {
             const rows = data.filter((segment) => !filters.uf || segment.sg_uf === filters.uf);
             if (rows.length === 0) return <TileEmpty>No segments for this selection.</TileEmpty>;

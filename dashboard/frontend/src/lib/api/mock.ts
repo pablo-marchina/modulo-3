@@ -12,7 +12,8 @@
  * A month uploaded through `uploadDataset` is kept in memory until the page is reloaded.
  */
 
-import { parseCsv, toCsv, type CsvColumn } from "@/lib/csv";
+import { parseCsv } from "@/lib/csv";
+import { buildExportFile } from "./export";
 import {
   AGE_BUCKETS,
   EVIDENCE_TYPES,
@@ -24,7 +25,6 @@ import {
 } from "@/lib/domain";
 import modelCards from "./fixtures/model-cards.json";
 import type {
-  ExportColumn,
   ExportFile,
   ExportRequest,
   Filters,
@@ -565,33 +565,16 @@ function buildSegments(period: string): Segment[] {
 
 /* ---------- Export ---------- */
 
-function csvColumns<Row>(columns: ExportColumn<Row>[]): CsvColumn<Row>[] {
-  return columns.map((column) => ({
-    header: column.header,
-    value: (row) => row[column.key] as string | number | boolean | null,
-  }));
-}
-
 /**
  * Stands in for the backend export endpoint, which does not exist yet. It reads the same rows the
  * views request and writes only the requested columns, so the file matches the table on screen.
  */
 function buildExport(request: ExportRequest): ExportFile {
   if (request.table === "potential") {
-    const period = request.filters.period ?? currentPeriodCode();
     const rows = POTENTIAL.filter((row) => matches(row, request.filters));
-    return {
-      filename: `potential_${period}.csv`,
-      mimeType: "text/csv",
-      content: toCsv(csvColumns(request.columns), rows),
-    };
+    return buildExportFile(request, rows, request.filters.period ?? currentPeriodCode());
   }
-  const period = request.params.period ?? currentPeriodCode();
-  return {
-    filename: `rankings_${request.params.level}_${period}.csv`,
-    mimeType: "text/csv",
-    content: toCsv(csvColumns(request.columns), buildRankings(request.params)),
-  };
+  return buildExportFile(request, buildRankings(request.params), request.params.period ?? currentPeriodCode());
 }
 
 /* ---------- Upload ---------- */
