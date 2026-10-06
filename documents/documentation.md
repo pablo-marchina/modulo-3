@@ -87,19 +87,19 @@ A major trend in the Brazilian supplementary health sector is the shift towards 
 
 ##### 4.1.1.2 Porter’s Five Forces
 
-##### Competitive rivalry (High, but geographically uneven):
+###### Competitive rivalry (High, but geographically uneven):
 The national operator market is characterized as competitive, and the consolidation trend underway since 2006 has not yet pushed the largest regional markets into even moderate concentration [8]. This competitiveness, however, is not uniform: Amapá is the state with the fewest plan options and the highest concentration, and Belo Horizonte sits at the threshold between highly competitive and moderately concentrated [8]. Rivalry is most intense between two distinct operator profiles: vertically-integrated giants, such as Hapvida/NotreDame Intermédica, which has more than 15 million beneficiaries and surpassed 815 owned facilities in 2025 [9], or the Unimed System, with more than 20 million beneficiaries and 38% national market share [10], and smaller, non-vertically-integrated operators, which are financially more fragile, 45% of operators with fewer than one million beneficiaries ended 2025 at a loss [9].
 
-##### Bargaining power of suppliers (Moderate to High):
+###### Bargaining power of suppliers (Moderate to High):
 For a non-vertically-integrated operator, "suppliers" are the hospitals, labs, and credentialed networks it depends on without owning them. Hospitals have been restricting credentialing and reducing coverage terms with operators in recent years, which led hospital groups such as Kora, in Vitória, to launch their own operators rather than remain dependent on operator contracts [11]. This "reverse" verticalization, with hospitals taking on the operator role themselves, increases the bargaining power of the provider link specifically over operators without their own network, the target segment of the predictive model.
 
-##### Bargaining power of buyers (Moderate, and rising):
+###### Bargaining power of buyers (Moderate, and rising):
 On one hand, regulatory and judicial pressure functions as a proxy for beneficiary power: assistance-related complaints made up 80.8% of ANS NIP complaints recorded between January and October 2025, and lawsuits against operators accelerated between 2020 and 2024 [12]. On the other, the sector's record profitability in 2025, with a total revenue of 391.6 billion Brazilian Reais and net profit of 24.4 billion Brazilian Reais, with an ROE of 16.4% [13], suggests this power has not yet meaningfully compressed margins at the top of the market. Profit concentration is telling: three of the largest operators captured nearly half of the sector's aggregate profit [13], which shows that smaller, non-vertically-integrated operators have thinner margins and less capacity to absorb utilization shocks, making demand forecasting more critical, not less, for this segment.
 
-##### Threat of substitutes (Moderate):
+###### Threat of substitutes (Moderate):
 The most direct substitute to the traditional operator-intermediation model is the health plan launched directly by hospitals, such as Kora [11], Hospital Sagrada Família, and Rede [11], which capture the beneficiary directly without needing an intermediary operator. SUS (the public system) remains a structural backstop substitute, though it's less preferred by those who can afford private coverage. This substitution risk hits non-vertically-integrated operators asymmetrically, since the market's own largest players are the ones building the vertically-integrated substitute.
 
-##### Threat of new entrants (Low to Moderate):
+###### Threat of new entrants (Low to Moderate):
 Regulatory barriers are significant: operators must meet ANS capital reserve and financial guarantee requirements, which have become harder for small companies to satisfy, accelerating their exit from the market [8]. Capital intensity also raises the barrier, especially given the verticalization trend, which requires hospital and lab infrastructure investment that a new entrant can hardly replicate [14]. The main entry threat, however, doesn't come from new traditional operators, but from providers (hospitals) migrating into the operator model themselves [11].
 
 
@@ -484,41 +484,43 @@ This closes the loop by feeding Roberto's Gather phase: the prioritized list arr
 
 #### 4.1.8. Privacy Policy
 
-**Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
+**Project:** TAPI: Predictive Model of Potential Patient Demand (Pathways, Group 03)
 
 **1. General Information**
 
-This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD [22]. The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
+This privacy policy explains how the TAPI project, developed by Group 03 (Pathways) in partnership with Daiichi Sankyo, processes the data used by the solution. It complies with Law No. 13.709/2018, the Brazilian General Data Protection Law (LGPD) [22]. The project is academic, developed within the Artificial Intelligence module at Inteli, and delivers three outputs: a predictive model of claims-based utilization of specialized healthcare services, expressed as events per 1,000 beneficiaries of non-vertically integrated health insurance operators in the North region; a prediction base built from that model; and a public dashboard that displays both. The initial clinical scope is oncology, focused on the breast cancer treatment journey.
 
 
 **2. Collected Data**
 
 The solution does not collect personal data from end users. In terms of the two categories defined by the template:
 
-Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
-Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
+Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users. Adding a new month of data is restricted to the team through an API key and takes a table in the project's own format.
+Automatically collected data: none by the project. The dashboard's hosting providers (Vercel for the application and Neon for the database) may keep standard technical request logs under their own policies; the project does not use them.
 
-The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
+The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a Google Drive folder, whose handling is set out in item 9. These datasets contain aggregated and anonymized information and do not identify individual patients.
 
 **3. Purpose of Processing**
 
-The sole purpose of processing this data is the development of a predictive model and a supporting dashboard that estimate the potential number of patients who may require specialized healthcare services per region and service line. This supports strategic, data-driven decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
+The data is processed only to build and evaluate the predictive model, the prediction base and the dashboard, which estimate where specialized healthcare services are likely to be used, by municipality, service line, age bucket and sex. The outputs count claims-based healthcare events, not unique patients. They support strategic decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
 
 **4. Storage and Retention**
 
-Location: cloud services (the project's private GitLab repository and Google Drive), with access restricted to members of the academic team and the supervising professors at Inteli.
+Location: the project's private GitLab repository (code, documentation and aggregated results built from public ANS data), Google Drive (the prediction base and the team's copy of the partner export), and the dashboard's own hosting, which is Vercel for the application and Neon for the database and holds only PUBLIC_ACADEMIC data (item 9). Access to the repository and to the partner export is restricted to members of the academic team and the supervising professors at Inteli. The dashboard itself is public.
 Duration: the data is retained only for the duration of the project and is deleted or anonymized upon its conclusion.
 
 **5. Data Sharing**
 
-The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
+The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli, and how the team's copy is shared is set out in item 9. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
 
 **6. Data Security**
 
 To ensure the confidentiality and security of the data, the following measures are adopted:
 
-Access control: only team members and supervising professors have access to the data, through institutional accounts.
-Private repositories: the project's code and artifacts are kept in private repositories, not publicly accessible.
+Access control: only team members and supervising professors have access to the partner data, through institutional accounts.
+Private repository: the project's code and committed artifacts are kept in a private repository, not publicly accessible. The only public surface is the dashboard, which serves PUBLIC_ACADEMIC data only (item 9).
+Separation by class: the classification in item 9 decides where each artifact may be stored, and `.gitignore` blocks the data file formats and the `data/` tree (the file itself is the list).
+Credentials: the Neon connection string, the dashboard API key and the Drive folder link belong to no class and are never published. They live only in each member's git-ignored `.env` file and in Vercel's environment settings, never in a notebook, a tracked file or a merge request.
 Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
 
 **7. Data Subject Rights**
@@ -529,6 +531,40 @@ Under the LGPD, data subjects have the right to access, correct, delete, and wit
 
 - Name: Leonardo Guedes Paiva Blagevitch
 - Email: leonardo.blagevitch@sou.inteli.edu.br
+
+**9. Data Classification and Publication Rules**
+
+Every output of the final model, the dashboard and the data pipeline carries one of three classes. The class follows from what the artifact was built from, not from where it is stored. Supporting files that the table does not name (tests, the README, environment and CI configuration, templates and the team's figures) are PROJECT_INTERNAL by default.
+
+- PUBLIC_ACADEMIC: built only from the public ANS data [23] (the TISS/TUSS claims, the beneficiary census and the plan registry) or from the project's own code and models. This includes aggregates and model outputs computed from that data, such as the prediction base and the evaluation results. It may be published and may be deployed on the public dashboard.
+- PROJECT_INTERNAL: the team's working material (code, configuration, notebooks, documentation and logs). It stays in the private repository and is not published as a data product.
+- PARTNER_CONFIDENTIAL: anything built from the partner's market-share export, in whole or in part. Its rows, provider names, provider identifiers and shares are never committed to git, never deployed publicly and never shown on the dashboard. The one exception is a counts-only quality report: aggregate counts with no provider name, no provider identifier and no per-provider share may be committed to the private repository. It keeps the class PARTNER_CONFIDENTIAL and is never deployable.
+
+Aggregates follow one rule. A result that takes the partner's export as an input keeps the class PARTNER_CONFIDENTIAL even when it is aggregated. An aggregate is PUBLIC_ACADEMIC only if it can be recomputed from public ANS data alone.
+
+What may be deployed publicly: only PUBLIC_ACADEMIC data. The dashboard application code is PROJECT_INTERNAL and is deployed as code, carrying no data of its own; the data it serves comes from the database and from the bundled files named in the table. Three mechanisms keep the classes apart. First, `.gitignore` keeps data file formats out of git. Second, the dashboard backend's `app/confidentiality.py` is the single place that defines which columns and source paths are partner-confidential, and it refuses them before anything reaches the database (`dashboard/API.md` describes it). Third, merge request review, because the repository has no deploy job that checks a class by itself; the CI jobs `no-private-drive-links` and `no-committed-secrets` only cover links and credentials.
+
+What stays local: the whole `data/` tree and the generated files under `outputs/`. `.gitignore` blocks the data file formats and the whole `data/` tree (see the file for the full list), which keeps raw and partner data out of git. Executed notebook outputs are cleared in the release commit, so that an output showing partner rows is never published.
+
+How the team's copy of the partner export is shared: the team works only from its own copy, kept in a separate Drive folder restricted to named Inteli accounts, which are the team members and the supervising professors. It is not open to the whole Inteli domain and never to "anyone with the link", and an Inteli account that is not on the list is denied. The repository contains no link to the partner's folder or to the team's copy, and no committed report names a provider. Each team member downloads the zip once into `data/raw/partner/`, which is git-ignored, or, on Colab, reads it through a Drive shortcut named `partner_restricted`. Access is granted per account.
+
+The table below gives the class of every output of the final model, the dashboard and the data pipeline. Where a path falls under two rows, the more specific row applies: the partner-derived tables in `data/interim/` are PARTNER_CONFIDENTIAL even though the rest of that folder is PUBLIC_ACADEMIC, and the code in `src/` is PROJECT_INTERNAL even where it produces PUBLIC_ACADEMIC outputs.
+
+| Output | Location | Class | Public deployment | Enforced by |
+|---|---|---|---|---|
+| Raw ANS sources (TISS/TUSS claims, beneficiary census, plan registry) | `data/raw/ans/`, git-ignored | PUBLIC_ACADEMIC | No, kept local | `.gitignore` |
+| Partner market-share export (zip and extracted files) | `data/raw/partner/`, git-ignored, and the Inteli-restricted Drive folder | PARTNER_CONFIDENTIAL | No | `.gitignore`, `confidentiality.py`, the Drive access list |
+| Tables derived from the partner export (market share, market structure, network extract) | `data/interim/market_share_*`, `data/interim/market_structure_*` and `data/interim/network/`, git-ignored | PARTNER_CONFIDENTIAL | No | `.gitignore`; `confidentiality.py` refuses the `market_share_*` and `market_structure_*` paths, while `data/interim/network/` relies on `.gitignore` and merge request review |
+| Analysis-ready ANS tables, the V2 modeling table and the monthly 2025 panel | `data/interim/`, git-ignored | PUBLIC_ACADEMIC | Aggregates only, through the dashboard store | `.gitignore` |
+| Model results and evidence: pre-registration, AutoML search, metrics by service, uncertainty, segmentation, learning curve, overfitting diagnostics, out-of-time lock, model comparison (including its release manifest and sealed-holdout lock), hypotheses and exploration figures | `assets/final_model/`, `assets/model_comparison/`, `assets/modeling/`, `assets/hypotheses/`, `assets/data_exploration/`, `assets/data_preprocessing/` | PUBLIC_ACADEMIC | Yes | Merge request review |
+| Plan by municipality potential (census post-stratification) | `assets/business/` | PUBLIC_ACADEMIC | Yes | Merge request review |
+| Prediction base files (CSV and XLSX) and the uncertainty tables | `outputs/` (including `outputs/uncertainty/`), git-ignored, and the team Drive | PUBLIC_ACADEMIC | Yes, through the dashboard upload | `.gitignore`, `confidentiality.py` at upload |
+| Dashboard data in the database and API responses (`periods`, `potential`, `segments`, `plan_mix`, `model_card`) | the Neon database | PUBLIC_ACADEMIC | Yes | `confidentiality.py` at ingestion |
+| Data bundled with the dashboard backend: model cards, the ART 7 gate snapshot and the synthetic fixture | `dashboard/backend/app/data/*.json`, `dashboard/backend/app/fixtures/synthetic_202507.json` | PUBLIC_ACADEMIC | Yes | Merge request review (the fixture builder states it carries no partner field) |
+| Identifier and network gate reports (counts only) | `assets/data_quality/`, committed | PARTNER_CONFIDENTIAL | No | Merge request review of the counts-only rule |
+| Any provider-level or allocation output that uses the market share | local only | PARTNER_CONFIDENTIAL | No | `.gitignore`, merge request review |
+| Code, configuration and notebooks, including the dashboard application code | `src/`, `scripts/`, `config/`, `notebooks/`, `dashboard/` | PROJECT_INTERNAL | Dashboard application code deploys as code and holds no data; the data it bundles is in the row above | `no-committed-secrets` and `no-private-drive-links` in CI, merge request review |
+| Documentation and team logs | `documents/` | PROJECT_INTERNAL | No | Merge request review |
 
 The TAPI project reaffirms its commitment to the ethical and secure use of data, ensuring that it is processed exclusively for the proposed purposes and deleted at the end of the established period.
 
@@ -979,7 +1015,7 @@ The second baseline (the first being Regression) is a single `DecisionTreeRegres
 
 This section compares a transparent stratified-rate benchmark with five tuned candidate models on the canonical V2 modeling table, in which each row is one beneficiary municipality, service category, age bucket, and sex, its exposure is the number of active beneficiary links of that cell, and its utilization proxy is the number of observed health-care events. Every number in the section comes from `notebooks/7_model_comparison.ipynb` [38] and the shared evaluation module `src/evaluation/evaluation_benchmark.py` [39], executed on the accepted 19,880-row snapshot for July 2025. Before any model is fit, the notebook checks that snapshot against its committed lock (row counts per split, column order, and SHA-256) and stops if they differ. Subsections 4.4.1 and 4.4.2 fix how models are scored and validated; the subsections after them report the candidates, their tuning, the comparative results, and the explainability evidence.
 
-> Definitions used in this section (utilization proxy, exposure, valid zeros, model selection, partner-facing limitations) and the criterion-to-evidence map are frozen in [evidence_framework_4_4.md](evidence_framework_4_4.md). Reference them there instead of redefining them here.
+> Definitions used in this section (utilization proxy, exposure, valid zeros, model selection, partner-facing limitations) and the criterion-to-evidence map are frozen in [evidence_framework_4_4.md](extras/evidence_framework_4_4.md). Reference them there instead of redefining them here.
 
 #### 4.4.1 Evaluation Metrics and Selection Criterion
 
@@ -1031,7 +1067,7 @@ Every tuned ML challenger (§4.4.3) is optimized through the same procedure, def
 
 1. **Search space.** Each candidate family has its own small, fixed grid of hyperparameters, for example tree depth and minimum leaf size for the tree-based challengers, the number of leaf nodes and learning rate for HGB-Poisson, or tree depth and learning rate for Gradient Boosting, enumerated exhaustively rather than sampled, since the framework's shared grids are kept intentionally compact given the session's computation budget. The stratified-rate benchmark has no hyperparameters and is not searched.
 2. **Validation strategy.** Every configuration in every grid is scored with municipality-grouped k-fold cross-validation (`sklearn.model_selection.GroupKFold` [35], grouping on the beneficiary municipality), restricted to the `development` portion of the deterministic outer split fixed by the data pipeline (`2_data_pipeline.ipynb` [34]). Grouping on municipality is what keeps a place's rows out of both sides of a fold at once, so a configuration cannot score well by recognizing a municipality it was trained on rather than by generalizing to one it was not. The `sealed_holdout` municipalities never enter this procedure: the runner verifies their absence against the pipeline's own split manifest once per candidate family, before that family's grid search starts, and raises an error rather than proceeding if that boundary cannot be confirmed. A separate check runs inside every fold: it confirms that no municipality appears on both the training and the validation side of that fold, which protects the grouped validation itself rather than the sealed holdout.
-3. **Selection criterion.** For each candidate family, the configuration with the lowest mean validation error across folds is kept as that family's tuned configuration. The error measure is exposure-weighted, so a demographic cell with more active beneficiary links counts more toward the score than a cell with very few, consistent with how exposure normalizes the target itself ([evidence_framework_4_4.md](evidence_framework_4_4.md)).
+3. **Selection criterion.** For each candidate family, the configuration with the lowest mean validation error across folds is kept as that family's tuned configuration. The error measure is exposure-weighted, so a demographic cell with more active beneficiary links counts more toward the score than a cell with very few, consistent with how exposure normalizes the target itself ([evidence_framework_4_4.md](extras/evidence_framework_4_4.md)).
 4. **Results.** Each family's search scope and chosen development-only configuration are summarized below. The runner is reached through `tune_from_v2_frame`, every family is scored with the same metrics from `evaluation_benchmark.py` [39], and the per-configuration fold dispersion and train-versus-validation exports are in `assets/model_comparison/results/`.
 
 | Model | Search space | Search type | Configurations | Best (development-only) | Best CV test MAE |
@@ -1090,7 +1126,7 @@ The table below is the frozen unified development-only comparison produced in `n
 
 Primary metric: the benchmark ranks first, and no tuned challenger beats it. Every challenger's difference from the benchmark is positive.
 
-The closest challenger is tied with the benchmark, not ahead of it or clearly behind it. HGB-Poisson is 0.0047 worse. The unified comparison applies its predeclared fold-variability rule (`NEAR_TIE_STD_FRACTION = 0.10`): a difference smaller than 10% of the challenger's own fold standard deviation, here 0.0437, counts as a practical tie, and 0.0047 falls about ten times inside that threshold. The direction of the difference is not stable either: it favored HGB-Poisson on the snapshot before the rebaseline and favors the benchmark now ([partner_feedback_interpretation.md](partner_feedback_interpretation.md), §3.2). The finding is the tie, not either sign.
+The closest challenger is tied with the benchmark, not ahead of it or clearly behind it. HGB-Poisson is 0.0047 worse. The unified comparison applies its predeclared fold-variability rule (`NEAR_TIE_STD_FRACTION = 0.10`): a difference smaller than 10% of the challenger's own fold standard deviation, here 0.0437, counts as a practical tie, and 0.0047 falls about ten times inside that threshold. The direction of the difference is not stable either: it favored HGB-Poisson on the snapshot before the rebaseline and favors the benchmark now ([partner_feedback_interpretation.md](extras/partner_feedback_interpretation.md), §3.2). The finding is the tie, not either sign.
 
 The other challengers trail the benchmark by 3.28% to 39.77%. For every challenger except Gradient Boosting, the mean gap is smaller than that challenger's fold-to-fold spread, so the order among them is descriptive. None of them has an advantage over the benchmark that the fold spread could be hiding.
 
@@ -1195,11 +1231,11 @@ For Daiichi Sankyo, the result is simple: the most straightforward approach work
 
 ##### Limitations
 
-These limitations constrain how every result above should be read. The first five are partner-facing in the sense frozen in [evidence_framework_4_4.md](evidence_framework_4_4.md); the rest are internal.
+These limitations constrain how every result above should be read. The first five are partner-facing in the sense frozen in [evidence_framework_4_4.md](extras/evidence_framework_4_4.md); the rest are internal.
 
 1. **The target is a proxy, not verified demand.** The model estimates the *utilization proxy*: billed health-care events, not patients and not true need. Care that never produced a claim is invisible to it, and no external source supplies the true demand to check against, so accuracy here means accuracy against the proxy.
 2. **Rates are per beneficiary link in a single month.** *Exposure* counts active beneficiary links in July 2025: a person enrolled in two plans counts twice, so rates are per link rather than per person. With one month of data, nothing here establishes seasonality, trend, or an annual figure.
-3. **A zero means zero observed claims.** The V2 domain keeps every profile with positive exposure, including those with no claims (*valid zeros*). Claims data cannot tell "no demand" apart from "demand that was never billed", so a zero is a statement about observed claims only. *Valid zeros* are defined in [evidence_framework_4_4.md](evidence_framework_4_4.md), and every result in this section is computed on this zero-inclusive domain.
+3. **A zero means zero observed claims.** The V2 domain keeps every profile with positive exposure, including those with no claims (*valid zeros*). Claims data cannot tell "no demand" apart from "demand that was never billed", so a zero is a statement about observed claims only. *Valid zeros* are defined in [evidence_framework_4_4.md](extras/evidence_framework_4_4.md), and every result in this section is computed on this zero-inclusive domain.
 4. **Estimates for small groups are noisy.** Weighting the primary metric by exposure keeps small cells from dominating the score, but it does not make their individual estimates reliable, so figures for groups with few beneficiaries should not be quoted precisely. A group the benchmark has not seen falls back to an overall average.
 5. **The scope is where beneficiaries live, in the North Region.** Estimates describe the beneficiaries' municipality of residence, not where care is delivered, and nothing here extends to other regions.
 6. **The holdout is a single spatial split.** The sealed holdout was never used to fit, tune, or choose a model, but it is one geographic split rather than an external validation set, and the order among the challengers changed between the development folds and the holdout, so no challenger ranking should be read as stable.

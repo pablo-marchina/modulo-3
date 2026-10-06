@@ -1,0 +1,3332 @@
+{
+  "artifact": "operational_rate_table_2025",
+  "model_id": "stratified_rate_benchmark",
+  "model_version": "2025",
+  "prediction_origin": "OPERATIONAL",
+  "status": "in-sample by construction: fit on every 2025 row, all municipalities. For the prediction base and the dashboard only; never quoted as independent evidence.",
+  "fit": {
+    "months": [
+      "202501",
+      "202502",
+      "202503",
+      "202504",
+      "202505",
+      "202506",
+      "202507",
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512"
+    ],
+    "rows": 238220,
+    "municipalities": 450,
+    "sealed_rows_included": true
+  },
+  "stratum_keys": [
+    "SG_UF_BENEFICIARIO",
+    "category",
+    "age_bucket",
+    "SEXO"
+  ],
+  "fallback_rate_per_1000": 3.122109426080533,
+  "fallback_rule": "a stratum the table never saw gets the unweighted mean of the table's stratum rates (the Artifact 7 fallback)",
+  "strata": [
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.096586628547,
+      "training_rows": 264,
+      "training_exposure": 51767
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 38703
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.029810702042,
+      "training_rows": 194,
+      "training_exposure": 33545
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 230,
+      "training_exposure": 21710
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.036623329061,
+      "training_rows": 228,
+      "training_exposure": 27305
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 214,
+      "training_exposure": 17036
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.070786437319,
+      "training_rows": 204,
+      "training_exposure": 28254
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 162,
+      "training_exposure": 15642
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 165101
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 152502
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 30.830451832248,
+      "training_rows": 264,
+      "training_exposure": 51767
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.180864532465,
+      "training_rows": 264,
+      "training_exposure": 38703
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 30.883887315546,
+      "training_rows": 194,
+      "training_exposure": 33545
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.276370336251,
+      "training_rows": 230,
+      "training_exposure": 21710
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 24.53763047061,
+      "training_rows": 228,
+      "training_exposure": 27305
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.176097675511,
+      "training_rows": 214,
+      "training_exposure": 17036
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 13.343243434558,
+      "training_rows": 204,
+      "training_exposure": 28254
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.127860887355,
+      "training_rows": 162,
+      "training_exposure": 15642
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 6.141695083615,
+      "training_rows": 264,
+      "training_exposure": 165101
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.216390604713,
+      "training_rows": 264,
+      "training_exposure": 152502
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.077269302838,
+      "training_rows": 264,
+      "training_exposure": 51767
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 38703
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 1.073185273513,
+      "training_rows": 194,
+      "training_exposure": 33545
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.046061722708,
+      "training_rows": 230,
+      "training_exposure": 21710
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 1.684673136788,
+      "training_rows": 228,
+      "training_exposure": 27305
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 214,
+      "training_exposure": 17036
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 2.265165994196,
+      "training_rows": 204,
+      "training_exposure": 28254
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 162,
+      "training_exposure": 15642
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.024227594018,
+      "training_rows": 264,
+      "training_exposure": 165101
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 152502
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.077269302838,
+      "training_rows": 264,
+      "training_exposure": 51767
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 38703
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.059621404084,
+      "training_rows": 194,
+      "training_exposure": 33545
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 230,
+      "training_exposure": 21710
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.036623329061,
+      "training_rows": 228,
+      "training_exposure": 27305
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 214,
+      "training_exposure": 17036
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.141572874637,
+      "training_rows": 204,
+      "training_exposure": 28254
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 162,
+      "training_exposure": 15642
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.030284492523,
+      "training_rows": 264,
+      "training_exposure": 165101
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 152502
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 51767
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 38703
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 194,
+      "training_exposure": 33545
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 230,
+      "training_exposure": 21710
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 228,
+      "training_exposure": 27305
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 214,
+      "training_exposure": 17036
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 204,
+      "training_exposure": 28254
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 162,
+      "training_exposure": 15642
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 165101
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AC",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 264,
+      "training_exposure": 152502
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.001312801124,
+      "training_rows": 691,
+      "training_exposure": 761730
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 743,
+      "training_exposure": 744978
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.006813861211,
+      "training_rows": 561,
+      "training_exposure": 440279
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.002442402054,
+      "training_rows": 646,
+      "training_exposure": 409433
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.00428271027,
+      "training_rows": 475,
+      "training_exposure": 233497
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 440,
+      "training_exposure": 188719
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 444,
+      "training_exposure": 184139
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 414,
+      "training_exposure": 100563
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.00197196108,
+      "training_rows": 744,
+      "training_exposure": 2535547
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 744,
+      "training_exposure": 2634929
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 9,
+      "training_exposure": 9
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 24.205427119846,
+      "training_rows": 691,
+      "training_exposure": 761730
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 1.456418847268,
+      "training_rows": 743,
+      "training_exposure": 744978
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 26.276520115654,
+      "training_rows": 561,
+      "training_exposure": 440279
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 1.143044161072,
+      "training_rows": 646,
+      "training_exposure": 409433
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 24.218726578928,
+      "training_rows": 475,
+      "training_exposure": 233497
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 1.080972239149,
+      "training_rows": 440,
+      "training_exposure": 188719
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 12.664345956044,
+      "training_rows": 444,
+      "training_exposure": 184139
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 1.243001899307,
+      "training_rows": 414,
+      "training_exposure": 100563
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 4.568245037461,
+      "training_rows": 744,
+      "training_exposure": 2535547
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.981051102326,
+      "training_rows": 744,
+      "training_exposure": 2634929
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "breast_imaging",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 9,
+      "training_exposure": 9
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.005251204495,
+      "training_rows": 691,
+      "training_exposure": 761730
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 743,
+      "training_exposure": 744978
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.054510889686,
+      "training_rows": 561,
+      "training_exposure": 440279
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 646,
+      "training_exposure": 409433
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.059957943785,
+      "training_rows": 475,
+      "training_exposure": 233497
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 440,
+      "training_exposure": 188719
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.032584080504,
+      "training_rows": 444,
+      "training_exposure": 184139
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 414,
+      "training_exposure": 100563
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.000394392216,
+      "training_rows": 744,
+      "training_exposure": 2535547
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 744,
+      "training_exposure": 2634929
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 9,
+      "training_exposure": 9
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.007876806743,
+      "training_rows": 691,
+      "training_exposure": 761730
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 743,
+      "training_exposure": 744978
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.00454257414,
+      "training_rows": 561,
+      "training_exposure": 440279
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 646,
+      "training_exposure": 409433
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.029978971893,
+      "training_rows": 475,
+      "training_exposure": 233497
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 440,
+      "training_exposure": 188719
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.005430680084,
+      "training_rows": 444,
+      "training_exposure": 184139
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 414,
+      "training_exposure": 100563
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.001183176648,
+      "training_rows": 744,
+      "training_exposure": 2535547
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 744,
+      "training_exposure": 2634929
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "other_procedural",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 9,
+      "training_exposure": 9
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.082706470797,
+      "training_rows": 691,
+      "training_exposure": 761730
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.010738572146,
+      "training_rows": 743,
+      "training_exposure": 744978
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.156718807847,
+      "training_rows": 561,
+      "training_exposure": 440279
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.083041669821,
+      "training_rows": 646,
+      "training_exposure": 409433
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.226983644329,
+      "training_rows": 475,
+      "training_exposure": 233497
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.158966505757,
+      "training_rows": 440,
+      "training_exposure": 188719
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.17378176269,
+      "training_rows": 444,
+      "training_exposure": 184139
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.248600379861,
+      "training_rows": 414,
+      "training_exposure": 100563
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.011437374263,
+      "training_rows": 744,
+      "training_exposure": 2535547
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.005692753012,
+      "training_rows": 744,
+      "training_exposure": 2634929
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AM",
+      "category": "radiotherapy",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 9,
+      "training_exposure": 9
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.115757488063,
+      "training_rows": 189,
+      "training_exposure": 69110
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 187,
+      "training_exposure": 56105
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.12621481762,
+      "training_rows": 179,
+      "training_exposure": 47538
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 170,
+      "training_exposure": 35973
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.063471913678,
+      "training_rows": 156,
+      "training_exposure": 31510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 146,
+      "training_exposure": 22243
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.032469640886,
+      "training_rows": 151,
+      "training_exposure": 30798
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 127,
+      "training_exposure": 16509
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.037733634084,
+      "training_rows": 181,
+      "training_exposure": 238514
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 192,
+      "training_exposure": 223184
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 60.902908406888,
+      "training_rows": 189,
+      "training_exposure": 69110
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.303003297389,
+      "training_rows": 187,
+      "training_exposure": 56105
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 62.749800159872,
+      "training_rows": 179,
+      "training_exposure": 47538
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.250187640731,
+      "training_rows": 170,
+      "training_exposure": 35973
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 47.730879086004,
+      "training_rows": 156,
+      "training_exposure": 31510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.494537607337,
+      "training_rows": 146,
+      "training_exposure": 22243
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 20.748100526008,
+      "training_rows": 151,
+      "training_exposure": 30798
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.363438124659,
+      "training_rows": 127,
+      "training_exposure": 16509
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 13.885977343049,
+      "training_rows": 181,
+      "training_exposure": 238514
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.286758907449,
+      "training_rows": 192,
+      "training_exposure": 223184
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.057878744031,
+      "training_rows": 189,
+      "training_exposure": 69110
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 187,
+      "training_exposure": 56105
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.252429635239,
+      "training_rows": 179,
+      "training_exposure": 47538
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 170,
+      "training_exposure": 35973
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.507775309426,
+      "training_rows": 156,
+      "training_exposure": 31510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 146,
+      "training_exposure": 22243
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 1.07149814923,
+      "training_rows": 151,
+      "training_exposure": 30798
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 127,
+      "training_exposure": 16509
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.037733634084,
+      "training_rows": 181,
+      "training_exposure": 238514
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 192,
+      "training_exposure": 223184
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.014469686008,
+      "training_rows": 189,
+      "training_exposure": 69110
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 187,
+      "training_exposure": 56105
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 179,
+      "training_exposure": 47538
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.027798626748,
+      "training_rows": 170,
+      "training_exposure": 35973
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.031735956839,
+      "training_rows": 156,
+      "training_exposure": 31510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 146,
+      "training_exposure": 22243
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 151,
+      "training_exposure": 30798
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 127,
+      "training_exposure": 16509
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 181,
+      "training_exposure": 238514
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 192,
+      "training_exposure": 223184
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.043409058023,
+      "training_rows": 189,
+      "training_exposure": 69110
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 187,
+      "training_exposure": 56105
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.06310740881,
+      "training_rows": 179,
+      "training_exposure": 47538
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.027798626748,
+      "training_rows": 170,
+      "training_exposure": 35973
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.126943827356,
+      "training_rows": 156,
+      "training_exposure": 31510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.044957964303,
+      "training_rows": 146,
+      "training_exposure": 22243
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.064939281772,
+      "training_rows": 151,
+      "training_exposure": 30798
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.18171906233,
+      "training_rows": 127,
+      "training_exposure": 16509
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.008385252019,
+      "training_rows": 181,
+      "training_exposure": 238514
+    },
+    {
+      "SG_UF_BENEFICIARIO": "AP",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 192,
+      "training_exposure": 223184
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.268621074689,
+      "training_rows": 1704,
+      "training_exposure": 878561
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.01054285142,
+      "training_rows": 1722,
+      "training_exposure": 948510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.319737814992,
+      "training_rows": 1645,
+      "training_exposure": 500410
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.00626252505,
+      "training_rows": 1709,
+      "training_exposure": 479040
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.274989281332,
+      "training_rows": 1587,
+      "training_exposure": 338195
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.018867853329,
+      "training_rows": 1584,
+      "training_exposure": 265001
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.100088363727,
+      "training_rows": 1345,
+      "training_exposure": 349691
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.015328881145,
+      "training_rows": 1453,
+      "training_exposure": 195709
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.087976376645,
+      "training_rows": 1728,
+      "training_exposure": 3239506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.002568210237,
+      "training_rows": 1728,
+      "training_exposure": 3504386
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 12,
+      "training_exposure": 24
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 51.660613207279,
+      "training_rows": 1704,
+      "training_exposure": 878561
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.193988466121,
+      "training_rows": 1722,
+      "training_exposure": 948510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 59.019603924782,
+      "training_rows": 1645,
+      "training_exposure": 500410
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.260938543754,
+      "training_rows": 1709,
+      "training_exposure": 479040
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 55.547834829019,
+      "training_rows": 1587,
+      "training_exposure": 338195
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.403772061238,
+      "training_rows": 1584,
+      "training_exposure": 265001
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 32.751772278955,
+      "training_rows": 1345,
+      "training_exposure": 349691
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.740895922007,
+      "training_rows": 1453,
+      "training_exposure": 195709
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 9.675857985755,
+      "training_rows": 1728,
+      "training_exposure": 3239506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.152095117376,
+      "training_rows": 1728,
+      "training_exposure": 3504386
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "breast_imaging",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 12,
+      "training_exposure": 24
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.406346286712,
+      "training_rows": 1704,
+      "training_exposure": 878561
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.004217140568,
+      "training_rows": 1722,
+      "training_exposure": 948510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.993185587818,
+      "training_rows": 1645,
+      "training_exposure": 500410
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1709,
+      "training_exposure": 479040
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 1.883528733423,
+      "training_rows": 1587,
+      "training_exposure": 338195
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.018867853329,
+      "training_rows": 1584,
+      "training_exposure": 265001
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 1.527062463718,
+      "training_rows": 1345,
+      "training_exposure": 349691
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.03065776229,
+      "training_rows": 1453,
+      "training_exposure": 195709
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.017595275329,
+      "training_rows": 1728,
+      "training_exposure": 3239506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.000285356693,
+      "training_rows": 1728,
+      "training_exposure": 3504386
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 12,
+      "training_exposure": 24
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.02048804807,
+      "training_rows": 1704,
+      "training_exposure": 878561
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1722,
+      "training_exposure": 948510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.021981974781,
+      "training_rows": 1645,
+      "training_exposure": 500410
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1709,
+      "training_exposure": 479040
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.011827495971,
+      "training_rows": 1587,
+      "training_exposure": 338195
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1584,
+      "training_exposure": 265001
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.020017672745,
+      "training_rows": 1345,
+      "training_exposure": 349691
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1453,
+      "training_exposure": 195709
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.000926067123,
+      "training_rows": 1728,
+      "training_exposure": 3239506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1728,
+      "training_exposure": 3504386
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "other_procedural",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 12,
+      "training_exposure": 24
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.05804946953,
+      "training_rows": 1704,
+      "training_exposure": 878561
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.025302843407,
+      "training_rows": 1722,
+      "training_exposure": 948510
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.083931176435,
+      "training_rows": 1645,
+      "training_exposure": 500410
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.066800267201,
+      "training_rows": 1709,
+      "training_exposure": 479040
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.106447463741,
+      "training_rows": 1587,
+      "training_exposure": 338195
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.173584250625,
+      "training_rows": 1584,
+      "training_exposure": 265001
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.068632020841,
+      "training_rows": 1345,
+      "training_exposure": 349691
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.352564266334,
+      "training_rows": 1453,
+      "training_exposure": 195709
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.009569360267,
+      "training_rows": 1728,
+      "training_exposure": 3239506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.003138923623,
+      "training_rows": 1728,
+      "training_exposure": 3504386
+    },
+    {
+      "SG_UF_BENEFICIARIO": "PA",
+      "category": "radiotherapy",
+      "age_bucket": "Unknown",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 12,
+      "training_exposure": 24
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.018234089238,
+      "training_rows": 624,
+      "training_exposure": 164527
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 150576
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.009523356031,
+      "training_rows": 613,
+      "training_exposure": 105005
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 82277
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.011803170332,
+      "training_rows": 600,
+      "training_exposure": 84723
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 610,
+      "training_exposure": 66848
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 566,
+      "training_exposure": 67394
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 561,
+      "training_exposure": 41663
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.007946560967,
+      "training_rows": 624,
+      "training_exposure": 629203
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 588402
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 41.768220413671,
+      "training_rows": 624,
+      "training_exposure": 164527
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.239081925406,
+      "training_rows": 624,
+      "training_exposure": 150576
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 45.416884910242,
+      "training_rows": 613,
+      "training_exposure": 105005
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.206619103759,
+      "training_rows": 624,
+      "training_exposure": 82277
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 34.418044686803,
+      "training_rows": 600,
+      "training_exposure": 84723
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.329104834849,
+      "training_rows": 610,
+      "training_exposure": 66848
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 16.544499510342,
+      "training_rows": 566,
+      "training_exposure": 67394
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.312027458416,
+      "training_rows": 561,
+      "training_exposure": 41663
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 9.774269989177,
+      "training_rows": 624,
+      "training_exposure": 629203
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.215838831275,
+      "training_rows": 624,
+      "training_exposure": 588402
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.291745427802,
+      "training_rows": 624,
+      "training_exposure": 164527
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 150576
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.809485262607,
+      "training_rows": 613,
+      "training_exposure": 105005
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 82277
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 1.097694840834,
+      "training_rows": 600,
+      "training_exposure": 84723
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 610,
+      "training_exposure": 66848
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 2.03282191293,
+      "training_rows": 566,
+      "training_exposure": 67394
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 561,
+      "training_exposure": 41663
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.012714497547,
+      "training_rows": 624,
+      "training_exposure": 629203
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 588402
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.030390148729,
+      "training_rows": 624,
+      "training_exposure": 164527
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 150576
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.095233560307,
+      "training_rows": 613,
+      "training_exposure": 105005
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 82277
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.059015851658,
+      "training_rows": 600,
+      "training_exposure": 84723
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 610,
+      "training_exposure": 66848
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.029676232306,
+      "training_rows": 566,
+      "training_exposure": 67394
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 561,
+      "training_exposure": 41663
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.01430380974,
+      "training_rows": 624,
+      "training_exposure": 629203
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 588402
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.006078029746,
+      "training_rows": 624,
+      "training_exposure": 164527
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 150576
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 613,
+      "training_exposure": 105005
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 82277
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.035409510995,
+      "training_rows": 600,
+      "training_exposure": 84723
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.02991862135,
+      "training_rows": 610,
+      "training_exposure": 66848
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.014838116153,
+      "training_rows": 566,
+      "training_exposure": 67394
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 561,
+      "training_exposure": 41663
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 629203
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RO",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 624,
+      "training_exposure": 588402
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.118525542254,
+      "training_rows": 163,
+      "training_exposure": 33748
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 168,
+      "training_exposure": 30114
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.15219927959,
+      "training_rows": 137,
+      "training_exposure": 19711
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 176,
+      "training_exposure": 17028
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.191864927091,
+      "training_rows": 98,
+      "training_exposure": 15636
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 108,
+      "training_exposure": 11065
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 102,
+      "training_exposure": 12414
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 105,
+      "training_exposure": 7490
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.032452781203,
+      "training_rows": 180,
+      "training_exposure": 123256
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 180,
+      "training_exposure": 112148
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 51.528979495081,
+      "training_rows": 163,
+      "training_exposure": 33748
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.199242877067,
+      "training_rows": 168,
+      "training_exposure": 30114
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 53.777078788494,
+      "training_rows": 137,
+      "training_exposure": 19711
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.41108762039,
+      "training_rows": 176,
+      "training_exposure": 17028
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 43.681248401126,
+      "training_rows": 98,
+      "training_exposure": 15636
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.271125169453,
+      "training_rows": 108,
+      "training_exposure": 11065
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 18.205252134687,
+      "training_rows": 102,
+      "training_exposure": 12414
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 105,
+      "training_exposure": 7490
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 10.709417797105,
+      "training_rows": 180,
+      "training_exposure": 123256
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.276420444413,
+      "training_rows": 180,
+      "training_exposure": 112148
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 163,
+      "training_exposure": 33748
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 168,
+      "training_exposure": 30114
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 137,
+      "training_exposure": 19711
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 176,
+      "training_exposure": 17028
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 98,
+      "training_exposure": 15636
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 108,
+      "training_exposure": 11065
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 102,
+      "training_exposure": 12414
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 105,
+      "training_exposure": 7490
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 180,
+      "training_exposure": 123256
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 180,
+      "training_exposure": 112148
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 163,
+      "training_exposure": 33748
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 168,
+      "training_exposure": 30114
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.101466186393,
+      "training_rows": 137,
+      "training_exposure": 19711
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 176,
+      "training_exposure": 17028
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 98,
+      "training_exposure": 15636
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 108,
+      "training_exposure": 11065
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 102,
+      "training_exposure": 12414
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 105,
+      "training_exposure": 7490
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 180,
+      "training_exposure": 123256
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 180,
+      "training_exposure": 112148
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.118525542254,
+      "training_rows": 163,
+      "training_exposure": 33748
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.033207146178,
+      "training_rows": 168,
+      "training_exposure": 30114
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.050733093197,
+      "training_rows": 137,
+      "training_exposure": 19711
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.058726802913,
+      "training_rows": 176,
+      "training_exposure": 17028
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.063954975697,
+      "training_rows": 98,
+      "training_exposure": 15636
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 108,
+      "training_exposure": 11065
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.080554212985,
+      "training_rows": 102,
+      "training_exposure": 12414
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.267022696929,
+      "training_rows": 105,
+      "training_exposure": 7490
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.008113195301,
+      "training_rows": 180,
+      "training_exposure": 123256
+    },
+    {
+      "SG_UF_BENEFICIARIO": "RR",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 180,
+      "training_exposure": 112148
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.09313388354,
+      "training_rows": 1575,
+      "training_exposure": 139584
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1618,
+      "training_exposure": 131506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.106467926537,
+      "training_rows": 1436,
+      "training_exposure": 75140
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1533,
+      "training_exposure": 71771
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.024673081668,
+      "training_rows": 1119,
+      "training_exposure": 40530
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1297,
+      "training_exposure": 39774
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1110,
+      "training_exposure": 31601
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1046,
+      "training_exposure": 25775
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.02387646318,
+      "training_rows": 1661,
+      "training_exposure": 502587
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "biopsy_diagnostic",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1668,
+      "training_exposure": 503708
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 42.203977533242,
+      "training_rows": 1575,
+      "training_exposure": 139584
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.205313825985,
+      "training_rows": 1618,
+      "training_exposure": 131506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 44.277348948629,
+      "training_rows": 1436,
+      "training_exposure": 75140
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.153265246409,
+      "training_rows": 1533,
+      "training_exposure": 71771
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 34.912410560079,
+      "training_rows": 1119,
+      "training_exposure": 40530
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.35198873636,
+      "training_rows": 1297,
+      "training_exposure": 39774
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 14.872947058637,
+      "training_rows": 1110,
+      "training_exposure": 31601
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.193986420951,
+      "training_rows": 1046,
+      "training_exposure": 25775
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 10.149486556556,
+      "training_rows": 1661,
+      "training_exposure": 502587
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "breast_imaging",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.134998848539,
+      "training_rows": 1668,
+      "training_exposure": 503708
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.207760201742,
+      "training_rows": 1575,
+      "training_exposure": 139584
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1618,
+      "training_exposure": 131506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.106467926537,
+      "training_rows": 1436,
+      "training_exposure": 75140
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1533,
+      "training_exposure": 71771
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.222057735011,
+      "training_rows": 1119,
+      "training_exposure": 40530
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1297,
+      "training_exposure": 39774
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.316445682099,
+      "training_rows": 1110,
+      "training_exposure": 31601
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1046,
+      "training_exposure": 25775
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.01193823159,
+      "training_rows": 1661,
+      "training_exposure": 502587
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "hormonal_targeted_therapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1668,
+      "training_exposure": 503708
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.12179046309,
+      "training_rows": 1575,
+      "training_exposure": 139584
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.007604215777,
+      "training_rows": 1618,
+      "training_exposure": 131506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.026616981634,
+      "training_rows": 1436,
+      "training_exposure": 75140
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1533,
+      "training_exposure": 71771
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.024673081668,
+      "training_rows": 1119,
+      "training_exposure": 40530
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1297,
+      "training_exposure": 39774
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1110,
+      "training_exposure": 31601
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1046,
+      "training_exposure": 25775
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.017907347385,
+      "training_rows": 1661,
+      "training_exposure": 502587
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "other_procedural",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.0,
+      "training_rows": 1668,
+      "training_exposure": 503708
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.057313159101,
+      "training_rows": 1575,
+      "training_exposure": 139584
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "40-49",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.007604215777,
+      "training_rows": 1618,
+      "training_exposure": 131506
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.066542454086,
+      "training_rows": 1436,
+      "training_exposure": 75140
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "50-59",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.13933204219,
+      "training_rows": 1533,
+      "training_exposure": 71771
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.12336540834,
+      "training_rows": 1119,
+      "training_exposure": 40530
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "60-69",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.201136420777,
+      "training_rows": 1297,
+      "training_exposure": 39774
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.06328913642,
+      "training_rows": 1110,
+      "training_exposure": 31601
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "70+",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.543161978661,
+      "training_rows": 1046,
+      "training_exposure": 25775
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Feminino",
+      "rate_per_1000": 0.01193823159,
+      "training_rows": 1661,
+      "training_exposure": 502587
+    },
+    {
+      "SG_UF_BENEFICIARIO": "TO",
+      "category": "radiotherapy",
+      "age_bucket": "<40",
+      "SEXO": "Masculino",
+      "rate_per_1000": 0.059558315532,
+      "training_rows": 1668,
+      "training_exposure": 503708
+    }
+  ],
+  "panel": {
+    "stacked": {
+      "path": "data/interim/panel_2025/modeling_panel_v2_2025.csv",
+      "sha256_lf": "290fa1ab66db996af1962cedda48ce88fda1db0e11fd300bd44d742b0ebf7878"
+    },
+    "months": {
+      "202501": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202501.csv",
+        "sha256_lf": "d22ad0a5f526b885e366a7e5c9d53ae91be5979a332dafc476d3afc7aee60e72"
+      },
+      "202502": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202502.csv",
+        "sha256_lf": "0d7954ddd894317b0b043c49348a564ab581d0d0f8d70bd65f7ecd52acfcc365"
+      },
+      "202503": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202503.csv",
+        "sha256_lf": "8d60cb5b768f6d55ce39dbac8b14d7d4ce25a5cb3fa1c9d4d40f6cb1ec965c9e"
+      },
+      "202504": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202504.csv",
+        "sha256_lf": "090541a2cc3e360bd905b72fcc3e4ee4eb8ed0eed57ac5974a089ce3f52ce3be"
+      },
+      "202505": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202505.csv",
+        "sha256_lf": "c68ff06d3af267ec4c3b7921fbd6e98e818f020bd613b06866efe3be37e0d7e6"
+      },
+      "202506": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202506.csv",
+        "sha256_lf": "e083630597e76b4d9c26e6e92346d0a8c8d82a9cf389b28e60fd7e26423660cb"
+      },
+      "202507": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202507.csv",
+        "sha256_lf": "5654dee72c51e926c61ca47c323f767e5a0978397d7b304a4334d2b3ec177991"
+      },
+      "202508": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202508.csv",
+        "sha256_lf": "ad7dcef9e7eeb2ecc2ca5579520329865d71183acfd5ba1adc12cbb594aabc56"
+      },
+      "202509": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202509.csv",
+        "sha256_lf": "1a9b1d7556bbfc075b52509f98a7c84481797ca1f0aace1e49d46881d9dc85ac"
+      },
+      "202510": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202510.csv",
+        "sha256_lf": "665095691ce9a8ed77e159503597df37df08acca758ccdbaefe3369adb962206"
+      },
+      "202511": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202511.csv",
+        "sha256_lf": "4b9abe2412de6ff9f7c6b108c4ebfe9a0301fd5c51073743885d002b03f9dafe"
+      },
+      "202512": {
+        "path": "data/interim/panel_2025/modeling_dataset_v2_202512.csv",
+        "sha256_lf": "7996fb8ddfae3f58a8a6626a066985bc618d2bead9091edd7e470c22b7d21366"
+      }
+    }
+  }
+}

@@ -90,6 +90,13 @@ export const PREDICTION_ORIGINS = [
 ] as const;
 export type PredictionOrigin = (typeof PREDICTION_ORIGINS)[number];
 
+export const PREDICTION_ORIGIN_LABELS: Record<PredictionOrigin, string> = {
+  OOF_DEVELOPMENT: "Development, out of fold",
+  SEALED_HOLDOUT: "Sealed holdout",
+  OUT_OF_TIME: "Out of time",
+  OPERATIONAL: "Operational",
+};
+
 /** Label for any figure that adds events across services: they are not distinct people. */
 export const CROSS_SERVICE_UNIT = "service-event equivalents";
 
@@ -101,10 +108,34 @@ export function sexLabel(sex: string): string {
   return SEX_LABELS[sex as Sex] ?? sex;
 }
 
-export function sortAgeBuckets(buckets: readonly string[]): string[] {
-  const rank = (bucket: string) => {
-    const index = AGE_BUCKETS.indexOf(bucket as AgeBucket);
-    return index === -1 ? AGE_BUCKETS.length : index;
-  };
-  return [...buckets].sort((a, b) => rank(a) - rank(b));
+export function predictionOriginLabel(origin: string | null): string {
+  if (origin === null) return "Not recorded";
+  return PREDICTION_ORIGIN_LABELS[origin as PredictionOrigin] ?? origin;
 }
+
+export function serviceRank(service: string): number {
+  const index = SERVICES.indexOf(service as Service);
+  return index === -1 ? SERVICES.length : index;
+}
+
+export function ageRank(bucket: string): number {
+  const index = AGE_BUCKETS.indexOf(bucket as AgeBucket);
+  return index === -1 ? AGE_BUCKETS.length : index;
+}
+
+export function sortAgeBuckets(buckets: readonly string[]): string[] {
+  return [...buckets].sort((a, b) => ageRank(a) - ageRank(b));
+}
+
+/** The server writes reasons in lower case; shown on their own, they start a sentence. */
+export function sentence(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * The census-support thresholds of the plans gate, as the backend grades it
+ * (`dashboard/backend/app/domain.py`): a stratum with fewer members than this is thin, and the
+ * gate passes while thin strata hold at most this share of the served beneficiaries.
+ */
+export const MIN_CENSUS_SUPPORT = 30;
+export const THIN_SHARE_MAX_PCT = 5;

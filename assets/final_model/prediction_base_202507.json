@@ -1,0 +1,288 @@
+{
+  "artifact": "prediction_base",
+  "reference_month": "202507",
+  "period": "2025-07",
+  "model": {
+    "model_id": "stratified_rate_benchmark",
+    "model_version": "202507",
+    "source": "sealed_holdout_lock_202507.json",
+    "refit_or_retuned": false,
+    "read_only_inputs": [
+      "decision_rule_preholdout_202507.json",
+      "sealed_holdout_lock_202507.json",
+      "uncertainty_202507.json"
+    ]
+  },
+  "grain": [
+    "period",
+    "municipality_code",
+    "state",
+    "service",
+    "age_bucket",
+    "sex"
+  ],
+  "rows": {
+    "total": 19880,
+    "development_out_of_fold": 15835,
+    "sealed_holdout": 4045,
+    "municipalities": 450
+  },
+  "prediction_origin": {
+    "OOF_DEVELOPMENT": 15835,
+    "SEALED_HOLDOUT": 4045
+  },
+  "support": {
+    "out_of_support_rows": 10,
+    "fallback_level": {
+      "stratum": 19870,
+      "table_mean": 10
+    },
+    "dispersion_status": {
+      "stratum": 19870,
+      "insufficient_support": 10
+    }
+  },
+  "dispersion_covers_observed_share": {
+    "OOF_DEVELOPMENT": 0.8383328070729397,
+    "SEALED_HOLDOUT": 0.8249690976514215
+  },
+  "metrics": {
+    "primary_metric": "exposure_weighted_mae",
+    "development_fold_mean": 1.1023167089651962,
+    "development_fold_mean_frozen": 1.1023167089651962,
+    "development_cv_mae_std": 0.4071405695372523,
+    "sealed_recomputed": {
+      "mae": 4.472451146567064,
+      "rmse": 26.76462513483876,
+      "r2": 0.10654674725998126,
+      "exposure_weighted_mae": 0.8088055162370585,
+      "event_count_mae": 0.2370839912558372,
+      "poisson_deviance": 10.059156568658231
+    },
+    "sealed_locked": {
+      "exposure_weighted_mae": 0.8088055162370585,
+      "event_count_mae": 0.2370839912558372,
+      "poisson_deviance": 10.059156568658231,
+      "mae": 4.472451146567064,
+      "rmse": 26.76462513483876,
+      "r2": 0.10654674725998126
+    }
+  },
+  "uncertainty": {
+    "seed": 42,
+    "n_draws": 200,
+    "percentiles": [
+      5.0,
+      95.0
+    ],
+    "label": "model_dispersion_range",
+    "oof_row_coverage": 0.8383328070729397,
+    "oof_row_coverage_frozen": 0.8383328070729397,
+    "source": "uncertainty_202507.json"
+  },
+  "invariants": [
+    {
+      "invariant": "every_canonical_row_is_present",
+      "passed": true,
+      "detail": "base has 19,880 rows, dataset has 19,880"
+    },
+    {
+      "invariant": "split_counts_are_preserved",
+      "passed": true,
+      "detail": "base {'development': 15835, 'sealed_holdout': 4045} vs dataset {'development': 15835, 'sealed_holdout': 4045}"
+    },
+    {
+      "invariant": "every_row_has_a_segment",
+      "passed": true,
+      "detail": "{'S2': 11045, 'S1': 6785, 'S3': 2050}"
+    },
+    {
+      "invariant": "grain_is_unique",
+      "passed": true,
+      "detail": "0 duplicate row(s) on ['period', 'municipality_code', 'state', 'service', 'age_bucket', 'sex']"
+    },
+    {
+      "invariant": "grain_keys_are_present",
+      "passed": true,
+      "detail": "19,880 rows keyed"
+    },
+    {
+      "invariant": "prediction_origin_is_never_blank",
+      "passed": true,
+      "detail": "0 row(s) carry no prediction_origin"
+    },
+    {
+      "invariant": "prediction_origin_matches_split",
+      "passed": true,
+      "detail": "0 row(s) disagree with their split; observed {'development': ['OOF_DEVELOPMENT'], 'sealed_holdout': ['SEALED_HOLDOUT']}"
+    },
+    {
+      "invariant": "prediction_origin_is_a_declared_value",
+      "passed": true,
+      "detail": "{'development': ['OOF_DEVELOPMENT'], 'sealed_holdout': ['SEALED_HOLDOUT']}"
+    },
+    {
+      "invariant": "development_and_sealed_municipalities_are_disjoint",
+      "passed": true,
+      "detail": "357 development, 93 sealed"
+    },
+    {
+      "invariant": "sealed_table_was_fit_on_development_rows_only",
+      "passed": true,
+      "detail": "the sealed table was fit on 15,835 rows, development has 15,835"
+    },
+    {
+      "invariant": "sealed_rows_are_not_in_any_fold",
+      "passed": true,
+      "detail": "4,045 sealed rows, no fold"
+    },
+    {
+      "invariant": "expected_events_follow_the_formula",
+      "passed": true,
+      "detail": "predicted_rate_per_1000 / 1000 * exposure on every row"
+    },
+    {
+      "invariant": "predicted_rate_per_1000_is_finite_and_non_negative",
+      "passed": true,
+      "detail": "min 0.000000, max 160.000000"
+    },
+    {
+      "invariant": "predicted_expected_events_is_finite_and_non_negative",
+      "passed": true,
+      "detail": "min 0.000000, max 2207.501035"
+    },
+    {
+      "invariant": "zero_exposure_expects_zero_events",
+      "passed": true,
+      "detail": "0 zero-exposure row(s), all with zero expected events"
+    },
+    {
+      "invariant": "out_of_support_flag_agrees_with_fallback_and_exposure",
+      "passed": true,
+      "detail": "10 flagged row(s)"
+    },
+    {
+      "invariant": "fallback_level_is_a_declared_value",
+      "passed": true,
+      "detail": "{'stratum': 19870, 'table_mean': 10}"
+    },
+    {
+      "invariant": "utilization_benchmark_gap_is_observed_minus_predicted",
+      "passed": true,
+      "detail": "observed_rate_per_1000 - predicted_rate_per_1000 on every row"
+    },
+    {
+      "invariant": "utilization_benchmark_gap_events_is_observed_minus_predicted",
+      "passed": true,
+      "detail": "observed_claim_count - predicted_expected_events on every row"
+    },
+    {
+      "invariant": "dispersion_bounds_are_present",
+      "passed": true,
+      "detail": "19,880 rows bounded"
+    },
+    {
+      "invariant": "dispersion_low_does_not_exceed_high",
+      "passed": true,
+      "detail": "widths 0.0000 to 384.0999"
+    },
+    {
+      "invariant": "dispersion_status_is_a_declared_value",
+      "passed": true,
+      "detail": "{'stratum': 19870, 'insufficient_support': 10}"
+    },
+    {
+      "invariant": "dictionary_describes_each_column_once",
+      "passed": true,
+      "detail": "31 entries"
+    },
+    {
+      "invariant": "dictionary_covers_every_column",
+      "passed": true,
+      "detail": "all 31 columns documented"
+    },
+    {
+      "invariant": "dictionary_describes_no_absent_column",
+      "passed": true,
+      "detail": "no phantom entries"
+    },
+    {
+      "invariant": "dictionary_entries_are_filled_in",
+      "passed": true,
+      "detail": "every entry has a type, meaning and source"
+    },
+    {
+      "invariant": "out_of_fold_metric_reproduces_the_frozen_development_value",
+      "passed": true,
+      "detail": "fold-mean exposure-weighted MAE 1.1023167089651962 vs frozen 1.1023167089651962 (delta 0.00e+00, tolerance 1e-09)"
+    },
+    {
+      "invariant": "every_pinned_sealed_metric_can_be_recomputed",
+      "passed": true,
+      "detail": "all 6 pinned metric(s) are produced by compute_metrics"
+    },
+    {
+      "invariant": "sealed_metrics_reproduce_the_sealed_holdout_lock",
+      "passed": true,
+      "detail": "all 6 of 6 pinned metric(s) match within 1e-09 (event_count_mae, exposure_weighted_mae, mae, poisson_deviance, r2, rmse)"
+    },
+    {
+      "invariant": "dispersion_draws_use_the_frozen_seed_and_count",
+      "passed": true,
+      "detail": "seed 42 / 200 draws vs frozen 42 / 200"
+    },
+    {
+      "invariant": "out_of_fold_coverage_reproduces_the_uncertainty_artifact",
+      "passed": true,
+      "detail": "out-of-fold row coverage 0.8383328070729397 vs frozen 0.8383328070729397 (delta 0.00e+00, from uncertainty_202507.json)"
+    },
+    {
+      "invariant": "sealed_population_matches_the_lock",
+      "passed": true,
+      "detail": "4,045 rows / 93 municipalities vs locked 4,045 / 93"
+    },
+    {
+      "invariant": "csv_has_the_expected_shape",
+      "passed": true,
+      "detail": "csv is (19880, 31) with columns ['period', 'reference_month', 'municipality_code', 'municipality_name']..., expected (19880, 31)"
+    },
+    {
+      "invariant": "xlsx_data_sheet_has_the_expected_shape",
+      "passed": true,
+      "detail": "xlsx sheet is 19880x31, expected (19880, 31)"
+    },
+    {
+      "invariant": "xlsx_carries_the_column_dictionary_sheet",
+      "passed": true,
+      "detail": "sheets are ['prediction_base', 'column_dictionary']"
+    },
+    {
+      "invariant": "csv_matches_the_table_that_was_built",
+      "passed": true,
+      "detail": "19,880 rows x 31 columns match"
+    },
+    {
+      "invariant": "xlsx_matches_the_table_that_was_built",
+      "passed": true,
+      "detail": "19,880 rows x 31 columns match"
+    },
+    {
+      "invariant": "csv_and_xlsx_carry_the_same_data",
+      "passed": true,
+      "detail": "19,880 rows x 31 columns identical in both files"
+    }
+  ],
+  "outputs": {
+    "csv": "outputs/prediction_base_202507.csv",
+    "xlsx": "outputs/prediction_base_202507.xlsx",
+    "sheets": [
+      "prediction_base",
+      "column_dictionary"
+    ]
+  },
+  "not_claimed": [
+    "patients: the target is a claims-based utilization proxy",
+    "unmet demand: utilization_benchmark_gap is a gap against the model's expectation",
+    "a confidence interval: the bounds are a municipality-resampling dispersion range"
+  ]
+}
