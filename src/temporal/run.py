@@ -19,12 +19,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from temporal import (  # noqa: E402
+    adopt,
     combination,
     combination_search,
     diagnostics,
     evaluate,
     exploratory,
     factor_reliability,
+    final_lock,
     gate,
     global_models,
     honest_test,
@@ -44,7 +46,7 @@ def _run_selfchecks() -> None:
     for module in (
         protocol, panel, splits, models, evaluate, diagnostics, gate, global_models, report, robustness,
         exploratory, combination, combination_search, hybrids, honest_test, seasonal_ets,
-        factor_reliability,
+        factor_reliability, final_lock, adopt,
     ):
         module._selfcheck()
 

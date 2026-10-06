@@ -56,6 +56,14 @@ pixi run temporal-global-multi
 pixi run temporal-robustness-multi
 ```
 
+## Substitution package (mode B: new model)
+- `temporal_tapi_compliance.md` -- V6/V7/V8 are classical (no DL).
+- `temporal_candidate_registry.md` -- candidate specs, evidence and commands.
+- `temporal_substitution_runbook.md` -- how to replace the official with the winner (new model version).
+- `temporal_decision_record_template.md` -- signed adoption record.
+- `config/temporal_adoption.json` + `src/temporal/adopt.py` -- gate/adoption logic.
+- `notebooks/9_temporal_forecast.ipynb` -- the model, documented in a new notebook (1-8 untouched).
+
 ## Status
 Closed at **outcome B**. The multi-year/global work was an extension (fork A) that confirmed the
 benchmark; no candidate is adopted. Any pursuit of the December effect would be a **new

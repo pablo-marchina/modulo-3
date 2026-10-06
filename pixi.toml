@@ -88,6 +88,10 @@ temporal-hybrids = "python src/temporal/hybrids.py"
 temporal-honest = "python src/temporal/honest_test.py"
 # Factor-shrinkage diagnostic deriving lambda (V7) on discovery.
 temporal-factor-reliability = "python src/temporal/factor_reliability.py"
+# Adoption gate + decision record for the mode-B substitution (clean final).
+temporal-adopt = "python src/temporal/adopt.py"
+# Lock the clean final slice (sha256 + access log) before scoring it once.
+temporal-final-lock = "python src/temporal/final_lock.py"
 # Multi-year ANS panel download + V2 build (needs a longer history for seasonality).
 panel-multi = "python scripts/build_multi_year_panel.py"
 panel-multi-v2 = "python scripts/build_panel_v2_multi.py"
