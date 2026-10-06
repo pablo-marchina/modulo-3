@@ -73,8 +73,9 @@ ranking is local in two senses, both enforced here:
 - it is built only from cells whose share is actually declared, it is labelled
   `SCENARIO_ALLOCATED`, it carries the gate verdict on every row, and it is written only to the
   Git-ignored PARTNER_CONFIDENTIAL tree. `CD_CNES` identifiers only ever leave this module as
-  identifiers: `assert_no_provider_names` refuses to write a provider ranking in which a name from
-  `NM_ESTABELECIMENTO_SAUDE` appears.
+  identifiers: `build` renders the provider CSV and runs `assert_no_provider_names` over that
+  exact text, so a name from `NM_ESTABELECIMENTO_SAUDE` fails the whole build before any file is
+  written, instead of failing a write that two completed writes already precede.
 
 How the dispersion range is aggregated
 --------------------------------------
@@ -83,11 +84,10 @@ and 95th percentile of the stratum rate over 200 municipality-resampled refits. 
 range, not a confidence interval, and `dispersion_label` repeats that wording on every row.
 
 An entity's range is the comonotone sum of its rows' ranges: each row's bound is turned into events
-(`bound / 1000 * exposure`) and summed, which is the total you get if every stratum sat at its own
-bound at the same time. That is deliberately the widest of the defensible aggregations and it is
-not a recomputed percentile of entity totals; computing one would mean re-deriving the 200 draws at
-a new grain, which is modelling work this card excludes. Read the entity range as a conservative
-bound on the total, not as a 5th-to-95th percentile of it.
+(`bound / 1000 * exposure`) and summed, which assumes every stratum sits at its bound at once
+(perfect positive dependence). It is not a recomputed percentile of entity totals; computing one
+would mean re-deriving the 200 draws at a new grain, which is modelling work this card excludes.
+Read the entity range as the total under that assumption, not as a 5th-to-95th percentile of it.
 
 For the plan and provider layers the prediction base carries no range, because the
 post-stratification only returns `scoring.CONTRACT_COLUMNS`. The range is joined on the benchmark
@@ -109,11 +109,17 @@ Outputs
     outputs/business/ranking_plan_202507.csv           per (service, plan)          (*.csv, ignored)
     data/interim/network/ranking_provider_202507.csv   per (service, municipality, provider),
                                                        PARTNER_CONFIDENTIAL, identifiers only
-    assets/business/ranking_summary_202507.md          committed summary, counts and ids only
+    assets/business/ranking_summary_202507.md          committed summary, counts and ids only,
+                                                       written only on a full build
+
+The committed summary describes all three layers, so a partial run (`--skip-plans`,
+`--skip-providers`) leaves it alone rather than rewriting it with "Not built in this run."
+sections and leaving the working tree dirty. `--summary-out <path>` writes one anywhere.
 
 Usage
     pixi run rank-potential
-    pixi run rank-potential --skip-plans --skip-providers
+    pixi run rank-potential --skip-plans --skip-providers    # no summary; see above
+    pixi run rank-potential --skip-providers --summary-out /tmp/partial.md
     python src/business/ranking.py --selfcheck
 """
 
@@ -123,6 +129,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -330,6 +337,10 @@ OUTPUT_COLUMNS = [
 
 # How many entities per service the committed markdown summary shows.
 SUMMARY_TOP_N = 10
+# A service whose ranked potential leans at least this heavily on the table-mean fallback gets a
+# caveat line at the top of the summary, and that line names at most this many entities.
+CAVEAT_POTENTIAL_SHARE = 0.25
+CAVEAT_NAMED_ENTITIES = 3
 
 
 class RankingInputError(FileNotFoundError):
@@ -337,7 +348,7 @@ class RankingInputError(FileNotFoundError):
 
 
 def _single_value(series: pd.Series, multi: str = "MIXED"):
-    """The one distinct non-null value in `series`, `multi` when it carries several, NA when none."""
+    """The one distinct non-null value in `series`; `multi` when several, NA when none."""
     values = pd.unique(series.dropna())
     if len(values) == 1:
         return values[0]
@@ -389,6 +400,30 @@ def _worst_dispersion_status(series: pd.Series):
 # ---------------------------------------------------------------------------------------------
 # The ranking core, shared by all three entity types.
 # ---------------------------------------------------------------------------------------------
+
+
+def assert_source_events_are_finite(frame: pd.DataFrame, columns, source: str) -> None:
+    """Refuse a non-finite or negative event count in a *source* row, before it is aggregated.
+
+    `add_ranking_columns` makes the same check, but it makes it on entity totals, and an entity
+    total is a groupby sum: a groupby sum skips NaN. One damaged source row is therefore absorbed
+    into a quieter total rather than refused -- the entity is ranked on its remaining rows, the
+    cumulative share still ends at a tidy 100%, and `assert_potential_is_conserved` still agrees,
+    because the source total it compares against skips the same NaN. A negative row is absorbed
+    the same way, netting against its neighbours inside the entity. Both are silent losses, so
+    they are refused at the grain they happen at, which is here.
+    """
+    for column in columns:
+        values = pd.to_numeric(frame[column], errors="coerce").to_numpy(dtype=float)
+        bad = ~np.isfinite(values) | (values < 0)
+        if bad.any():
+            positions = np.flatnonzero(bad)[:5].tolist()
+            raise ValueError(
+                f"{source}: {int(bad.sum())} row(s) carry a non-finite or negative {column!r} "
+                f"(first at row position(s) {positions}); refusing to aggregate, because a "
+                "groupby sum skips such a row and would hide the loss inside a total that still "
+                "looks complete"
+            )
 
 
 def add_ranking_columns(
@@ -488,7 +523,9 @@ def finalize(
         if column not in out.columns:
             out[column] = pd.NA
 
-    exposure = pd.to_numeric(out["exposure_active_beneficiaries"], errors="coerce").to_numpy(dtype=float)
+    exposure = pd.to_numeric(
+        out["exposure_active_beneficiaries"], errors="coerce"
+    ).to_numpy(dtype=float)
     positive = exposure > 0
     safe_exposure = np.where(positive, exposure, 1.0)
     for events_column, rate_column in (
@@ -509,7 +546,9 @@ def finalize(
         out["utilization_benchmark_gap_events"] = observed - expected
         # Rates do not add, so the entity's rate gap is rebuilt from the entity's own two rates
         # rather than summed from the per-row gaps.
-        expected_rate = pd.to_numeric(out["expected_rate_per_1000"], errors="coerce").to_numpy(dtype=float)
+        expected_rate = pd.to_numeric(
+            out["expected_rate_per_1000"], errors="coerce"
+        ).to_numpy(dtype=float)
         out["utilization_benchmark_gap_rate_per_1000"] = observed_rate - expected_rate
     else:
         # Not "missing data": there is no measurement at this grain to report. Every observed and
@@ -590,11 +629,18 @@ def rank_municipalities(base: pd.DataFrame) -> pd.DataFrame:
     missing = [column for column in required if column not in base.columns]
     if missing:
         raise KeyError(f"rank_municipalities: prediction base is missing columns {missing}")
+    # Both columns are summed over the municipality's rows, and both would lose a damaged row
+    # silently: the expected total is the ranking key, the observed total is the benchmark gap.
+    assert_source_events_are_finite(
+        base, ("predicted_expected_events", "observed_claim_count"), "prediction base"
+    )
 
     frame = base.copy()
     exposure = frame["exposure_active_beneficiaries"].to_numpy(dtype=float)
-    frame["_low_events"] = frame["dispersion_low_rate_per_1000"].to_numpy(dtype=float) / RATE_SCALE * exposure
-    frame["_high_events"] = frame["dispersion_high_rate_per_1000"].to_numpy(dtype=float) / RATE_SCALE * exposure
+    low_rate = frame["dispersion_low_rate_per_1000"].to_numpy(dtype=float)
+    high_rate = frame["dispersion_high_rate_per_1000"].to_numpy(dtype=float)
+    frame["_low_events"] = low_rate / RATE_SCALE * exposure
+    frame["_high_events"] = high_rate / RATE_SCALE * exposure
     frame["_table_mean_events"] = np.where(
         frame["fallback_level"].to_numpy() == scoring.FALLBACK_TABLE_MEAN,
         frame["predicted_expected_events"].to_numpy(dtype=float),
@@ -607,7 +653,8 @@ def rank_municipalities(base: pd.DataFrame) -> pd.DataFrame:
     )
 
     rows = []
-    for (service, municipality), group in frame.groupby(["service", "municipality_code"], sort=False, dropna=False):
+    grouped = frame.groupby(["service", "municipality_code"], sort=False, dropna=False)
+    for (service, municipality), group in grouped:
         expected = float(group["predicted_expected_events"].sum())
         rows.append(
             {
@@ -616,7 +663,9 @@ def rank_municipalities(base: pd.DataFrame) -> pd.DataFrame:
                 "entity_label": _single_value(group["municipality_name"]),
                 "state": _single_value(group["state"]),
                 "expected_events": expected,
-                "exposure_active_beneficiaries": float(group["exposure_active_beneficiaries"].sum()),
+                "exposure_active_beneficiaries": float(
+                    group["exposure_active_beneficiaries"].sum()
+                ),
                 "observed_claim_count": float(group["observed_claim_count"].sum()),
                 "dispersion_low_events": float(group["_low_events"].sum()),
                 "dispersion_high_events": float(group["_high_events"].sum()),
@@ -636,7 +685,9 @@ def rank_municipalities(base: pd.DataFrame) -> pd.DataFrame:
                     ],
                     expected,
                 ),
-                "fallback_table_mean_events_share": _share_of(group["_table_mean_events"], expected),
+                "fallback_table_mean_events_share": _share_of(
+                    group["_table_mean_events"], expected
+                ),
                 "dispersion_insufficient_support_events_share": _share_of(
                     group["_insufficient_events"], expected
                 ),
@@ -651,7 +702,9 @@ def rank_municipalities(base: pd.DataFrame) -> pd.DataFrame:
                 "training_support_n_min": int(group["training_support_n"].min()),
                 "segment_label": _single_value(group["segment_label"]),
                 "model_id": _single_value(group["model_id"]) if "model_id" in group else pd.NA,
-                "model_version": _single_value(group["model_version"]) if "model_version" in group else pd.NA,
+                "model_version": (
+                    _single_value(group["model_version"]) if "model_version" in group else pd.NA
+                ),
             }
         )
 
@@ -701,7 +754,9 @@ def canonical_stratum_dispersion(base: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def attach_stratum_dispersion(rows: pd.DataFrame, canonical: pd.DataFrame, exposure_column: str) -> pd.DataFrame:
+def attach_stratum_dispersion(
+    rows: pd.DataFrame, canonical: pd.DataFrame, exposure_column: str
+) -> pd.DataFrame:
     """Join the canonical stratum range onto plan-grain rows and turn it into events.
 
     The join is on the benchmark stratum under the plan rows' own column names. A row whose
@@ -712,8 +767,10 @@ def attach_stratum_dispersion(rows: pd.DataFrame, canonical: pd.DataFrame, expos
     keyed = rows.rename(columns=renames)
     merged = keyed.merge(canonical, how="left", on=list(BASE_STRATUM_KEYS), validate="many_to_one")
     exposure = merged[exposure_column].to_numpy(dtype=float)
-    merged["_low_events"] = merged["_stratum_low_rate"].to_numpy(dtype=float) / RATE_SCALE * exposure
-    merged["_high_events"] = merged["_stratum_high_rate"].to_numpy(dtype=float) / RATE_SCALE * exposure
+    low_rate = merged["_stratum_low_rate"].to_numpy(dtype=float)
+    high_rate = merged["_stratum_high_rate"].to_numpy(dtype=float)
+    merged["_low_events"] = low_rate / RATE_SCALE * exposure
+    merged["_high_events"] = high_rate / RATE_SCALE * exposure
     return merged.rename(columns={value: key for key, value in renames.items()})
 
 
@@ -735,8 +792,13 @@ def rank_plans(plan_rows: pd.DataFrame, base: pd.DataFrame) -> pd.DataFrame:
     missing = [column for column in required if column not in plan_rows.columns]
     if missing:
         raise KeyError(f"rank_plans: plan rows are missing columns {missing}")
+    assert_source_events_are_finite(
+        plan_rows, ("predicted_expected_events",), "post-stratified plan rows"
+    )
 
-    frame = attach_stratum_dispersion(plan_rows.copy(), canonical_stratum_dispersion(base), exposure_column)
+    frame = attach_stratum_dispersion(
+        plan_rows.copy(), canonical_stratum_dispersion(base), exposure_column
+    )
     events = frame["predicted_expected_events"].to_numpy(dtype=float)
     frame["_table_mean_events"] = np.where(
         frame["fallback_level"].to_numpy() == scoring.FALLBACK_TABLE_MEAN, events, 0.0
@@ -744,7 +806,9 @@ def rank_plans(plan_rows: pd.DataFrame, base: pd.DataFrame) -> pd.DataFrame:
     frame["_insufficient_events"] = np.where(
         frame["_stratum_dispersion_status"].to_numpy() == "insufficient_support", events, 0.0
     )
-    frame["_missing_range_events"] = np.where(~np.isfinite(frame["_low_events"].to_numpy(dtype=float)), events, 0.0)
+    frame["_missing_range_events"] = np.where(
+        ~np.isfinite(frame["_low_events"].to_numpy(dtype=float)), events, 0.0
+    )
     if "missing_key_reasons" in frame.columns:
         reasons = frame["missing_key_reasons"].fillna("").astype(str).to_numpy()
         frame["_missing_key_events"] = np.where(reasons != "", events, 0.0)
@@ -778,16 +842,24 @@ def rank_plans(plan_rows: pd.DataFrame, base: pd.DataFrame) -> pd.DataFrame:
                     ],
                     expected,
                 ),
-                "fallback_table_mean_events_share": _share_of(group["_table_mean_events"], expected),
-                "dispersion_insufficient_support_events_share": _share_of(group["_insufficient_events"], expected),
-                "dispersion_range_missing_events_share": _share_of(group["_missing_range_events"], expected),
+                "fallback_table_mean_events_share": _share_of(
+                    group["_table_mean_events"], expected
+                ),
+                "dispersion_insufficient_support_events_share": _share_of(
+                    group["_insufficient_events"], expected
+                ),
+                "dispersion_range_missing_events_share": _share_of(
+                    group["_missing_range_events"], expected
+                ),
                 "missing_key_events_share": _share_of(group["_missing_key_events"], expected),
                 "post_stratification_assumption": _single_value(
                     group["post_stratification_assumption"]
                 ) if "post_stratification_assumption" in group else pd.NA,
                 "training_support_n_min": int(group["training_support_n"].min())
                 if "training_support_n" in group else pd.NA,
-                "model_version": _single_value(group["model_version"]) if "model_version" in group else pd.NA,
+                "model_version": (
+                    _single_value(group["model_version"]) if "model_version" in group else pd.NA
+                ),
             }
         )
 
@@ -845,9 +917,15 @@ def rank_providers(
     region-wide provider ordering is implied or produced.
     """
     exposure_column = "QT_BENEFICIARIO_ATIVO"
+    # The allocated events are a multiple of these, so a damaged cell would be lost here too.
+    assert_source_events_are_finite(
+        plan_rows, ("predicted_expected_events",), "post-stratified plan rows"
+    )
     shares = declared_provider_shares(network)
     plan_cells = plan_rows.copy()
-    plan_cells = attach_stratum_dispersion(plan_cells, canonical_stratum_dispersion(base), exposure_column)
+    plan_cells = attach_stratum_dispersion(
+        plan_cells, canonical_stratum_dispersion(base), exposure_column
+    )
 
     cell_columns = ["category", "CD_MUNICIPIO", *PLAN_KEY, exposure_column,
                     "predicted_expected_events", "_low_events", "_high_events",
@@ -858,7 +936,9 @@ def rank_providers(
     if merged.empty:
         return finalize(
             add_ranking_columns(
-                pd.DataFrame(columns=["service", "scope_municipality_code", "entity_id", RANKING_KEY]),
+                pd.DataFrame(
+                    columns=["service", "scope_municipality_code", "entity_id", RANKING_KEY]
+                ),
                 SCOPE_COLUMNS[ENTITY_PROVIDER],
             ),
             ENTITY_PROVIDER,
@@ -891,7 +971,7 @@ def rank_providers(
                 "service": service,
                 "scope_municipality_code": str(municipality),
                 # CD_CNES only. The provider name column is never carried into this frame, and
-                # `assert_no_provider_names` re-checks the rendered output before it is written.
+                # `build` re-checks the rendered output before anything at all is written.
                 "entity_id": str(provider),
                 "entity_label": pd.NA,
                 "expected_events": expected,
@@ -909,9 +989,15 @@ def rank_providers(
                     ],
                     expected,
                 ),
-                "fallback_table_mean_events_share": _share_of(group["_table_mean_events"], expected),
-                "dispersion_insufficient_support_events_share": _share_of(group["_insufficient_events"], expected),
-                "dispersion_range_missing_events_share": _share_of(group["_missing_range_events"], expected),
+                "fallback_table_mean_events_share": _share_of(
+                    group["_table_mean_events"], expected
+                ),
+                "dispersion_insufficient_support_events_share": _share_of(
+                    group["_insufficient_events"], expected
+                ),
+                "dispersion_range_missing_events_share": _share_of(
+                    group["_missing_range_events"], expected
+                ),
                 # The exposure-weighted declared share of the cells this provider was allocated
                 # from: below 1 means the plan's provider universe is only partly declared.
                 "declared_share_sum": float(
@@ -957,7 +1043,10 @@ def assert_no_composite_cross_service_score(frames) -> None:
                         f"composite cross-service score (matched {banned!r})"
                     )
         if frame["service"].isna().any():
-            raise ValueError(f"{entity_type} ranking has {int(frame['service'].isna().sum())} row(s) with no service")
+            raise ValueError(
+                f"{entity_type} ranking has {int(frame['service'].isna().sum())} row(s) with no "
+                "service"
+            )
         unknown = sorted(set(frame["service"].dropna()) - set(SERVICES))
         if unknown:
             raise ValueError(
@@ -980,19 +1069,27 @@ def assert_observed_grain_discipline(frames) -> None:
             continue
         on_grain = entity_type in OBSERVED_GRAIN_ENTITIES
         if not frame["observed_grain_match"].astype(bool).eq(on_grain).all():
-            raise ValueError(f"{entity_type} ranking disagrees with its own observed_grain_match flag")
-        exposure = pd.to_numeric(frame["exposure_active_beneficiaries"], errors="coerce").fillna(0.0)
+            raise ValueError(
+                f"{entity_type} ranking disagrees with its own observed_grain_match flag"
+            )
+        exposure = pd.to_numeric(
+            frame["exposure_active_beneficiaries"], errors="coerce"
+        ).fillna(0.0)
         has_denominator = (exposure > 0).to_numpy()
         for column in OBSERVED_COLUMNS:
             populated = frame[column].notna()
             if on_grain:
                 # A rate needs a denominator; a count does not.
-                required = has_denominator if column in OBSERVED_RATE_COLUMNS else np.ones(len(frame), dtype=bool)
+                required = (
+                    has_denominator
+                    if column in OBSERVED_RATE_COLUMNS
+                    else np.ones(len(frame), dtype=bool)
+                )
                 unmet = required & ~populated.to_numpy()
                 if unmet.any():
                     raise ValueError(
-                        f"{entity_type} ranking is at the observed grain but {column!r} is empty on "
-                        f"{int(unmet.sum())} row(s) that have the exposure to support it"
+                        f"{entity_type} ranking is at the observed grain but {column!r} is "
+                        f"empty on {int(unmet.sum())} row(s) with the exposure to support it"
                     )
             if not on_grain and populated.any():
                 raise ValueError(
@@ -1000,29 +1097,37 @@ def assert_observed_grain_discipline(frames) -> None:
                     f"empty, but {int(populated.sum())} row(s) carry a value"
                 )
         if on_grain and frame["observed_omitted_reason"].notna().any():
-            raise ValueError(f"{entity_type} ranking carries an omission reason for observed values it does report")
+            raise ValueError(
+                f"{entity_type} ranking carries an omission reason for observed values it does "
+                "report"
+            )
         if not on_grain and frame["observed_omitted_reason"].isna().any():
-            raise ValueError(f"{entity_type} ranking omits observed values without saying why on every row")
+            raise ValueError(
+                f"{entity_type} ranking omits observed values without saying why on every row"
+            )
         if not on_grain:
             continue
+
+        def as_float(column, frame=frame):
+            return pd.to_numeric(frame[column], errors="coerce").to_numpy(dtype=float)
+
         # The gap's sign convention is the prediction base's own (`observed - predicted`) and the
         # segmentation profile's. Nothing downstream would notice it silently inverted, so it is
         # checked here rather than only in the unit tests.
-        observed = pd.to_numeric(frame["observed_claim_count"], errors="coerce").to_numpy(dtype=float)
-        expected = pd.to_numeric(frame["expected_events"], errors="coerce").to_numpy(dtype=float)
-        gap = pd.to_numeric(frame["utilization_benchmark_gap_events"], errors="coerce").to_numpy(dtype=float)
+        observed = as_float("observed_claim_count")
+        expected = as_float("expected_events")
+        gap = as_float("utilization_benchmark_gap_events")
         if not np.allclose(gap, observed - expected, rtol=1e-9, atol=1e-6):
             raise ValueError(
                 f"{entity_type} ranking: utilization_benchmark_gap_events is not "
                 "observed_claim_count - expected_events"
             )
-        observed_rate = pd.to_numeric(frame["observed_rate_per_1000"], errors="coerce").to_numpy(dtype=float)
-        expected_rate = pd.to_numeric(frame["expected_rate_per_1000"], errors="coerce").to_numpy(dtype=float)
-        rate_gap = pd.to_numeric(
-            frame["utilization_benchmark_gap_rate_per_1000"], errors="coerce"
-        ).to_numpy(dtype=float)
+        observed_rate = as_float("observed_rate_per_1000")
+        expected_rate = as_float("expected_rate_per_1000")
+        rate_gap = as_float("utilization_benchmark_gap_rate_per_1000")
         rated = has_denominator
-        if not np.allclose(rate_gap[rated], (observed_rate - expected_rate)[rated], rtol=1e-9, atol=1e-6):
+        rebuilt_rate_gap = (observed_rate - expected_rate)[rated]
+        if not np.allclose(rate_gap[rated], rebuilt_rate_gap, rtol=1e-9, atol=1e-6):
             raise ValueError(
                 f"{entity_type} ranking: utilization_benchmark_gap_rate_per_1000 is not "
                 "observed_rate_per_1000 - expected_rate_per_1000"
@@ -1039,7 +1144,9 @@ def assert_ranking_integrity(frames) -> None:
             ordered = group.sort_values("rank")
             ranks = ordered["rank"].to_numpy()
             if not np.array_equal(ranks, np.arange(1, len(ordered) + 1)):
-                raise ValueError(f"{entity_type} ranking scope {scope_key} has non-contiguous ranks")
+                raise ValueError(
+                    f"{entity_type} ranking scope {scope_key} has non-contiguous ranks"
+                )
             expected = ordered["expected_events"].to_numpy(dtype=float)
             if np.any(np.diff(expected) > CUMULATIVE_ATOL):
                 raise ValueError(
@@ -1060,7 +1167,10 @@ def assert_ranking_integrity(frames) -> None:
                     f"{cumulative[-1]:.6f}% instead of 100%"
                 )
             if np.any(np.diff(cumulative) < -CUMULATIVE_ATOL):
-                raise ValueError(f"{entity_type} ranking scope {scope_key} has a non-monotonic cumulative share")
+                raise ValueError(
+                    f"{entity_type} ranking scope {scope_key} has a non-monotonic cumulative "
+                    "share"
+                )
             rebuilt = np.cumsum(expected) / total * 100.0
             if np.any(np.abs(rebuilt - cumulative) > 1e-6):
                 raise ValueError(
@@ -1068,25 +1178,54 @@ def assert_ranking_integrity(frames) -> None:
                     "own expected potential"
                 )
             flagged = ordered["is_top_80pct_pareto"].astype(bool).to_numpy()
-            # The flag must be a prefix of the ranking, and the shortest one reaching 80%.
-            if flagged.any() and not flagged[: int(flagged.sum())].all():
-                raise ValueError(f"{entity_type} ranking scope {scope_key} Pareto flag is not a prefix of the ranking")
-            if flagged.any():
-                last = int(flagged.sum()) - 1
-                if cumulative[last] < PARETO_THRESHOLD_PCT - CUMULATIVE_ATOL:
-                    raise ValueError(
-                        f"{entity_type} ranking scope {scope_key} Pareto prefix stops at "
-                        f"{cumulative[last]:.4f}%, short of {PARETO_THRESHOLD_PCT}%"
-                    )
-                if last > 0 and cumulative[last - 1] >= PARETO_THRESHOLD_PCT - CUMULATIVE_ATOL:
-                    raise ValueError(
-                        f"{entity_type} ranking scope {scope_key} Pareto prefix is longer than the "
-                        "shortest one reaching 80%"
-                    )
+            # The flag is a rule, not a hint, so it is rebuilt from the ranking and compared
+            # exactly rather than spot-checked where it happens to be raised: an entity is in the
+            # prefix when the cumulative share *before* it is still below the threshold. Checking
+            # it this way is what catches a scope where nothing at all is flagged -- in a scope
+            # with potential, rank 1 always qualifies, because nothing precedes it -- as well as a
+            # prefix that is too long, too short, or not a prefix of the ranking at all.
+            rule = (rebuilt - expected / total * 100.0) < PARETO_THRESHOLD_PCT - CUMULATIVE_ATOL
+            if not np.array_equal(flagged, rule):
+                wrong = (np.flatnonzero(flagged != rule) + 1).tolist()
+                raise ValueError(
+                    f"{entity_type} ranking scope {scope_key}: is_top_80pct_pareto disagrees with "
+                    f"the 80% concentration prefix at rank(s) {wrong[:5]}; the prefix holds "
+                    f"{int(rule.sum())} of {len(rule)} entities, the flag holds "
+                    f"{int(flagged.sum())}"
+                )
 
 
-def assert_potential_is_conserved(frames, base: pd.DataFrame, plan_rows=None) -> None:
-    """Each service's ranked potential equals its source's, so no row was dropped or double-counted."""
+def provider_potential_from_cells(plan_rows: pd.DataFrame, network: pd.DataFrame) -> pd.Series:
+    """Per service, the provider potential the plan cells and the declared shares imply.
+
+    This is the provider allocation computed without the row expansion `rank_providers` uses: the
+    declared shares are collapsed to one sum per plan cell first, so the join is many-to-one and
+    each cell contributes `events * declared share sum` exactly once. `rank_providers` instead
+    joins many-to-many and sums over the expanded rows, which is the same quantity only as long as
+    the expansion is exactly one row per (cell row, declared provider). An expansion that repeats
+    a cell -- a key that collides, a share row that survives deduplication twice -- inflates its
+    total there and not here, which is what makes this worth checking rather than restating.
+    """
+    shares = declared_provider_shares(network)
+    per_cell = (
+        shares.groupby(list(PROVIDER_CELL_KEYS), sort=False)["_share"]
+        .sum()
+        .rename("_cell_share")
+        .reset_index()
+    )
+    # The same keys `rank_providers` merges on, untouched, so this agrees with it about which
+    # cells are declared and disagrees only about the arithmetic.
+    cells = plan_rows[["category", *PROVIDER_CELL_KEYS, "predicted_expected_events"]].merge(
+        per_cell, how="inner", on=list(PROVIDER_CELL_KEYS), validate="many_to_one"
+    )
+    events = cells["predicted_expected_events"].to_numpy(dtype=float)
+    cell_share = cells["_cell_share"].to_numpy(dtype=float)
+    allocated = cells.assign(_allocated=events * cell_share)
+    return allocated.groupby("category")["_allocated"].sum()
+
+
+def assert_potential_is_conserved(frames, base, plan_rows=None, network=None) -> None:
+    """Each service's ranked potential equals its source's, so no row was dropped or doubled."""
     municipality = frames.get(ENTITY_MUNICIPALITY)
     if municipality is not None and not municipality.empty:
         source = base.groupby("service")["predicted_expected_events"].sum()
@@ -1108,6 +1247,18 @@ def assert_potential_is_conserved(frames, base: pd.DataFrame, plan_rows=None) ->
                 raise ValueError(
                     f"plan ranking for {service} totals {got:.6f} expected events but the "
                     f"post-stratified rows total {float(total):.6f}"
+                )
+    provider = frames.get(ENTITY_PROVIDER)
+    have_provider_source = plan_rows is not None and network is not None
+    if provider is not None and not provider.empty and have_provider_source:
+        source = provider_potential_from_cells(plan_rows, network)
+        ranked = provider.groupby("service")["expected_events"].sum()
+        for service, total in source.items():
+            got = float(ranked.get(service, 0.0))
+            if not np.isclose(got, float(total), rtol=1e-9, atol=1e-6):
+                raise ValueError(
+                    f"provider ranking for {service} totals {got:.6f} allocated events but the "
+                    f"plan cells times their declared shares total {float(total):.6f}"
                 )
 
 
@@ -1166,11 +1317,23 @@ def load_network(repo: Path = REPO_ROOT) -> pd.DataFrame:
 
 
 def load_gate_verdict(repo: Path = REPO_ROOT) -> str:
-    """The #207 combined network verdict, carried onto every provider row."""
-    path = Path(repo) / NETWORK_GATES_REL
-    if not path.exists():
-        return "UNKNOWN"
-    return str(json.loads(path.read_text(encoding="utf-8")).get("verdict", "UNKNOWN"))
+    """The #207 combined network verdict, carried onto every provider row. Fails closed.
+
+    The BLOCK verdict is the whole reason the provider layer is local, built from declared cells
+    only and labelled a scenario. A missing verdict is therefore not an unknown to write onto the
+    rows: defaulting it would drop `network_semantics_gate_block` from every provider row and ship
+    a declared-share allocation as though the partner export had never been graded. The layer is
+    refused instead. `build` asks for the verdict only when that layer is requested, so a
+    municipality-only run still does not need the file.
+    """
+    path = _require(Path(repo) / NETWORK_GATES_REL, "pixi run network-gates")
+    verdict = json.loads(path.read_text(encoding="utf-8")).get("verdict")
+    if verdict is None or not str(verdict).strip():
+        raise RankingInputError(
+            f"{path} carries no verdict, so the provider layer cannot be labelled with the "
+            "network gate that justifies it. Run `pixi run network-gates` to regrade the export."
+        )
+    return str(verdict)
 
 
 def write_ranking(frame: pd.DataFrame, path: Path) -> Path:
@@ -1180,10 +1343,14 @@ def write_ranking(frame: pd.DataFrame, path: Path) -> Path:
     return path
 
 
-def write_provider_ranking(frame: pd.DataFrame, path: Path, provider_names) -> Path:
-    """Write the provider ranking to the Git-ignored tree, after the name guard passes."""
-    rendered = frame[OUTPUT_COLUMNS].to_csv(index=False)
-    assert_no_provider_names(rendered, provider_names)
+def write_provider_ranking(rendered: str, path: Path) -> Path:
+    """Write the already-guarded provider CSV to the Git-ignored PARTNER_CONFIDENTIAL tree.
+
+    `rendered` is the text `build` ran `assert_no_provider_names` over, so what lands on disk has
+    been through the guard rather than past it. The guard cannot run here: by the time this is
+    called the municipality and plan files are already written, and a leak caught at that point
+    fails the run with two fresh ranking files on disk and the previous summary still in place.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(rendered, encoding="utf-8", newline="")
@@ -1208,7 +1375,60 @@ def _markdown_table(headers, rows) -> str:
     return "\n".join(lines)
 
 
-def render_summary(frames, gate_verdict: str) -> str:
+def _fallback_caveat_lines(frame) -> list:
+    """One line per service whose ranked potential leans on the table-mean fallback.
+
+    `quality_flags` already says this row by row, but in `breast_imaging` the first two
+    municipalities carry over half the service's potential on that fallback, and a reader of the
+    top-10 table should not have to add the flagged rows up to notice it. A line is emitted only
+    once the flagged share clears `CAVEAT_POTENTIAL_SHARE`, so this stays a caveat about where the
+    ranking is thin rather than a second copy of the flag column.
+    """
+    lines = []
+    if frame is None or frame.empty:
+        return lines
+    flags = frame["quality_flags"].fillna("")
+    for service in SERVICES:
+        block = frame.loc[frame["service"] == service]
+        if block.empty:
+            continue
+        total = float(block["expected_events"].sum())
+        if total <= 0:
+            continue
+        on_fallback = flags.loc[block.index].str.contains(FLAG_FALLBACK_TABLE_MEAN, regex=False)
+        flagged = block.loc[on_fallback].sort_values("rank")
+        if flagged.empty:
+            continue
+        share = float(flagged["expected_events"].sum()) / total
+        if share < CAVEAT_POTENTIAL_SHARE:
+            continue
+        named = ", ".join(
+            "{} (rank {})".format(
+                _markdown_cell(
+                    row["entity_label"] if pd.notna(row["entity_label"]) else row["entity_id"]
+                ),
+                int(row["rank"]),
+            )
+            for _, row in flagged.head(CAVEAT_NAMED_ENTITIES).iterrows()
+        )
+        if len(flagged) > CAVEAT_NAMED_ENTITIES:
+            named += f" and {len(flagged) - CAVEAT_NAMED_ENTITIES} other(s)"
+        thin = (
+            flagged["quality_flags"]
+            .fillna("")
+            .str.contains(FLAG_DISPERSION_INSUFFICIENT, regex=False)
+            .any()
+        )
+        lines.append(
+            f"- **{service}: {share:.0%} of the ranked potential rests on the table-mean "
+            f"fallback** -- {named}"
+            + (", with insufficient dispersion support" if thin else "")
+            + "."
+        )
+    return lines
+
+
+def render_summary(frames, gate_verdict=None) -> str:
     """The committed summary: per-service counts, concentration, and the top entities by id.
 
     Counts and identifiers only. No provider row ever reaches this text -- the provider ranking is
@@ -1221,16 +1441,44 @@ def render_summary(frames, gate_verdict: str) -> str:
         "prediction base, the #206 plan x city post-stratification and the #207 partner network.",
         "Nothing is refit here and neither the frozen model nor the prediction base is modified.",
         "",
+    ]
+
+    caveats = _fallback_caveat_lines(frames.get(ENTITY_MUNICIPALITY))
+    if caveats:
+        parts.extend([
+            "## Read the ranking with this in mind",
+            "",
+            "An entity flagged `fallback_table_mean` is scored from the table mean rather than",
+            "from its own stratum, so its rank is weaker evidence than the rank of an entity",
+            "scored from its own stratum. `quality_flags` says so on every row it applies to, and",
+            "these services carry much of their ranked potential on such entities:",
+            "",
+            *caveats,
+            "",
+        ])
+
+    parts.extend([
+        "## How to read the tables",
+        "",
         "- Ranking key: `expected_events`, inside each service. **No composite cross-service score",
         "  is produced**: the five services are not commensurable and exposure is shared across",
         "  them, so they are never pooled into one number.",
         "- Observed values are reported only at the municipality grain, the grain the claims were",
         "  measured at. The plan and provider rankings leave them empty and say why on every row.",
         "- `is_top_80pct_pareto` is the 80/20 concentration prefix, not a dominance frontier.",
-        f"- Provider ranking: local to one municipality, declared shares only, network gate"
-        f" **{gate_verdict}**; PARTNER_CONFIDENTIAL, written only to the Git-ignored tree.",
-        "",
-    ]
+        "- `observed_outside_dispersion_range` compares a municipality's July claim count with the",
+        "  model's dispersion range for the *rates* of its strata. That range is not a predictive",
+        "  interval for counts, so the flag marks a difference from the model's range and not a",
+        "  model error; read it as a prompt to look at the row, not as a miss.",
+    ])
+    if frames.get(ENTITY_PROVIDER) is None:
+        parts.append("- Provider ranking: not built in this run.")
+    else:
+        parts.append(
+            "- Provider ranking: local to one municipality, declared shares only, network gate"
+            f" **{gate_verdict}**; PARTNER_CONFIDENTIAL, written only to the Git-ignored tree."
+        )
+    parts.append("")
 
     for entity_type in ENTITY_TYPES:
         frame = frames.get(entity_type)
@@ -1242,9 +1490,15 @@ def render_summary(frames, gate_verdict: str) -> str:
         if frame.empty:
             parts.extend(["No rows.", ""])
             continue
-        headers = ["Service", "Entities", "Expected events", "Top-80% entities", "Top-80% share of entities"]
+        headers = [
+            "Service", "Entities", "Expected events", "Top-80% entities",
+            "Top-80% share of entities",
+        ]
         if entity_type == ENTITY_PROVIDER:
-            headers = ["Service", "Local scopes", "Entity rows", "Expected events", "Top-80% entity rows"]
+            headers = [
+                "Service", "Local scopes", "Entity rows", "Expected events",
+                "Top-80% entity rows",
+            ]
         rows = []
         for service in SERVICES:
             block = frame.loc[frame["service"] == service]
@@ -1271,12 +1525,14 @@ def render_summary(frames, gate_verdict: str) -> str:
 
         if entity_type == ENTITY_PROVIDER:
             parts.extend([
-                "Per-provider rows are not listed here: the provider layer is PARTNER_CONFIDENTIAL.",
+                "Per-provider rows are not listed: the provider layer is PARTNER_CONFIDENTIAL.",
                 "",
             ])
             continue
 
-        top_headers = ["Rank", "Entity", "Expected events", "Cumulative %", "Top 80%", "Quality flags"]
+        top_headers = [
+            "Rank", "Entity", "Expected events", "Cumulative %", "Top 80%", "Quality flags",
+        ]
         if entity_type == ENTITY_MUNICIPALITY:
             top_headers.insert(2, "Observed claims")
         for service in SERVICES:
@@ -1303,12 +1559,32 @@ def render_summary(frames, gate_verdict: str) -> str:
     return "\n".join(parts) + "\n"
 
 
+class BuildResult(NamedTuple):
+    """What a build produces once every gate has passed.
+
+    `provider_csv` is the provider ranking already rendered and already checked for provider
+    names, so a caller writes bytes that have been through the guard instead of re-rendering them
+    past it. It is None when the provider layer was not built.
+    """
+
+    frames: dict
+    base: pd.DataFrame
+    plan_rows: pd.DataFrame | None
+    gate_verdict: str | None
+    provider_csv: str | None
+
+
 def build(
     repo: Path = REPO_ROOT,
     skip_plans: bool = False,
     skip_providers: bool = False,
-):
-    """Build every available ranking, run every gate, and return the frames and the base."""
+) -> BuildResult:
+    """Build every available ranking and run every gate before returning anything.
+
+    Every gate runs here, the provider name guard included, and the provider CSV is rendered here
+    so the guard sees exactly the text that will be written. A caller that writes only what this
+    returns therefore cannot leave files behind from a build that was rejected.
+    """
     base = load_prediction_base(repo)
     frames = {ENTITY_MUNICIPALITY: rank_municipalities(base)}
     plan_rows = None
@@ -1320,17 +1596,33 @@ def build(
                 raise
     if not skip_plans and plan_rows is not None:
         frames[ENTITY_PLAN] = rank_plans(plan_rows, base)
-    gate_verdict = load_gate_verdict(repo)
+
+    gate_verdict = None
+    network = None
     if not skip_providers and plan_rows is not None:
+        # The verdict is loaded before the layer is built, not defaulted onto its rows.
+        gate_verdict = load_gate_verdict(repo)
+        network = load_network(repo)
         frames[ENTITY_PROVIDER] = rank_providers(
-            plan_rows, load_network(repo), base, gate_verdict, load_share_sum_tolerance(repo)
+            plan_rows, network, base, gate_verdict, load_share_sum_tolerance(repo)
         )
 
     assert_no_composite_cross_service_score(frames)
     assert_observed_grain_discipline(frames)
     assert_ranking_integrity(frames)
-    assert_potential_is_conserved(frames, base, plan_rows)
-    return frames, base, plan_rows, gate_verdict
+    assert_potential_is_conserved(frames, base, plan_rows, network)
+
+    provider_csv = None
+    if network is not None:
+        if PROVIDER_NAME_COLUMN not in network.columns:
+            raise KeyError(
+                f"the network export carries no {PROVIDER_NAME_COLUMN!r} column, so the provider "
+                "name guard has nothing to check against; refusing to build a provider ranking "
+                "that cannot be checked"
+            )
+        provider_csv = frames[ENTITY_PROVIDER][OUTPUT_COLUMNS].to_csv(index=False)
+        assert_no_provider_names(provider_csv, pd.unique(network[PROVIDER_NAME_COLUMN].dropna()))
+    return BuildResult(frames, base, plan_rows, gate_verdict, provider_csv)
 
 
 def main(argv=None) -> int:
@@ -1351,7 +1643,9 @@ def main(argv=None) -> int:
         return 0
 
     repo = args.repo.resolve()
-    frames, _, _, gate_verdict = build(repo, args.skip_plans, args.skip_providers)
+    # Nothing below this line is written unless every gate inside `build` passed.
+    result = build(repo, args.skip_plans, args.skip_providers)
+    frames = result.frames
 
     municipality_out = args.municipality_out or repo / MUNICIPALITY_OUT_REL
     write_ranking(frames[ENTITY_MUNICIPALITY], municipality_out)
@@ -1364,18 +1658,27 @@ def main(argv=None) -> int:
 
     if ENTITY_PROVIDER in frames:
         provider_out = args.provider_out or repo / PROVIDER_OUT_REL
-        names = pd.unique(load_network(repo)[PROVIDER_NAME_COLUMN].dropna())
-        write_provider_ranking(frames[ENTITY_PROVIDER], provider_out, names)
+        write_provider_ranking(result.provider_csv, provider_out)
         print(
             f"[provider] {len(frames[ENTITY_PROVIDER]):,} rows across "
             f"{frames[ENTITY_PROVIDER]['scope_municipality_code'].nunique():,} local scopes "
             f"-> {provider_out} (PARTNER_CONFIDENTIAL, not committed)"
         )
 
-    summary_out = args.summary_out or repo / SUMMARY_OUT_REL
-    summary_out.parent.mkdir(parents=True, exist_ok=True)
-    summary_out.write_text(render_summary(frames, gate_verdict), encoding="utf-8")
-    print(f"[summary] -> {summary_out}")
+    # The committed summary describes all three layers. A partial run would rewrite it with "Not
+    # built in this run." sections and leave the working tree dirty, so it is left alone;
+    # `--summary-out` still writes a partial summary wherever it is pointed.
+    full_build = ENTITY_PLAN in frames and ENTITY_PROVIDER in frames
+    if args.summary_out is not None or full_build:
+        summary_out = args.summary_out or repo / SUMMARY_OUT_REL
+        summary_out.parent.mkdir(parents=True, exist_ok=True)
+        summary_out.write_text(render_summary(frames, result.gate_verdict), encoding="utf-8")
+        print(f"[summary] -> {summary_out}")
+    else:
+        print(
+            f"[summary] skipped: a partial build does not rewrite {repo / SUMMARY_OUT_REL}; "
+            "pass --summary-out <path> to write one elsewhere"
+        )
     return 0
 
 
@@ -1427,7 +1730,9 @@ def _synthetic_base() -> pd.DataFrame:
                 "dispersion_covers_observed": True,
                 "utilization_benchmark_gap": 1.0 / exposure * RATE_SCALE,
                 "utilization_benchmark_gap_events": 1.0,
-                "prediction_origin": "OOF_DEVELOPMENT" if municipality.startswith("11") else "SEALED_HOLDOUT",
+                "prediction_origin": (
+                    "OOF_DEVELOPMENT" if municipality.startswith("11") else "SEALED_HOLDOUT"
+                ),
                 "split": "development" if municipality.startswith("11") else "sealed_holdout",
                 "oof_fold": 0 if municipality.startswith("11") else -1,
                 "training_support_n": 12,
@@ -1575,7 +1880,8 @@ def _selfcheck() -> None:
     # The dispersion range is the comonotone sum of the rows' ranges: the stratum's 15-45 per
     # 1,000 over 1,000 beneficiaries. The top municipality's 51 observed claims fall above it,
     # which is what `observed_outside_dispersion_range` exists to say.
-    assert np.isclose(first["dispersion_low_events"], 15.0) and np.isclose(first["dispersion_high_events"], 45.0)
+    assert np.isclose(first["dispersion_low_events"], 15.0)
+    assert np.isclose(first["dispersion_high_events"], 45.0)
     assert first["dispersion_label"] == DISPERSION_LABEL
     assert FLAG_OBSERVED_OUTSIDE_RANGE in first["quality_flags"]
 
@@ -1601,7 +1907,9 @@ def _selfcheck() -> None:
     assert plan["observed_omitted_reason"].notna().all()
     assert plan["expected_evidence_type"].eq("POST_STRATIFIED").all()
     # A plan spanning two states reports MULTI rather than picking one.
-    spanning = plan.loc[(plan["service"] == "breast_imaging") & (plan["entity_id"] == "0001/111")].iloc[0]
+    spanning = plan.loc[
+        (plan["service"] == "breast_imaging") & (plan["entity_id"] == "0001/111")
+    ].iloc[0]
     assert spanning["state"] == "MULTI", spanning["state"]
     # 6.0 expected events in each of the three municipalities the plan covers.
     assert np.isclose(float(spanning["expected_events"]), 18.0), spanning["expected_events"]
@@ -1620,7 +1928,8 @@ def _selfcheck() -> None:
     assert set(providers["entity_id"]) == {"2001", "2002", "2003", "2005", "2006"}, \
         set(providers["entity_id"])
     local = providers.loc[
-        (providers["service"] == "breast_imaging") & (providers["scope_municipality_code"] == "110001")
+        (providers["service"] == "breast_imaging")
+        & (providers["scope_municipality_code"] == "110001")
     ].sort_values("rank")
     assert local["entity_id"].tolist() == ["2001", "2002"]
     # 70% and 30% of the cell's 6.0 expected events, and the local scope ends at 100%.
@@ -1634,13 +1943,14 @@ def _selfcheck() -> None:
     assert FLAG_NETWORK_GATE_BLOCK in partial["quality_flags"]
     assert FLAG_INCOMPLETE_DECLARED_SHARE not in local.iloc[0]["quality_flags"]
     near_full = providers.loc[providers["entity_id"] == "2005"].iloc[0]
-    assert FLAG_INCOMPLETE_DECLARED_SHARE not in near_full["quality_flags"], near_full["quality_flags"]
+    assert FLAG_INCOMPLETE_DECLARED_SHARE not in near_full["quality_flags"], \
+        near_full["quality_flags"]
 
     frames = {ENTITY_MUNICIPALITY: municipality, ENTITY_PLAN: plan, ENTITY_PROVIDER: providers}
     assert_no_composite_cross_service_score(frames)
     assert_observed_grain_discipline(frames)
     assert_ranking_integrity(frames)
-    assert_potential_is_conserved(frames, base, plan_rows)
+    assert_potential_is_conserved(frames, base, plan_rows, network)
 
     # The gates must actually fire. A pooled "all services" row:
     pooled = municipality.copy()
@@ -1681,6 +1991,54 @@ def _selfcheck() -> None:
     else:
         raise AssertionError("a ranking that stops short of 100% was not refused")
 
+    # A scope in which nothing is flagged at all. The flag is a rule, so a scope that carries
+    # potential always has at least its first entity in the prefix.
+    unflagged = municipality.copy()
+    unflagged.loc[unflagged["service"] == "breast_imaging", "is_top_80pct_pareto"] = False
+    try:
+        assert_ranking_integrity({ENTITY_MUNICIPALITY: unflagged})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a scope with an empty Pareto prefix was not refused")
+
+    # A Pareto prefix one entity longer than the shortest one reaching 80%:
+    overlong = municipality.copy()
+    third = (overlong["service"] == "breast_imaging") & (overlong["rank"] == 3)
+    overlong.loc[third, "is_top_80pct_pareto"] = True
+    try:
+        assert_ranking_integrity({ENTITY_MUNICIPALITY: overlong})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a Pareto prefix longer than the shortest one was not refused")
+
+    # A damaged source row, which a groupby sum would absorb instead of reporting. The entity
+    # total stays finite, so only the source-grain check catches it.
+    damaged_values = (np.nan, -5.0)
+    for value in damaged_values:
+        column = "predicted_expected_events"
+        damaged = base.copy()
+        damaged.loc[damaged.index[0], column] = value
+        try:
+            rank_municipalities(damaged)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"a {value} {column} in the prediction base was not refused")
+
+    # The provider layer must be conserved against the plan cells and the declared shares.
+    double_counted = providers.copy()
+    double_counted.loc[double_counted.index[0], "expected_events"] *= 2.0
+    try:
+        assert_potential_is_conserved(
+            {ENTITY_PROVIDER: double_counted}, base, plan_rows, network
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a double-counted provider allocation was not refused")
+
     # A provider name reaching the rendered output:
     try:
         assert_no_provider_names("rank,entity_id\n1,HOSPITAL ALPHA\n", ["HOSPITAL ALPHA"])
@@ -1695,7 +2053,8 @@ def _selfcheck() -> None:
     for name in ("HOSPITAL ALPHA", "CLINICA BETA", "HOSPITAL GAMMA"):
         assert name not in summary, f"{name} reached the committed summary"
     for provider_id in ("2001", "2002", "2003"):
-        assert f"| {provider_id} " not in summary, f"provider {provider_id} was listed in the summary"
+        assert f"| {provider_id} " not in summary, \
+            f"provider {provider_id} was listed in the summary"
 
 
 if __name__ == "__main__":

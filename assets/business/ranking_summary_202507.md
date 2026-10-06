@@ -4,12 +4,30 @@ Produced by `src/business/ranking.py` (`pixi run rank-potential`) from the froze
 prediction base, the #206 plan x city post-stratification and the #207 partner network.
 Nothing is refit here and neither the frozen model nor the prediction base is modified.
 
+## Read the ranking with this in mind
+
+An entity flagged `fallback_table_mean` is scored from the table mean rather than
+from its own stratum, so its rank is weaker evidence than the rank of an entity
+scored from its own stratum. `quality_flags` says so on every row it applies to, and
+these services carry much of their ranked potential on such entities:
+
+- **breast_imaging: 54% of the ranked potential rests on the table-mean fallback** -- Manaus (rank 1), Belém (rank 2), with insufficient dispersion support.
+- **biopsy_diagnostic: 26% of the ranked potential rests on the table-mean fallback** -- Belém (rank 1), Manaus (rank 131), with insufficient dispersion support.
+- **radiotherapy: 79% of the ranked potential rests on the table-mean fallback** -- Manaus (rank 1), Belém (rank 2), with insufficient dispersion support.
+- **hormonal_targeted_therapy: 44% of the ranked potential rests on the table-mean fallback** -- Belém (rank 1), Manaus (rank 285), with insufficient dispersion support.
+
+## How to read the tables
+
 - Ranking key: `expected_events`, inside each service. **No composite cross-service score
   is produced**: the five services are not commensurable and exposure is shared across
   them, so they are never pooled into one number.
 - Observed values are reported only at the municipality grain, the grain the claims were
   measured at. The plan and provider rankings leave them empty and say why on every row.
 - `is_top_80pct_pareto` is the 80/20 concentration prefix, not a dominance frontier.
+- `observed_outside_dispersion_range` compares a municipality's July claim count with the
+  model's dispersion range for the *rates* of its strata. That range is not a predictive
+  interval for counts, so the flag marks a difference from the model's range and not a
+  model error; read it as a prompt to look at the row, not as a miss.
 - Provider ranking: local to one municipality, declared shares only, network gate **BLOCK**; PARTNER_CONFIDENTIAL, written only to the Git-ignored tree.
 
 ## municipality ranking
@@ -192,5 +210,5 @@ Nothing is refit here and neither the frozen model nor the prediction base is mo
 | hormonal_targeted_therapy | 46 | 239 | 13.68 | 81 |
 | other_procedural | 46 | 239 | 2.10 | 78 |
 
-Per-provider rows are not listed here: the provider layer is PARTNER_CONFIDENTIAL.
+Per-provider rows are not listed: the provider layer is PARTNER_CONFIDENTIAL.
 
