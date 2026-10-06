@@ -30,11 +30,13 @@
 
 ## 📝 Description
 
-This project estimates potential demand for specialized healthcare services on behalf of Daiichi Sankyo, a Japanese pharmaceutical company with operations in Brazil. The company can already estimate demand when a health insurance operator is vertically integrated with the care provider, because both share a corporate group and a direct data link. Most of the market is not vertically integrated, and without that link the company cannot anticipate how much care a region and a patient profile are likely to need.
+This project, by Pathways (Group 03), builds a predictive model and a dashboard for Daiichi Sankyo, a Japanese pharmaceutical company with operations in Brazil. They show where specialized breast-cancer care is likely to be used by people with private health insurance in Brazil's North Region. The company can already estimate this when an insurer and its hospitals belong to the same group and share data. Most insurers in the region do not, and for them the company had no way to tell how much care a city and a patient profile are likely to need.
 
-The model predicts `rate_per_1000`, the healthcare events billed for a profile per 1,000 active beneficiaries. This is an administrative, claims-based utilization proxy for demand, not a count of unique patients. It works at the grain of beneficiary municipality, service, age bucket and sex. The clinical scope is oncology, specifically the breast cancer treatment journey, and the geographic scope is Brazil's North Region. Only classical machine learning is used: a transparent stratified-rate benchmark is compared with Poisson Regression, Decision Tree, Random Forest, Histogram Gradient Boosting with Poisson loss, Gradient Boosting and one champion from a classical-learners-only automatic search. Because the held-out municipalities were already used once in the model comparison, the final model is chosen by a pre-registered, one-shot out-of-time test on August to December 2025. That test has not run yet: it runs at the end of Sprint 5, and the chosen model is named here once it has (placeholder, to be filled at release). Until then, the recommendation is the stratified-rate benchmark from the July comparison.
+The project answers that with public data from the National Regulatory Agency for Private Health Insurance (ANS), which records the healthcare events billed to private insurers. For each municipality, type of care (imaging, biopsy and diagnostics, radiotherapy, hormonal and targeted therapy, and other procedures), age group and sex, the model estimates how many of these events to expect per 1,000 insured people. It measures billed care, not individual patients: one person can generate several events, and care paid out of pocket or delivered by the public health system (SUS) is outside the data.
 
-The project delivers three things. The first is a prediction base (Excel/CSV) of estimated utilization per municipality, service, age and sex. The second is a basic interactive dashboard with region and profile filters, built under `dashboard/` as a FastAPI backend that serves the model output and a Next.js frontend that reads the deployed API (see the Artifact 8: Dashboard API section and `dashboard/frontend/README.md`). The third is documented source code (Jupyter/Colab notebooks) covering data treatment, exploratory analysis, model comparison and the final model. The data pipeline combines ANS/TISS claims data with the partner's own market-share exports. Raw and partner data are never committed to this repository, per the data-protection commitment described in `documents/documentation.md` and enforced by `.gitignore`.
+Several machine learning models, including an automatic search over many model types, were compared with a simple table of average rates by state, type of care, age group and sex. To choose fairly, the team fixed the rules in advance and tested every candidate once on five months none of them had seen, August to December 2025. No model beat the table by the agreed margin, and the table was the most accurate overall on those months, so the final model is the table itself: easy to explain and easy to check.
+
+The project delivers three things: a prediction base, a spreadsheet with the expected events and rates for every municipality, type of care, age group and sex; a live dashboard at https://g03-dashboard.vercel.app, which shows the estimates by region and profile, ranks municipalities and lets the team add new months of data; and documented notebooks, ending in `notebooks/8_final_model.ipynb`, that show how every result was produced. The partner's own market data is confidential: it is never stored in this repository or shown on the dashboard.
 
 ## 🎥 Demo Video
 
@@ -70,7 +72,14 @@ Root folders and files:
 
 ## 💻 Running the Project
 
-This project manages its environment with [pixi](https://pixi.sh). Locally:
+**See the results without running anything.** The dashboard is live at https://g03-dashboard.vercel.app.
+
+**Run the final model notebook.** `notebooks/8_final_model.ipynb` presents the final model and the evidence behind it. It reads only result files already committed under `assets/`, so it needs no ANS or partner data and no download.
+
+- **On Google Colab:** download the repository from GitLab (Code, then download the source code as a ZIP), unzip it, rename the folder to `inteli-g03` and upload it to your Google Drive, so its path is `MyDrive/inteli-g03/`. Open `notebooks/8_final_model.ipynb` from there in Colab and choose Runtime, then Run all. The setup cell mounts Drive and installs the one package Colab lacks. Colab link: TODO, added at release.
+- **Locally:** install [pixi](https://pixi.sh) and run `pixi install` from the repository root, then open the notebook in VS Code with the pixi-managed Python interpreter selected and run all cells.
+
+**Rebuild everything from the data.** The full pipeline, from the ANS download to the model comparison, uses the [pixi](https://pixi.sh) environment. Locally:
 
 1. Install pixi, then run `pixi install` from the repo root to set up the environment declared in `pixi.toml`/`pixi.lock` (pandas, numpy, scipy, matplotlib, seaborn, scikit-learn, and the notebook tooling).
 2. Run `pixi run jupyter lab` (or open the notebooks in VS Code with the pixi-managed Python interpreter selected).
@@ -163,7 +172,7 @@ data tasks land, the API serves `model_card` from the real frozen evidence and
 
 The repository history documents sprint evolution through Git commits and merge requests. Each sprint below lists what it released; the Artifact 7 release is also tagged `art7-release`.
 
-* [Sprint 5 / Artifacts 8-10] Final model chosen by a pre-registered one-shot out-of-time test, scoring contract, overfitting and uncertainty diagnostics, AutoML challenger, 2025 monthly panel, dashboard (FastAPI backend and Next.js frontend), publication-criteria fixes and the final documentation. In progress; released from `main` at the end of the sprint.
+* [Sprint 5 / Artifacts 8-10] Final model selected by a one-shot test on August to December 2025 whose rules were fixed in advance: the stratified-rate table, which no challenger beat by the agreed margin (`assets/final_model/final_model_decision_art8.md`). Also delivered: `notebooks/8_final_model.ipynb`, the prediction base, the overfitting, uncertainty and explainability reports, the 2025 monthly panel, the live dashboard (FastAPI backend and Next.js frontend on Vercel), the Colab results explorer, the publication-criteria fixes and the final documentation. Released from `main` at the end of the sprint.
 * [Sprint 4 / Artifact 7] Model comparison (`notebooks/7_model_comparison.ipynb`, Section 4.4): stratified-rate benchmark against five tuned candidates, one-shot sealed-holdout result, QA harness and frozen release package (`art7-release`).
 * [Sprint 3 / Artifact 6] Data preparation and modeling (Regression, Decision Tree, Random Forest baselines), documentation §3/§4.3.
 * [Sprint 2 / Artifacts 3 and 5] Data exploration, preprocessing, hypothesis testing, normality/scaling analysis.
