@@ -48,7 +48,7 @@ A two-minute walk through the live dashboard for the pitch. Every number below w
 ## Leave out
 
 - **Segments.** Two minutes do not fit every view, and Rankings and Municipalities already show where the potential sits. Segments group places that behave alike, which is context rather than the main result. Open it during the rehearsal: if it lists no segments, the server has not loaded them for the period and the view says so, so do not open it live.
-- **The plan table below the totals.** Its rows come in a fixed order, starting with small plans, so scrolling into it costs time without adding to the story.
+- **The plan table below the totals.** The two totals already make the point, and single plan rows are too small to read on a projector. Scrolling into the table costs time the two minutes do not have; offer it in the questions if someone asks about a specific operator.
 
 ## Prepared answers
 
