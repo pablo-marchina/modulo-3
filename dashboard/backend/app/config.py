@@ -4,6 +4,9 @@ from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LOCAL_ENVIRONMENTS = {"local", "test"}
+# `public` is the deployed mode: it only reads Neon. `local` may also read the laptop's
+# `outputs/` provider files. A deployed server cannot read those, so production must be public.
+DASHBOARD_MODES = {"public", "local"}
 
 
 class Settings(BaseSettings):
@@ -17,6 +20,10 @@ class Settings(BaseSettings):
     dashboard_api_key: str = ""
     allowed_origins: str = "http://localhost:3000"
     environment: str = "local"
+    dashboard_mode: str = "public"
+    # `POST /datasets` scores the uploaded month with the full scoring stack, which the public
+    # deployment does not ship (see `uploads_enabled`). A deployment may opt back in explicitly.
+    enable_uploads: bool | None = None
     art7_results_dir: str | None = None
     seed_synthetic: bool | None = None
 
@@ -33,6 +40,23 @@ class Settings(BaseSettings):
         return self.environment not in LOCAL_ENVIRONMENTS
 
     @property
+    def is_public_mode(self) -> bool:
+        return self.dashboard_mode == "public"
+
+    @property
+    def uploads_enabled(self) -> bool:
+        """Whether ``POST /datasets`` is served.
+
+        The public deployment reads Neon only and does not ship the scoring stack that uploads
+        need (pandas, scipy, scikit-learn) nor ``src/``, so uploads are refused there with a 503.
+        Local and test environments keep them on; a deployment can force either state with
+        ``ENABLE_UPLOADS``.
+        """
+        if self.enable_uploads is not None:
+            return self.enable_uploads
+        return not (self.is_production and self.is_public_mode)
+
+    @property
     def seeds_synthetic(self) -> bool:
         if self.seed_synthetic is not None:
             return self.seed_synthetic
@@ -40,6 +64,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _require_deployment_configuration(self) -> "Settings":
+        if self.dashboard_mode not in DASHBOARD_MODES:
+            raise ValueError(
+                f"DASHBOARD_MODE must be one of {sorted(DASHBOARD_MODES)}, got {self.dashboard_mode!r}"
+            )
         if not self.is_production:
             return self
         if not self.database_url or self.is_sqlite:
@@ -49,6 +77,11 @@ class Settings(BaseSettings):
         if not self.dashboard_api_key:
             raise ValueError(
                 "DASHBOARD_API_KEY must be set when ENVIRONMENT is not local or test"
+            )
+        if self.dashboard_mode != "public":
+            raise ValueError(
+                "DASHBOARD_MODE must be 'public' in production; a deployed server cannot read "
+                "the laptop's outputs/ provider files"
             )
         return self
 
