@@ -23,6 +23,7 @@ from temporal import (  # noqa: E402
     panel,
     protocol,
     report,
+    robustness,
     splits,
 )
 
@@ -240,6 +241,31 @@ class MultiYearProtocolTests(unittest.TestCase):
         self.assertTrue(proto.is_frozen())
         self.assertEqual(proto.val_months, ("202411", "202412"))
         self.assertEqual(proto.reference_months[0], "202301")
+
+
+class RobustnessTests(unittest.TestCase):
+    def _frame(self):
+        return pd.DataFrame(
+            {
+                "series": ["AC|b|40-49|F", "RO|b|40-49|F"] * 2,
+                "weight": [100.0, 50.0, 100.0, 50.0],
+                "err_base": [10.0, 10.0, 10.0, 10.0],
+                "err_cand": [5.0, 5.0, 20.0, 20.0],
+                "service": ["breast_imaging"] * 4,
+                "calendar": ["11", "11", "12", "12"],
+                "window": ["202411", "202411", "202412", "202412"],
+            }
+        )
+
+    def test_analyze_reports_the_cuts(self):
+        result = robustness.analyze(self._frame())
+        self.assertEqual(set(result["by_window"]), {"202411", "202412"})
+        self.assertEqual(set(result["by_calendar"]), {"11", "12"})
+        self.assertIn("gain_concentration_top5", result)
+
+    def test_cluster_bootstrap_ci_is_ordered(self):
+        boot = robustness.cluster_bootstrap(self._frame(), n_bootstrap=100, seed=1)
+        self.assertLessEqual(boot["ci_low"], boot["ci_high"])
 
 
 class DiagnosticsTests(unittest.TestCase):
