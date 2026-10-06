@@ -1,0 +1,132 @@
+"""Data-free tests for the temporal forecasting extension (`comparison-autoetl-arima`).
+
+Everything here is synthetic: no panel, no validation/final data, so CI runs the same command a
+developer runs.
+    python -m unittest discover -s tests -p test_temporal.py
+"""
+
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from temporal import diagnostics, evaluate, metrics, models, panel, protocol, splits  # noqa: E402
+
+
+def _synthetic_series(series_count=2, months=8):
+    index = pd.Index(
+        [(uf, "breast_imaging", "40-49", "Feminino") for uf in ("AC", "RO")[:series_count]]
+    )
+    cols = [f"2025{m:02d}" for m in range(1, months + 1)]
+    rates = pd.DataFrame(np.linspace(5, 15, len(index) * len(cols)).reshape(len(index), len(cols)), index=index, columns=cols)
+    exposure = pd.DataFrame(100.0, index=index, columns=cols)
+    return rates, exposure
+
+
+class ProtocolTests(unittest.TestCase):
+    def test_decided_defaults(self):
+        p = protocol.Protocol()
+        self.assertEqual(p.horizon, 1)
+        self.assertEqual(p.step, 1)
+        self.assertEqual(p.series_keys, tuple(protocol.SERIES_KEYS))
+        self.assertEqual(p.final_months, ("202512",))
+
+    def test_unfrozen_blocks_validation_and_final(self):
+        p = protocol.Protocol()
+        self.assertFalse(p.is_frozen())
+        p.assert_stage_allowed("e0")
+        p.assert_stage_allowed("e1")
+        for stage in ("e2", "e5", "final"):
+            with self.assertRaises(protocol.ProtocolError):
+                p.assert_stage_allowed(stage)
+
+
+class PanelTests(unittest.TestCase):
+    def test_pooling_is_exposure_weighted(self):
+        rows = [
+            {"reference_month": "202501", "CD_MUNICIPIO_BENEFICIARIO": "1", "SG_UF_BENEFICIARIO": "AC", "category": "breast_imaging", "age_bucket": "40-49", "SEXO": "Feminino", protocol.EXPOSURE_COLUMN: 100, protocol.CLAIM_COUNT_COLUMN: 1},
+            {"reference_month": "202501", "CD_MUNICIPIO_BENEFICIARIO": "2", "SG_UF_BENEFICIARIO": "AC", "category": "breast_imaging", "age_bucket": "40-49", "SEXO": "Feminino", protocol.EXPOSURE_COLUMN: 300, protocol.CLAIM_COUNT_COLUMN: 3},
+        ]
+        series = panel.build_series_panel(pd.DataFrame(rows))
+        row = series.iloc[0]
+        self.assertEqual(row[protocol.EXPOSURE_COLUMN], 400)
+        self.assertAlmostEqual(row[protocol.TARGET_COLUMN], 10.0)
+
+    def test_origin_weights(self):
+        _, exposure = _synthetic_series()
+        weights = panel.origin_weights(exposure, "202501")
+        self.assertTrue((weights == 100.0).all())
+
+
+class SplitsTests(unittest.TestCase):
+    def test_windows_are_chronological_and_disjoint(self):
+        windows = splits.build_windows(protocol.Protocol())
+        targets = [w.target_months[0] for w in windows]
+        self.assertEqual(targets, sorted(targets))
+        for w in windows:
+            self.assertNotIn(w.target_months[0], w.train_months)
+            self.assertEqual(w.origin_month, w.train_months[-1])
+        final = [w for w in windows if w.partition == "final"][0]
+        self.assertEqual((final.origin_month, final.target_months), ("202511", ("202512",)))
+
+
+class ModelsTests(unittest.TestCase):
+    def test_benchmark_is_pooled_and_local_models_fall_back(self):
+        rates, exposure = _synthetic_series()
+        forecasts = models.forecast_all(rates, exposure, protocol.Protocol())
+        for name in models.MAIN_ROUND:
+            self.assertIn(name, forecasts)
+            self.assertTrue(forecasts[name].values.notna().all(), name)
+        # benchmark equals the exposure-weighted pooled rate
+        expected = pd.Series((exposure * rates).sum(axis=1) / exposure.sum(axis=1), index=rates.index)
+        self.assertTrue(np.allclose(forecasts[models.BENCHMARK].values, expected))
+
+    def test_sanitize(self):
+        self.assertTrue(np.isnan(models._sanitize(np.nan, 10.0, 5.0)))
+        self.assertEqual(models._sanitize(-1.0, 10.0, None), 0.0)
+        self.assertTrue(np.isnan(models._sanitize(100.0, 10.0, 5.0)))
+
+
+class MetricsTests(unittest.TestCase):
+    def test_wmae_and_improvement(self):
+        y = pd.Series([10.0, 20.0])
+        f = pd.Series([11.0, 18.0])
+        b = pd.Series([9.0, 21.0])
+        w = pd.Series([1.0, 3.0])
+        self.assertAlmostEqual(metrics.pooled_wmae(y, f, w), (1 * 1 + 3 * 2) / 4)
+        self.assertAlmostEqual(metrics.relative_improvement(2.0, 1.5), 0.25)
+
+    def test_win_rate_ties(self):
+        y = pd.Series([1.0, 1.0])
+        f = pd.Series([1.0, 5.0])
+        b = pd.Series([1.0, 1.0])
+        self.assertAlmostEqual(metrics.win_rate(y, f, b)["unweighted"], 0.25)
+
+
+class EvaluateTests(unittest.TestCase):
+    def test_development_partition_scores_every_model(self):
+        rates, exposure = _synthetic_series()
+        frame = evaluate.run_partition("development", rates, exposure, protocol.Protocol())
+        self.assertFalse(frame.empty)
+        self.assertEqual(set(frame["model"]), set(models.MAIN_ROUND))
+        base = frame[frame["model"] == models.BENCHMARK]
+        self.assertTrue((base["relative_improvement"].abs() < 1e-9).all())
+
+
+class DiagnosticsTests(unittest.TestCase):
+    def test_intermittency_fields(self):
+        rows = []
+        for month in (f"2025{m:02d}" for m in range(1, 13)):
+            rows.append({"reference_month": month, "SG_UF_BENEFICIARIO": "AC", "category": "breast_imaging", "age_bucket": "40-49", "SEXO": "Feminino", protocol.EXPOSURE_COLUMN: 100.0, protocol.CLAIM_COUNT_COLUMN: 1})
+        series = panel.build_series_panel(pd.DataFrame(rows))
+        diag = diagnostics.series_diagnostics(series)
+        self.assertEqual(diag["n_series"], 1)
+        self.assertEqual(diag["n_months"], 12)
+        self.assertEqual(diag["all_zero_share"], 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

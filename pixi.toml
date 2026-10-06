@@ -60,6 +60,15 @@ build-prediction-base = "python scripts/build_prediction_base.py"
 # temporary file, so CI runs the same commands a developer runs.
 test-prediction-base = "python scripts/build_prediction_base.py --selfcheck && python src/reporting/xlsx_writer.py --selfcheck"
 
+# Temporal forecasting extension (mission comparison-autoetl-arima, plan v3). E0 diagnostics over
+# history only; E1 is the development main round. Validation/final refuse to run until every
+# `[FILL IN]` in config/temporal_protocol_v3.json is frozen.
+temporal-e0 = "python src/temporal/run.py --stage e0"
+temporal-e1 = "python src/temporal/run.py --stage e1"
+# Data-free: every self-check and test builds synthetic series and never reads data/ or the
+# validation/final partitions, so CI runs the same command a developer runs.
+test-temporal = "python -m unittest discover -s tests -p test_temporal.py && python src/temporal/run.py --selfcheck"
+
 # Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
 # census and modeling data, then writes outputs/business/*.csv plus the committed summary
 # assets/business/plan_city_summary_202507.md. Pass `--uf AC` to restrict the run to one state.
@@ -120,6 +129,7 @@ flaml = ">=2.7.0,<3"
 xgboost = ">=3.4.2,<4"
 lightgbm = ">=4.7.0,<5"
 catboost = ">=1.2.10,<2"
+statsforecast = ">=1.7.6,<2"
 
 [activation.env]
 PYTHONNOUSERSITE = "1"

@@ -144,6 +144,19 @@ network-gates-selftest:
   script:
     - pixi run test-network-gates
 
+# Temporal forecasting extension (mission comparison-autoetl-arima, plan v3). Data-free: the tests
+# build synthetic 2025 series and never read the panel or the validation/final partitions, so CI
+# runs the same command a developer runs. Same pinned pixi image and `pixi-default` cache.
+temporal-selftest:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-temporal
+
 # MVP prediction base. Data-free: the invariants run against a synthetic fixture and the workbook
 # writer round-trips a file in a tmp directory, so neither reads the git-ignored project data. Same
 # pinned pixi image and `pixi-default` cache as `final-model-tests`.
