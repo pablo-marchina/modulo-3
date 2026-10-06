@@ -61,6 +61,8 @@ strength across municipalities; it does not use the month.
 ## 6. Hybrids (validation observed) -- best rows
 | candidate | pooled | unweighted | concentration | CI |
 |---|---:|---:|---:|---|
+| **seasonal_ets (V6)** | **+49.3%** | **+27.7%** | 0.906 | +33.8..+59.2 |
+| blend_seasonal_ets_w0.5 (V6b) | +28.9% | +17.7% | **0.884** | +23.4..+32.9 |
 | **blend_corr_w0.5** | **+13.28%** | **+14.62%** | **0.93** | -1.26..+23.86 |
 | corrected_seasonal alone | +0.44% | +14.38% | 0.92 | -21.68..+20.93 |
 | gated_vh2_q0.75 | +5.39% | +0.99% | 0.99 | +0.79..+11.30 |

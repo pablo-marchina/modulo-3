@@ -91,3 +91,10 @@ The corrected seasonal factor has by far the **lowest concentration** and a **br
 gain, which is the direction needed; the V-H2 aggregate alone overfits development. This motivates
 **Addendum 02**, which recalibrates the concentration rule and pre-registers **V5** (corrected
 seasonal overlay) and **V2** (gated/ramped blend) alongside H1.
+
+## Seasonality fix (Addendum 03)
+The ETS gap is the December drop: a plain level estimator tracks the autumn level (Nov +47%, Dec
+-70%). Deseasonalizing with a pooled ratio-to-year-mean month factor before the level-ETS and
+reseasonalizing fixes it: on the seen validation `seasonal_ets` gives pooled **+49.3%**, unweighted
+**+27.7%**, concentration 0.906, CI [+33.8%, +59.2%], both windows positive. Pre-registered as **V6**
+in `temporal_addendum_03.md` (tag `addendum-03-frozen`); the clean final (2026) decides.

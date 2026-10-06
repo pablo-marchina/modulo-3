@@ -30,6 +30,7 @@ Single index for the `comparison-autoetl-arima` study (plan v3). Protocol: `conf
 - `documents/temporal/temporal_audit_summary.md`
 - `documents/temporal/temporal_addendum_01.md`
 - `documents/temporal/temporal_addendum_02.md`
+- `documents/temporal/temporal_addendum_03.md`
 
 ## Per-partition data hashes (sha256)
 

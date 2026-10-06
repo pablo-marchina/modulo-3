@@ -28,6 +28,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from temporal import robustness  # noqa: E402
 from temporal.exploratory import ses_forecast, trailing_mean_forecast  # noqa: E402
+from temporal.models import benchmark_forecast  # noqa: E402
 from temporal.panel import build_series_panel, load_panel, series_matrix  # noqa: E402
 from temporal.protocol import EXPOSURE_COLUMN, REPO_ROOT, TARGET_COLUMN, load_protocol  # noqa: E402
 from temporal.splits import build_windows  # noqa: E402
@@ -63,7 +64,7 @@ def collect(protocol, rates, exposure, partition) -> dict:
         target = window.target_months[0]
         actual = rates[target]
         weight = exposure[window.origin_month].astype(float)
-        base = tr.mean(axis=1, skipna=True)
+        base = benchmark_forecast(tr, te)
         reliability = te.mean(axis=1)  # mean training exposure per series
         ets03 = ses_forecast(tr, 0.3)
         ets05 = ses_forecast(tr, 0.5)

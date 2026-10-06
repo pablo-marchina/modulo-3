@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from temporal import robustness  # noqa: E402
 from temporal.exploratory import ses_forecast  # noqa: E402
 from temporal.global_models import BENCHMARK, series_long  # noqa: E402
+from temporal.models import benchmark_forecast  # noqa: E402
 from temporal.panel import build_series_panel, load_panel, series_matrix  # noqa: E402
 from temporal.protocol import EXPOSURE_COLUMN, REPO_ROOT, TARGET_COLUMN, load_protocol  # noqa: E402
 from temporal.splits import build_windows  # noqa: E402
@@ -112,7 +113,7 @@ def evaluate(protocol, panel, partition="development") -> dict:
         target = window.target_months[0]
         actual = rates[target]
         weight = exposure[window.origin_month].astype(float)
-        base = tr.mean(axis=1, skipna=True)
+        base = benchmark_forecast(tr, te)
         long_train = long[long["ym"].isin(train_months)]
         reliability = te.mean(axis=1)
 
@@ -128,9 +129,20 @@ def evaluate(protocol, panel, partition="development") -> dict:
         vh2f = aggregate_factor(long_train, actual.index)
         vh2 = base * vh2f
 
+        # seasonally-adjusted ETS: deseasonalize the training series with the pooled factor, fit a
+        # level-only ETS, then reseasonalize. Fixes the gap where a plain level estimator tracks the
+        # autumn level and misses the December drop.
+        des = tr.copy()
+        for m in train_months:
+            fm = pd.Series([cfact.get((s, m[-2:]), 1.0) for s in service_of], index=tr.index)
+            des[m] = des[m] / fm
+        seasonal_ets = ses_forecast(des, 0.3) * cf
+
         add("benchmark", base, base, actual, weight, target)
         add("corrected_seasonal", base, corr, actual, weight, target)
         add("vh2_aggregate", base, vh2, actual, weight, target)
+        add("seasonal_ets", base, seasonal_ets, actual, weight, target)
+        add("blend_seasonal_ets_w0.5", base, 0.5 * base + 0.5 * seasonal_ets, actual, weight, target)
         for name, cand in (("corr", corr), ("vh2", vh2)):
             for q in (0.5, 0.75):
                 thr = reliability.quantile(q)
