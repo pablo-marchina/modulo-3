@@ -11,6 +11,10 @@ a year **never used** to design it: **2022**, expanding-origin, no tuning. Evide
 | MAE (per series) | 0.4327 | **0.3970** | +8.24% |
 | RMSE | 1.7009 | **1.5326** | +9.89% |
 | R^2 | 0.9723 | **0.9775** | +0.0052 |
+| Poisson deviance (counts) | 1.7756 | **1.5883** | +10.55% |
+
+By service (WMAE change): breast_imaging **+9.0%** (deviance +16.9%), biopsy +16.5%, hormonal +7.1%,
+other +1.9%, radiotherapy -3.7%. The gain is broad, not only the dominant service.
 
 (V6 improves every metric. R^2 is high for both because the rate is dominated by the level across
 sparse series; the improvement is the +0.0052.)

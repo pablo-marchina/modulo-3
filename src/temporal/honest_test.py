@@ -22,6 +22,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from temporal import hybrids, robustness  # noqa: E402
 from temporal.exploratory import ses_forecast  # noqa: E402
+from temporal.global_models import poisson_deviance  # noqa: E402
 from temporal.models import benchmark_forecast  # noqa: E402
 from temporal.panel import build_series_panel, load_panel, series_matrix  # noqa: E402
 from temporal.protocol import EXPOSURE_COLUMN, REPO_ROOT, TARGET_COLUMN  # noqa: E402
@@ -106,7 +107,20 @@ def error_metrics(actual, forecast, weight) -> dict:
     rmse = float(np.sqrt(np.mean((a - f) ** 2)))
     ss_tot = float(np.sum((a - a.mean()) ** 2))
     r2 = float(1 - np.sum((a - f) ** 2) / ss_tot) if ss_tot > 0 else float("nan")
-    return {"wmae": wmae, "mae": mae, "rmse": rmse, "r2": r2}
+    # Poisson deviance on the implied counts (rate * exposure / 1000); the right loss for counts
+    exposure = np.where(np.isfinite(w), w, 0.0)
+    deviance = poisson_deviance(a * exposure / 1000.0, f * exposure / 1000.0)
+    return {"wmae": wmae, "mae": mae, "rmse": rmse, "r2": r2, "poisson_deviance": deviance}
+
+
+def group_metrics(frame, column) -> list[dict]:
+    """Per-group WMAE and Poisson deviance for the benchmark and V6, with the relative change."""
+    rows = []
+    for key, g in frame.groupby(column, observed=True):
+        base = error_metrics(g["actual"], g["base"], g["weight"])
+        cand = error_metrics(g["actual"], g["cand"], g["weight"])
+        rows.append({"group": key, "base": base, "cand": cand})
+    return rows
 
 
 def render(result, tag) -> str:
@@ -141,20 +155,36 @@ def render(result, tag) -> str:
         f"| MAE (per series) | {b['mae']:.4f} | {v['mae']:.4f} | {change(b['mae'], v['mae'])} |",
         f"| RMSE | {b['rmse']:.4f} | {v['rmse']:.4f} | {change(b['rmse'], v['rmse'])} |",
         f"| R^2 | {b['r2']:.4f} | {v['r2']:.4f} | {v['r2'] - b['r2']:+.4f} |",
+        f"| Poisson deviance (counts) | {b['poisson_deviance']:.4f} | {v['poisson_deviance']:.4f} | "
+        f"{change(b['poisson_deviance'], v['poisson_deviance'])} |",
         "",
-        "## By calendar month",
-        "",
-        "| month | pooled rel. |",
-        "|---|---:|",
     ]
-    for cal, v in sorted(result["by_calendar"].items()):
-        lines.append(f"| {cal} | {pct(v)} |")
-    # best and worst scored month
-    wins = sum(1 for v in result["by_window"].values() if v > 0)
+
+    def group_section(title, rows):
+        lines = [
+            f"## {title}",
+            "",
+            "| group | WMAE official | WMAE V6 | WMAE change | Poisson dev official | Poisson dev V6 | dev change |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for row in rows:
+            base, cand = row["base"], row["cand"]
+            lines.append(
+                f"| {row['group']} | {base['wmae']:.4f} | {cand['wmae']:.4f} | {change(base['wmae'], cand['wmae'])} | "
+                f"{base['poisson_deviance']:.4f} | {cand['poisson_deviance']:.4f} | "
+                f"{change(base['poisson_deviance'], cand['poisson_deviance'])} |"
+            )
+        lines.append("")
+        return lines
+
+    lines += group_section("By calendar month", sorted(group_metrics(d, "calendar"), key=lambda r: r["group"]))
+    lines += group_section("By service", sorted(group_metrics(d, "service"), key=lambda r: r["group"]))
+
+    wins = sum(1 for value in result["by_window"].values() if value > 0)
     total = len(result["by_window"])
-    lines += ["", f"## Windows improved: {wins}/{total}", "", "| window | pooled rel. |", "|---|---:|"]
-    for w, v in result["by_window"].items():
-        lines.append(f"| {w} | {pct(v)} |")
+    lines += [f"## Windows improved: {wins}/{total}", "", "| window | pooled rel. |", "|---|---:|"]
+    for window, value in result["by_window"].items():
+        lines.append(f"| {window} | {pct(value)} |")
     lines.append("")
     return "\n".join(lines)
 
