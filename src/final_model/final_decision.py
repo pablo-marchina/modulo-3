@@ -103,6 +103,32 @@ def fit_operational(panel: pd.DataFrame) -> scoring.RateTable:
     return scoring.fit_rate_table(panel, model_version=OPERATIONAL_VERSION, operational=True)
 
 
+def load_operational_table(repo: Path) -> scoring.RateTable:
+    """The committed operational rate table, read back as a `scoring.RateTable` without refitting, so a fresh month is scored by the exact table the prediction base used. This is the read side of `operational_table_payload`: it rebuilds the object `scoring.predict` expects and raises if the file is not the operational table this module wrote."""
+    payload = read_json(repo, OPERATIONAL_TABLE)
+    declared = {"artifact": ("operational_rate_table_2025", payload.get("artifact")), "model_id": (config.BENCHMARK, payload.get("model_id")),
+                "prediction_origin": (OPERATIONAL_ORIGIN, payload.get("prediction_origin")), "model_version": (OPERATIONAL_VERSION, payload.get("model_version")),
+                "stratum_keys": (list(scoring.STRATUM_KEYS), list(payload.get("stratum_keys", [])))}
+    drifted = {name: {"expected": expected, "found": found} for name, (expected, found) in declared.items() if expected != found}
+    if drifted:
+        raise ValueError(f"{OPERATIONAL_TABLE} is not the operational rate table: {drifted}")
+    if not payload.get("strata"):
+        raise ValueError(f"{OPERATIONAL_TABLE} holds no strata")
+    if "fallback_rate_per_1000" not in payload:
+        raise ValueError(f"{OPERATIONAL_TABLE} lacks the fallback rate")
+
+    strata = pd.DataFrame(payload["strata"])
+    required = [*scoring.STRATUM_KEYS, "rate_per_1000", "training_rows", "training_exposure"]
+    missing = [column for column in required if column not in strata.columns]
+    if missing:
+        raise ValueError(f"{OPERATIONAL_TABLE} strata lack the columns {missing}")
+    indexed = strata.set_index(scoring.STRATUM_KEYS)
+    if indexed.index.has_duplicates:
+        raise ValueError(f"{OPERATIONAL_TABLE} repeats a stratum")
+    support = indexed[["training_rows", "training_exposure"]].rename(columns={"training_rows": "n_rows", "training_exposure": "exposure"})
+    return scoring.RateTable(rates=indexed["rate_per_1000"].astype(float), support=support, fallback_rate=float(payload["fallback_rate_per_1000"]), model_version=str(payload["model_version"]), operational=True)
+
+
 def operational_table_payload(table: scoring.RateTable, panel: pd.DataFrame, hashes: dict) -> dict:
     """Aggregated rates only: one rate per state x service x age bucket x sex stratum, never a row of data."""
     strata = table.rates.rename("rate_per_1000").reset_index().merge(table.support.reset_index(), on=scoring.STRATUM_KEYS)
