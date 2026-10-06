@@ -11,6 +11,20 @@ Single index for the `comparison-autoetl-arima` study (plan v3). Protocol: `conf
 - E0 diagnostics: `../../../assets/temporal/temporal_e0_diagnostics_2025.md`
 - E1 development: `../../../assets/temporal/temporal_e1_development_2025.md`
 - E2 validation: `../../../assets/temporal/temporal_e2_validation_2025.md`
+- Global count models (2025): `../../../assets/temporal/temporal_global_validation_2025.md`
+- Global count models (multi-year): `../../../assets/temporal/temporal_global_validation_multiyear.md`
+- Robustness of the ensemble (2025): `../../../assets/temporal/temporal_robustness_2025.md`
+- Robustness of the ensemble (multi-year): `../../../assets/temporal/temporal_robustness_multiyear.md`
+
+## Documents
+
+- Study index: `documents/temporal/README.md`
+- `documents/temporal/temporal_protocol_v3_freeze.md`
+- `documents/temporal/temporal_outcomes_deviations.md`
+- `documents/temporal/temporal_results_2025.md`
+- `documents/temporal/temporal_multiyear_plan.md`
+- `documents/temporal/temporal_multiyear_results.md`
+- `documents/temporal/temporal_ensemble_verdict.md`
 
 ## Per-partition data hashes (sha256)
 

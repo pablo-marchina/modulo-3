@@ -32,7 +32,20 @@ STAGE_TABLES = {
     "E0 diagnostics": "temporal_e0_diagnostics_2025.md",
     "E1 development": "temporal_e1_development_2025.md",
     "E2 validation": "temporal_e2_validation_2025.md",
+    "Global count models (2025)": "temporal_global_validation_2025.md",
+    "Global count models (multi-year)": "temporal_global_validation_multiyear.md",
+    "Robustness of the ensemble (2025)": "temporal_robustness_2025.md",
+    "Robustness of the ensemble (multi-year)": "temporal_robustness_multiyear.md",
 }
+DOCS = (
+    "README.md",
+    "temporal_protocol_v3_freeze.md",
+    "temporal_outcomes_deviations.md",
+    "temporal_results_2025.md",
+    "temporal_multiyear_plan.md",
+    "temporal_multiyear_results.md",
+    "temporal_ensemble_verdict.md",
+)
 
 
 def partition_hash(panel, months) -> str:
@@ -90,6 +103,12 @@ def build_report(repo=REPO_ROOT, protocol=None) -> Path:
         target = f"../../../assets/temporal/{filename}"
         exists = (Path(repo) / ASSETS / filename).exists()
         lines.append(f"- {label}: `{target}`" + ("" if exists else " _(missing)_"))
+    lines += ["", "## Documents", ""]
+    lines.append("- Study index: `documents/temporal/README.md`")
+    for filename in DOCS:
+        if filename == "README.md":
+            continue
+        lines.append(f"- `documents/temporal/{filename}`")
     lines += [
         "",
         "## Per-partition data hashes (sha256)",
