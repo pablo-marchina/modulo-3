@@ -20,6 +20,8 @@ Usage
     pixi run python src/qa/artifact8_qa.py
     pixi run python src/qa/artifact8_qa.py --selftest
     pixi run python src/qa/artifact8_qa.py --caderno-dir path/to/cadernos
+    pixi run python src/qa/artifact8_qa.py --execute      # re-runs notebooks/8_final_model.ipynb first
+    pixi run python src/qa/artifact8_qa.py --execute --notebook-only   # only the notebook 8 checks
 
 Every check returns PASS, FAIL or SKIP. SKIP means the input is not on this
 machine, which is the normal state for the git-ignored data and for CI. The
@@ -40,6 +42,7 @@ import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import notebook8_checks as nb8  # noqa: E402
 import qa8_config as cfg  # noqa: E402
 import xls_reader  # noqa: E402
 from artifact7_qa import FAIL, PASS, SKIP, Report, content_sha256  # noqa: E402
@@ -662,6 +665,43 @@ def check_caderno_consistency(report, repo: Path, caderno_dir: Path) -> None:
 
 
 # --------------------------------------------------------------------------
+# notebook 8: the committed file and, with --execute, a fresh run of it
+# --------------------------------------------------------------------------
+
+NOTEBOOK_CRITERION = "Notebook 8 (final model)"
+FRESH_CRITERION = "Notebook 8, fresh run (--execute)"
+
+
+def add_findings(report, criterion: str, findings, prefix: str = "") -> None:
+    for name, status, detail, items in findings:
+        report.add(prefix + name, criterion, status, detail, items)
+
+
+def check_notebook8(report, repo: Path, execute: bool) -> None:
+    """Check the committed notebook, then re-run it and check the fresh copy.
+
+    The committed file is checked as it stands: a release candidate carries a full run, the published
+    copy has its outputs cleared, and the check says which one it is looking at. The fresh run is the
+    one that must always be clean, because it is what a reader gets by following the notebook.
+    """
+    path = repo / nb8.NOTEBOOK
+    if not path.exists():
+        report.add("notebook_present", NOTEBOOK_CRITERION, SKIP, f"{nb8.NOTEBOOK} not found")
+        return
+    add_findings(report, NOTEBOOK_CRITERION, nb8.check_notebook(nb8.load_notebook(path), require_executed=False))
+    if not execute:
+        report.add("fresh_run", FRESH_CRITERION, SKIP, "pass --execute to re-run the notebook")
+        return
+    code, fresh, message = nb8.execute_notebook(path, repo)
+    if fresh is None:
+        report.add("fresh_run", FRESH_CRITERION, FAIL, f"no executed notebook produced: {message}")
+        return
+    if code != 0:
+        report.add("fresh_run_process", FRESH_CRITERION, FAIL, message)
+    add_findings(report, FRESH_CRITERION, nb8.check_notebook(fresh, require_executed=True))
+
+
+# --------------------------------------------------------------------------
 # check: the final-report figure lock (#182)
 # --------------------------------------------------------------------------
 
@@ -1193,6 +1233,67 @@ def selftest() -> int:
         expect("an absent release manifest skips",
                statuses(report)["release_manifest_holdout_count"] == SKIP)
 
+
+    print("selftest: notebook 8 checks")
+
+    def cell(count, text="", stream="stdout", error=None, data=None, source="x = 1"):
+        outputs = []
+        if text:
+            outputs.append({"output_type": "stream", "name": stream, "text": [text]})
+        if data:
+            outputs.append({"output_type": "display_data", "data": data})
+        if error:
+            outputs.append({"output_type": "error", "ename": error, "evalue": "", "traceback": []})
+        return {"cell_type": "code", "execution_count": count, "source": [source], "outputs": outputs}
+
+    good_integrity = ("preregistration          matches the lock: True\n"
+                      "sensitivity_declaration  matches the lock: True\n"
+                      "automl_search            matches the lock: True\n"
+                      "decision record          names this lock: True\n")
+
+    def run(cells, require=True):
+        return {f[0]: f[1] for f in nb8.check_notebook({"cells": cells}, require_executed=require)}
+
+    clean = [cell(1), cell(2, good_integrity)]
+    expect("a clean full run passes every notebook 8 check",
+           all(v == PASS for v in run(clean).values()))
+    expect("a notebook with no outputs fails when a full run is required",
+           run([cell(None, source="a"), cell(None, source="b")])["notebook_executed"] == FAIL)
+    expect("a notebook with no outputs only skips when none is required",
+           run([cell(None, source="a")], require=False)["notebook_executed"] == SKIP)
+    expect("counts that do not run 1..N fail",
+           run([cell(1), cell(3, good_integrity)])["notebook_executed"] == FAIL)
+    expect("a code cell that never ran fails",
+           run([cell(1), cell(None, good_integrity)])["notebook_executed"] == FAIL)
+    expect("a stored error output fails",
+           run([cell(1, error="ValueError"), cell(2, good_integrity)])["no_error_outputs"] == FAIL)
+    expect("stderr in the saved run fails",
+           run([cell(1, "warn", stream="stderr"), cell(2, good_integrity)])["no_stderr_outputs"] == FAIL)
+    expect("a partner market-share column in an output fails",
+           run([cell(1, "MARKET_SHARE_PCT 0.0"), cell(2, good_integrity)])["no_partner_fields_in_outputs"] == FAIL)
+    expect("a partner column in a markdown display fails too",
+           run([cell(1, data={"text/markdown": ["| CD_CNES |"]}), cell(2, good_integrity)])
+           ["no_partner_fields_in_outputs"] == FAIL)
+    expect("an image does not trigger the partner scan",
+           run([cell(1, data={"image/png": "MARKET_SHARE_PCT"}), cell(2, good_integrity)])
+           ["no_partner_fields_in_outputs"] == PASS)
+    expect("a Styler repr instead of a table fails",
+           run([cell(1, data={"text/plain": ["<pandas.io.formats.style.Styler at 0x1>"]}),
+                cell(2, good_integrity)])["no_styler_reprs"] == FAIL)
+    expect("an integrity cell with a False match fails",
+           run([cell(1), cell(2, good_integrity.replace("automl_search            matches the lock: True",
+                                                          "automl_search            matches the lock: False"))])
+           ["integrity_cell_all_true"] == FAIL)
+    expect("an integrity cell that never checks the decision record fails",
+           run([cell(1), cell(2, good_integrity.replace("names this lock: True", ""))])
+           ["integrity_cell_all_true"] == FAIL)
+    expect("a machine-specific path in the source fails",
+           run([cell(1, source="open('/Users/someone/data.json')"), cell(2, good_integrity)])
+           ["no_absolute_paths"] == FAIL)
+    expect("a Colab path is portable",
+           run([cell(1, source="Path('/content/drive/MyDrive/inteli-g03')"), cell(2, good_integrity)])
+           ["no_absolute_paths"] == PASS)
+
     print("selftest: the final-report figure lock")
 
     def make_figure_repo(
@@ -1342,6 +1443,11 @@ def main() -> int:
     parser.add_argument("--repo", default=".", help="repository root")
     parser.add_argument("--caderno-dir", default=cfg.CADERNO_DIR,
                         help="folder holding the ANS Caderno editions")
+    parser.add_argument("--execute", action="store_true",
+                        help="re-run notebooks/8_final_model.ipynb in a temporary folder and check the fresh run")
+    parser.add_argument("--notebook-only", action="store_true",
+                        help="run only the notebook 8 checks, skipping the identifier and Caderno checks "
+                             "(and so the documented 186-against-93 finding that makes the full run exit 1)")
     args = parser.parse_args()
 
     if args.selftest:
@@ -1353,13 +1459,15 @@ def main() -> int:
         caderno_dir = repo / caderno_dir
 
     report = Report()
-    check_sealed_holdout_ids(report, repo)
-    check_development_ids(report, repo)
-    check_frozen_holdout_count(report, repo)
-    check_release_manifest_agreement(report, repo)
-    check_target_formula(report, repo)
-    check_caderno_consistency(report, repo, caderno_dir)
-    check_report_figures(report, repo)
+    if not args.notebook_only:
+        check_sealed_holdout_ids(report, repo)
+        check_development_ids(report, repo)
+        check_frozen_holdout_count(report, repo)
+        check_release_manifest_agreement(report, repo)
+        check_target_formula(report, repo)
+        check_caderno_consistency(report, repo, caderno_dir)
+        check_report_figures(report, repo)
+    check_notebook8(report, repo, args.execute)
 
     print("Artifact 8 QA harness")
     print(f"repository:  {repo}")

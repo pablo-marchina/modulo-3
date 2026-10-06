@@ -89,6 +89,13 @@ artifact-8-qa-selftest:
   script:
     - python src/qa/artifact8_qa.py --selftest
 
+# Artifact 8 release freeze (#239). Stdlib-only and data-free: it seeds a broken lock chain and an
+# unexecuted notebook and checks the freeze script refuses both.
+art8-freeze-selftest:
+  extends: .python
+  script:
+    - python scripts/freeze_art8_release_package.py --selftest
+
 # Artifact 8 final model (#191). Data-free: the scoring tests build a synthetic fixture and the
 # overfitting module has a synthetic self-check. It runs the pixi task, so the interpreter (Python 3.14)
 # and the package versions are the ones pixi.lock pins, the same task a developer runs locally. The first
