@@ -65,6 +65,8 @@ test-prediction-base = "python scripts/build_prediction_base.py --selfcheck && p
 # `[FILL IN]` in config/temporal_protocol_v3.json is frozen.
 temporal-e0 = "python src/temporal/run.py --stage e0"
 temporal-e1 = "python src/temporal/run.py --stage e1"
+temporal-e2 = "python src/temporal/run.py --stage e2"
+temporal-freeze = "python src/temporal/run.py --freeze"
 # Data-free: every self-check and test builds synthetic series and never reads data/ or the
 # validation/final partitions, so CI runs the same command a developer runs.
 test-temporal = "python -m unittest discover -s tests -p test_temporal.py && python src/temporal/run.py --selfcheck"

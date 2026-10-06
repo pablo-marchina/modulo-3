@@ -84,6 +84,11 @@ class Protocol:
     horizon: int = 1
     step: int = 1
     season_length: int = 1  # non-seasonal: 12 months < 2 seasonal cycles
+    # --- §17 open questions, resolved at E0 ---
+    benchmark_definition: str = "pooled_training_window"  # or "official_july"
+    weight_source: str = "origin_exposure"
+    bootstrap_cluster: str = "series"  # or "state"
+    cold_start_universe: str = "per_window_active_with_common_subset"
     # --- [FILL IN] at the E0 freeze ---
     min_observations: int | None = None
     min_seasonal_cycles: int | None = None

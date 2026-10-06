@@ -56,11 +56,21 @@ def series_diagnostics(series_panel, keys=SERIES_KEYS) -> dict:
     intermittent = ((adi > ADI_CUT) & (cv2 > CV2_CUT))
     weight = exposure.sum(axis=1).sort_values(ascending=False)
     cumulative = weight.cumsum() / weight.sum() if weight.sum() > 0 else weight * 0
+    lengths = pivot.notna().sum(axis=1)
+    first_month, last_month = pivot.columns[0], pivot.columns[-1]
+    present_first = pivot[first_month].notna()
+    present_last = pivot[last_month].notna()
     return {
         "series_keys": keys,
         "n_series": int(len(pivot)),
         "n_months": int(n_months),
-        "n_full_months": int((pivot.notna().sum(axis=1) == n_months).sum()),
+        "n_full_months": int((lengths == n_months).sum()),
+        "length_min": int(lengths.min()) if len(lengths) else 0,
+        "length_median": float(lengths.median()) if len(lengths) else 0.0,
+        "length_max": int(lengths.max()) if len(lengths) else 0,
+        "n_missing_cells": int(pivot.isna().to_numpy().sum()),
+        "n_appeared": int((~present_first & present_last).sum()),
+        "n_disappeared": int((present_first & ~present_last).sum()),
         "mean_zero_month_share": float(zero_month_share.mean()),
         "all_zero_share": float(all_zero.mean()),
         "intermittent_share": float(np.nanmean(intermittent)) if len(intermittent) else float("nan"),
@@ -80,6 +90,10 @@ def run_diagnostics(repo=REPO_ROOT) -> dict:
         "by_grain": {
             "state_x_service_x_age_x_sex": series_diagnostics(series, SERIES_KEYS),
             "state_x_service": series_diagnostics(series, ["SG_UF_BENEFICIARIO", "category"]),
+            "municipality_x_service": series_diagnostics(
+                build_series_panel(panel, ["CD_MUNICIPIO_BENEFICIARIO", "category"]),
+                ["CD_MUNICIPIO_BENEFICIARIO", "category"],
+            ),
         },
     }
     return report
@@ -95,13 +109,14 @@ def render_markdown(report: dict) -> str:
         f"- Zero `claim_count` rows: {report['zero_claim_row_share']:.1%}",
         f"- Zero `rate_per_1000` rows: {report['zero_rate_row_share']:.1%}",
         "",
-        "| grain | series | full months | mean zero months | all-zero | intermittent | 50% weight | 80% weight |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| grain | series | full months | len med | missing cells | appeared | disappeared | mean zero months | all-zero | intermittent | 50% weight | 80% weight |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for name, d in report["by_grain"].items():
         lines.append(
-            f"| {name} | {d['n_series']} | {d['n_full_months']} | {d['mean_zero_month_share']:.1%} | "
-            f"{d['all_zero_share']:.1%} | {d['intermittent_share']:.1%} | "
+            f"| {name} | {d['n_series']} | {d['n_full_months']} | {d['length_median']:.0f} | "
+            f"{d['n_missing_cells']} | {d['n_appeared']} | {d['n_disappeared']} | "
+            f"{d['mean_zero_month_share']:.1%} | {d['all_zero_share']:.1%} | {d['intermittent_share']:.1%} | "
             f"{d['series_for_50pct_weight']} | {d['series_for_80pct_weight']} |"
         )
     lines.append("")

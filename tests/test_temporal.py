@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from temporal import diagnostics, evaluate, metrics, models, panel, protocol, splits  # noqa: E402
+from temporal import diagnostics, evaluate, gate, metrics, models, panel, protocol, splits  # noqa: E402
 
 
 def _synthetic_series(series_count=2, months=8):
@@ -112,8 +112,39 @@ class EvaluateTests(unittest.TestCase):
         frame = evaluate.run_partition("development", rates, exposure, protocol.Protocol())
         self.assertFalse(frame.empty)
         self.assertEqual(set(frame["model"]), set(models.MAIN_ROUND))
+        self.assertEqual(set(frame["universe"]), {"full", "common"})
+        # failure/ineligibility counts partition the universe
+        counts = frame["status_ok"] + frame["status_fallback"] + frame["status_ineligible"]
+        self.assertTrue((counts == frame["n_series"]).all())
         base = frame[frame["model"] == models.BENCHMARK]
         self.assertTrue((base["relative_improvement"].abs() < 1e-9).all())
+
+
+class GateTests(unittest.TestCase):
+    def test_gate_passes_with_two_of_three_windows_and_classifies(self):
+        proto = type("P", (), {"gate_min_improvement": 0.02})()
+        rows = []
+        for month in ("202509", "202510", "202511"):
+            for model in (models.BENCHMARK, "naive", "autoets", "autoarima", models.SIMPLE_AVERAGE):
+                improvement = 0.05 if (model == "autoets" and month != "202511") else -0.01
+                rows.append(
+                    {
+                        "partition": "validation",
+                        "universe": "full",
+                        "model": model,
+                        "target_month": month,
+                        "relative_improvement": 0.0 if model == models.BENCHMARK else improvement,
+                    }
+                )
+        frame = pd.DataFrame(rows)
+        result = gate.gate_e1(frame, proto)
+        self.assertEqual(result["verdict"], "PASS")
+        self.assertIn("autoets", result["passing"])
+        self.assertEqual(gate.classify_outcome(frame, result)["outcome"], "A")
+        frame["relative_improvement"] = 0.0
+        failed = gate.gate_e1(frame, proto)
+        self.assertEqual(failed["verdict"], "FAIL")
+        self.assertEqual(gate.classify_outcome(frame, failed)["outcome"], "B")
 
 
 class DiagnosticsTests(unittest.TestCase):
