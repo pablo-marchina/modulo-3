@@ -82,3 +82,21 @@ it is 17.851 (12 months). Because it uses all twelve months, **it includes 20251
 contaminated** for the December question; the temporal docs should not lean on it. The future-value
 formula is fully defined in that module; the addendum recomputes any seasonal statistic from
 2023-2024 only.
+
+## Part C -- exploratory development diagnostic (post-hoc; cannot support adoption)
+Development windows only (2023-2024 panel, 21 windows), `assets/temporal/temporal_exploratory_dev.md`,
+`pixi run temporal-exploratory`. Purpose: test whether level-estimation variance explains the earlier
+loss (H1's rationale).
+
+| model | mean rel. improvement (development) |
+|---|---:|
+| benchmark | 0.00% |
+| trailing mean k=3 / k=6 / k=12 | +15.7% / +15.0% / +6.0% |
+| level-only ETS alpha=0.05 / 0.1 / 0.2 / 0.3 / 0.5 / 0.7 / 0.9 | -25.0% / -9.4% / +7.2% / +14.1% / **+14.9%** / +8.4% / -0.3% |
+
+Reading: a **bounded, moderate level estimator** (alpha ~0.3-0.5, or a 3-month trailing mean) beats
+the benchmark on development by ~15%, while extreme alphas lose (0.05: -25%). This is consistent with
+the variance hypothesis (default AutoETS searched a large space with AICc and overfit). It is
+**exploratory and development-only**: it chooses nothing for adoption, and the previous development
+edge reversed on validation, so the gate and a clean final still decide. It motivates H1 and V2 in
+`temporal_addendum_01.md`.
