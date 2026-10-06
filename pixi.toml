@@ -50,6 +50,11 @@ test-panel-2025 = "python -m unittest discover -s tests -p test_build_monthly_pa
 # July recipe per month and writes the committed non-row-level manifest.
 build-panel-v2-2025 = "python scripts/build_panel_v2_2025.py"
 test-panel-v2-2025 = "python -m unittest discover -s tests -p test_build_panel_v2_2025.py"
+# Artifact 8 (#209): refresh one 2025 month end to end, from the raw ANS feedstock to its month
+# prediction base. Writes the Git-ignored outputs/refresh_month_<month>.csv and merges the month
+# into the committed panel manifest; blocks (never zero-fills) a month with missing files.
+refresh-month = "python scripts/refresh_month.py"
+test-refresh-month = "python -m unittest discover -s tests -p test_refresh_month.py"
 # Artifact 8 (#176): automatic wider model search on the July development data. Deterministic
 # (fixed seed, time budget and trial cap); writes assets/final_model/automl_search_202507.{json,md}.
 automl-search = "python scripts/run_automl_search_202507.py"

@@ -148,6 +148,29 @@ panel-v2-tests:
   script:
     - pixi run test-panel-v2-2025
 
+# Artifact 8 (#209). Data-free: the refresh-month tests build synthetic fixtures and never read the
+# git-ignored project data. Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
+refresh-month-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-refresh-month
+  # Branch pipelines always run it. Merge-request pipelines run it when anything it covers changes, so it gates the merge.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - scripts/**
+        - tests/**
+        - src/final_model/**
+        - dashboard/backend/app/ingest.py
+        - pixi.toml
+        - pixi.lock
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+
 # Artifact 8 (#179). Data-free: the seasonality tests build a synthetic panel in memory and never
 # read the git-ignored project data. Same pinned pixi image and `pixi-default` cache as
 # `final-model-tests`.
