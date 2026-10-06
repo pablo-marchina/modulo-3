@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 
 from .. import domain
-from ..deps import DbSession, require_api_key
+from ..deps import DbSession, require_upload_authorized
 from ..ingest import DEFAULT_MODEL_VERSION, IngestError, PeriodExistsError, ingest_csv
 from ..schemas import DatasetCreated
 
@@ -14,7 +14,7 @@ SOURCES = ("ans", "synthetic")
     "/datasets",
     response_model=DatasetCreated,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_upload_authorized)],
 )
 def create_dataset(
     db: DbSession,

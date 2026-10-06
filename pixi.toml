@@ -236,6 +236,7 @@ dashboard-load-test = "python -m pytest dashboard/backend/tests/test_load_neon.p
 # Needs the git-ignored base on disk; run it locally (the test skips when the base is absent).
 dashboard-load-check = "python -m pytest dashboard/backend/tests/test_prediction_base_load.py"
 dashboard-upload-month = "python dashboard/backend/upload_month.py"
+dashboard-create-user = "python dashboard/backend/create_user.py"
 # The cross-cutting invariants (#241): scoring, post-stratification conservation, the ranking Pareto
 # columns, identifier normalization and upload validation. Data-free — every fixture is synthetic
 # and nothing reads data/ — so CI runs the same command a developer runs. It lives in this feature

@@ -488,7 +488,7 @@ This closes the loop by feeding Roberto's Gather phase: the prioritized list arr
 
 **1. General Information**
 
-This privacy policy explains how the TAPI project, developed by Group 03 (Pathways) in partnership with Daiichi Sankyo, processes the data used by the solution. It complies with Law No. 13.709/2018, the Brazilian General Data Protection Law (LGPD) [22]. The project is academic, developed within the Artificial Intelligence module at Inteli, and delivers three outputs: a predictive model of claims-based utilization of specialized healthcare services, expressed as events per 1,000 beneficiaries of non-vertically integrated health insurance operators in the North region; a prediction base built from that model; and a public dashboard that displays both. The initial clinical scope is oncology, focused on the breast cancer treatment journey.
+This privacy policy explains how the TAPI project, developed by Group 03 (Pathways) in partnership with Daiichi Sankyo, processes the data used by the solution. It complies with Law No. 13.709/2018, the Brazilian General Data Protection Law (LGPD) [22]. The project is academic, developed within the Artificial Intelligence module at Inteli, and delivers three outputs: a predictive model of claims-based utilization of specialized healthcare services, expressed as events per 1,000 beneficiaries of non-vertically integrated health insurance operators in the North region; a prediction base built from that model; and a dashboard that displays both. The initial clinical scope is oncology, focused on the breast cancer treatment journey.
 
 
 **2. Collected Data**
@@ -506,7 +506,7 @@ The data is processed only to build and evaluate the predictive model, the predi
 
 **4. Storage and Retention**
 
-Location: the project's private GitLab repository (code, documentation and aggregated results built from public ANS data), Google Drive (the prediction base and the team's copy of the partner export), and the dashboard's own hosting, which is Vercel for the application and Neon for the database and holds only PUBLIC_ACADEMIC data (item 9). Access to the repository and to the partner export is restricted to members of the academic team and the supervising professors at Inteli. The dashboard itself is public.
+Location: the project's private GitLab repository (code, documentation and aggregated results built from public ANS data), Google Drive (the prediction base and the team's copy of the partner export), and the dashboard's own hosting, which is Vercel for the application and Neon for the database and holds only PUBLIC_ACADEMIC data (item 9). Access to the repository and to the partner export is restricted to members of the academic team and the supervising professors at Inteli. The dashboard itself is not public: every view requires a login, and accounts are created by the team, not by a public signup.
 Duration: the data is retained only for the duration of the project and is deleted or anonymized upon its conclusion.
 
 **5. Data Sharing**
@@ -518,7 +518,7 @@ The data provided by Daiichi Sankyo is confidential and will not be shared with 
 To ensure the confidentiality and security of the data, the following measures are adopted:
 
 Access control: only team members and supervising professors have access to the partner data, through institutional accounts.
-Private repository: the project's code and committed artifacts are kept in a private repository, not publicly accessible. The only public surface is the dashboard, which serves PUBLIC_ACADEMIC data only (item 9).
+Private repository: the project's code and committed artifacts are kept in a private repository, not publicly accessible. The only externally reachable surface is the dashboard, which serves PUBLIC_ACADEMIC data only (item 9) and is behind the team login.
 Separation by class: the classification in item 9 decides where each artifact may be stored, and `.gitignore` blocks the data file formats and the `data/` tree (the file itself is the list).
 Credentials: the Neon connection string, the dashboard API key and the Drive folder link belong to no class and are never published. They live only in each member's git-ignored `.env` file and in Vercel's environment settings, never in a notebook, a tracked file or a merge request.
 Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
@@ -536,13 +536,13 @@ Under the LGPD, data subjects have the right to access, correct, delete, and wit
 
 Every output of the final model, the dashboard and the data pipeline carries one of three classes. The class follows from what the artifact was built from, not from where it is stored. Supporting files that the table does not name (tests, the README, environment and CI configuration, templates and the team's figures) are PROJECT_INTERNAL by default.
 
-- PUBLIC_ACADEMIC: built only from the public ANS data [23] (the TISS/TUSS claims, the beneficiary census and the plan registry) or from the project's own code and models. This includes aggregates and model outputs computed from that data, such as the prediction base and the evaluation results. It may be published and may be deployed on the public dashboard.
+- PUBLIC_ACADEMIC: built only from the public ANS data [23] (the TISS/TUSS claims, the beneficiary census and the plan registry) or from the project's own code and models. This includes aggregates and model outputs computed from that data, such as the prediction base and the evaluation results. It may be published and may be deployed on the dashboard, which is behind the team login.
 - PROJECT_INTERNAL: the team's working material (code, configuration, notebooks, documentation and logs). It stays in the private repository and is not published as a data product.
 - PARTNER_CONFIDENTIAL: anything built from the partner's market-share export, in whole or in part. Its rows, provider names, provider identifiers and shares are never committed to git, never deployed publicly and never shown on the dashboard. The one exception is a counts-only quality report: aggregate counts with no provider name, no provider identifier and no per-provider share may be committed to the private repository. It keeps the class PARTNER_CONFIDENTIAL and is never deployable.
 
 Aggregates follow one rule. A result that takes the partner's export as an input keeps the class PARTNER_CONFIDENTIAL even when it is aggregated. An aggregate is PUBLIC_ACADEMIC only if it can be recomputed from public ANS data alone.
 
-What may be deployed publicly: only PUBLIC_ACADEMIC data. The dashboard application code is PROJECT_INTERNAL and is deployed as code, carrying no data of its own; the data it serves comes from the database and from the bundled files named in the table. Three mechanisms keep the classes apart. First, `.gitignore` keeps data file formats out of git. Second, the dashboard backend's `app/confidentiality.py` is the single place that defines which columns and source paths are partner-confidential, and it refuses them before anything reaches the database (`dashboard/API.md` describes it). Third, merge request review, because the repository has no deploy job that checks a class by itself; the CI jobs `no-private-drive-links` and `no-committed-secrets` only cover links and credentials.
+What may be deployed: only PUBLIC_ACADEMIC data, on the dashboard behind the team login. The dashboard application code is PROJECT_INTERNAL and is deployed as code, carrying no data of its own; the data it serves comes from the database and from the bundled files named in the table. Three mechanisms keep the classes apart. First, `.gitignore` keeps data file formats out of git. Second, the dashboard backend's `app/confidentiality.py` is the single place that defines which columns and source paths are partner-confidential, and it refuses them before anything reaches the database (`dashboard/API.md` describes it). Third, merge request review, because the repository has no deploy job that checks a class by itself; the CI jobs `no-private-drive-links` and `no-committed-secrets` only cover links and credentials.
 
 What stays local: the whole `data/` tree and the generated files under `outputs/`. `.gitignore` blocks the data file formats and the whole `data/` tree (see the file for the full list), which keeps raw and partner data out of git. Executed notebook outputs are cleared in the release commit, so that an output showing partner rows is never published.
 
