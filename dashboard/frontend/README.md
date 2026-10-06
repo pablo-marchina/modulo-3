@@ -4,7 +4,9 @@ Web interface of the Care Potential Dashboard. It lets a non-technical user expl
 
 The app reads the deployed dashboard API. When no API address is configured, it runs on a synthetic data source that follows the same contract, and every page says so.
 
-**Live dashboard: https://g03-dashboard.vercel.app.** It opens in any browser, on a computer or a phone, with no login. Share this address only: the per-deployment addresses Vercel prints (`g03-dashboard-<id>-inteli4.vercel.app`) are behind Vercel's deployment protection and ask for a Vercel login.
+**Live dashboard: https://g03-dashboard.vercel.app.** It opens in any browser, on a computer or a phone, and requires a login; accounts are created by the backend team (see Authentication). Share this address only: the per-deployment addresses Vercel prints (`g03-dashboard-<id>-inteli4.vercel.app`) are behind Vercel's deployment protection and ask for a Vercel login.
+
+The two-minute walk through the live dashboard for the pitch, with what to click and say, is in [`dashboard/DEMO.md`](../DEMO.md). Screenshots of every view, taken from the live site, are in [`assets/dashboard/screenshots/`](../../assets/dashboard/screenshots/).
 
 ## Stack
 
@@ -39,7 +41,7 @@ Then open http://localhost:3000. Without `.env.local`, the app runs on the synth
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | `https://g03-dashboard-api.vercel.app` | Base URL of the dashboard API, the target of the `/api` rewrite. Unset, the app uses the synthetic data source. |
 
-The value is read at build time and ends up in the browser bundle, so it must never hold a secret. Changing it requires a new build (on Vercel, a redeploy). The upload API key is not configuration: the person uploading types it in the Add new data form.
+The value is read at build time and ends up in the browser bundle, so it must never hold a secret. Changing it requires a new build (on Vercel, a redeploy). The upload API key is not configuration: an admin uploads with the session cookie, and the key is only an alternative for scripts, typed in the Add new data form.
 
 ## Deploying to Vercel
 
@@ -70,10 +72,10 @@ The API needs no change for a new deployment address, because the browser reache
 | `/overview` | Overview: summary tiles, expected events by service and by state, observed and predicted rate by age, how to read the values | `/meta`, `/potential` |
 | `/municipalities` | One municipality: observed and predicted rate by service, and every service, age and sex cell, with CSV export | `/rankings` (municipality list), `/potential` |
 | `/rankings` | Municipalities or states by expected events, with level, size and Pareto-only controls, the Pareto column and CSV export, and a chart of observed rate against beneficiaries with the Pareto set highlighted | `/rankings` |
-| `/segments` | Municipalities grouped into segments, filtered by state | `/segments`, `/rankings` (names) |
+| `/segments` | Municipalities grouped into segments, filtered by state; says so when the server holds no segments for the period | `/segments`, `/rankings` (names) |
 | `/plans` | Potential by operator and plan within a municipality: treatment basket, operator and plan filters, basket totals, the tri-state gate and the coverage report | `/plans`, `/plans/filters` |
-| `/model` | The selected model with its development and sealed holdout results, the model comparison, what the dispersion range means, the limitations, and how claims become potential | `/model` |
-| `/add-data` | Upload of a new reference month, with every validation error listed and the new period added to the selector | `/meta`, `POST /datasets` |
+| `/model` | The selected model with its development and sealed holdout results, the model comparison, the out-of-time test that chose it, its error by service, what the dispersion range means, the limitations, and how claims become potential | `/model`, frozen results in `fixtures/` |
+| `/add-data` | Upload of a new reference month, with every validation error listed and the new period added to the selector; on a server with uploads turned off, a notice and a disabled form | `/meta`, `/health`, `POST /datasets` |
 
 ## Structure
 
@@ -88,7 +90,6 @@ src/
     query-state.tsx     loading and error states of a query
     stat-tile.tsx       summary tile with loading and empty states
     export-button.tsx   CSV export of the table on screen
-    pending-block.tsx   a block whose data the API does not serve yet
     municipality-picker.tsx  municipality selector shared by the detail views
   lib/
     domain.ts           data domain and evidence types
@@ -106,8 +107,14 @@ src/
       mock.ts           synthetic data source
       export.ts         CSV export file built from table rows
       hooks.ts          TanStack Query hooks
-      fixtures/         model cards copied from the backend snapshot
+      fixtures/         model cards from the backend snapshot, and the frozen out-of-time and per-service results
 ```
+
+## Authentication
+
+The dashboard requires a login. `src/proxy.ts` (Next 16's renamed middleware) redirects any visitor without a session cookie to `/login`, and that page posts the email and password to `/api/auth/login` (through the `/api` rewrite), which sets the httpOnly session cookie. Because the cookie is httpOnly, the browser cannot read it: `src/lib/auth.tsx` calls `/api/auth/me` to learn who is signed in, and offers the logout button in the sidebar. When any data request answers **401** (an expired or revoked session) the data layer sends the browser back to `/login?next=…`, and after signing in the browser returns to that page.
+
+Accounts are created by the backend team with `dashboard-create-user`; there is no signup. A `viewer` sees every view except "Add new data"; an `admin` sees it too. In the synthetic build (no `NEXT_PUBLIC_API_BASE_URL`) there is no backend, so the proxy lets every page through and no login is required.
 
 ## Data layer
 
@@ -122,7 +129,7 @@ The HTTP source calls the site's own `/api` path, which `next.config.ts` rewrite
 - `useResolvedFilters` resolves the reference period: the period selected in the filter bar, or the current period from `/meta` when none is selected. Queries wait for it, so a view never mixes several months.
 - The "Values shown" filter only decides which values a view displays. `rowFilters` keeps it out of the `/potential` request and its cache key, so changing it never refetches the same rows.
 - `/plans` always answers 200. Its envelope carries the tri-state gate (`PASS`, `WARN`, `BLOCK`) with the reason, the counted services, the operator and plan scope, the coverage report and the basket totals. The gate grades how much of the selection rests on thin census strata (fewer than 30 members): `PASS` while thin strata hold at most 5% of the served beneficiaries, `WARN` above that, and `BLOCK` when nothing can be served. With `BLOCK` it has no rows and the view shows the reason; with `WARN` it shows the warning and the rows. The thresholds are mirrored in `src/lib/domain.ts` (`MIN_CENSUS_SUPPORT`, `THIN_SHARE_MAX_PCT`) from the backend's `app/domain.py`. The operator and plan codes come from `/plans/filters`, and a code the selected period does not have is never sent.
-- `POST /datasets` errors (401, 409 and 422 with the list of messages, and 503 when the server has uploads turned off, as on the public deployment) come back as an outcome rather than an exception, so the Add new data view can list each message as the server wrote it. A successful upload refreshes every cached query, so the new period appears in the selector without a page reload. The upload needs the server's API key, which the person uploading types in the form; the app sends it with that request only and never stores it or ships it in the code.
+- `POST /datasets` errors (401, 403, 409 and 422 with the list of messages, and 503 when the server has uploads turned off, as on the public deployment) come back as an outcome rather than an exception, so the Add new data view can list each message as the server wrote it; a 401 also sends the browser back to the login page. A successful upload refreshes every cached query, so the new period appears in the selector without a page reload. An admin uploads with the session cookie; the API-key field in the form is only for scripts, and the app sends it with that request only and never stores it or ships it in the code. On a server that reports `"uploads": false` in `/health`, as the public site does, the view says so before the form and disables it, so nobody picks a file and types a key only to be refused.
 - The municipality picked in the Municipalities view is kept apart from the shared filters, so a closer look at one place never narrows the Overview totals or the rankings. When none is picked, or the picked one is outside the selected state, the view opens on the municipality with the most expected events.
 
 The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, every cell has a predicted rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. June 2025 has no rows for Roraima at age Unknown, so the empty state can be reached. The release gate is open with the backend's current reason, since it is open today. As in the backend, the plan mix is loaded for July 2025 only, so June 2025 and any uploaded month show the plans layer as `BLOCK`. Synthetic municipality RR-3 is small, so its strata have thin census support and its plans layer shows `WARN`. An uploaded month is validated with a subset of the backend's rules and kept in memory until the page is reloaded; the synthetic source does not check the API key, so the 401 message only appears against the real server. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
@@ -157,7 +164,9 @@ The totals need the whole selection in one response. The HTTP source asks `/pote
 
 The selected model, its development folds, its sealed holdout result and the model comparison come from `/model`. Error metrics carry the Observed badge, because they are measured by comparing predictions with observed rates on municipalities the model did not train on.
 
-The out-of-time result, the metrics by service and the private-plan coverage by state from the ANS Caderno de Informação are not served by the dashboard API yet. Their blocks say so instead of showing numbers, and they need only a data source call once the backend serves them.
+The out-of-time test that chose the model (August to December 2025, pre-registered, with the first run as the official result) and the rate table's error by service are not served by the dashboard API. Both are frozen records, so the view reads them from `src/lib/api/fixtures/final-model-evidence.json`, a trimmed copy of `assets/final_model/final_model_decision_art8.json` and `assets/final_model/metrics_by_service_202507.json` that records each source's path and SHA-256 (LF line endings). If either source changes, regenerate the copy from it rather than editing numbers by hand.
+
+The private-plan coverage by state from the ANS Caderno de Informação is not in the repository or the API, so the view does not show it; the limitations say that only beneficiaries of private plans are covered.
 
 ## Design
 
@@ -175,9 +184,11 @@ The interface carries the Pathways identity and a palette aligned with the partn
 
 The only exception is the Pathways logo, which keeps its own blue and green. The brand colors are theme tokens in `src/app/globals.css`; chart fills, chart strokes and the logo read the same values from `src/lib/colors.ts`, and `src/app/icon.svg` repeats them because a static icon cannot import code.
 
-Tables that use the compact one-letter badges (O, P, PS, S) show a key under them, since a badge's `title` only appears on hover. On a phone the menu wraps onto several lines so every view stays visible, and on a wide screen the content stops at 80rem.
+Numbers keep a fixed number of decimals within a column (`formatNumber`), so 35.20 lines up with 8.29, and chart axes and tooltips use thousands separators like the rest of the page. Tables that use the compact one-letter badges (O, P, PS, S) show a key under them, since a badge's `title` only appears on hover. On a phone the menu wraps onto several lines so every view stays visible, and on a wide screen the content stops at 80rem.
 
 Page titles use Lora and the rest of the text uses Source Sans 3, both loaded through `next/font`. The logo in `src/components/layout/pathways-logo.tsx` and the browser tab icon in `src/app/icon.svg` redraw the group's logo as SVG, so they stay sharp at any size.
+
+Hierarchy comes from size, spacing and type rather than heavy color blocks. Page and section titles use Lora, with a hairline under the page header. Every card shares one `surface` utility (defined in `globals.css`: a hairline border and a soft shadow). Summary tiles come in two weights through `StatTile`'s `emphasis`: `primary` for the figures a reader comes for (set large) and `secondary` for context such as the period and the model version (set smaller), so the size of a number says how much it matters. The active menu item is a light blue tint with a thin left rule, not a solid block.
 
 ## Rules the interface follows
 

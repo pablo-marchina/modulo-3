@@ -70,6 +70,7 @@ dashboard-public-bundle:
       PYTHONPATH=. ENVIRONMENT=production DASHBOARD_MODE=public
       DATABASE_URL="postgresql://user:password@localhost/db?sslmode=require"
       DASHBOARD_API_KEY=changeme
+      AUTH_SESSION_SECRET=changeme
       python -c "from app.main import app; print('imported', len(app.routes), 'routes')"
   rules:
     - changes:
@@ -88,6 +89,13 @@ artifact-8-qa-selftest:
   extends: .python
   script:
     - python src/qa/artifact8_qa.py --selftest
+
+# Artifact 8 release freeze (#239). Stdlib-only and data-free: it seeds a broken lock chain and an
+# unexecuted notebook and checks the freeze script refuses both.
+art8-freeze-selftest:
+  extends: .python
+  script:
+    - python scripts/freeze_art8_release_package.py --selftest
 
 # Artifact 8 final model (#191). Data-free: the scoring tests build a synthetic fixture and the
 # overfitting module has a synthetic self-check. It runs the pixi task, so the interpreter (Python 3.14)
@@ -148,6 +156,29 @@ panel-v2-tests:
   script:
     - pixi run test-panel-v2-2025
 
+# Artifact 8 (#209). Data-free: the refresh-month tests build synthetic fixtures and never read the
+# git-ignored project data. Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
+refresh-month-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-refresh-month
+  # Branch pipelines always run it. Merge-request pipelines run it when anything it covers changes, so it gates the merge.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - scripts/**
+        - tests/**
+        - src/final_model/**
+        - dashboard/backend/app/ingest.py
+        - pixi.toml
+        - pixi.lock
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+
 # Artifact 8 (#179). Data-free: the seasonality tests build a synthetic panel in memory and never
 # read the git-ignored project data. Same pinned pixi image and `pixi-default` cache as
 # `final-model-tests`.
@@ -160,6 +191,41 @@ seasonality-tests:
       - .pixi
   script:
     - pixi run test-seasonality
+
+# Artifact 8 (#180). Data-free: the generator's `--selfcheck` builds the additive frame, the payload
+# and the figures in memory and writes only to a temporary directory, so it never reads the
+# git-ignored project data. This is the explainability gate a clean checkout can run; the
+# lock-dependent `test-explainability` verifier cannot. Same pinned pixi image and `pixi-default`
+# cache as `final-model-tests`.
+explainability-selfcheck:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-explainability-selfcheck
+
+# Artifact 10 (#182). Data-free: the final-report figure tests run the build, hash and
+# caption invariants against a synthetic repo, and the real-manifest contract test skips
+# when the committed figures are absent. Same pinned pixi image and `pixi-default` cache
+# as `final-model-tests`, so it runs the same pixi task a developer runs.
+final-figures-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-final-figures
+  rules:
+    - changes:
+        - src/reporting/**
+        - tests/**
+        - assets/final_model/**
+        - pixi.toml
 
 # Artifact 8 (#206). Data-free: the plan x city post-stratification tests build synthetic fixtures
 # and never read the git-ignored project data, so this runs the same pixi task a developer runs.
@@ -186,6 +252,19 @@ network-gates-selftest:
       - .pixi
   script:
     - pixi run test-network-gates
+
+# Artifact 8 (#236). Data-free: the ranking tests build synthetic prediction-base, plan and network
+# fixtures and the module self-check reads nothing from disk, so CI runs the same command a
+# developer runs. Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
+ranking-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-ranking
 
 # Artifact 8 (#208). Data-free: the provider allocation tests build synthetic plan-city, network and
 # gate fixtures and never read the PARTNER_CONFIDENTIAL tree; the self-check covers the gate's BLOCK
@@ -230,3 +309,51 @@ final-model-uncertainty-tests:
   script:
     - pip install --quiet "numpy>=2.5.2,<3" "pandas>=3.0.5,<4" "scipy>=1.18,<2" "scikit-learn>=1.9.0,<2"
     - python src/final_model/uncertainty.py
+
+# Cross-cutting invariants (#241): the scoring contract, post-stratification conservation, the ranking
+# Pareto columns, identifier normalization and upload validation. Data-free — every fixture is
+# synthetic and nothing reads data/ — so CI runs the same pixi task a developer runs. It runs in the
+# `dashboard` environment because that is where pytest is pinned and because two of the five modules
+# under test are the dashboard backend; that also lets it reuse the `pixi-dashboard` cache the
+# dashboard jobs already warm, instead of solving another environment. The remaining tests/ modules
+# keep their own unittest jobs above.
+invariant-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-dashboard
+    paths:
+      - .pixi
+  script:
+    - pixi run -e dashboard test-invariants
+  # Branch pipelines always run it. Merge-request pipelines run it when anything it covers changes, so it gates the merge.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - tests/**
+        - src/final_model/**
+        - src/business/**
+        - src/evaluation/**
+        - src/qa/**
+        - dashboard/backend/app/**
+        - pixi.toml
+        - pixi.lock
+        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+
+# Publication criteria (#241), graded against "Avaliação de repositórios para publicação - Módulo 3".
+# The red rules fail this job; the amber ones are reported and fail only under --strict. It reads
+# tracked files only, needs the standard library and git and no project data, so it runs on the same
+# bare image as the guards above.
+#
+# The two release deliverables are deliberately NOT here: the demo-video link and empty notebook
+# outputs are outstanding throughout development, so gating every push on them would block the team.
+# They belong to `pixi run prepare-publication`, which clears the outputs and re-runs this with --final.
+publication-check:
+  extends: .python
+  script:
+    # --selfcheck first: it needs no repository content and catches rules that contradict each
+    # other (a demo-video host the private-link rule blocks, say), which would otherwise show up
+    # as an unpassable run rather than a wrong one.
+    - python scripts/check_publication.py --selfcheck
+    - python scripts/check_publication.py

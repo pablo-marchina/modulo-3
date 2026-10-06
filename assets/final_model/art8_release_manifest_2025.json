@@ -1,0 +1,968 @@
+{
+  "artifact": "art8_release_manifest",
+  "purpose": "every Artifact 8 number, tied to one out-of-time lock, one notebook run and one commit",
+  "run": {
+    "frozen_at_utc": "2026-10-06T19:11:34Z",
+    "fresh_run_verified": true,
+    "fresh_run_code_cells": 20
+  },
+  "git": {
+    "commit": "cf3fa33d44270f3a000115ed4319febd7aed6694",
+    "branch": "chore(#239)/art8-final-run",
+    "dirty_files": []
+  },
+  "environment": {
+    "python": "3.14.6",
+    "packages": {
+      "pandas": "3.0.5",
+      "numpy": "2.5.2",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0",
+      "matplotlib": "3.11.1",
+      "tabulate": "0.9.0"
+    },
+    "pixi_lock_sha256": "c8b1115e5f4281bdcf0103f945ef63bcd7731e53e68e1bb77973980db8a05047",
+    "pixi_environment": true
+  },
+  "lock_chain": {
+    "lock": {
+      "path": "assets/final_model/out_of_time_lock_2025.json",
+      "sha256_lf": "4b8ab0f6d0c3e607761976cb46e9436f65f9b8e6340a3c7689122704fa6e5a6c",
+      "created_utc": "2026-10-05T22:31:26+00:00",
+      "written_on_commit": "4e73a0dfb218961ed91fdae7d11a25bb7d18282a"
+    },
+    "decision_record": {
+      "path": "assets/final_model/final_model_decision_art8.json",
+      "sha256_lf": "c6265a755d55a5695a39832a30f4816ea3f24f2377f63f8075e1e0660f68278d",
+      "names_this_lock": true
+    },
+    "inputs": {
+      "preregistration": {
+        "path": "assets/final_model/preregistration_art8.json",
+        "sha256_lf": "c5dd9f1dcd0fbb88ff1c14d7f09adb8cdcb78ab269dda3f8f389e25e62285bab"
+      },
+      "sensitivity_declaration": {
+        "path": "assets/final_model/sensitivity_declaration_art8.json",
+        "sha256_lf": "2ad90bb9a3f3a34ef70c78684d86590e3525d403d8ee19e47133c2108cdcf8e0"
+      },
+      "automl_search": {
+        "path": "assets/final_model/automl_search_202507.json",
+        "sha256_lf": "e697264b4ce2244bc19b5b3d2a739555e9b238183cf6142b6255cb6c7319daba"
+      }
+    },
+    "months_scored": [
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512"
+    ],
+    "months_blocked": []
+  },
+  "decision": {
+    "selected_estimator": "stratified_rate_benchmark",
+    "margin": 0.040714056953725236,
+    "required_wins": 4,
+    "months": [
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512"
+    ],
+    "reason": "no challenger beats the rate table by more than the margin and in enough months"
+  },
+  "notebook": {
+    "path": "notebooks/8_final_model.ipynb",
+    "sha256_lf": "e80a8d9ec5a06e15c9e85ff113e6b7248ac18f29ad7cde73943a92318dbd3188",
+    "code_cells": 20,
+    "execution_counts": "1..20",
+    "error_outputs": 0,
+    "checks_passed": [
+      "notebook_executed",
+      "no_error_outputs",
+      "no_stderr_outputs",
+      "no_partner_fields_in_outputs",
+      "no_styler_reprs",
+      "integrity_cell_all_true",
+      "no_absolute_paths"
+    ]
+  },
+  "numbers": [
+    {
+      "quantity": "margin",
+      "subject": "decision rule",
+      "value": 0.040714056953725236,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "pooled_mae",
+      "subject": "automl_champion",
+      "value": 0.6687529510485849,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "improvement_over_table",
+      "subject": "automl_champion",
+      "value": -0.00357876706629201,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "pooled_mae",
+      "subject": "decision_tree",
+      "value": 0.7023414485299818,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "improvement_over_table",
+      "subject": "decision_tree",
+      "value": -0.03716726454768893,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "pooled_mae",
+      "subject": "gradient_boosting",
+      "value": 1.0763716243855952,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "improvement_over_table",
+      "subject": "gradient_boosting",
+      "value": -0.4111974404033023,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "pooled_mae",
+      "subject": "hgb_poisson",
+      "value": 0.6712162659318918,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "improvement_over_table",
+      "subject": "hgb_poisson",
+      "value": -0.0060420819495988765,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "pooled_mae",
+      "subject": "poisson_regression",
+      "value": 0.7576454638129192,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "improvement_over_table",
+      "subject": "poisson_regression",
+      "value": -0.09247127983062631,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "pooled_mae",
+      "subject": "random_forest",
+      "value": 0.8556279709599635,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "improvement_over_table",
+      "subject": "random_forest",
+      "value": -0.19045378697767057,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "exposure_weighted_mae",
+      "subject": "Development, out of fold",
+      "value": 1.1023167089651962,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 16,
+        "cell_id": "fa79cc1c",
+        "section": "4. Evidence kept apart"
+      }
+    },
+    {
+      "quantity": "exposure_weighted_mae",
+      "subject": "Sealed municipality holdout",
+      "value": 0.8088055162370585,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 16,
+        "cell_id": "fa79cc1c",
+        "section": "4. Evidence kept apart"
+      }
+    },
+    {
+      "quantity": "exposure_weighted_mae",
+      "subject": "Out of time, Aug-Dec 2025",
+      "value": 0.6651741839822929,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 16,
+        "cell_id": "fa79cc1c",
+        "section": "4. Evidence kept apart"
+      }
+    },
+    {
+      "quantity": "mae_202508",
+      "subject": "stratified_rate_benchmark",
+      "value": 0.4558363651,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202509",
+      "subject": "stratified_rate_benchmark",
+      "value": 0.5373335012,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202510",
+      "subject": "stratified_rate_benchmark",
+      "value": 0.4956953527,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202511",
+      "subject": "stratified_rate_benchmark",
+      "value": 0.7769892331,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202512",
+      "subject": "stratified_rate_benchmark",
+      "value": 1.0586477151,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_pooled",
+      "subject": "stratified_rate_benchmark",
+      "value": 0.665174184,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "mae_202508",
+      "subject": "poisson_regression",
+      "value": 0.5679330737,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202509",
+      "subject": "poisson_regression",
+      "value": 0.6532050726,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202510",
+      "subject": "poisson_regression",
+      "value": 0.6024226571,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202511",
+      "subject": "poisson_regression",
+      "value": 0.8440856012,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202512",
+      "subject": "poisson_regression",
+      "value": 1.1193851486,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_pooled",
+      "subject": "poisson_regression",
+      "value": 0.7576454638,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "mae_202508",
+      "subject": "decision_tree",
+      "value": 0.4672986437,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202509",
+      "subject": "decision_tree",
+      "value": 0.5847046421,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202510",
+      "subject": "decision_tree",
+      "value": 0.5396925331,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202511",
+      "subject": "decision_tree",
+      "value": 0.813698255,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202512",
+      "subject": "decision_tree",
+      "value": 1.1048144867,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_pooled",
+      "subject": "decision_tree",
+      "value": 0.7023414485,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "mae_202508",
+      "subject": "random_forest",
+      "value": 0.7495840877,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202509",
+      "subject": "random_forest",
+      "value": 0.8023831947,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202510",
+      "subject": "random_forest",
+      "value": 0.7868792672,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202511",
+      "subject": "random_forest",
+      "value": 0.8737610566,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202512",
+      "subject": "random_forest",
+      "value": 1.0648819508,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_pooled",
+      "subject": "random_forest",
+      "value": 0.855627971,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "mae_202508",
+      "subject": "hgb_poisson",
+      "value": 0.4636707487,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202509",
+      "subject": "hgb_poisson",
+      "value": 0.5591396778,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202510",
+      "subject": "hgb_poisson",
+      "value": 0.5325170303,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202511",
+      "subject": "hgb_poisson",
+      "value": 0.7734176538,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202512",
+      "subject": "hgb_poisson",
+      "value": 1.0259825447,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_pooled",
+      "subject": "hgb_poisson",
+      "value": 0.6712162659,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "mae_202508",
+      "subject": "gradient_boosting",
+      "value": 0.9304006354,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202509",
+      "subject": "gradient_boosting",
+      "value": 1.045321143,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202510",
+      "subject": "gradient_boosting",
+      "value": 0.9942168612,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202511",
+      "subject": "gradient_boosting",
+      "value": 1.0879963148,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202512",
+      "subject": "gradient_boosting",
+      "value": 1.3231252504,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_pooled",
+      "subject": "gradient_boosting",
+      "value": 1.0763716244,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "mae_202508",
+      "subject": "automl_champion",
+      "value": 0.4533395446,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202509",
+      "subject": "automl_champion",
+      "value": 0.5451210283,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202510",
+      "subject": "automl_champion",
+      "value": 0.5083374464,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202511",
+      "subject": "automl_champion",
+      "value": 0.7752606397,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_202512",
+      "subject": "automl_champion",
+      "value": 1.0603059327,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 11,
+        "cell_id": "e4073cae",
+        "section": "3. The out-of-time test"
+      }
+    },
+    {
+      "quantity": "mae_pooled",
+      "subject": "automl_champion",
+      "value": 0.668752951,
+      "artifact": "assets/final_model/out_of_time_lock_2025.json",
+      "printed_by": {
+        "cell_index": 4,
+        "cell_id": "2d09f88b",
+        "section": "1. The final model and why"
+      }
+    },
+    {
+      "quantity": "operational_rows",
+      "subject": "prediction base",
+      "value": 238220,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 41,
+        "cell_id": "987a5be2",
+        "section": "11. The prediction base and the plans by city"
+      }
+    },
+    {
+      "quantity": "operational_strata",
+      "subject": "prediction base",
+      "value": 360,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 26,
+        "cell_id": "e8d19334",
+        "section": "7. Uncertainty"
+      }
+    },
+    {
+      "quantity": "operational_conservation_gap",
+      "subject": "prediction base",
+      "value": 3.637978807091713e-12,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 41,
+        "cell_id": "987a5be2",
+        "section": "11. The prediction base and the plans by city"
+      }
+    },
+    {
+      "quantity": "operational_expected_events",
+      "subject": "prediction base",
+      "value": 257329,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 41,
+        "cell_id": "987a5be2",
+        "section": "11. The prediction base and the plans by city"
+      }
+    },
+    {
+      "quantity": "operational_observed_claims",
+      "subject": "prediction base",
+      "value": 257329,
+      "artifact": "assets/final_model/final_model_decision_art8.json",
+      "printed_by": {
+        "cell_index": 41,
+        "cell_id": "987a5be2",
+        "section": "11. The prediction base and the plans by city"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "assets/final_model/automl_search_202507.json",
+      "sha256": "e697264b4ce2244bc19b5b3d2a739555e9b238183cf6142b6255cb6c7319daba"
+    },
+    {
+      "path": "assets/final_model/automl_search_202507.md",
+      "sha256": "3073fdb06ef8f2d12b294bbcd2a18d4efca43c84ebff0c7abe6e88b67209fd41"
+    },
+    {
+      "path": "assets/final_model/explainability_final.md",
+      "sha256": "bd54e96b7707e0b1acb907965f437a02da9bb3769bfe88785f53c052d0ae5660"
+    },
+    {
+      "path": "assets/final_model/explainability_final_202507.json",
+      "sha256": "88159525109ef625f3b2f4cbebe049130bd3a483e32cfc39181f0b48c640297f"
+    },
+    {
+      "path": "assets/final_model/figures/explainability_final_attribute_effects_202507.png",
+      "sha256": "47b871bdfe04824e4e8de3edb6c17bf285fd4068a99711d8bd7dc7970194ddde"
+    },
+    {
+      "path": "assets/final_model/figures/explainability_final_error_by_month_2025.png",
+      "sha256": "4bbde356ddbe984fc691b62f49fe37c719c1e78031826c0a518f0efe82700466"
+    },
+    {
+      "path": "assets/final_model/figures/explainability_final_error_by_service_2025.png",
+      "sha256": "2646b93dee6de453df6e0360e5ca1453f4bf1feeb688b33f61c2fb66995af721"
+    },
+    {
+      "path": "assets/final_model/figures/explainability_final_rate_by_service_202507.png",
+      "sha256": "e360e685d53b7abf20561c264e988089af3a799caf6a01fa9dc43600b01a7d50"
+    },
+    {
+      "path": "assets/final_model/figures/municipality_segmentation_202507.png",
+      "sha256": "1e74fff66abedaa1054ff57da36b4e60a09901407d1e5528173d0093662b5b14"
+    },
+    {
+      "path": "assets/final_model/figures/seasonality_2025.png",
+      "sha256": "49f1e165c21cfd40b86c9647a455cb177eda4a2f98b829d43b4198238d15680b"
+    },
+    {
+      "path": "assets/final_model/final_model_decision_art8.json",
+      "sha256": "c6265a755d55a5695a39832a30f4816ea3f24f2377f63f8075e1e0660f68278d"
+    },
+    {
+      "path": "assets/final_model/final_model_decision_art8.md",
+      "sha256": "5c37ba2c02d96a6a0c56eb4796b39a4f06eac1dc57aef12b53e8f70a631ebbff"
+    },
+    {
+      "path": "assets/final_model/learning_curve_202507.png",
+      "sha256": "24a21d299bd8655404344abce4392a102f6554865fd2b71e70860d4a025062df"
+    },
+    {
+      "path": "assets/final_model/metrics_by_service_202507.json",
+      "sha256": "8d760b22c376a25d14d5bc618943ed86cb7b6c41bacb872275175c9b00205eba"
+    },
+    {
+      "path": "assets/final_model/metrics_by_service_202507.md",
+      "sha256": "ad34e3474596a76bf312654147bb025ecfc9e11ab017705379f680101ecde890"
+    },
+    {
+      "path": "assets/final_model/municipality_segment_labels_202507.json",
+      "sha256": "f8485a25d743468f0642a2074aec64409fe15e5acd92f95e2b15105dd34e954e"
+    },
+    {
+      "path": "assets/final_model/municipality_segmentation_202507.json",
+      "sha256": "23447f25a545d9dc6010cc4fde61280dc1b3963b22e7d3961b056a1209b208ca"
+    },
+    {
+      "path": "assets/final_model/municipality_segmentation_202507.md",
+      "sha256": "0679565fe88d5a1419819147fe9ce288f2558079b6c8c793359051494846b754"
+    },
+    {
+      "path": "assets/final_model/operational_rate_table_2025.json",
+      "sha256": "4c0fc958cef5c0714434408ae171252f5d2a76b48959fa548e39603203482635"
+    },
+    {
+      "path": "assets/final_model/out_of_time_lock_2025.json",
+      "sha256": "4b8ab0f6d0c3e607761976cb46e9436f65f9b8e6340a3c7689122704fa6e5a6c"
+    },
+    {
+      "path": "assets/final_model/out_of_time_run_report_2025.md",
+      "sha256": "30a78f1a1b4a8b6c88b1dda23811f2190b45608525b971e1debef6c1263b395c"
+    },
+    {
+      "path": "assets/final_model/overfitting_diagnostics_202507.md",
+      "sha256": "a58b0b1bce9956bd78d5d3b402dd1677a1eb7388076e3b456cc494066cd31914"
+    },
+    {
+      "path": "assets/final_model/overfitting_gap_by_fold_202507.png",
+      "sha256": "811da740272d981324e637c4208922884257a03c4e45420e58b859c757b7c93a"
+    },
+    {
+      "path": "assets/final_model/prediction_base_202507.json",
+      "sha256": "e99d36ccc14a409846c6ef46311b6d1caf4414d46e418e8c099a77a198792885"
+    },
+    {
+      "path": "assets/final_model/preregistration_art8.json",
+      "sha256": "c5dd9f1dcd0fbb88ff1c14d7f09adb8cdcb78ab269dda3f8f389e25e62285bab"
+    },
+    {
+      "path": "assets/final_model/preregistration_art8.md",
+      "sha256": "05c8e83348cfec14a962d0e1ab444cb725016e7f5e11a78daac9daf2074a95d6"
+    },
+    {
+      "path": "assets/final_model/report_figures/municipality_segment_rate_gap_202507.png",
+      "sha256": "ee069db64933ec10ed396eb11b18a9264c0e1ade888245c3d0a1ee74b6e000f2"
+    },
+    {
+      "path": "assets/final_model/report_figures/municipality_segment_sizes_202507.png",
+      "sha256": "d116a0a7c90e1e8ccfb24f6a636d3fabf79d9aaf42b07b3034cea2e57d9e843b"
+    },
+    {
+      "path": "assets/final_model/report_figures/october_breast_imaging_check_2025.png",
+      "sha256": "1df55760210529ab027acf6403e0cc4a2a6135dfceba46e3279972d14ab11faa"
+    },
+    {
+      "path": "assets/final_model/report_figures/prediction_range_coverage_by_exposure_band_202507.png",
+      "sha256": "ca5a3514723ab5ec7a43d2ade96196c62d8af811aaa054d60b4fdb9ddb33df5b"
+    },
+    {
+      "path": "assets/final_model/report_figures/prediction_range_coverage_by_service_202507.png",
+      "sha256": "3fc4d0c271b0d4858b4d5cc223faf87e00528480d08d0b130f5dc577ed517299"
+    },
+    {
+      "path": "assets/final_model/report_figures/report_figures_manifest_2025.json",
+      "sha256": "caa71831da81521b312089d0dfab7adb84d214dd91a75a8a657fbbfd22970d69"
+    },
+    {
+      "path": "assets/final_model/report_figures/seasonal_index_by_service_2025.png",
+      "sha256": "d0ac289ad5cd262e4555b882118cb62fab6c700efc882f759730b559d2801db9"
+    },
+    {
+      "path": "assets/final_model/report_figures/service_errors_202507.png",
+      "sha256": "7408a30a98a4dbe0949cb0b63f41f57e8bebb670991b4c43631b049041bde001"
+    },
+    {
+      "path": "assets/final_model/report_figures/service_errors_relative_202507.png",
+      "sha256": "901c4d281fddb60aaa004114f156741a2aabe484b719888027b1ac5fbe6c536b"
+    },
+    {
+      "path": "assets/final_model/report_figures/test_month_decision_margin_2025.png",
+      "sha256": "05f6b6c6f159ccea05b45ccfa0f52ed372aed251ef0ba39b5c9e765b2317009a"
+    },
+    {
+      "path": "assets/final_model/report_figures/test_month_errors_by_candidate_2025.png",
+      "sha256": "a7ff31d0a0bf98d6da2d180309cdc1eec7c6977782e3ef0b20b26a1f4e0cd995"
+    },
+    {
+      "path": "assets/final_model/report_figures/train_validation_gap_learning_curve_202507.png",
+      "sha256": "c9e1ee682a1f7042db58049735bbcb055a5665db12301a512e74756d1dac4855"
+    },
+    {
+      "path": "assets/final_model/report_figures/train_vs_validation_gap_202507.png",
+      "sha256": "47c249912390d120ac88bdd72ff1c8a3a96248d052303e5daa1b26a323bd66ca"
+    },
+    {
+      "path": "assets/final_model/seasonality_2025.json",
+      "sha256": "be62b2866ea9ed3fd6fa1ddbe496b390bd9d38ad3d399ba61f3a42ccc4fc8630"
+    },
+    {
+      "path": "assets/final_model/seasonality_2025.md",
+      "sha256": "736b9889d774154267108727dc593c831584eb15f22006defb787af4b003a377"
+    },
+    {
+      "path": "assets/final_model/sensitivity_declaration_art8.json",
+      "sha256": "2ad90bb9a3f3a34ef70c78684d86590e3525d403d8ee19e47133c2108cdcf8e0"
+    },
+    {
+      "path": "assets/final_model/service_overlap_202507.md",
+      "sha256": "d15bc1453d9c741b6d54a87fdd3a328df3ad16fda7ad196f8b7c9e5243a34b27"
+    },
+    {
+      "path": "assets/final_model/uncertainty_202507.json",
+      "sha256": "44a29cdd09e1dcd76c053e1256afaa87166adaaa49fd76cc12bfaf0a3d675b4b"
+    },
+    {
+      "path": "assets/final_model/uncertainty_202507.md",
+      "sha256": "93576ac317d7048b46bce459c45cf4457c6636df01b1fa31b23bb60efc2f016e"
+    }
+  ]
+}

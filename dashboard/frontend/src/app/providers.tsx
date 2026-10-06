@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { FiltersProvider } from "@/components/filters/filters-context";
+import { AuthProvider } from "@/lib/auth";
 
 let browserQueryClient: QueryClient | undefined;
 
@@ -23,8 +24,10 @@ function getQueryClient() {
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <QueryClientProvider client={getQueryClient()}>
-      <FiltersProvider>{children}</FiltersProvider>
-    </QueryClientProvider>
+    <AuthProvider>
+      <QueryClientProvider client={getQueryClient()}>
+        <FiltersProvider>{children}</FiltersProvider>
+      </QueryClientProvider>
+    </AuthProvider>
   );
 }

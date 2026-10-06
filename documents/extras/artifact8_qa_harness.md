@@ -381,3 +381,62 @@ tolerance is percent-scale rather than tighter.
 
 `xls_reader` reads values, not formatting, dates, or formulas beyond their
 cached result, and it does not write. It is sized for this one publication.
+
+## 3. Notebook 8 and the release freeze (#239)
+
+### Notebook checks and `--execute`
+
+`artifact8_qa.py` also checks `notebooks/8_final_model.ipynb`. The committed file is checked as it
+stands: a notebook committed without outputs reports SKIP on the output checks, and a notebook that
+carries a full run is held to them. With `--execute` the notebook is re-run by `jupyter nbconvert` in a
+temporary folder, so the repository is not written to, and the fresh copy must pass every check.
+
+```bash
+pixi run qa-art8-execute        # python src/qa/artifact8_qa.py --execute --notebook-only
+```
+
+`--notebook-only` skips the identifier and Caderno checks, so the exit code reflects the notebook alone.
+
+| Check | What it establishes |
+| --- | --- |
+| `notebook_executed` | the code cells ran in order, counts 1..N, with none skipped |
+| `no_error_outputs` | no cell stored an error |
+| `no_stderr_outputs` | nothing was written to stderr |
+| `no_partner_fields_in_outputs` | no printed or displayed output names a partner market-share column |
+| `no_styler_reprs` | no table was saved as `<pandas.io.formats.style.Styler ...>`, which has no numbers |
+| `integrity_cell_all_true` | the three lock inputs and the decision record all matched the lock |
+| `no_absolute_paths` | no machine-specific path in the source or the outputs |
+
+The checks live in `src/qa/notebook8_checks.py` (standard library only) and are shared with the freeze.
+Two things are worth knowing. Without `--notebook-only` the harness still exits 1 on the
+`frozen_holdout_count` finding of section 1, which is expected until the ART-7 package is re-frozen. And
+`jupyter nbconvert` needs a kernel named `python3` that points at the project environment.
+
+### The freeze
+
+```bash
+pixi run freeze-art8-release    # once, on the commit that carries the full notebook run (re-runs it)
+pixi run check-art8-release     # later, on the art8-evidence tag, pinned to the frozen commit
+pixi run test-art8-freeze       # the script's own self-test, data-free
+```
+
+`scripts/freeze_art8_release_package.py` mirrors the Artifact 7 freeze. It fits and scores nothing. It
+checks that the pre-registration, the sensitivity declaration and the AutoML search match the hashes the
+out-of-time lock recorded and that the decision record names the same lock; that the committed notebook
+shows one clean full run; and that each reported number (the margin, every candidate's pooled and monthly error, the three
+kept-apart evidence values and the operational checks) is read from the lock or the decision record and
+printed by the notebook next to its own candidate or label. It then writes
+`assets/final_model/art8_release_manifest_2025.{json,md}`, which names the commit, the notebook hash and
+the hash of every tracked file under `assets/final_model/`.
+
+What the check proves depends on `--verify-execution`. Without it the committed notebook is shown to look
+like a clean run whose printed numbers match the lock, which a hand-edited file could imitate. With it the
+notebook is also re-run in a temporary folder, and the fresh run must be clean and print every reported
+number, so the committed outputs are backed by a real execution. `freeze-art8-release` always uses it.
+
+`--check` compares the current state with the committed manifest and ignores only the run time, the
+commit and the environment (which are recorded, so `--check` also works outside the pixi task).
+`--require-commit` pins it: the frozen commit must be an ancestor of `HEAD` and only the manifest may
+have changed since. Run it on the tag, not on `main`: the publication commit clears the notebook outputs, so the
+notebook no longer carries the run the manifest describes. The monthly panel files are rebuilt per machine
+and hash differently on each, so the script leaves them to the lock, which records them and says so.
