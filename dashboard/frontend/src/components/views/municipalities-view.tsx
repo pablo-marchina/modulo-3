@@ -139,7 +139,7 @@ function exportColumns(showObserved: boolean, showPredicted: boolean): ExportCol
 
 export function MunicipalitiesView() {
   const { filters: selected, focusMunicipality, setFocusMunicipality } = useFilters();
-  const { filters, ready } = useResolvedFilters(selected);
+  const { filters, ready, meta } = useResolvedFilters(selected);
   const municipalities = useMunicipalityOptions(filters.period, filters.uf);
   const municipality = resolveMunicipality(municipalities.options, focusMunicipality);
   const cellFilters = rowFilters({ ...filters, municipality });
@@ -158,7 +158,7 @@ export function MunicipalitiesView() {
       <FilterBar />
 
       <Section title="Municipality">
-        <QueryState query={municipalities} label="municipalities">
+        <QueryState query={municipalities} label="municipalities" dependsOn={meta}>
           {() =>
             municipalities.options && municipalities.options.length > 0 ? (
               <MunicipalityPicker options={municipalities.options} value={municipality} onChange={setFocusMunicipality} />

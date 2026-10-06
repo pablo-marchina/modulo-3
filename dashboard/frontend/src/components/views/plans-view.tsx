@@ -189,7 +189,7 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
 
 export function PlansView() {
   const { filters: selected, focusMunicipality, setFocusMunicipality } = useFilters();
-  const { filters, ready } = useResolvedFilters(selected);
+  const { filters, ready, meta } = useResolvedFilters(selected);
   const municipalities = useMunicipalityOptions(filters.period, filters.uf);
   const municipality = resolveMunicipality(municipalities.options, focusMunicipality);
   const planFilters = usePlanFilters(filters.period, ready);
@@ -233,7 +233,7 @@ export function PlansView() {
 
       <Section title="Selection">
         <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <QueryState query={municipalities} label="municipalities" compact>
+          <QueryState query={municipalities} label="municipalities" compact dependsOn={meta}>
             {() =>
               municipalities.options && municipalities.options.length > 0 ? (
                 <MunicipalityPicker options={municipalities.options} value={municipality} onChange={setFocusMunicipality} />
@@ -243,7 +243,7 @@ export function PlansView() {
             }
           </QueryState>
           <Basket selected={basket} onChange={setBasket} />
-          <QueryState query={planFilters} label="operator and plan codes" compact>
+          <QueryState query={planFilters} label="operator and plan codes" compact dependsOn={meta}>
             {(codes) => (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label htmlFor="plans-operator" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">

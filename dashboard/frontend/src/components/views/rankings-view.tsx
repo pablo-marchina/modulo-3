@@ -188,7 +188,7 @@ function exportColumns(crossService: boolean): ExportColumn<RankingRow>[] {
 
 export function RankingsView() {
   const { filters: selected } = useFilters();
-  const { filters, ready } = useResolvedFilters(selected);
+  const { filters, ready, meta } = useResolvedFilters(selected);
   const [level, setLevel] = useState<RankingLevel>("city");
   const [topN, setTopN] = useState<number | undefined>(TOP_N_OPTIONS[0]);
   const [paretoOnly, setParetoOnly] = useState(false);
@@ -222,7 +222,7 @@ export function RankingsView() {
       </Section>
 
       <Section title="Ranking">
-        <QueryState query={rankings} label="rankings">
+        <QueryState query={rankings} label="rankings" dependsOn={meta}>
           {(rows) =>
             rows.length === 0 ? (
               <TileEmpty>No data for this selection.</TileEmpty>

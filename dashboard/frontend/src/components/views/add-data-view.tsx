@@ -13,6 +13,7 @@ const STATUS_TITLES: Record<number, string> = {
   401: "The API key is missing or not valid.",
   409: "This month is already loaded.",
   422: "The file was not accepted. Fix the points below and upload it again.",
+  503: "Uploads are turned off on the public site. Load new months from a local deployment.",
 };
 
 function OutcomeMessage({ outcome, labelOf }: { outcome: UploadOutcome; labelOf: (period: string) => string }) {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { usesSyntheticData } from "@/lib/api/source";
 
 export const VIEWS = [
   { href: "/overview", label: "Overview" },
@@ -45,7 +46,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
         </nav>
       </aside>
-      <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 py-6 lg:px-8">{children}</main>
+      <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 py-6 lg:px-8">
+        {usesSyntheticData && (
+          <p role="note" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+            <span className="font-semibold">Synthetic data.</span> This build is not connected to the dashboard API, so
+            every figure is illustrative.
+          </p>
+        )}
+        {children}
+      </main>
     </div>
   );
 }

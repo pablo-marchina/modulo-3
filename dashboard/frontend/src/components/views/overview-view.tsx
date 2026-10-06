@@ -89,16 +89,21 @@ function SummaryTiles() {
     return content;
   };
 
-  if (potential.isError) {
+  // The summary waits for the metadata (it resolves the period), so a metadata failure is shown
+  // here too instead of leaving the tiles loading.
+  const failed = potential.isError ? potential : meta.isError ? meta : null;
+  if (failed) {
     return (
       <div
         role="alert"
         className="flex flex-col gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"
       >
-        <span>Could not load the summary for this selection.</span>
+        <span>
+          Could not load the summary for this selection. {failed.error instanceof Error ? failed.error.message : ""}
+        </span>
         <button
           type="button"
-          onClick={() => potential.refetch()}
+          onClick={() => failed.refetch()}
           className="self-start rounded-md border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100 sm:self-auto"
         >
           Try again

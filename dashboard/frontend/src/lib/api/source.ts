@@ -1,3 +1,4 @@
+import { createHttpSource } from "./http";
 import { mockSource } from "./mock";
 import type {
   ExportFile,
@@ -17,8 +18,8 @@ import type {
 } from "./types";
 
 /**
- * Every view reads data through this interface. Switching from the mock to the
- * dashboard API means adding an HTTP implementation here; the views do not change.
+ * Every view reads data through this interface. The HTTP source reads the dashboard API and the
+ * synthetic source stands in for it; the views do not know which one is in use.
  */
 export type DataSource = {
   getMeta(): Promise<Meta>;
@@ -34,4 +35,12 @@ export type DataSource = {
   uploadDataset(request: UploadRequest): Promise<UploadOutcome>;
 };
 
-export const dataSource: DataSource = mockSource;
+/**
+ * The dashboard API base URL, read at build time. When it is set the app reads the live API; when it
+ * is not, it runs on the synthetic source and says so on screen.
+ */
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || undefined;
+
+export const usesSyntheticData = API_BASE_URL === undefined;
+
+export const dataSource: DataSource = API_BASE_URL ? createHttpSource(API_BASE_URL) : mockSource;

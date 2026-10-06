@@ -2,7 +2,7 @@
 
 Web interface of the Care Potential Dashboard. It lets a non-technical user explore the estimated claims-based utilization of breast cancer care services in the North region of Brazil, by municipality, service, age and sex, together with the model behind the estimates.
 
-The app currently runs on a synthetic data source that follows the dashboard API contract and covers the full data domain. Every view works against it, so connecting the deployed backend only needs an HTTP implementation of the data source.
+The app reads the deployed dashboard API. When no API address is configured, it runs on a synthetic data source that follows the same contract, and every page says so.
 
 ## Stack
 
@@ -17,11 +17,28 @@ Requires Node.js 20.9 or later and npm.
 
 ```bash
 cd dashboard/frontend
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000. Keep port 3000: the API only accepts browser requests from the origins it lists, and `http://localhost:3000` is one of them. Without `.env.local`, the app runs on the synthetic data.
+
+## Configuration
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | `https://g03-dashboard-api.vercel.app` | Base URL of the dashboard API. Unset, the app uses the synthetic data source. |
+
+The value is read at build time and ends up in the browser bundle, so it must never hold a secret. Changing it requires a new build (on Vercel, a redeploy). The upload API key is not configuration: the person uploading types it in the Add new data form.
+
+## Deploying to Vercel
+
+1. In Vercel, import the repository and set **Root Directory** to `dashboard/frontend`. The framework is detected as Next.js; the build settings stay at their defaults.
+2. Under **Environment Variables**, add `NEXT_PUBLIC_API_BASE_URL` with the value above, for Production and Preview.
+3. Deploy, and note the production URL (for example `https://<project>.vercel.app`).
+4. Add that URL to `ALLOWED_ORIGINS` in the backend's Vercel settings and redeploy the backend. Until then the browser blocks every API request from the deployed site, and each view shows a "could not be reached" error.
+5. Open the URL and check that the Overview totals load and the synthetic data notice is absent.
 
 | Command | What it does |
 |---|---|
@@ -67,22 +84,26 @@ src/
     api/
       types.ts          response shapes of the dashboard API
       measures.ts       values paired with their evidence type
-      source.ts         data source interface used by every view
+      source.ts         data source interface and the choice of source
+      http.ts           data source that reads the dashboard API
       mock.ts           synthetic data source
+      export.ts         CSV export file built from table rows
       hooks.ts          TanStack Query hooks
       fixtures/         model cards copied from the backend snapshot
 ```
 
 ## Data layer
 
-Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`, which read from the data source in `src/lib/api/source.ts`. The current source is the synthetic one in `mock.ts`. Connecting the frontend to the dashboard API means adding an HTTP implementation of the same interface; the views do not change.
+Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`, which read from the data source in `src/lib/api/source.ts`. With `NEXT_PUBLIC_API_BASE_URL` set, that is the HTTP source in `http.ts`; without it, the synthetic source in `mock.ts`. Both implement the same interface, so the views do not know which one is in use.
+
+- Failed requests become errors with a message a user can read: the status and the server's `detail`, a timeout (30 seconds for reads, 2 minutes for uploads), or an unreachable server. Every view shows them with a retry button. A view whose queries wait for `/meta` shows the `/meta` error instead of loading forever.
 
 - `src/lib/api/types.ts` mirrors the response schemas of `dashboard/API.md` field by field.
 - `src/lib/api/measures.ts` pairs each value with its evidence type for display, using the `observed_evidence_type` and `predicted_evidence_type` the backend sends with each row.
 - `useResolvedFilters` resolves the reference period: the period selected in the filter bar, or the current period from `/meta` when none is selected. Queries wait for it, so a view never mixes several months.
 - The "Values shown" filter only decides which values a view displays. `rowFilters` keeps it out of the `/potential` request and its cache key, so changing it never refetches the same rows.
 - `/plans` always answers 200. Its envelope carries the tri-state gate (`PASS`, `WARN`, `BLOCK`) with the reason, the counted services, the operator and plan scope, the coverage report and the basket totals. With `BLOCK` it has no rows and the view shows the reason; with `WARN` it shows the warning and the rows. The operator and plan codes come from `/plans/filters`, and a code the selected period does not have is never sent.
-- `POST /datasets` errors (401, 409 and 422 with the list of messages) come back as an outcome rather than an exception, so the Add new data view can list each message as the server wrote it. A successful upload refreshes every cached query, so the new period appears in the selector without a page reload. The upload needs the server's API key, which the person uploading types in the form; the app sends it with that request only and never stores it or ships it in the code.
+- `POST /datasets` errors (401, 409 and 422 with the list of messages, and 503 when the server has uploads turned off, as on the public deployment) come back as an outcome rather than an exception, so the Add new data view can list each message as the server wrote it. A successful upload refreshes every cached query, so the new period appears in the selector without a page reload. The upload needs the server's API key, which the person uploading types in the form; the app sends it with that request only and never stores it or ships it in the code.
 - The municipality picked in the Municipalities view is kept apart from the shared filters, so a closer look at one place never narrows the Overview totals or the rankings. When none is picked, or the picked one is outside the selected state, the view opens on the municipality with the most expected events.
 
 The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, every cell has a predicted rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. June 2025 has no rows for Roraima at age Unknown, so the empty state can be reached. The release gate is open with the backend's current reason, since it is open today. As in the backend, the plan mix is loaded for July 2025 only, so June 2025 and any uploaded month show the plans layer as `BLOCK`. Synthetic municipality RR-3 is small, so its strata have thin census support and its plans layer shows `WARN`. An uploaded month is validated with a subset of the backend's rules and kept in memory until the page is reloaded; the synthetic source does not check the API key, so the 401 message only appears against the real server. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
@@ -91,7 +112,7 @@ The synthetic data keeps the properties of the real modeling table: most cells h
 
 Municipalities and Rankings export the table on screen as CSV through `exportTable` in the data source. The request names the endpoint whose rows are exported (`potential` or `rankings`), the same filters the view used, and the columns to write, so the file has the same rows as the table. It has every column shown on screen plus the columns that make a row usable on its own: the period, the municipality code and name, the state, the observed claim count and the model version. Evidence types, shown on screen as badges, become their own columns.
 
-The backend has no export endpoint yet, so the synthetic source builds the file in the browser from the same rows. The proposed endpoint is `GET /export?table=potential|rankings&<the endpoint's filters>&columns=<field names>`, answering `text/csv`; connecting it only changes the data source. The CSV writer prefixes text cells that start with `=`, `+`, `-` or `@`, so a spreadsheet never evaluates a cell as a formula, and the file starts with a byte order mark so accented names open correctly.
+The backend has no export endpoint yet, so both data sources build the file in the browser from the same rows (`export.ts`). The proposed endpoint is `GET /export?table=potential|rankings&<the endpoint's filters>&columns=<field names>`, answering `text/csv`; connecting it only changes the data source. The CSV writer prefixes text cells that start with `=`, `+`, `-` or `@`, so a spreadsheet never evaluates a cell as a formula, and the file starts with a byte order mark so accented names open correctly.
 
 ## Overview summary
 
@@ -104,7 +125,7 @@ The summary tiles are computed in `src/lib/overview.ts` from the cells that matc
 
 A selection with no data shows an empty state instead of a zero. In the synthetic data, choose June 2025, Roraima and age Unknown to see it.
 
-The totals assume the whole selection arrives in one response. `/potential` returns at most `limit` rows (25,000 by default) and reports the full count in `X-Total-Count`. The HTTP data source must check that header, or the overview must move to an aggregated endpoint, before a selection can exceed that limit.
+The totals need the whole selection in one response. The HTTP source asks `/potential` for its maximum of 100,000 rows (the full North region table for one period has about 20,000) and refuses to show totals from a partial response: the view shows an error asking to narrow the filters. It compares the rows received with `X-Total-Count`. The API does not list that header in `expose_headers` yet, so the browser cannot read it, and the source treats a response that fills the limit as partial instead. Exposing the header on the backend makes the check exact.
 
 ## Model and method
 
