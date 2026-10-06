@@ -484,41 +484,43 @@ This closes the loop by feeding Roberto's Gather phase: the prioritized list arr
 
 #### 4.1.8. Privacy Policy
 
-**Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
+**Project:** TAPI: Predictive Model of Potential Patient Demand (Pathways, Group 03)
 
 **1. General Information**
 
-This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD [22]. The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
+This privacy policy explains how the TAPI project, developed by Group 03 (Pathways) in partnership with Daiichi Sankyo, processes the data used by the solution. It complies with Law No. 13.709/2018, the Brazilian General Data Protection Law (LGPD) [22]. The project is academic, developed within the Artificial Intelligence module at Inteli, and delivers three outputs: a predictive model of claims-based utilization of specialized healthcare services, expressed as events per 1,000 beneficiaries of non-vertically integrated health insurance operators in the North region; a prediction base built from that model; and a public dashboard that displays both. The initial clinical scope is oncology, focused on the breast cancer treatment journey.
 
 
 **2. Collected Data**
 
 The solution does not collect personal data from end users. In terms of the two categories defined by the template:
 
-Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
-Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
+Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users. Adding a new month of data is restricted to the team through an API key and takes a table in the project's own format.
+Automatically collected data: none by the project. The dashboard's hosting providers (Vercel for the application and Neon for the database) may keep standard technical request logs under their own policies; the project does not use them.
 
-The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
+The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a Google Drive folder, whose handling is set out in item 9. These datasets contain aggregated and anonymized information and do not identify individual patients.
 
 **3. Purpose of Processing**
 
-The sole purpose of processing this data is the development of a predictive model and a supporting dashboard that estimate the potential number of patients who may require specialized healthcare services per region and service line. This supports strategic, data-driven decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
+The data is processed only to build and evaluate the predictive model, the prediction base and the dashboard, which estimate where specialized healthcare services are likely to be used, by municipality, service line, age bucket and sex. The outputs count claims-based healthcare events, not unique patients. They support strategic decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
 
 **4. Storage and Retention**
 
-Location: cloud services (the project's private GitLab repository and Google Drive), with access restricted to members of the academic team and the supervising professors at Inteli.
+Location: the project's private GitLab repository (code, documentation and aggregated results built from public ANS data), Google Drive (the prediction base and the team's copy of the partner export), and the dashboard's own hosting, which is Vercel for the application and Neon for the database and holds only PUBLIC_ACADEMIC data (item 9). Access to the repository and to the partner export is restricted to members of the academic team and the supervising professors at Inteli. The dashboard itself is public.
 Duration: the data is retained only for the duration of the project and is deleted or anonymized upon its conclusion.
 
 **5. Data Sharing**
 
-The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
+The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli, and how the team's copy is shared is set out in item 9. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
 
 **6. Data Security**
 
 To ensure the confidentiality and security of the data, the following measures are adopted:
 
-Access control: only team members and supervising professors have access to the data, through institutional accounts.
-Private repositories: the project's code and artifacts are kept in private repositories, not publicly accessible.
+Access control: only team members and supervising professors have access to the partner data, through institutional accounts.
+Private repository: the project's code and committed artifacts are kept in a private repository, not publicly accessible. The only public surface is the dashboard, which serves PUBLIC_ACADEMIC data only (item 9).
+Separation by class: the classification in item 9 decides where each artifact may be stored, and `.gitignore` blocks the data file formats and the `data/` tree (the file itself is the list).
+Credentials: the Neon connection string, the dashboard API key and the Drive folder link belong to no class and are never published. They live only in each member's git-ignored `.env` file and in Vercel's environment settings, never in a notebook, a tracked file or a merge request.
 Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
 
 **7. Data Subject Rights**
@@ -529,6 +531,40 @@ Under the LGPD, data subjects have the right to access, correct, delete, and wit
 
 - Name: Leonardo Guedes Paiva Blagevitch
 - Email: leonardo.blagevitch@sou.inteli.edu.br
+
+**9. Data Classification and Publication Rules**
+
+Every output of the final model, the dashboard and the data pipeline carries one of three classes. The class follows from what the artifact was built from, not from where it is stored. Supporting files that the table does not name (tests, the README, environment and CI configuration, templates and the team's figures) are PROJECT_INTERNAL by default.
+
+- PUBLIC_ACADEMIC: built only from the public ANS data [23] (the TISS/TUSS claims, the beneficiary census and the plan registry) or from the project's own code and models. This includes aggregates and model outputs computed from that data, such as the prediction base and the evaluation results. It may be published and may be deployed on the public dashboard.
+- PROJECT_INTERNAL: the team's working material (code, configuration, notebooks, documentation and logs). It stays in the private repository and is not published as a data product.
+- PARTNER_CONFIDENTIAL: anything built from the partner's market-share export, in whole or in part. Its rows, provider names, provider identifiers and shares are never committed to git, never deployed publicly and never shown on the dashboard. The one exception is a counts-only quality report: aggregate counts with no provider name, no provider identifier and no per-provider share may be committed to the private repository. It keeps the class PARTNER_CONFIDENTIAL and is never deployable.
+
+Aggregates follow one rule. A result that takes the partner's export as an input keeps the class PARTNER_CONFIDENTIAL even when it is aggregated. An aggregate is PUBLIC_ACADEMIC only if it can be recomputed from public ANS data alone.
+
+What may be deployed publicly: only PUBLIC_ACADEMIC data. The dashboard application code is PROJECT_INTERNAL and is deployed as code, carrying no data of its own; the data it serves comes from the database and from the bundled files named in the table. Three mechanisms keep the classes apart. First, `.gitignore` keeps data file formats out of git. Second, the dashboard backend's `app/confidentiality.py` is the single place that defines which columns and source paths are partner-confidential, and it refuses them before anything reaches the database (`dashboard/API.md` describes it). Third, merge request review, because the repository has no deploy job that checks a class by itself; the CI jobs `no-private-drive-links` and `no-committed-secrets` only cover links and credentials.
+
+What stays local: the whole `data/` tree and the generated files under `outputs/`. `.gitignore` blocks the data file formats and the whole `data/` tree (see the file for the full list), which keeps raw and partner data out of git. Executed notebook outputs are cleared in the release commit, so that an output showing partner rows is never published.
+
+How the team's copy of the partner export is shared: the team works only from its own copy, kept in a separate Drive folder restricted to named Inteli accounts, which are the team members and the supervising professors. It is not open to the whole Inteli domain and never to "anyone with the link", and an Inteli account that is not on the list is denied. The repository contains no link to the partner's folder or to the team's copy, and no committed report names a provider. Each team member downloads the zip once into `data/raw/partner/`, which is git-ignored, or, on Colab, reads it through a Drive shortcut named `partner_restricted`. Access is granted per account.
+
+The table below gives the class of every output of the final model, the dashboard and the data pipeline. Where a path falls under two rows, the more specific row applies: the partner-derived tables in `data/interim/` are PARTNER_CONFIDENTIAL even though the rest of that folder is PUBLIC_ACADEMIC, and the code in `src/` is PROJECT_INTERNAL even where it produces PUBLIC_ACADEMIC outputs.
+
+| Output | Location | Class | Public deployment | Enforced by |
+|---|---|---|---|---|
+| Raw ANS sources (TISS/TUSS claims, beneficiary census, plan registry) | `data/raw/ans/`, git-ignored | PUBLIC_ACADEMIC | No, kept local | `.gitignore` |
+| Partner market-share export (zip and extracted files) | `data/raw/partner/`, git-ignored, and the Inteli-restricted Drive folder | PARTNER_CONFIDENTIAL | No | `.gitignore`, `confidentiality.py`, the Drive access list |
+| Tables derived from the partner export (market share, market structure, network extract) | `data/interim/market_share_*`, `data/interim/market_structure_*` and `data/interim/network/`, git-ignored | PARTNER_CONFIDENTIAL | No | `.gitignore`; `confidentiality.py` refuses the `market_share_*` and `market_structure_*` paths, while `data/interim/network/` relies on `.gitignore` and merge request review |
+| Analysis-ready ANS tables, the V2 modeling table and the monthly 2025 panel | `data/interim/`, git-ignored | PUBLIC_ACADEMIC | Aggregates only, through the dashboard store | `.gitignore` |
+| Model results and evidence: pre-registration, AutoML search, metrics by service, uncertainty, segmentation, learning curve, overfitting diagnostics, out-of-time lock, model comparison (including its release manifest and sealed-holdout lock), hypotheses and exploration figures | `assets/final_model/`, `assets/model_comparison/`, `assets/modeling/`, `assets/hypotheses/`, `assets/data_exploration/`, `assets/data_preprocessing/` | PUBLIC_ACADEMIC | Yes | Merge request review |
+| Plan by municipality potential (census post-stratification) | `assets/business/` | PUBLIC_ACADEMIC | Yes | Merge request review |
+| Prediction base files (CSV and XLSX) and the uncertainty tables | `outputs/` (including `outputs/uncertainty/`), git-ignored, and the team Drive | PUBLIC_ACADEMIC | Yes, through the dashboard upload | `.gitignore`, `confidentiality.py` at upload |
+| Dashboard data in the database and API responses (`periods`, `potential`, `segments`, `plan_mix`, `model_card`) | the Neon database | PUBLIC_ACADEMIC | Yes | `confidentiality.py` at ingestion |
+| Data bundled with the dashboard backend: model cards, the ART 7 gate snapshot and the synthetic fixture | `dashboard/backend/app/data/*.json`, `dashboard/backend/app/fixtures/synthetic_202507.json` | PUBLIC_ACADEMIC | Yes | Merge request review (the fixture builder states it carries no partner field) |
+| Identifier and network gate reports (counts only) | `assets/data_quality/`, committed | PARTNER_CONFIDENTIAL | No | Merge request review of the counts-only rule |
+| Any provider-level or allocation output that uses the market share | local only | PARTNER_CONFIDENTIAL | No | `.gitignore`, merge request review |
+| Code, configuration and notebooks, including the dashboard application code | `src/`, `scripts/`, `config/`, `notebooks/`, `dashboard/` | PROJECT_INTERNAL | Dashboard application code deploys as code and holds no data; the data it bundles is in the row above | `no-committed-secrets` and `no-private-drive-links` in CI, merge request review |
+| Documentation and team logs | `documents/` | PROJECT_INTERNAL | No | Merge request review |
 
 The TAPI project reaffirms its commitment to the ethical and secure use of data, ensuring that it is processed exclusively for the proposed purposes and deleted at the end of the established period.
 
