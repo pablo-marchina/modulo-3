@@ -28,6 +28,7 @@ from temporal import (  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import build_multi_year_panel as multiyear  # noqa: E402
+import build_panel_v2_multi as multiyear_v2  # noqa: E402
 
 
 def _synthetic_series(series_count=2, months=8):
@@ -225,6 +226,12 @@ class MultiYearTests(unittest.TestCase):
             )
         )
         self.assertEqual(len(multiyear.expected_sources("AC", "202401")), 5)
+
+    def test_multiyear_v2_configuration(self):
+        months, raw_rel, out_rel = multiyear_v2.configure([2023, 2024])
+        self.assertEqual((months[0], months[-1], len(months)), ("202301", "202412", 24))
+        self.assertEqual(raw_rel.as_posix(), "data/raw/ans/panel_2023_2024")
+        self.assertEqual(out_rel.as_posix(), "data/interim/panel_2023_2024")
 
 
 class DiagnosticsTests(unittest.TestCase):

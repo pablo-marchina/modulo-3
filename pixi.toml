@@ -71,11 +71,12 @@ temporal-freeze = "python src/temporal/run.py --freeze"
 temporal-report = "python src/temporal/report.py"
 # Fork A: global count/seasonal models (Poisson GLM) vs the benchmark, over validation.
 temporal-global = "python src/temporal/run.py --global"
-# Multi-year ANS panel download (needs a longer history for seasonality).
+# Multi-year ANS panel download + V2 build (needs a longer history for seasonality).
 panel-multi = "python scripts/build_multi_year_panel.py"
+panel-multi-v2 = "python scripts/build_panel_v2_multi.py"
 # Data-free: every self-check and test builds synthetic series and never reads data/ or the
 # validation/final partitions, so CI runs the same command a developer runs.
-test-temporal = "python -m unittest discover -s tests -p test_temporal.py && python src/temporal/run.py --selfcheck"
+test-temporal = "python -m unittest discover -s tests -p test_temporal.py && python src/temporal/run.py --selfcheck && python scripts/build_multi_year_panel.py --selfcheck && python scripts/build_panel_v2_multi.py --selfcheck"
 
 # Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
 # census and modeling data, then writes outputs/business/*.csv plus the committed summary
