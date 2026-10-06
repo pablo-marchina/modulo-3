@@ -56,6 +56,10 @@ explain-final-model = "python scripts/build_final_model_explainability.py"
 # request !191 and the committed Artifact 7 files, and never reads data/. It needs that lock present in
 # the working tree: a clean checkout fails until !191 is merged (or this branch is rebased onto it).
 test-explainability = "python scripts/validate_art8_explainability.py"
+# Data-free: the generator's synthetic selfcheck builds the frame, payload and figures in memory and
+# writes only to a temporary directory, so unlike `test-explainability` it never reads the lock or
+# any project data. This is the explainability check CI can run on a clean checkout.
+test-explainability-selfcheck = "python scripts/build_final_model_explainability.py --selfcheck"
 
 # MVP prediction base: consolidates the frozen model's out-of-fold and sealed evidence into the
 # partner-facing table. It refits nothing and rescores no decision: it reproduces the frozen

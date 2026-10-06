@@ -122,8 +122,8 @@ because those strata observed no claims.
 The observed rate is `1000 * sum(claim_count) / sum(exposure)` on the same July development rows the
 table was fit on. The standardized rate is the `category` effect from section 2. Because exposure is
 one value per (municipality, age bucket, sex) cell shared by the five services, the observed and
-standardized rates coincide to the last digit for every service; both are reported so the check is
-visible.
+standardized rates agree to the precision reported here for every service; both are reported so the
+check is visible.
 
 Source: `explainability_final_202507.json` -> `service_rate_summary[]`.
 
@@ -185,14 +185,15 @@ The pooled error is 0.6652 events per 1,000 links, and it rises overall from 0.4
 1.0586 in 2025-12, with a dip in 2025-10 (0.4957, below 2025-09's 0.5373). November and December are
 the two weakest months, consistent with the year-end dip in breast-imaging activity reported in
 `seasonality_2025.md` (2025-11 seasonal index 0.836, 2025-12 index 0.689, the two months holding
-74.5% of the breast-imaging X2). Both the rate table and the challenger degrade there. The two models
-are close: `automl_champion` wins August (0.4533 vs 0.4558) and November (0.7753 vs 0.7770), while the
-rate table wins September, October and December, so the rate table keeps the pooled lead (0.6652 vs
-0.6688). The error is concentrated in `breast_imaging` (3.1608 pooled), the one service whose observed
-rate is not near zero; the four rare services average well under 0.1, where predicting close to zero
-is already accurate. The per-service figures and the challenger overlay in figures 3 and 4 are drawn
-from the lock's raw `results[]`, and the verifier re-checks that those raw rows equal the extracted
-`out_of_time_errors` and `challenger_out_of_time_errors` entries.
+74.5% of the breast-imaging X2; cause not identified in `seasonality_2025.md`). Both the rate table
+and the challenger degrade there. The two models are close: `automl_champion` wins August (0.4533 vs
+0.4558) and November (0.7753 vs 0.7770), while the rate table wins September, October and December,
+so the rate table keeps the pooled lead (0.6652 vs 0.6688). The error is concentrated in
+`breast_imaging` (3.1608 pooled), the one service whose observed rate is not near zero; the four rare
+services average well under 0.1, where predicting close to zero is already accurate. The per-service
+figures and the challenger overlay in figures 3 and 4 are drawn from the lock's raw `results[]`, and
+the verifier re-checks that those raw rows equal the extracted `out_of_time_errors` and
+`challenger_out_of_time_errors` entries.
 
 ## 5. Earlier Artifact 7 explainability: `REUSED`, not recalculated
 
