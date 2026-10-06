@@ -41,3 +41,13 @@ Short summary of the audit of `documents/temporal/*.md`. Full detail in
   exist; TISS 404). Build and lock them before any final run; never substitute a seen month.
 - **No candidate has been run under Addendum 01**; no adoption decision exists.
 - All work is local: 3 audit/addendum/Part C commits + tags, **nothing pushed, no MR**.
+
+## Combination (exploratory, post-hoc)
+`assets/temporal/temporal_combination_exploratory.md` (`pixi run temporal-combination`): combining the
+benchmark with a **restricted level-ETS** (alpha=0.3) via `w*benchmark + (1-w)*ets` or the shrinkage
+form. On **development** the blends gain strongly (w=0.5: +18.2% pooled, +9.2% unweighted). On the
+**weakly contaminated validation** (2024-11/12) the blends are only mildly positive on the pooled
+metric (w=0.5: +4.5%) but **still negative/marginal unweighted** (-3.0%), **concentrated** (0.95) and
+the CI spans zero. So a blend beats default AutoETS on validation (-9.2%) and is the least-bad
+candidate, but it is **not yet a robust gain** --- this is what finalist **V2** is pre-registered to
+test on the clean final.

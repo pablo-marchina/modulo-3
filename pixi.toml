@@ -78,6 +78,8 @@ temporal-robustness = "python src/temporal/robustness.py"
 temporal-robustness-multi = "python src/temporal/robustness.py --tag multiyear --protocol config/temporal_protocol_multiyear.json --panel data/interim/panel_2023_2024/modeling_panel_v2_2023_2024.csv"
 # Part C exploratory diagnostic (development only; cannot support adoption).
 temporal-exploratory = "python src/temporal/exploratory.py"
+# Exploratory combination diagnostic (benchmark + restricted level-ETS blends; not adoption).
+temporal-combination = "python src/temporal/combination.py"
 # Multi-year ANS panel download + V2 build (needs a longer history for seasonality).
 panel-multi = "python scripts/build_multi_year_panel.py"
 panel-multi-v2 = "python scripts/build_panel_v2_multi.py"
