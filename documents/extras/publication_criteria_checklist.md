@@ -37,16 +37,16 @@ Source: Project Office publication criteria sheet, Module 3 (predictive), one ro
 
 | # | Criterion | Severity | Status | Evidence | Owner | Day |
 |---|---|---|---|---|---|---|
-| 3.1 | Project name and group name | blocking | partial | Project name and "Group 03" present; "Pathways" missing | Leonardo | D4 |
-| 3.2 | Members, advisor and instructors | caveat | fail | Members listed; advisor and instructors missing (names from Guilherme) | Leonardo | D4 |
-| 3.3 | LinkedIn or portfolio link for every member, present and correct | caveat | fail | No links yet; each member sends theirs to Leonardo | Leonardo | D4 |
-| 3.4 | Short description, 150 to 600 words | blocking | verify | `Description` section, rewritten for the final model and the dashboard | Leonardo | D4 |
-| 3.5 | Demo video up to 2 minutes, narrated and subtitled, on YouTube, link works | blocking | fail | Video recorded by Maria Clara; link slot in the README | Maria Clara, Leonardo | D7, D4 |
-| 3.6 | Folder-structure section matches the repo | blocking | fail | Section must list every root folder: `assets/`, `dashboard/`, `data/`, `documents/`, `notebooks/`, `scripts/`, `src/`, `tests/` | Leonardo | D4 |
-| 3.7 | Following "Running the project", the notebook works | blocking | verify | Fresh Colab runtime following only the README | Maria Clara | D8 |
-| 3.8 | Release history, at least one entry per sprint | caveat | fail | `Release History` describes Git history only; add Sprints 1 to 5 | Leonardo | D4 |
+| 3.1 | Project name and group name | blocking | pass | README title and the "Group 03 - Pathways" heading | Leonardo | D4 |
+| 3.2 | Members, advisor and instructors | caveat | pass | `Team Members` and `Advisor and Instructors` sections | Leonardo | D4 |
+| 3.3 | LinkedIn or portfolio link for every member, present and correct | caveat | pass | All eight members, the advisor and the five instructors link to LinkedIn | Leonardo | D4 |
+| 3.4 | Short description, 150 to 600 words | blocking | pass | `Description` rewritten in plain language for the final model and the dashboard (362 words) | Leonardo | D4 |
+| 3.5 | Demo video up to 2 minutes, narrated and subtitled, on YouTube, link works | blocking | in progress | Slot in `Demo Video`; link added when the video is published | Maria Clara, Leonardo | D7, D4 |
+| 3.6 | Folder-structure section matches the repo | blocking | pass | `Project Structure` lists every root folder, including `config/` | Leonardo | D4 |
+| 3.7 | Following "Running the project", the notebook works | blocking | verify | `Running the Project` opens with notebook 8 on Colab or locally; a fresh Colab run following only the README is still to do | Maria Clara | D8 |
+| 3.8 | Release history, at least one entry per sprint | caveat | pass | `Release History` has one entry for each of Sprints 1 to 5 | Leonardo | D4 |
 | 3.9 | License is Creative Commons Attribution 4.0 International | blocking | pass | `License` section with the CC BY 4.0 badge | Leonardo | D8 |
-| 3.10 | Project name and Inteli named in the license | blocking | verify | License line names the project and Inteli; its title link to point at this repository | Leonardo | D4 |
+| 3.10 | Project name and Inteli named in the license | blocking | pass | License line names the project and Inteli, and its title links to this repository | Leonardo | D4 |
 
 ## 4. Notebooks
 

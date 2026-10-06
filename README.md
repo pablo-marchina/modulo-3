@@ -30,11 +30,13 @@
 
 ## 📝 Description
 
-This project estimates potential demand for specialized healthcare services on behalf of Daiichi Sankyo, a Japanese pharmaceutical company with operations in Brazil. The company can already estimate demand when a health insurance operator is vertically integrated with the care provider, because both share a corporate group and a direct data link. Most of the market is not vertically integrated, and without that link the company cannot anticipate how much care a region and a patient profile are likely to need.
+This project, by Pathways (Group 03), builds a predictive model and a dashboard for Daiichi Sankyo, a Japanese pharmaceutical company with operations in Brazil. They show where specialized breast-cancer care is likely to be used by people with private health insurance in Brazil's North Region. The company can already estimate this when an insurer and its hospitals belong to the same group and share data. Most insurers in the region do not, and for them the company had no way to tell how much care a city and a patient profile are likely to need.
 
-The model predicts `rate_per_1000`, the healthcare events billed for a profile per 1,000 active beneficiaries. This is an administrative, claims-based utilization proxy for demand, not a count of unique patients. It works at the grain of beneficiary municipality, service, age bucket and sex. The clinical scope is oncology, specifically the breast cancer treatment journey, and the geographic scope is Brazil's North Region. Only classical machine learning is used: a transparent stratified-rate benchmark is compared with Poisson Regression, Decision Tree, Random Forest, Histogram Gradient Boosting with Poisson loss, Gradient Boosting and one champion from a classical-learners-only automatic search. Because the held-out municipalities were already used once in the model comparison, the final model is chosen by a pre-registered, one-shot out-of-time test on August to December 2025. That test has not run yet: it runs at the end of Sprint 5, and the chosen model is named here once it has (placeholder, to be filled at release). Until then, the recommendation is the stratified-rate benchmark from the July comparison.
+The project answers that with public data from the National Regulatory Agency for Private Health Insurance (ANS), which records the healthcare events billed to private insurers. For each municipality, type of care (imaging, biopsy and diagnostics, radiotherapy, hormonal and targeted therapy, and other procedures), age group and sex, the model estimates how many of these events to expect per 1,000 insured people. It measures billed care, not individual patients: one person can generate several events, and care paid out of pocket or delivered by the public health system (SUS) is outside the data.
 
-The project delivers three things. The first is a prediction base (Excel/CSV) of estimated utilization per municipality, service, age and sex. The second is a basic interactive dashboard with region and profile filters, built under `dashboard/` as a FastAPI backend that serves the model output and a Next.js frontend that reads the deployed API (see the Artifact 8: Dashboard API section and `dashboard/frontend/README.md`). The third is documented source code (Jupyter/Colab notebooks) covering data treatment, exploratory analysis, model comparison and the final model. The data pipeline combines ANS/TISS claims data with the partner's own market-share exports. Raw and partner data are never committed to this repository, per the data-protection commitment described in `documents/documentation.md` and enforced by `.gitignore`.
+Several machine learning models, including an automatic search over many model types, were compared with a simple table of average rates by state, type of care, age group and sex. To choose fairly, the team fixed the rules in advance and tested every candidate once on five months none of them had seen, August to December 2025. No model beat the table by the agreed margin, and the table was the most accurate overall on those months, so the final model is the table itself: easy to explain and easy to check.
+
+The project delivers three things: a prediction base, a spreadsheet with the expected events and rates for every municipality, type of care, age group and sex; a live dashboard at https://g03-dashboard.vercel.app, which shows the estimates by region and profile, ranks municipalities and lets the team add new months of data; and documented notebooks, ending in `notebooks/8_final_model.ipynb`, that show how every result was produced. The partner's own market data is confidential: it is never stored in this repository or shown on the dashboard.
 
 ## 🎥 Demo Video
 
@@ -48,7 +50,9 @@ Root folders and files:
 
 - <b>README.md</b>: this file, a general guide to the project.
 
-- <b>assets</b>: images, media and the generated evidence behind the documentation and notebooks (`assets/final_model/` for Artifact 8, `assets/model_comparison/` for the frozen Artifact 7 release, `assets/dashboard/screenshots/` for the dashboard views, and one folder per earlier notebook).
+- <b>assets</b>: images, media and the generated evidence behind the documentation and notebooks (`assets/final_model/` for Artifact 8, `assets/data_quality/` for the count-only identifier and network gate summaries, `assets/model_comparison/` for the frozen Artifact 7 release, `assets/dashboard/screenshots/` for the dashboard views, and one folder per earlier notebook).
+
+- <b>config</b>: thresholds committed before a run, such as the identifier and network gate thresholds in `config/gates_v2.json`.
 
 - <b>dashboard</b>: the interactive dashboard. `dashboard/backend/` is the FastAPI service (contract in `dashboard/API.md`) and `dashboard/frontend/` is the Next.js web interface. Its own icons and UI assets stay inside this folder.
 
@@ -56,19 +60,26 @@ Root folders and files:
 
 - <b>documents</b>: the project documentation (`documents/documentation.md`, the master report) and supporting documents in `documents/extras/`.
 
-- <b>notebooks</b>: the Jupyter/Colab notebooks, numbered in execution order (data download, data pipeline, exploration, preprocessing, hypotheses, modeling and the Artifact 7 model comparison).
+- <b>notebooks</b>: the Jupyter/Colab notebooks, numbered in execution order (data download, data pipeline, exploration, preprocessing, hypotheses, modeling and the Artifact 7 model comparison), plus `normal_distribution_hypothesis_testing.ipynb`, the normality and scaling analysis.
 
 - <b>scripts</b>: command-line entry points behind the `pixi` tasks, such as the data rebuild, the reproduction, release and publication checks, the AutoML search and the 2025 panel builder.
 
-- <b>src</b>: reusable Python code. `src/evaluation/` holds the shared metrics module, `src/final_model/` the Artifact 8 code (configuration, scoring contract, overfitting diagnostics, uncertainty, segmentation, metrics by service), `src/qa/` the QA harnesses and `src/audit/` the temporal-coverage audit.
+- <b>src</b>: reusable Python code. `src/evaluation/` holds the shared metrics module, `src/final_model/` the Artifact 8 code (configuration, scoring contract, overfitting diagnostics, uncertainty, segmentation, metrics by service, seasonality), `src/business/` the plan-by-city post-stratification, `src/reporting/` the prediction-base Excel writer, `src/qa/` the QA harnesses and `src/audit/` the temporal-coverage audit and the identifier and network gates.
 
-- <b>tests</b>: data-free tests that run without project data, on synthetic fixtures only. They cover the scoring contract, post-stratification conservation, the ranking Pareto columns, identifier normalization, upload validation and the panel builders.
+- <b>tests</b>: data-free tests that run without project data, on synthetic fixtures only. They cover the scoring contract, the 2025 panel builders, seasonality, the out-of-time test and the final decision rule, post-stratification conservation and provider allocation, the ranking and its Pareto columns, identifier normalization and the network gates, upload validation and the monthly refresh, the final figures and the Colab explorer.
 
 - <b>pixi.toml</b> and <b>pixi.lock</b>: the environment and the task definitions; <b>.env.example</b>: the names of the environment variables to set locally; <b>.gitignore</b>, <b>.gitattributes</b>, <b>.gitlab-ci.yml</b> and <b>.gitlab</b>: repository and CI configuration.
 
 ## 💻 Running the Project
 
-This project manages its environment with [pixi](https://pixi.sh). Locally:
+**See the results without running anything.** The dashboard is live at https://g03-dashboard.vercel.app.
+
+**Run the final model notebook.** `notebooks/8_final_model.ipynb` presents the final model and the evidence behind it. It reads only result files already committed under `assets/`, so it needs no ANS or partner data and no download.
+
+- **On Google Colab:** download the repository from GitLab (Code, then download the source code as a ZIP), unzip it, rename the folder to `inteli-g03` and upload it to your Google Drive, so its path is `MyDrive/inteli-g03/`. Open `notebooks/8_final_model.ipynb` from there in Colab and choose Runtime, then Run all. The setup cell mounts Drive and installs the one package Colab lacks. Colab link: TODO, added at release.
+- **Locally:** install [pixi](https://pixi.sh) and run `pixi install` from the repository root, then open the notebook in VS Code with the pixi-managed Python interpreter selected and run all cells.
+
+**Rebuild everything from the data.** The full pipeline, from the ANS download to the model comparison, uses the [pixi](https://pixi.sh) environment. Locally:
 
 1. Install pixi, then run `pixi install` from the repo root to set up the environment declared in `pixi.toml`/`pixi.lock` (pandas, numpy, scipy, matplotlib, seaborn, scikit-learn, and the notebook tooling).
 2. Run `pixi run jupyter lab` (or open the notebooks in VS Code with the pixi-managed Python interpreter selected).
@@ -98,6 +109,12 @@ The Artifact 8 code lives in `src/final_model/` and runs through `pixi` tasks (`
 | `pixi run metrics-by-service` | Writes the per-service metrics and the event-overlap audit. |
 | `pixi run segment-municipalities` | Groups municipalities into three segments, shown next to the supervised estimate. |
 | `pixi run build-panel-2025` | Downloads the 2025 monthly ANS panel (about 1 GB) into the git-ignored `data/raw/ans/panel_2025/` and checks that every file is complete. `build-panel-2025-cached` only validates. |
+| `pixi run build-panel-v2-2025` | Builds one V2 modeling table per 2025 month by re-running the frozen July recipe (Git-ignored, under `data/interim/panel_2025/`) and writes the committed manifest `assets/modeling/manifests/panel_2025_manifest.json`. |
+| `pixi run seasonality-2025` | Descriptive scan of whether each service's rate moves across the 2025 months by more than sampling noise; writes the report and figure to `assets/final_model/`. Nothing is fitted or predicted. |
+| `pixi run build-prediction-base` | Builds the MVP prediction base, one row per period, municipality, service, age and sex, scored by the frozen stratified rate table (out of fold for development rows, sealed for holdout rows). The workbook stays out of Git; its summary is `assets/final_model/prediction_base_202507.json`. |
+| `pixi run post-stratify-plan` | Splits the July 2025 municipality potential across operators and plans using the ANS beneficiary census. A post-stratification, not a model of plan behavior. |
+| `pixi run network-gates` | Grades the identifier and network gates (PASS, WARN, BLOCK) on the re-extracted partner network (`pixi run extract-network` first, written to the Git-ignored `data/interim/network/`) and writes count-only summaries to `assets/data_quality/`. Needs the partner export locally. |
+| `pixi run download-ans-caderno` | Downloads the ANS Caderno de Informação editions used as coverage context into the Git-ignored `data/raw/ans/caderno/`. |
 
 The pre-registration that fixes how the final model is chosen is in `assets/final_model/preregistration_art8.md`.
 
@@ -174,7 +191,7 @@ It checks the required folders, the data-protection `.gitignore` patterns, that 
 
 The repository history documents sprint evolution through Git commits and merge requests. Each sprint below lists what it released; the Artifact 7 release is also tagged `art7-release`.
 
-* [Sprint 5 / Artifacts 8-10] Final model chosen by a pre-registered one-shot out-of-time test, scoring contract, overfitting and uncertainty diagnostics, AutoML challenger, 2025 monthly panel, dashboard (FastAPI backend and Next.js frontend), publication-criteria fixes and the final documentation. In progress; released from `main` at the end of the sprint.
+* [Sprint 5 / Artifacts 8-10] Final model selected by a one-shot test on August to December 2025 whose rules were fixed in advance: the stratified-rate table, which no challenger beat by the agreed margin (`assets/final_model/final_model_decision_art8.md`). Also delivered: `notebooks/8_final_model.ipynb`, the prediction base, the overfitting, uncertainty and explainability reports, the 2025 monthly panel, the live dashboard (FastAPI backend and Next.js frontend on Vercel), the Colab results explorer, the publication-criteria fixes and the final documentation. Released from `main` at the end of the sprint.
 * [Sprint 4 / Artifact 7] Model comparison (`notebooks/7_model_comparison.ipynb`, Section 4.4): stratified-rate benchmark against five tuned candidates, one-shot sealed-holdout result, QA harness and frozen release package (`art7-release`).
 * [Sprint 3 / Artifact 6] Data preparation and modeling (Regression, Decision Tree, Random Forest baselines), documentation §3/§4.3.
 * [Sprint 2 / Artifacts 3 and 5] Data exploration, preprocessing, hypothesis testing, normality/scaling analysis.
