@@ -14,9 +14,12 @@ The served `dashboard` environment carries FastAPI, uvicorn, pydantic, pydantic-
 SQLAlchemy, psycopg, Alembic, pytest and httpx, defined under `[feature.dashboard]`, plus the
 scoring stack (`pandas`, `numpy`, `scipy`, `scikit-learn`, `python-multipart`) because
 `POST /datasets` scores the uploaded month on the request path. It opts out of the notebook
-stack with `no-default-feature`. A dashboard-only deployment must also ship `src/final_model`
-and `src/evaluation`. The `dashboard-load` environment is the same feature, used for the one-off
-loader and the load check.
+stack with `no-default-feature`. The `dashboard-load` environment is the same feature, used for
+the one-off loader and the load check.
+
+The **public deployment does not ship the scoring stack nor `src/`**: uploads are off there and
+`POST /datasets` answers `503` (see *Deploy*). `requirements.txt` pins only the light runtime
+deps to the versions in `pixi.lock` on Python 3.14, so the serverless bundle stays small.
 
 ## Configuration
 
@@ -64,6 +67,44 @@ pixi run -e dashboard-load dashboard-load-neon  # load the real scored rows
 pixi run -e dashboard-load dashboard-load-check # served predictions == the D4 prediction base
 pixi run -e dashboard-load dashboard-upload-month path/to/month.csv # load one new month
 ```
+
+## Deploy (Vercel)
+
+The FastAPI app deploys as a single Vercel Python function from `dashboard/backend`. Set the
+Vercel project's **Root Directory** to `dashboard/backend`; Vercel detects the `app` in
+`app/main.py` through the FastAPI preset. `vercel.json` pins the function region to `gru1`
+(São Paulo, close to the Neon `sa-east-1` project) and `maxDuration` to 60s.
+
+Set these environment variables in the Vercel project (Production), never in git:
+
+```bash
+DATABASE_URL=<Neon pooled connection string, sslmode=require>
+# Shared secret required by POST /datasets (X-API-Key header)
+DASHBOARD_API_KEY=your-api-key
+# Comma-separated list; the deployed frontend origin
+ALLOWED_ORIGINS=https://<frontend-url>
+ENVIRONMENT=production
+DASHBOARD_MODE=public
+# Uploads are off in the public deployment, so /datasets answers 503. Setting ENABLE_UPLOADS=true
+# would serve POST /datasets, but only if the bundle also ships the scoring stack and src/.
+ENABLE_UPLOADS=false
+```
+
+Deploy with the Vercel CLI:
+
+```bash
+vercel deploy --prod --token <VERCEL_TOKEN>    # run from dashboard/backend, or set Root Directory
+```
+
+`GET /health` runs `select 1` and also reports the active `environment`, `DASHBOARD_MODE`
+(`mode`) and whether uploads are served (`uploads`). An external monitor (UptimeRobot) pings
+`https://g03-dashboard-api.vercel.app/health` every 5 minutes, which keeps the Neon compute
+(which scales to zero after 5 minutes of inactivity on the Free plan) awake around the clock and
+therefore spends the monthly compute allowance. The ping does **not** guarantee Vercel keeps the
+function instance warm.
+
+- Monitor: UptimeRobot `G03 dashboard API` (id `804172924`), HTTP, `300s` interval, owner
+  `@matheus.almeida`.
 
 The ART-7 inputs (gate status and model cards) are read live from `ART7_RESULTS_DIR`, which
 defaults to the repository's `assets/model_comparison/results/`. When that directory is absent,

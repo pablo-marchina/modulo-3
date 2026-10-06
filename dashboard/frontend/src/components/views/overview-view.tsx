@@ -8,7 +8,7 @@ import { PageHeader, Section, WireframeBlock } from "@/components/layout/wirefra
 import { StatTile, TileEmpty, TileSkeleton } from "@/components/stat-tile";
 import { useMeta, useModels, usePotential, useResolvedFilters } from "@/lib/api/hooks";
 import { exposureMeasure } from "@/lib/api/measures";
-import type { Filters, Meta } from "@/lib/api/types";
+import type { Filters, GateStatus, Meta } from "@/lib/api/types";
 import { summarizeOverview } from "@/lib/overview";
 import {
   BADGE_OF,
@@ -39,6 +39,23 @@ function selectionSummary(filters: Filters, meta: Meta): string {
     .join(" · ");
 }
 
+const GATE_LABELS: Record<GateStatus, string> = {
+  PASS: "Available",
+  WARN: "Available, with a warning",
+  BLOCK: "Unavailable",
+};
+
+const GATE_STYLES: Record<GateStatus, string> = {
+  PASS: "bg-teal-50 text-teal-800",
+  WARN: "bg-amber-50 text-amber-900",
+  BLOCK: "bg-red-50 text-red-800",
+};
+
+/** The server writes reasons in lower case; shown on their own, they start a sentence. */
+function sentence(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function HiddenValue() {
   return <TileEmpty>Hidden by the &quot;Values shown&quot; filter.</TileEmpty>;
 }
@@ -53,7 +70,9 @@ function SummaryTiles() {
   const loading = potential.isPending;
   const summary = potential.data ? summarizeOverview(potential.data) : null;
   const period = meta.data?.periods.find((item) => item.period_code === filters.period);
-  const gate = meta.data?.gate;
+  // The plans layer gate is graded by the server for the current period only.
+  const plansGate = meta.data?.gates.plans;
+  const currentPeriod = meta.data?.periods.find((item) => item.is_current);
   const modelNames = (summary?.modelIds ?? []).map(
     (id) => models.data?.find((card) => card.model_id === id)?.display_name ?? id,
   );
@@ -152,25 +171,25 @@ function SummaryTiles() {
 
         <StatTile
           label="Plans by city layer"
-          caption={gate ? gate.reason : undefined}
+          caption={
+            plansGate ? (
+              <>
+                {sentence(plansGate.reason)}. Status for the current period, {currentPeriod?.label ?? "not set"}
+                {period && currentPeriod && period.period_code !== currentPeriod.period_code
+                  ? "; open Plans by city to check the selected period."
+                  : "."}
+              </>
+            ) : undefined
+          }
         >
-          {gate ? (
+          {plansGate ? (
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded px-2 py-0.5 text-sm font-semibold ${
-                  gate.open ? "bg-teal-50 text-teal-800" : "bg-amber-50 text-amber-900"
-                }`}
-              >
-                {gate.open ? "Available" : "Unavailable"}
+              <span className={`rounded px-2 py-0.5 text-sm font-semibold ${GATE_STYLES[plansGate.status]}`}>
+                {GATE_LABELS[plansGate.status]}
               </span>
-              {gate.provisional && (
-                <span
-                  title="The check behind this layer will be replaced by the plan data check."
-                  className="rounded border border-slate-200 px-1.5 py-px text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500"
-                >
-                  Provisional
-                </span>
-              )}
+              <span className="rounded border border-slate-200 px-1.5 py-px text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500">
+                {plansGate.status}
+              </span>
             </div>
           ) : (
             <TileSkeleton />
