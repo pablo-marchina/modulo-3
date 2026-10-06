@@ -52,6 +52,30 @@ dashboard-load-tests:
         - pixi.lock
         - src/evaluation/**
 
+# The public deployment installs only dashboard/backend/requirements.txt on Python 3.14 and ships
+# neither the scoring stack nor src/. This rebuilds that exact bundle in a clean directory and
+# imports the app, so a dependency added to the request path without a matching pin (or a stray
+# heavy import) fails here rather than on the live Vercel deploy. The import runs with the deployed
+# configuration (ENVIRONMENT=production, DASHBOARD_MODE=public), which is what turns uploads off:
+# without it the default local mode mounts the datasets router and needs python-multipart, which
+# the light bundle deliberately omits.
+dashboard-public-bundle:
+  stage: check
+  image: python:3.14-slim
+  script:
+    - cp -r dashboard/backend /tmp/bundle
+    - pip install --quiet -r /tmp/bundle/requirements.txt
+    - >
+      cd /tmp/bundle &&
+      PYTHONPATH=. ENVIRONMENT=production DASHBOARD_MODE=public
+      DATABASE_URL="postgresql://user:password@localhost/db?sslmode=require"
+      DASHBOARD_API_KEY=changeme
+      python -c "from app.main import app; print('imported', len(app.routes), 'routes')"
+  rules:
+    - changes:
+        - dashboard/backend/**
+        - .gitlab-ci.yml
+
 qa-harness-selftest:
   extends: .python
   script:
@@ -76,8 +100,27 @@ final-model-tests:
     key: pixi-default
     paths:
       - .pixi
+  # The out-of-time one-shot tests build a throwaway git repository, and the pixi image (Debian) ships
+  # no git, so it is installed here the way the .python job installs it with apk. Without it the whole
+  # OneShotTest class is skipped and the #203 acceptance criteria stop being checked in CI.
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git > /dev/null
   script:
     - pixi run test-final-model
+  # Branch pipelines always run it. Merge-request pipelines run it when anything it covers changes, so it gates the merge.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - src/final_model/**
+        - src/evaluation/**
+        - tests/**
+        - scripts/**
+        - assets/final_model/**
+        - assets/model_comparison/results/**
+        - pixi.toml
+        - pixi.lock
+        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
 
 # Artifact 8 municipality segmentation (#178). Data-free: `--selfcheck` exercises the synthetic
 # fixtures only and never reads the git-ignored project data. It runs on the same pinned pixi image
