@@ -168,3 +168,34 @@ class PlanMix(Base):
     beneficiarios: Mapped[int] = mapped_column(Integer, default=0)
     share: Mapped[float] = mapped_column(Float, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class User(Base):
+    """A dashboard account.
+
+    Authentication is per user (app/auth.py): the password is stored as a salted scrypt hash and
+    the session is a signed cookie, so this table is all the server keeps. ``role`` is ``admin``
+    (may upload months) or ``viewer`` (read-only); accounts are created out of band with
+    ``dashboard-create-user`` or the bootstrap admin, never by a public signup.
+    """
+
+    __tablename__ = "users"
+
+    ROLE_ADMIN = "admin"
+    ROLE_VIEWER = "viewer"
+    ROLES = (ROLE_ADMIN, ROLE_VIEWER)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(120), default="")
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16), default=ROLE_VIEWER)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Bumped on logout and on a password change; a session token is only accepted while its signed
+    # version matches, so those tokens are revoked before their expiry.
+    session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Login throttling: consecutive failures, and the lock that follows when they pass the limit.
+    failed_login_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

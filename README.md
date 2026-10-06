@@ -42,7 +42,7 @@ The project delivers three things: a prediction base, a spreadsheet with the exp
 
 The demo video (up to 2 minutes, narrated and subtitled) is on YouTube: link to be added at release.
 
-The dashboard is live at https://g03-dashboard.vercel.app. It opens in any browser, on a computer or a phone, with no login.
+The dashboard is live at https://g03-dashboard.vercel.app. It opens in any browser, on a computer or a phone, and requires a team login: accounts are created by the team (`dashboard-create-user`), with no public signup. The two-minute demo path is in `dashboard/DEMO.md`, and screenshots of every view are in `assets/dashboard/screenshots/`.
 
 ## 📁 Project Structure
 
@@ -50,7 +50,7 @@ Root folders and files:
 
 - <b>README.md</b>: this file, a general guide to the project.
 
-- <b>assets</b>: images, media and the generated evidence behind the documentation and notebooks (`assets/final_model/` for Artifact 8, `assets/data_quality/` for the count-only identifier and network gate summaries, `assets/model_comparison/` for the frozen Artifact 7 release, and one folder per earlier notebook).
+- <b>assets</b>: images, media and the generated evidence behind the documentation and notebooks (`assets/final_model/` for Artifact 8, `assets/data_quality/` for the count-only identifier and network gate summaries, `assets/model_comparison/` for the frozen Artifact 7 release, `assets/dashboard/screenshots/` for the dashboard views, and one folder per earlier notebook).
 
 - <b>config</b>: thresholds committed before a run, such as the identifier and network gate thresholds in `config/gates_v2.json`.
 
@@ -62,11 +62,11 @@ Root folders and files:
 
 - <b>notebooks</b>: the Jupyter/Colab notebooks, numbered in execution order (data download, data pipeline, exploration, preprocessing, hypotheses, modeling and the Artifact 7 model comparison), plus `normal_distribution_hypothesis_testing.ipynb`, the normality and scaling analysis.
 
-- <b>scripts</b>: command-line entry points behind the `pixi` tasks, such as the data rebuild, the reproduction and release checks, the AutoML search and the 2025 panel builder.
+- <b>scripts</b>: command-line entry points behind the `pixi` tasks, such as the data rebuild, the reproduction, release and publication checks, the AutoML search and the 2025 panel builder.
 
 - <b>src</b>: reusable Python code. `src/evaluation/` holds the shared metrics module, `src/final_model/` the Artifact 8 code (configuration, scoring contract, overfitting diagnostics, uncertainty, segmentation, metrics by service, seasonality), `src/business/` the plan-by-city post-stratification, `src/reporting/` the prediction-base Excel writer, `src/qa/` the QA harnesses and `src/audit/` the temporal-coverage audit and the identifier and network gates.
 
-- <b>tests</b>: data-free tests that build synthetic fixtures and run without project data (scoring contract, 2025 panel builders, seasonality, plan post-stratification and network gates).
+- <b>tests</b>: data-free tests that run without project data, on synthetic fixtures only. They cover the scoring contract, the 2025 panel builders, seasonality, the out-of-time test and the final decision rule, post-stratification conservation and provider allocation, the ranking and its Pareto columns, identifier normalization and the network gates, upload validation and the monthly refresh, the final figures and the Colab explorer.
 
 - <b>pixi.toml</b> and <b>pixi.lock</b>: the environment and the task definitions; <b>.env.example</b>: the names of the environment variables to set locally; <b>.gitignore</b>, <b>.gitattributes</b>, <b>.gitlab-ci.yml</b> and <b>.gitlab</b>: repository and CI configuration.
 
@@ -167,6 +167,25 @@ partner's market-share export is ever loaded into that store. The rule and its e
 documented in `dashboard/API.md` and `dashboard/backend/README.md`. Until the remaining ART-8
 data tasks land, the API serves `model_card` from the real frozen evidence and
 `potential`/`segments`/`plan_city` from a clearly labelled synthetic fixture.
+
+## ✅ Tests and Publication Checks
+
+Both commands are data-free: they run on synthetic fixtures and tracked files only, so they work on a fresh clone with no project data and run in CI on every push.
+
+```bash
+pixi run -e dashboard test-invariants   # scoring, post-stratification conservation, Pareto columns, id normalization, upload validation
+pixi run check-publication              # the publication criteria
+pixi run check-publication -- --strict  # the above, failing on the amber rules too
+pixi run check-publication -- --selfcheck  # the rules against each other, not against the repo
+pixi run check-publication -- --final   # the above, plus the release deliverables
+pixi run prepare-publication            # clear every notebook's outputs, then run the check with --final
+```
+
+`check-publication` grades the repository against *Avaliação de repositórios para publicação (Módulo 3)* and changes nothing. It reports each rule with the impact the grid gives it: `BLOCK` for the red rules, which fail the run, and `WARN` for the amber ones, which do not block publication and fail only under `--strict`.
+
+It checks the required folders, the data-protection `.gitignore` patterns, that no data file is tracked, that the README names the project and group and carries every required section with a 150-600 word description, that every team member carries a profile link, that the licence is Creative Commons Attribution 4.0 International naming the project and Inteli, that `documents/documentation.md` has its title block, table of contents and references, that every relative link in both documents resolves, and that no private Drive link is committed. The amber rules are the template `instruction.txt` files and anything but a notebook at the `notebooks/` root.
+
+`--final` adds the two release deliverables, the demo-video link and empty notebook outputs. Both are outstanding throughout development, so gating every push on them would block the team; `prepare-publication` is the pre-submission step that clears the outputs and then re-checks. Four grid criteria still need a human: that the demo-video link resolves, that the README's run instructions work, that the notebooks execute every cell, and that documentation.md's sections are substantively filled in.
 
 ## 🗃 Release History
 
