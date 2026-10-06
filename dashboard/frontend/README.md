@@ -6,6 +6,8 @@ The app reads the deployed dashboard API. When no API address is configured, it 
 
 **Live dashboard: https://g03-dashboard.vercel.app.** It opens in any browser, on a computer or a phone, with no login. Share this address only: the per-deployment addresses Vercel prints (`g03-dashboard-<id>-inteli4.vercel.app`) are behind Vercel's deployment protection and ask for a Vercel login.
 
+The two-minute walk through the live dashboard for the pitch, with what to click and say, is in [`dashboard/DEMO.md`](../DEMO.md). Screenshots of every view, taken from the live site, are in [`assets/dashboard/screenshots/`](../../assets/dashboard/screenshots/).
+
 ## Stack
 
 - **Next.js** (App Router) with **React** and **TypeScript**. Next.js deploys natively on Vercel, where the dashboard is hosted. The app is client-rendered: all data comes from the FastAPI backend in `dashboard/backend/`, and the app defines no API routes of its own. A rewrite in `next.config.ts` forwards the site's `/api` path to that backend.

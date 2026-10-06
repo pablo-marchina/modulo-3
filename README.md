@@ -40,7 +40,7 @@ The project delivers three things. The first is a prediction base (Excel/CSV) of
 
 The demo video (up to 2 minutes, narrated and subtitled) is on YouTube: link to be added at release.
 
-The dashboard is live at https://g03-dashboard.vercel.app. It opens in any browser, on a computer or a phone, with no login.
+The dashboard is live at https://g03-dashboard.vercel.app. It opens in any browser, on a computer or a phone, with no login. The two-minute demo path is in `dashboard/DEMO.md`, and screenshots of every view are in `assets/dashboard/screenshots/`.
 
 ## 📁 Project Structure
 
@@ -48,7 +48,7 @@ Root folders and files:
 
 - <b>README.md</b>: this file, a general guide to the project.
 
-- <b>assets</b>: images, media and the generated evidence behind the documentation and notebooks (`assets/final_model/` for Artifact 8, `assets/model_comparison/` for the frozen Artifact 7 release, and one folder per earlier notebook).
+- <b>assets</b>: images, media and the generated evidence behind the documentation and notebooks (`assets/final_model/` for Artifact 8, `assets/model_comparison/` for the frozen Artifact 7 release, `assets/dashboard/screenshots/` for the dashboard views, and one folder per earlier notebook).
 
 - <b>dashboard</b>: the interactive dashboard. `dashboard/backend/` is the FastAPI service (contract in `dashboard/API.md`) and `dashboard/frontend/` is the Next.js web interface. Its own icons and UI assets stay inside this folder.
 
