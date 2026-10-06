@@ -1,0 +1,52 @@
+{
+  "reference_months": [
+    202501,
+    202502,
+    202503,
+    202504,
+    202505,
+    202506,
+    202507,
+    202508,
+    202509,
+    202510,
+    202511,
+    202512
+  ],
+  "zero_claim_row_share": 0.9618839727982537,
+  "zero_rate_row_share": 0.9618839727982537,
+  "by_grain": {
+    "state_x_service_x_age_x_sex": {
+      "series_keys": [
+        "SG_UF_BENEFICIARIO",
+        "category",
+        "age_bucket",
+        "SEXO"
+      ],
+      "n_series": 360,
+      "n_months": 12,
+      "n_full_months": 355,
+      "mean_zero_month_share": 0.6467592592592593,
+      "all_zero_share": 0.39166666666666666,
+      "intermittent_share": 0.011111111111111112,
+      "series_for_50pct_weight": 21,
+      "series_for_80pct_weight": 81,
+      "top1_weight_share": 0.02898449363922887
+    },
+    "state_x_service": {
+      "series_keys": [
+        "SG_UF_BENEFICIARIO",
+        "category"
+      ],
+      "n_series": 35,
+      "n_months": 12,
+      "n_full_months": 35,
+      "mean_zero_month_share": 0.2404761904761905,
+      "all_zero_share": 0.05714285714285714,
+      "intermittent_share": 0.02857142857142857,
+      "series_for_50pct_weight": 6,
+      "series_for_80pct_weight": 12,
+      "top1_weight_share": 0.08849083803393798
+    }
+  }
+}
