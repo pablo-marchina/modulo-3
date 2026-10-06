@@ -84,6 +84,8 @@ temporal-combination = "python src/temporal/combination.py"
 temporal-combination-search = "python src/temporal/combination_search.py"
 # Exploratory hybrids (corrected seasonal factor, V-H2 aggregate shape; not adoption).
 temporal-hybrids = "python src/temporal/hybrids.py"
+# Honest out-of-sample test of the pre-registered V6 on held-out years.
+temporal-honest = "python src/temporal/honest_test.py"
 # Multi-year ANS panel download + V2 build (needs a longer history for seasonality).
 panel-multi = "python scripts/build_multi_year_panel.py"
 panel-multi-v2 = "python scripts/build_panel_v2_multi.py"
