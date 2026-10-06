@@ -115,7 +115,7 @@ def _coverage_by_service_figure(sources: Sources) -> FigureSpec:
     ax.set_title(cap["title"])
     ax.set_xlabel(cap["xlabel"])
     ax.set_ylabel(cap["ylabel"])
-    ax.legend(title="measure", ncol=2)
+    ax.legend(title="measure", ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.24))
     ax.annotate(
         cap["terminology_note"],
         xy=(0.0, 1.0),
@@ -148,7 +148,7 @@ def _coverage_by_exposure_band_figure(sources: Sources) -> FigureSpec:
     ax.set_title(cap["title"])
     ax.set_xlabel(cap["xlabel"])
     ax.set_ylabel(cap["ylabel"])
-    ax.legend(title="measure", ncol=2)
+    ax.legend(title="measure", ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.24))
     return FigureSpec(
         _BY_EXPOSURE_BAND_FILENAME, fig, cap, [SOURCE_PATHS["uncertainty"]]
     )

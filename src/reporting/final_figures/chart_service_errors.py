@@ -32,11 +32,10 @@ from src.reporting.final_figures.sources import (  # noqa: E402
     load_sources,
 )
 from src.reporting.final_figures.style import (  # noqa: E402
-    BENCHMARK_COLOR,
     FIGSIZE_WIDE,
     apply_theme,
+    candidate_color,
     save_figure,
-    series_color,
 )
 
 CATEGORY = "service_errors"
@@ -83,7 +82,6 @@ def _service_errors_figure(sources: Sources) -> FigureSpec:
     cap = captions.service_errors_captions(sources)
     payload = sources.metrics_by_service
     metric = payload["primary_metric"]
-    benchmark = payload["benchmark"]
     models = cap["series"]
     services = _SERVICES
     by_key = _rows_by_model_service(payload, models, services)
@@ -99,7 +97,7 @@ def _service_errors_figure(sources: Sources) -> FigureSpec:
             values,
             width,
             label=model,
-            color=BENCHMARK_COLOR if model == benchmark else series_color(index),
+            color=candidate_color(model),
         )
 
     ax.set_xticks(positions)
@@ -114,7 +112,6 @@ def _service_errors_figure(sources: Sources) -> FigureSpec:
 def _relative_figure(sources: Sources) -> FigureSpec:
     cap = captions.service_errors_relative_captions(sources)
     payload = sources.metrics_by_service
-    benchmark = payload["benchmark"]
     imaging = payload["interpretation"]["imaging_service"]
     models = cap["series"]
     services = _SERVICES
@@ -141,7 +138,7 @@ def _relative_figure(sources: Sources) -> FigureSpec:
             values,
             marker="o",
             linestyle="none",
-            color=BENCHMARK_COLOR if model == benchmark else series_color(index),
+            color=candidate_color(model),
             label=model,
         )
 

@@ -15,13 +15,23 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use(
+    "Agg"
+)  # headless; style.py sets the same backend before its pyplot import
+
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib import colors as mcolors  # noqa: E402
+from matplotlib.container import BarContainer  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from src.final_model import config  # noqa: E402
+from src.final_model import config, decision_rule, overfitting_report  # noqa: E402
 from src.reporting.final_figures import build as build_mod  # noqa: E402
-from src.reporting.final_figures import captions  # noqa: E402
+from src.reporting.final_figures import captions, style  # noqa: E402
 from src.reporting.final_figures.manifest import (  # noqa: E402
     MANIFEST_FILENAME,
     OUTPUT_DIR,
@@ -330,6 +340,15 @@ def _flatten_caption_strings(value) -> list[str]:
     raise AssertionError(f"unexpected caption value {value!r}")
 
 
+def _legend_handle_color(handle) -> str:
+    """The drawn colour of a legend handle as a hex string, unwrapping a bar container."""
+    if isinstance(handle, BarContainer):
+        handle = handle[0]
+    getter = getattr(handle, "get_color", None)
+    color = getter() if getter is not None else handle.get_facecolor()
+    return mcolors.to_hex(color)
+
+
 class SyntheticBuildTests(unittest.TestCase):
     """Build once into a synthetic repo, then assert over the produced PNGs and manifest."""
 
@@ -449,6 +468,92 @@ class SyntheticBuildTests(unittest.TestCase):
             if Path(record["figure"]).name == "seasonal_index_by_service_2025.png"
         )
         self.assertEqual(seasonal_record["captions"]["series"], SERVICES)
+
+
+class CandidateColorMapTests(unittest.TestCase):
+    """The fixed candidate colour map: one colour per candidate, keyed by id or display name."""
+
+    def test_map_covers_the_frozen_candidate_set(self):
+        self.assertEqual(
+            set(style.CANDIDATE_COLORS),
+            {config.BENCHMARK, *config.ART7_FROZEN_KEY_ORDER, decision_rule.AUTOML},
+        )
+
+    def test_benchmark_and_six_distinct_challenger_colours(self):
+        self.assertEqual(
+            style.CANDIDATE_COLORS[config.BENCHMARK], style.BENCHMARK_COLOR
+        )
+        challenger_colours = [
+            style.CANDIDATE_COLORS[candidate]
+            for candidate in (*config.ART7_FROZEN_KEY_ORDER, decision_rule.AUTOML)
+        ]
+        self.assertEqual(len(set(challenger_colours)), 6)
+
+    def test_display_names_resolve_to_the_canonical_colour(self):
+        for canonical, display in overfitting_report.CANDIDATE_LABELS.items():
+            self.assertEqual(
+                style.candidate_color(display), style.candidate_color(canonical)
+            )
+        self.assertEqual(
+            set(style.CANDIDATE_DISPLAY_NAMES),
+            set(overfitting_report.CANDIDATE_LABELS.values()),
+        )
+
+    def test_palette_dropped_yellow_and_held_six_colours(self):
+        self.assertNotIn("#F0E442", style.PALETTE)
+        self.assertEqual(len(style.PALETTE), 6)
+
+    def test_unknown_candidate_raises(self):
+        with self.assertRaises(KeyError):
+            style.candidate_color("not_a_candidate")
+
+
+class CrossChartCandidateColorTests(unittest.TestCase):
+    """Every legend handle that names a candidate is drawn in that candidate's fixed colour."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory()
+        root = Path(cls._tmp.name)
+        write_synthetic_repo(root)
+        cls.sources = load_sources(root)
+        cls.candidate_labels = {
+            *style.CANDIDATE_COLORS,
+            *style.CANDIDATE_DISPLAY_NAMES,
+        }
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_candidate_labels_keep_one_colour_across_every_figure(self):
+        seen: dict[str, str] = {}
+        for module in build_mod.CHART_MODULES:
+            for spec in module.build_figures(self.sources):
+                try:
+                    for ax in spec.figure.axes:
+                        legend = ax.get_legend()
+                        if legend is None:
+                            continue
+                        for text, handle in zip(
+                            legend.get_texts(), legend.legend_handles
+                        ):
+                            label = text.get_text()
+                            if label not in self.candidate_labels:
+                                continue
+                            color = _legend_handle_color(handle)
+                            self.assertEqual(
+                                color,
+                                mcolors.to_hex(style.candidate_color(label)),
+                                f"{spec.filename}: {label!r} drawn {color}",
+                            )
+                            self.assertEqual(
+                                seen.setdefault(label, color),
+                                color,
+                                f"{label!r} changes colour across figures",
+                            )
+                finally:
+                    plt.close(spec.figure)
 
 
 REAL_FIGURES = REPO_ROOT / OUTPUT_DIR

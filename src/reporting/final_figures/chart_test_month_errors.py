@@ -35,8 +35,8 @@ from src.reporting.final_figures.style import (  # noqa: E402
     BENCHMARK_COLOR,
     FIGSIZE_WIDE,
     apply_theme,
+    candidate_color,
     save_figure,
-    series_color,
 )
 
 CATEGORY = "test_month_errors"
@@ -75,13 +75,13 @@ def _errors_figure(sources: Sources) -> FigureSpec:
     order = captions.candidate_ids(sources)
 
     fig, ax = plt.subplots(figsize=FIGSIZE_WIDE)
-    for index, candidate in enumerate(order):
+    for candidate in order:
         is_benchmark = candidate == reference
         ax.plot(
             months,
             _series_values(results, candidate, months),
             marker="o",
-            color=BENCHMARK_COLOR if is_benchmark else series_color(index),
+            color=candidate_color(candidate),
             linewidth=3.0 if is_benchmark else 1.6,
             label=candidate,
             zorder=3 if is_benchmark else 2,
@@ -111,7 +111,7 @@ def _decision_margin_figure(sources: Sources) -> FigureSpec:
         positions,
         improvements,
         height=0.6,
-        color=[series_color(index) for index in positions],
+        color=[candidate_color(candidate) for candidate in challengers],
     )
     ax.set_yticks(positions)
     ax.set_yticklabels(challengers)

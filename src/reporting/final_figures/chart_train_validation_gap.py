@@ -31,9 +31,9 @@ from src.reporting.final_figures.sources import (  # noqa: E402
     load_sources,
 )
 from src.reporting.final_figures.style import (  # noqa: E402
-    BENCHMARK_COLOR,
     FIGSIZE_WIDE,
     apply_theme,
+    candidate_color,
     save_figure,
     series_color,
 )
@@ -101,14 +101,14 @@ def _learning_curve_figure(sources: Sources) -> FigureSpec:
     keys = [f"pct_{share}" for share in shares]
 
     fig, ax = plt.subplots(figsize=FIGSIZE_WIDE)
-    for index, row in enumerate(sources.learning_curve):
+    for row in sources.learning_curve:
         candidate = row["candidate"]
         is_benchmark = candidate == _BENCHMARK_CANDIDATE
         ax.plot(
             shares,
             [row[key] for key in keys],
             marker="o",
-            color=BENCHMARK_COLOR if is_benchmark else series_color(index),
+            color=candidate_color(candidate),
             linewidth=3.0 if is_benchmark else 1.6,
             label=candidate,
             zorder=3 if is_benchmark else 2,

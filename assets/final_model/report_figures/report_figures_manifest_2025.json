@@ -5,7 +5,7 @@
   "records": [
     {
       "figure": "assets/final_model/report_figures/test_month_errors_by_candidate_2025.png",
-      "sha256": "13d31424b5b86cef97fc6d7135a99e2cde82ab7aadefd26fb0da8ac925b5b310",
+      "sha256": "a7ff31d0a0bf98d6da2d180309cdc1eec7c6977782e3ef0b20b26a1f4e0cd995",
       "sources": [
         {
           "path": "assets/final_model/out_of_time_lock_2025.json",
@@ -29,7 +29,7 @@
     },
     {
       "figure": "assets/final_model/report_figures/test_month_decision_margin_2025.png",
-      "sha256": "a96c4923e303f8ee9be8d8136d703ce5b85d48b627ece915494da4a34db350da",
+      "sha256": "05f6b6c6f159ccea05b45ccfa0f52ed372aed251ef0ba39b5c9e765b2317009a",
       "sources": [
         {
           "path": "assets/final_model/out_of_time_lock_2025.json",
@@ -74,7 +74,7 @@
     },
     {
       "figure": "assets/final_model/report_figures/train_validation_gap_learning_curve_202507.png",
-      "sha256": "be8faac41c6728d45e71aff4711045cd7a39f73435448eaa362508a543cbb89e",
+      "sha256": "c9e1ee682a1f7042db58049735bbcb055a5665db12301a512e74756d1dac4855",
       "sources": [
         {
           "path": "assets/final_model/overfitting_diagnostics_202507.md",
@@ -97,7 +97,7 @@
     },
     {
       "figure": "assets/final_model/report_figures/service_errors_202507.png",
-      "sha256": "647e969a8f2d4d90b9e607e1c5889dc75997ac6d334cffb71d8d8f2fcc873489",
+      "sha256": "7408a30a98a4dbe0949cb0b63f41f57e8bebb670991b4c43631b049041bde001",
       "sources": [
         {
           "path": "assets/final_model/metrics_by_service_202507.json",
@@ -120,7 +120,7 @@
     },
     {
       "figure": "assets/final_model/report_figures/service_errors_relative_202507.png",
-      "sha256": "b23f893ebcd75d57d13924f08e1b289e21ba1a61d48e3998c7b5cd8e40652812",
+      "sha256": "901c4d281fddb60aaa004114f156741a2aabe484b719888027b1ac5fbe6c536b",
       "sources": [
         {
           "path": "assets/final_model/metrics_by_service_202507.json",
@@ -231,7 +231,7 @@
     },
     {
       "figure": "assets/final_model/report_figures/prediction_range_coverage_by_service_202507.png",
-      "sha256": "4ea577a69d85d51f5a50c6f0b91baf05b7b047b22b331ef3e70472a855bfe4fa",
+      "sha256": "3fc4d0c271b0d4858b4d5cc223faf87e00528480d08d0b130f5dc577ed517299",
       "sources": [
         {
           "path": "assets/final_model/uncertainty_202507.json",
@@ -253,7 +253,7 @@
     },
     {
       "figure": "assets/final_model/report_figures/prediction_range_coverage_by_exposure_band_202507.png",
-      "sha256": "72d43bfb2cec897f0f4f46712f5b1ffe55ecdb8254e743b226630c69282168b2",
+      "sha256": "ca5a3514723ab5ec7a43d2ade96196c62d8af811aaa054d60b4fdb9ddb33df5b",
       "sources": [
         {
           "path": "assets/final_model/uncertainty_202507.json",
