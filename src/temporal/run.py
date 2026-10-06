@@ -24,6 +24,7 @@ from temporal import (  # noqa: E402
     diagnostics,
     evaluate,
     exploratory,
+    factor_reliability,
     gate,
     global_models,
     honest_test,
@@ -33,6 +34,7 @@ from temporal import (  # noqa: E402
     protocol,
     report,
     robustness,
+    seasonal_ets,
     splits,
 )
 from temporal.protocol import REPO_ROOT, load_protocol  # noqa: E402
@@ -41,7 +43,8 @@ from temporal.protocol import REPO_ROOT, load_protocol  # noqa: E402
 def _run_selfchecks() -> None:
     for module in (
         protocol, panel, splits, models, evaluate, diagnostics, gate, global_models, report, robustness,
-        exploratory, combination, combination_search, hybrids, honest_test,
+        exploratory, combination, combination_search, hybrids, honest_test, seasonal_ets,
+        factor_reliability,
     ):
         module._selfcheck()
 

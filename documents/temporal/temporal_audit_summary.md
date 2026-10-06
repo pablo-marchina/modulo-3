@@ -98,3 +98,13 @@ The ETS gap is the December drop: a plain level estimator tracks the autumn leve
 reseasonalizing fixes it: on the seen validation `seasonal_ets` gives pooled **+49.3%**, unweighted
 **+27.7%**, concentration 0.906, CI [+33.8%, +59.2%], both windows positive. Pre-registered as **V6**
 in `temporal_addendum_03.md` (tag `addendum-03-frozen`); the clean final (2026) decides.
+
+## V6/V7 status (Addendum 04)
+- **V6 registered** (primary): honest out-of-sample 2022 pooled +8.90%, unweighted +8.24%, CI
+  [+4.41%,+13.83%], December +40.7%.
+- **V7 = V6 + factor shrinkage (lambda=0.5, derived on discovery)**: discovery pooled +35.2% /
+  unweighted +13.8% (better than V6). On the 2022 **retro** it is a wash on the pooled metric (+8.89%)
+  and lower on the unweighted (+6.29%), with a **tighter CI** ([+5.90%,+11.86%]) — it reduces variance
+  rather than adding out-of-sample gain. V6 stays primary; V7 is a secondary finalist.
+- Refuted on discovery: reliability guard/eligibility, median level, benchmark blend.
+- The 2026 clean final decides.

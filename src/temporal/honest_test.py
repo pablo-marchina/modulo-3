@@ -21,29 +21,16 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from temporal import hybrids, robustness  # noqa: E402
-from temporal.exploratory import ses_forecast  # noqa: E402
 from temporal.global_models import poisson_deviance  # noqa: E402
 from temporal.models import benchmark_forecast  # noqa: E402
+from temporal.seasonal_ets import ALPHA, LAMBDA, forecast as seasonal_forecast  # noqa: E402
 from temporal.panel import build_series_panel, load_panel, series_matrix  # noqa: E402
 from temporal.protocol import EXPOSURE_COLUMN, REPO_ROOT, TARGET_COLUMN  # noqa: E402
 
 ALPHA = 0.3  # frozen with V6, not tuned here
 
 
-def v6_forecast(tr, te, long_train, index, target):
-    """Deseasonalize with the pooled ratio-to-year-mean factor, level-ETS, reseasonalize."""
-    factor = hybrids.corrected_seasonal_factor(long_train)
-    service_of = [k[1] for k in index]
-    des = tr.copy()
-    for month in tr.columns:
-        fm = pd.Series([factor.get((s, month[-2:]), 1.0) for s in service_of], index=tr.index)
-        des[month] = des[month] / fm
-    level = ses_forecast(des, ALPHA)
-    tf = pd.Series([factor.get((s, target[-2:]), 1.0) for s in service_of], index=tr.index)
-    return (level * tf).reindex(index)
-
-
-def run(panel_path, eval_years=("2019", "2020", "2021", "2022"), min_history=12) -> dict:
+def run(panel_path, eval_years=("2019", "2020", "2021", "2022"), min_history=12, lam=LAMBDA, alpha=ALPHA) -> dict:
     panel = load_panel(path=panel_path)
     long = hybrids._long(panel)
     series = build_series_panel(panel)
@@ -62,7 +49,7 @@ def run(panel_path, eval_years=("2019", "2020", "2021", "2022"), min_history=12)
         actual = rates[target]
         weight = exposure[train[-1]].astype(float)  # exposure at the origin
         base = benchmark_forecast(tr, te)
-        v6 = v6_forecast(tr, te, long[long["ym"].isin(train)], actual.index, target)
+        v6 = seasonal_forecast(tr, te, long[long["ym"].isin(train)], actual.index, target, alpha=alpha, lam=lam)
         index = actual.index
         base_i = base.reindex(index).fillna(0.0).to_numpy(dtype=float)
         cand_i = v6.reindex(index).fillna(0.0).to_numpy(dtype=float)
@@ -195,10 +182,12 @@ def main(argv=None) -> int:
     parser.add_argument("--panel", default="data/interim/panel_2018_2022/modeling_panel_v2_2018_2022.csv")
     parser.add_argument("--tag", default="2019-2022")
     parser.add_argument("--eval-years", default="2019,2020,2021,2022", help="comma-separated scored years")
+    parser.add_argument("--lam", type=float, default=LAMBDA, help="seasonal factor shrinkage (1.0 = V6)")
+    parser.add_argument("--alpha", type=float, default=ALPHA, help="level-ETS alpha")
     args = parser.parse_args(argv)
     eval_years = tuple(y.strip() for y in args.eval_years.split(",") if y.strip())
-    result = run(Path(args.repo) / args.panel, eval_years=eval_years)
-    md = Path(args.repo) / "assets" / "temporal" / "temporal_honest_test.md"
+    result = run(Path(args.repo) / args.panel, eval_years=eval_years, lam=args.lam, alpha=args.alpha)
+    md = Path(args.repo) / "assets" / "temporal" / f"temporal_honest_test{("_v7" if abs(args.lam-1.0)>1e-9 else "")}.md"
     md.write_text(render(result, args.tag), encoding="utf-8")
     print(f"[honest] pooled {result['pooled_relative']:+.2%} | unweighted {result['unweighted_relative']:+.2%} "
           f"| CI [{result['bootstrap']['ci_low']:+.2%},{result['bootstrap']['ci_high']:+.2%}] "
@@ -225,7 +214,7 @@ def _selfcheck() -> None:
     tr = rates[train]
     te = exposure.reindex_like(rates)[train]
     actual = rates["202012"]
-    v6 = v6_forecast(tr, te, long[long["ym"].isin(train)], actual.index, "202012")
+    v6 = seasonal_forecast(tr, te, long[long["ym"].isin(train)], actual.index, "202012", lam=LAMBDA)
     assert np.isfinite(v6).all()
     print("honest_test self-check OK")
 
