@@ -187,6 +187,19 @@ network-gates-selftest:
   script:
     - pixi run test-network-gates
 
+# Artifact 8 (#208). Data-free: the provider allocation tests build synthetic plan-city, network and
+# gate fixtures and never read the PARTNER_CONFIDENTIAL tree; the self-check covers the gate's BLOCK
+# stop path too. Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
+provider-allocation-selftest:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-provider-alloc
+
 # MVP prediction base. Data-free: the invariants run against a synthetic fixture and the workbook
 # writer round-trips a file in a tmp directory, so neither reads the git-ignored project data. Same
 # pinned pixi image and `pixi-default` cache as `final-model-tests`.

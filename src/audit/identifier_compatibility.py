@@ -33,6 +33,7 @@ from network_common import (  # noqa: E402
     census_plan_exposure,
     collect_provider_names,
     load_thresholds,
+    normalise_code,
     read_network,
     threshold_verdict,
     write_combined_gate,
@@ -40,13 +41,12 @@ from network_common import (  # noqa: E402
 
 
 def _normalise_code(series):
-    """Strip, drop a trailing ``.0`` and leading zeros, so ``0000111`` matches ``111``."""
-    return (
-        series.astype("string")
-        .str.strip()
-        .str.replace(r"\.0$", "", regex=True)
-        .str.replace(r"^0+(?=\d)", "", regex=True)
-    )
+    """Strip, drop a trailing ``.0`` and leading zeros, so ``0000111`` matches ``111``.
+
+    Thin alias for `network_common.normalise_code`, the shared normalizer the provider allocation
+    (#208) also uses, so the two can never drift.
+    """
+    return normalise_code(series)
 
 
 def compatibility_metrics(census, network) -> dict:
