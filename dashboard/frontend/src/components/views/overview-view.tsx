@@ -1,19 +1,24 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filters-context";
 import { EvidenceBadge, EvidenceLegend, MeasureValue, formatNumber } from "@/components/evidence/evidence-badge";
-import { PageHeader, Section, WireframeBlock } from "@/components/layout/wireframe";
+import { PageHeader, Section } from "@/components/layout/wireframe";
+import { QueryState } from "@/components/query-state";
 import { StatTile, TileEmpty, TileSkeleton } from "@/components/stat-tile";
 import { useMeta, useModels, usePotential, useResolvedFilters } from "@/lib/api/hooks";
 import { exposureMeasure } from "@/lib/api/measures";
 import type { Filters, GateStatus, Meta } from "@/lib/api/types";
-import { summarizeOverview } from "@/lib/overview";
+import { COLORS } from "@/lib/colors";
+import { overviewDistributions, summarizeOverview } from "@/lib/overview";
+import { showsBadge } from "@/lib/visibility";
 import {
   BADGE_OF,
   CROSS_SERVICE_UNIT,
   UF_NAMES,
+  sentence,
   serviceLabel,
   sexLabel,
   type EvidenceType,
@@ -46,15 +51,10 @@ const GATE_LABELS: Record<GateStatus, string> = {
 };
 
 const GATE_STYLES: Record<GateStatus, string> = {
-  PASS: "bg-teal-50 text-teal-800",
+  PASS: "bg-accent-50 text-accent-800",
   WARN: "bg-amber-50 text-amber-900",
   BLOCK: "bg-red-50 text-red-800",
 };
-
-/** The server writes reasons in lower case; shown on their own, they start a sentence. */
-function sentence(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 function HiddenValue() {
   return <TileEmpty>Hidden by the &quot;Values shown&quot; filter.</TileEmpty>;
@@ -89,16 +89,21 @@ function SummaryTiles() {
     return content;
   };
 
-  if (potential.isError) {
+  // The summary waits for the metadata (it resolves the period), so a metadata failure is shown
+  // here too instead of leaving the tiles loading.
+  const failed = potential.isError ? potential : meta.isError ? meta : null;
+  if (failed) {
     return (
       <div
         role="alert"
         className="flex flex-col gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"
       >
-        <span>Could not load the summary for this selection.</span>
+        <span>
+          Could not load the summary for this selection. {failed.error instanceof Error ? failed.error.message : ""}
+        </span>
         <button
           type="button"
-          onClick={() => potential.refetch()}
+          onClick={() => failed.refetch()}
           className="self-start rounded-md border border-red-300 bg-white px-3 py-1 text-xs font-medium text-red-800 hover:bg-red-100 sm:self-auto"
         >
           Try again
@@ -200,6 +205,150 @@ function SummaryTiles() {
   );
 }
 
+function ChartCard({
+  title,
+  badges,
+  caption,
+  className = "",
+  children,
+}: {
+  title: string;
+  badges: EvidenceType[];
+  caption: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <figure className={`flex min-w-0 flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm ${className}`}>
+      <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+        {title}
+        {badges.map((type) => (
+          <EvidenceBadge key={type} type={type} />
+        ))}
+      </figcaption>
+      {children}
+      <p className="text-xs text-slate-500">{caption}</p>
+    </figure>
+  );
+}
+
+function Distribution() {
+  const { filters: selected } = useFilters();
+  const { filters, ready, meta } = useResolvedFilters(selected);
+  const potential = usePotential(filters, ready);
+  const showObserved = showsBadge(selected, "observed");
+  const showPredicted = showsBadge(selected, "predicted");
+  const unit = filters.service ? "expected events" : CROSS_SERVICE_UNIT;
+  const rateUnit = filters.service ? "per 1,000 beneficiaries" : `${CROSS_SERVICE_UNIT} per 1,000 beneficiaries`;
+  const sexes = filters.sex ? sexLabel(filters.sex).toLowerCase() : "both sexes";
+
+  return (
+    <QueryState query={potential} label="the distribution" dependsOn={meta}>
+      {(rows) => {
+        if (rows.length === 0) return <TileEmpty />;
+        const { byService, byAge, byState } = overviewDistributions(rows);
+        const hiddenPredicted = <TileEmpty>Hidden by the &quot;Values shown&quot; filter.</TileEmpty>;
+        return (
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <ChartCard
+              title="Expected events by service"
+              badges={showPredicted ? ["MODEL_PREDICTED"] : []}
+              caption={`Predicted expected events per service for the selection. Summed across services they are ${CROSS_SERVICE_UNIT}, not distinct people.`}
+            >
+              {showPredicted ? (
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={byService.map((entry) => ({ name: serviceLabel(entry.service), events: entry.events }))}
+                      layout="vertical"
+                      margin={{ top: 4, right: 56, bottom: 4, left: 8 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
+                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+                      <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 11, fill: COLORS.axis }} />
+                      <Tooltip formatter={(value) => formatNumber(Number(value), 1)} />
+                      <Bar dataKey="events" name="Expected events" fill={COLORS.predicted} isAnimationActive={false} radius={[0, 3, 3, 0]}>
+                        <LabelList
+                          dataKey="events"
+                          position="right"
+                          formatter={(value) => formatNumber(Number(value), 1)}
+                          style={{ fontSize: 11, fill: COLORS.axis }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                hiddenPredicted
+              )}
+            </ChartCard>
+
+            <ChartCard
+              title="Rate per 1,000 by age"
+              badges={[
+                ...(showObserved ? (["OBSERVED_DERIVED"] as const) : []),
+                ...(showPredicted ? (["MODEL_PREDICTED"] as const) : []),
+              ]}
+              caption={`Green: observed claims over beneficiaries. Blue: the model's predicted rate. In ${rateUnit}, for ${sexes}; each municipality, age and sex is counted once.`}
+            >
+              {showObserved || showPredicted ? (
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={byAge} margin={{ top: 4, right: 8, bottom: 4, left: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={COLORS.grid} />
+                      <XAxis dataKey="age" tick={{ fontSize: 12, fill: COLORS.axis }} />
+                      <YAxis tick={{ fontSize: 12, fill: COLORS.axis }} width={44} />
+                      <Tooltip formatter={(value) => formatNumber(Number(value), 2)} />
+                      {showObserved && <Bar dataKey="observedRate" name="Observed" fill={COLORS.observed} isAnimationActive={false} radius={[3, 3, 0, 0]} />}
+                      {showPredicted && <Bar dataKey="predictedRate" name="Predicted" fill={COLORS.predicted} isAnimationActive={false} radius={[3, 3, 0, 0]} />}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <TileEmpty>Hidden by the &quot;Values shown&quot; filter.</TileEmpty>
+              )}
+            </ChartCard>
+
+            <ChartCard
+              title="Expected events by state"
+              badges={showPredicted ? ["MODEL_PREDICTED"] : []}
+              caption={`Predicted expected events per state for the selection, in ${unit}, largest first.`}
+              className="lg:col-span-2"
+            >
+              {showPredicted ? (
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={byState.map((entry) => ({ name: UF_NAMES[entry.uf as Uf] ?? entry.uf, events: entry.events }))}
+                      layout="vertical"
+                      margin={{ top: 4, right: 56, bottom: 4, left: 8 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
+                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+                      <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: COLORS.axis }} />
+                      <Tooltip formatter={(value) => formatNumber(Number(value), 1)} />
+                      <Bar dataKey="events" name="Expected events" fill={COLORS.predicted} isAnimationActive={false} radius={[0, 3, 3, 0]}>
+                        <LabelList
+                          dataKey="events"
+                          position="right"
+                          formatter={(value) => formatNumber(Number(value), 1)}
+                          style={{ fontSize: 11, fill: COLORS.axis }}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                hiddenPredicted
+              )}
+            </ChartCard>
+          </div>
+        );
+      }}
+    </QueryState>
+  );
+}
+
 export function OverviewView() {
   return (
     <>
@@ -214,29 +363,7 @@ export function OverviewView() {
       </Section>
 
       <Section title="Distribution">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <WireframeBlock
-            kind="chart"
-            title="Expected events by service"
-            description={`Bars per service. The total across services is labeled ${CROSS_SERVICE_UNIT}.`}
-            source="/potential"
-          >
-            <EvidenceBadge type="MODEL_PREDICTED" />
-          </WireframeBlock>
-          <WireframeBlock
-            kind="chart"
-            title="Predicted rate per 1,000 by age and sex"
-            description="Grouped bars in the canonical age order, observed rate shown next to the predicted rate."
-            source="/potential"
-          />
-          <WireframeBlock
-            kind="map"
-            title="Expected events by state"
-            description="North region map shaded by expected events, with private plan coverage by state as context."
-            source="/rankings?level=state"
-            className="lg:col-span-2"
-          />
-        </div>
+        <Distribution />
       </Section>
 
       <Section title="How to read the values">
