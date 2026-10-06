@@ -1648,8 +1648,8 @@
         "qualifies": false
       },
       "gradient_boosting": {
-        "pooled": 1.0763716243855954,
-        "improvement": -0.4111974404033025,
+        "pooled": 1.0763716243855952,
+        "improvement": -0.4111974404033023,
         "months_won": 0,
         "qualifies": false
       },
@@ -1660,14 +1660,14 @@
         "qualifies": false
       },
       "poisson_regression": {
-        "pooled": 0.7580094736743559,
-        "improvement": -0.092835289692063,
+        "pooled": 0.7576454638129192,
+        "improvement": -0.09247127983062631,
         "months_won": 0,
         "qualifies": false
       },
       "random_forest": {
-        "pooled": 0.8556279710086215,
-        "improvement": -0.19045378702632865,
+        "pooled": 0.8556279709599635,
+        "improvement": -0.19045378697767057,
         "months_won": 0,
         "qualifies": false
       }

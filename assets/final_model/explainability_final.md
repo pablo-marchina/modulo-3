@@ -258,6 +258,9 @@ pixi run test-explainability   # re-checks this report against the JSON, the loc
 The JSON and the four `NEW` figures are written by `pixi run explain-final-model`. This report is
 checked, not rewritten, by the verifier.
 
-**Working-tree note.** `out_of_time_lock_2025.json` is currently untracked, so `pixi run
-test-explainability` reads it from the working tree: the check passes here but fails on a clean
-checkout until the lock is committed. Whether to commit the lock is a pending decision.
+**Lock provenance.** The frozen out-of-time lock this report reads is the official one produced by
+the single authorized out-of-time run in merge request !191 (`out_of_time_lock_2025.json`, created
+2026-10-05T22:31:26Z on commit `4e73a0d`). This merge request does not carry a lock: the file is
+left untracked so the committed artifacts trace to that one run instead of a duplicate. The
+verifier (`pixi run test-explainability`) reads the lock from the working tree, so the lock must be
+present locally to run the check.
