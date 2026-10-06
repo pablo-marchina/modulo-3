@@ -4,9 +4,17 @@ Every fixture is built here, so no test reads `data/`, `outputs/` or the network
 the same command a developer runs:
 
     pixi run test-ranking
+
+`EndToEndTests` runs `build` and `main` over a temporary repository it writes those same synthetic
+fixtures into, so the end-to-end path is covered without reading or writing the project tree.
 """
 
+import contextlib
+import io
+import json
+import shutil
 import sys
+import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -16,6 +24,50 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "business"))
 import ranking as rk  # noqa: E402
+
+
+# What `git` has in the committed summary, so a test can tell "left alone" from "rewritten".
+COMMITTED_SUMMARY_SENTINEL = "# the committed summary, exactly as git has it\n"
+
+
+def write_synthetic_repo(root: Path, provider_name_collision=False, damage_base=False) -> Path:
+    """A temporary repository holding exactly the inputs `ranking.build` reads.
+
+    Every file goes at the path the module resolves from `--repo`, so `main` can run end to end
+    without reading `data/` or `outputs/`. The committed summary is seeded with a sentinel, which
+    is how the tests below tell a run that left it alone from one that rewrote it.
+    """
+    base = rk._synthetic_base()
+    if damage_base:
+        # One damaged row, the silent-loss case: a groupby sum would skip it and leave a total
+        # that still looks complete.
+        base.loc[base.index[0], "predicted_expected_events"] = np.nan
+    network = rk._synthetic_network()
+    if provider_name_collision:
+        # The module never carries a provider name into the ranking frame, so the only way to get
+        # one into the rendered CSV from outside is a name that collides with a value the output
+        # already carries -- here, the provider's own CD_CNES. That collision is what the guard is
+        # a backstop for, and it is the one way to exercise it through `main`.
+        network.loc[0, rk.PROVIDER_NAME_COLUMN] = "2001"
+    for relative, frame in (
+        (rk.PREDICTION_BASE_REL, base),
+        (rk.PLAN_ROWS_REL, rk._synthetic_plan_rows()),
+        (rk.NETWORK_REL, network),
+    ):
+        destination = root / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_csv(destination, index=False)
+    for relative, payload in (
+        (rk.NETWORK_GATES_REL, {"gate": "network_gates", "verdict": "BLOCK"}),
+        (rk.GATES_CONFIG_REL, {"network_semantics": {"share_sum_tolerance": 0.01}}),
+    ):
+        destination = root / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(payload), encoding="utf-8")
+    summary = root / rk.SUMMARY_OUT_REL
+    summary.parent.mkdir(parents=True, exist_ok=True)
+    summary.write_text(COMMITTED_SUMMARY_SENTINEL, encoding="utf-8")
+    return root
 
 
 def scope_frame(values, scope="breast_imaging"):
@@ -83,7 +135,10 @@ class RankingCoreTests(unittest.TestCase):
 
     def test_each_scope_is_ranked_independently(self):
         frame = pd.concat(
-            [scope_frame([50.0, 30.0, 20.0], "breast_imaging"), scope_frame([9.0, 1.0], "radiotherapy")],
+            [
+                scope_frame([50.0, 30.0, 20.0], "breast_imaging"),
+                scope_frame([9.0, 1.0], "radiotherapy"),
+            ],
             ignore_index=True,
         )
         ranked = rk.add_ranking_columns(frame, ["service"])
@@ -150,10 +205,14 @@ class MunicipalityRankingTests(unittest.TestCase):
 
     def test_dispersion_range_is_the_comonotone_sum_of_its_rows(self):
         rows = self.base.loc[
-            (self.base["service"] == "breast_imaging") & (self.base["municipality_code"] == "110001")
+            (self.base["service"] == "breast_imaging")
+            & (self.base["municipality_code"] == "110001")
         ]
         expected_low = float(
-            (rows["dispersion_low_rate_per_1000"] / 1000.0 * rows["exposure_active_beneficiaries"]).sum()
+            (
+                rows["dispersion_low_rate_per_1000"] / 1000.0
+                * rows["exposure_active_beneficiaries"]
+            ).sum()
         )
         entity = self.ranked.loc[
             (self.ranked["service"] == "breast_imaging") & (self.ranked["entity_id"] == "110001")
@@ -198,7 +257,9 @@ class PlanRankingTests(unittest.TestCase):
     def test_every_observed_column_is_empty(self):
         self.assertFalse(self.ranked["observed_grain_match"].any())
         for column in rk.OBSERVED_COLUMNS:
-            self.assertTrue(self.ranked[column].isna().all(), f"{column} leaked into the plan ranking")
+            self.assertTrue(
+                self.ranked[column].isna().all(), f"{column} leaked into the plan ranking"
+            )
 
     def test_the_omission_is_explained_on_every_row(self):
         self.assertTrue(self.ranked["observed_omitted_reason"].notna().all())
@@ -239,10 +300,13 @@ class PlanRankingTests(unittest.TestCase):
         ]
         ranked = rk.rank_plans(self.plan_rows, base)
         affected = ranked.loc[
-            (ranked["service"] == "breast_imaging") & (ranked["dispersion_range_missing_events_share"] > 0)
+            (ranked["service"] == "breast_imaging")
+            & (ranked["dispersion_range_missing_events_share"] > 0)
         ]
         self.assertFalse(affected.empty)
-        self.assertTrue(affected["quality_flags"].str.contains(rk.FLAG_DISPERSION_UNAVAILABLE).all())
+        self.assertTrue(
+            affected["quality_flags"].str.contains(rk.FLAG_DISPERSION_UNAVAILABLE).all()
+        )
 
 
 class ProviderRankingTests(unittest.TestCase):
@@ -252,7 +316,9 @@ class ProviderRankingTests(unittest.TestCase):
         self.base = rk._synthetic_base()
         self.plan_rows = rk._synthetic_plan_rows()
         self.network = rk._synthetic_network()
-        self.ranked = rk.rank_providers(self.plan_rows, self.network, self.base, gate_verdict="BLOCK")
+        self.ranked = rk.rank_providers(
+            self.plan_rows, self.network, self.base, gate_verdict="BLOCK"
+        )
 
     def test_output_is_on_schema(self):
         self.assertEqual(list(self.ranked.columns), rk.OUTPUT_COLUMNS)
@@ -320,7 +386,9 @@ class ProviderRankingTests(unittest.TestCase):
     def test_every_observed_column_is_empty(self):
         self.assertFalse(self.ranked["observed_grain_match"].any())
         for column in rk.OBSERVED_COLUMNS:
-            self.assertTrue(self.ranked[column].isna().all(), f"{column} leaked into the provider ranking")
+            self.assertTrue(
+                self.ranked[column].isna().all(), f"{column} leaked into the provider ranking"
+            )
 
     def test_the_gate_verdict_is_carried_on_every_row(self):
         self.assertTrue(self.ranked["network_gate_verdict"].eq("BLOCK").all())
@@ -467,7 +535,11 @@ class ObservedGrainDisciplineTests(unittest.TestCase):
     def test_an_inverted_benchmark_gap_is_refused(self):
         # `observed - expected` is the prediction base's own sign convention; an inverted gap
         # would read as a surplus where there is a shortfall.
-        for column in ("utilization_benchmark_gap_events", "utilization_benchmark_gap_rate_per_1000"):
+        gap_columns = (
+            "utilization_benchmark_gap_events",
+            "utilization_benchmark_gap_rate_per_1000",
+        )
+        for column in gap_columns:
             with self.subTest(column=column):
                 flipped = self.frames[rk.ENTITY_MUNICIPALITY].copy()
                 flipped[column] = -flipped[column]
@@ -492,7 +564,8 @@ class IntegrityGateTests(unittest.TestCase):
         rk.assert_ranking_integrity({rk.ENTITY_MUNICIPALITY: self.ranked})
 
     def test_a_truncated_ranking_is_refused(self):
-        truncated = self.ranked.loc[self.ranked["service"] == "breast_imaging"].sort_values("rank").iloc[:2]
+        imaging = self.ranked.loc[self.ranked["service"] == "breast_imaging"]
+        truncated = imaging.sort_values("rank").iloc[:2]
         with self.assertRaises(ValueError):
             rk.assert_ranking_integrity({rk.ENTITY_MUNICIPALITY: truncated})
 
@@ -607,6 +680,354 @@ class SummaryTests(unittest.TestCase):
 
     def test_a_flag_separator_is_escaped(self):
         self.assertIn("\\|", self.summary)
+
+
+class SourceGrainTests(unittest.TestCase):
+    """A damaged source row is refused at its own grain, before a groupby sum absorbs it."""
+
+    def setUp(self):
+        self.base = rk._synthetic_base()
+        self.plan_rows = rk._synthetic_plan_rows()
+        self.network = rk._synthetic_network()
+
+    def damaged_base(self, column, value):
+        damaged = self.base.copy()
+        damaged.loc[damaged.index[0], column] = value
+        return damaged
+
+    def test_a_nan_in_the_prediction_base_is_refused(self):
+        with self.assertRaises(ValueError):
+            rk.rank_municipalities(self.damaged_base("predicted_expected_events", np.nan))
+
+    def test_a_negative_row_in_the_prediction_base_is_refused(self):
+        with self.assertRaises(ValueError):
+            rk.rank_municipalities(self.damaged_base("predicted_expected_events", -5.0))
+
+    def test_an_infinite_row_in_the_prediction_base_is_refused(self):
+        with self.assertRaises(ValueError):
+            rk.rank_municipalities(self.damaged_base("predicted_expected_events", np.inf))
+
+    def test_the_observed_count_is_checked_at_the_source_grain_too(self):
+        # The observed total is the benchmark gap's left-hand side, so it loses a row just as
+        # silently as the ranking key does.
+        with self.assertRaises(ValueError):
+            rk.rank_municipalities(self.damaged_base("observed_claim_count", np.nan))
+
+    def test_the_entity_level_check_alone_would_not_have_caught_it(self):
+        # Why this check cannot live where it was: the municipality total of a frame with one NaN
+        # row is finite and positive, so nothing downstream of the aggregation sees a problem.
+        damaged = self.damaged_base("predicted_expected_events", np.nan)
+        row = self.base.loc[self.base.index[0]]
+        group = damaged.loc[
+            (damaged["service"] == row["service"])
+            & (damaged["municipality_code"] == row["municipality_code"])
+        ]
+        total = group["predicted_expected_events"].sum()
+        self.assertTrue(np.isfinite(total))
+
+    def test_a_nan_in_the_plan_rows_is_refused(self):
+        damaged = self.plan_rows.copy()
+        damaged.loc[damaged.index[0], "predicted_expected_events"] = np.nan
+        with self.assertRaises(ValueError):
+            rk.rank_plans(damaged, self.base)
+
+    def test_a_nan_in_the_plan_rows_is_refused_by_the_provider_layer_as_well(self):
+        damaged = self.plan_rows.copy()
+        damaged.loc[damaged.index[0], "predicted_expected_events"] = np.nan
+        with self.assertRaises(ValueError):
+            rk.rank_providers(damaged, self.network, self.base)
+
+    def test_the_error_names_the_column_it_refused(self):
+        with self.assertRaises(ValueError) as raised:
+            rk.rank_municipalities(self.damaged_base("predicted_expected_events", np.nan))
+        self.assertIn("predicted_expected_events", str(raised.exception))
+
+
+class ParetoRuleTests(unittest.TestCase):
+    """`is_top_80pct_pareto` is checked against the rule, not only where it is already raised."""
+
+    def setUp(self):
+        self.base = rk._synthetic_base()
+        self.ranked = rk.rank_municipalities(self.base)
+
+    def test_a_scope_with_nothing_flagged_is_refused(self):
+        # A scope that carries potential always has at least its first entity in the prefix.
+        unflagged = self.ranked.copy()
+        unflagged.loc[unflagged["service"] == "breast_imaging", "is_top_80pct_pareto"] = False
+        with self.assertRaises(ValueError):
+            rk.assert_ranking_integrity({rk.ENTITY_MUNICIPALITY: unflagged})
+
+    def test_a_prefix_one_entity_too_long_is_refused(self):
+        overlong = self.ranked.copy()
+        third = (overlong["service"] == "breast_imaging") & (overlong["rank"] == 3)
+        overlong.loc[third, "is_top_80pct_pareto"] = True
+        with self.assertRaises(ValueError):
+            rk.assert_ranking_integrity({rk.ENTITY_MUNICIPALITY: overlong})
+
+    def test_the_failure_names_the_ranks_that_disagree(self):
+        unflagged = self.ranked.copy()
+        unflagged.loc[unflagged["service"] == "breast_imaging", "is_top_80pct_pareto"] = False
+        with self.assertRaises(ValueError) as raised:
+            rk.assert_ranking_integrity({rk.ENTITY_MUNICIPALITY: unflagged})
+        self.assertIn("is_top_80pct_pareto", str(raised.exception))
+
+    def test_a_scope_with_no_potential_may_flag_nothing(self):
+        # The zero-total scope is the one case where an empty prefix is correct: there is no
+        # concentration to describe.
+        zero = self.ranked.loc[self.ranked["service"] == "other_procedural"]
+        self.assertFalse(zero["is_top_80pct_pareto"].any())
+        rk.assert_ranking_integrity({rk.ENTITY_MUNICIPALITY: zero})
+
+
+class ProviderConservationTests(unittest.TestCase):
+    """The provider allocation is conserved against the plan cells and the declared shares."""
+
+    def setUp(self):
+        self.base = rk._synthetic_base()
+        self.plan_rows = rk._synthetic_plan_rows()
+        self.network = rk._synthetic_network()
+        self.ranked = rk.rank_providers(self.plan_rows, self.network, self.base, "BLOCK")
+        self.frames = {rk.ENTITY_PROVIDER: self.ranked}
+
+    def test_the_real_allocation_passes(self):
+        rk.assert_potential_is_conserved(self.frames, self.base, self.plan_rows, self.network)
+
+    def test_the_source_total_matches_the_ranking_service_by_service(self):
+        source = rk.provider_potential_from_cells(self.plan_rows, self.network)
+        ranked = self.ranked.groupby("service")["expected_events"].sum()
+        for service, total in source.items():
+            self.assertAlmostEqual(float(ranked.get(service, 0.0)), float(total), places=6)
+
+    def test_a_doubled_provider_total_is_refused(self):
+        doubled = self.ranked.copy()
+        doubled.loc[doubled.index[0], "expected_events"] *= 2.0
+        with self.assertRaises(ValueError):
+            rk.assert_potential_is_conserved(
+                {rk.ENTITY_PROVIDER: doubled}, self.base, self.plan_rows, self.network
+            )
+
+    def test_a_dropped_provider_row_is_refused(self):
+        dropped = self.ranked.iloc[1:]
+        with self.assertRaises(ValueError):
+            rk.assert_potential_is_conserved(
+                {rk.ENTITY_PROVIDER: dropped}, self.base, self.plan_rows, self.network
+            )
+
+    def test_the_source_total_is_one_row_per_cell_not_one_per_provider(self):
+        # The point of the check: the source side never expands a cell, so an expansion that
+        # repeats one shows up here as a disagreement rather than cancelling out.
+        source = rk.provider_potential_from_cells(self.plan_rows, self.network)
+        self.assertEqual(sorted(source.index), sorted(set(self.ranked["service"])))
+
+    def test_it_is_skipped_rather_than_guessed_without_the_network(self):
+        rk.assert_potential_is_conserved(self.frames, self.base, self.plan_rows, None)
+
+
+class GateVerdictTests(unittest.TestCase):
+    """The #207 verdict fails closed: the provider layer is not built without it."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        (self.root / rk.NETWORK_GATES_REL).parent.mkdir(parents=True, exist_ok=True)
+
+    def write_gates(self, payload):
+        (self.root / rk.NETWORK_GATES_REL).write_text(json.dumps(payload), encoding="utf-8")
+
+    def test_the_verdict_is_read(self):
+        self.write_gates({"gate": "network_gates", "verdict": "BLOCK"})
+        self.assertEqual(rk.load_gate_verdict(self.root), "BLOCK")
+
+    def test_a_missing_file_is_refused(self):
+        with self.assertRaises(rk.RankingInputError):
+            rk.load_gate_verdict(self.root)
+
+    def test_a_file_without_a_verdict_is_refused(self):
+        self.write_gates({"gate": "network_gates"})
+        with self.assertRaises(rk.RankingInputError):
+            rk.load_gate_verdict(self.root)
+
+    def test_an_empty_verdict_is_refused(self):
+        self.write_gates({"gate": "network_gates", "verdict": "  "})
+        with self.assertRaises(rk.RankingInputError):
+            rk.load_gate_verdict(self.root)
+
+    def test_the_refusal_names_the_command_that_produces_the_file(self):
+        with self.assertRaises(rk.RankingInputError) as raised:
+            rk.load_gate_verdict(self.root)
+        self.assertIn("network-gates", str(raised.exception))
+
+
+class SummaryCaveatTests(unittest.TestCase):
+    """The summary says where the ranking is thin, and what the dispersion flag does not mean."""
+
+    def leaning_frame(self):
+        # Make the largest breast_imaging municipality rest on the table-mean fallback, which is
+        # the situation the committed summary is actually in.
+        base = rk._synthetic_base()
+        leaning = (base["service"] == "breast_imaging") & (base["municipality_code"] == "110001")
+        base.loc[leaning, "fallback_level"] = rk.scoring.FALLBACK_TABLE_MEAN
+        return rk.rank_municipalities(base)
+
+    def test_a_service_leaning_on_the_fallback_gets_a_caveat_line(self):
+        lines = rk._fallback_caveat_lines(self.leaning_frame())
+        self.assertEqual(len(lines), 1)
+        self.assertIn("breast_imaging", lines[0])
+        self.assertIn("table-mean fallback", lines[0])
+
+    def test_the_caveat_names_the_entities_and_their_share(self):
+        line = rk._fallback_caveat_lines(self.leaning_frame())[0]
+        self.assertIn("CITY 110001", line)
+        self.assertIn("rank 1", line)
+        self.assertIn("50%", line)
+
+    def test_the_caveat_reaches_the_top_of_the_summary(self):
+        summary = rk.render_summary({rk.ENTITY_MUNICIPALITY: self.leaning_frame()})
+        self.assertIn("Read the ranking with this in mind", summary)
+        self.assertLess(summary.index("table-mean fallback"), summary.index("## municipality"))
+
+    def test_a_ranking_that_does_not_lean_on_the_fallback_gets_no_caveat(self):
+        ranked = rk.rank_municipalities(rk._synthetic_base())
+        self.assertEqual(rk._fallback_caveat_lines(ranked), [])
+
+    def test_the_dispersion_flag_is_explained_as_a_difference_not_an_error(self):
+        summary = rk.render_summary({rk.ENTITY_MUNICIPALITY: self.leaning_frame()})
+        self.assertIn("not a predictive", summary)
+        self.assertIn("not a", summary.split("observed_outside_dispersion_range")[1][:400])
+
+    def test_a_skipped_provider_layer_is_reported_as_skipped(self):
+        summary = rk.render_summary({rk.ENTITY_MUNICIPALITY: self.leaning_frame()})
+        self.assertIn("Provider ranking: not built in this run.", summary)
+
+
+class EndToEndTests(unittest.TestCase):
+    """`build` and `main` over a temporary repository of synthetic CSVs.
+
+    These pin what the pure functions cannot show: what is on disk after a run, and what is not
+    on disk after a run a gate rejected.
+    """
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+
+    def run_main(self, *extra):
+        """`main` with its printed output captured, so a failing test reads cleanly."""
+        stream = io.StringIO()
+        with contextlib.redirect_stdout(stream):
+            code = rk.main(["--repo", str(self.root), *extra])
+        return code, stream.getvalue()
+
+    def ranking_outputs(self):
+        return {
+            "municipality": self.root / rk.MUNICIPALITY_OUT_REL,
+            "plan": self.root / rk.PLAN_OUT_REL,
+            "provider": self.root / rk.PROVIDER_OUT_REL,
+        }
+
+    def assert_nothing_was_written(self):
+        for name, path in self.ranking_outputs().items():
+            self.assertFalse(path.exists(), f"the {name} ranking was written by a rejected build")
+        self.assertEqual(
+            (self.root / rk.SUMMARY_OUT_REL).read_text(encoding="utf-8"),
+            COMMITTED_SUMMARY_SENTINEL,
+            "a rejected build rewrote the committed summary",
+        )
+
+    def test_a_full_build_writes_every_ranking_and_the_summary(self):
+        write_synthetic_repo(self.root)
+        code, _ = self.run_main()
+        self.assertEqual(code, 0)
+        for name, path in self.ranking_outputs().items():
+            self.assertTrue(path.exists(), f"the {name} ranking was not written")
+            self.assertEqual(list(pd.read_csv(path).columns), rk.OUTPUT_COLUMNS)
+        summary = (self.root / rk.SUMMARY_OUT_REL).read_text(encoding="utf-8")
+        self.assertIn("No composite cross-service score", summary)
+        self.assertIn("BLOCK", summary)
+
+    def test_the_provider_file_written_is_the_text_the_guard_checked(self):
+        write_synthetic_repo(self.root)
+        result = rk.build(self.root)
+        self.run_main()
+        # `newline=""` so the comparison is byte for byte: the guard checked this exact text.
+        with open(self.root / rk.PROVIDER_OUT_REL, encoding="utf-8", newline="") as handle:
+            self.assertEqual(handle.read(), result.provider_csv)
+
+    def test_a_leaked_provider_name_is_refused_before_anything_is_written(self):
+        write_synthetic_repo(self.root, provider_name_collision=True)
+        with self.assertRaises(ValueError):
+            self.run_main()
+        self.assert_nothing_was_written()
+
+    def test_a_damaged_source_row_is_refused_before_anything_is_written(self):
+        write_synthetic_repo(self.root, damage_base=True)
+        with self.assertRaises(ValueError):
+            self.run_main()
+        self.assert_nothing_was_written()
+
+    def test_a_missing_network_gate_file_is_refused_before_anything_is_written(self):
+        write_synthetic_repo(self.root)
+        (self.root / rk.NETWORK_GATES_REL).unlink()
+        with self.assertRaises(rk.RankingInputError):
+            self.run_main()
+        self.assert_nothing_was_written()
+
+    def test_a_missing_network_gate_file_does_not_block_a_municipality_only_run(self):
+        write_synthetic_repo(self.root)
+        (self.root / rk.NETWORK_GATES_REL).unlink()
+        code, _ = self.run_main("--skip-plans", "--skip-providers")
+        self.assertEqual(code, 0)
+        self.assertTrue((self.root / rk.MUNICIPALITY_OUT_REL).exists())
+
+    def test_a_missing_plan_input_is_refused_unless_both_layers_are_skipped(self):
+        write_synthetic_repo(self.root)
+        (self.root / rk.PLAN_ROWS_REL).unlink()
+        with self.assertRaises(rk.RankingInputError):
+            self.run_main()
+        self.assert_nothing_was_written()
+        code, _ = self.run_main("--skip-plans", "--skip-providers")
+        self.assertEqual(code, 0)
+
+    def test_a_partial_run_does_not_rewrite_the_committed_summary(self):
+        write_synthetic_repo(self.root)
+        code, output = self.run_main("--skip-plans", "--skip-providers")
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            (self.root / rk.SUMMARY_OUT_REL).read_text(encoding="utf-8"),
+            COMMITTED_SUMMARY_SENTINEL,
+        )
+        self.assertIn("[summary] skipped", output)
+        self.assertTrue((self.root / rk.MUNICIPALITY_OUT_REL).exists())
+        self.assertFalse((self.root / rk.PLAN_OUT_REL).exists())
+
+    def test_a_partial_run_writes_a_summary_where_it_is_pointed(self):
+        write_synthetic_repo(self.root)
+        elsewhere = self.root / "partial_summary.md"
+        code, _ = self.run_main("--skip-providers", "--summary-out", str(elsewhere))
+        self.assertEqual(code, 0)
+        self.assertIn("not built in this run", elsewhere.read_text(encoding="utf-8"))
+        self.assertEqual(
+            (self.root / rk.SUMMARY_OUT_REL).read_text(encoding="utf-8"),
+            COMMITTED_SUMMARY_SENTINEL,
+        )
+
+    def test_the_build_result_carries_no_provider_csv_when_the_layer_is_skipped(self):
+        write_synthetic_repo(self.root)
+        result = rk.build(self.root, skip_providers=True)
+        self.assertIsNone(result.provider_csv)
+        self.assertIsNone(result.gate_verdict)
+        self.assertNotIn(rk.ENTITY_PROVIDER, result.frames)
+
+    def test_the_inputs_are_left_exactly_as_they_were_found(self):
+        # The frozen model's prediction base and the #206 and #207 inputs are read-only here.
+        write_synthetic_repo(self.root)
+        before = {
+            relative: (self.root / relative).read_bytes()
+            for relative in (rk.PREDICTION_BASE_REL, rk.PLAN_ROWS_REL, rk.NETWORK_REL)
+        }
+        self.run_main()
+        for relative, content in before.items():
+            self.assertEqual((self.root / relative).read_bytes(), content, f"{relative} changed")
 
 
 class SelfcheckTests(unittest.TestCase):
