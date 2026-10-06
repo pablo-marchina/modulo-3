@@ -202,6 +202,19 @@ network-gates-selftest:
   script:
     - pixi run test-network-gates
 
+# Artifact 8 (#236). Data-free: the ranking tests build synthetic prediction-base, plan and network
+# fixtures and the module self-check reads nothing from disk, so CI runs the same command a
+# developer runs. Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
+ranking-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-ranking
+
 # Artifact 8 (#208). Data-free: the provider allocation tests build synthetic plan-city, network and
 # gate fixtures and never read the PARTNER_CONFIDENTIAL tree; the self-check covers the gate's BLOCK
 # stop path too. Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
