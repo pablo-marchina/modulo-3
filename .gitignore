@@ -37,6 +37,10 @@ dashboard/backend/.env.local
 dashboard/backend/.vercel/
 dashboard/backend/*.db
 
+# Vercel CLI project link (created by `vercel link` / `vercel deploy`, #227)
+.vercel/
+dashboard/backend/.vercel/
+
 # Artifact 8 (#177): row-level bootstrap draws (~200). Reproducible from the seed;
 # explicitly ignored so the "Git-ignored" claim is intentional, never committed.
 outputs/uncertainty/
