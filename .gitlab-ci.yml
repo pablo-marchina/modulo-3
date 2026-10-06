@@ -168,6 +168,41 @@ seasonality-tests:
   script:
     - pixi run test-seasonality
 
+# Artifact 8 (#180). Data-free: the generator's `--selfcheck` builds the additive frame, the payload
+# and the figures in memory and writes only to a temporary directory, so it never reads the
+# git-ignored project data. This is the explainability gate a clean checkout can run; the
+# lock-dependent `test-explainability` verifier cannot. Same pinned pixi image and `pixi-default`
+# cache as `final-model-tests`.
+explainability-selfcheck:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-explainability-selfcheck
+
+# Artifact 10 (#182). Data-free: the final-report figure tests run the build, hash and
+# caption invariants against a synthetic repo, and the real-manifest contract test skips
+# when the committed figures are absent. Same pinned pixi image and `pixi-default` cache
+# as `final-model-tests`, so it runs the same pixi task a developer runs.
+final-figures-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-final-figures
+  rules:
+    - changes:
+        - src/reporting/**
+        - tests/**
+        - assets/final_model/**
+        - pixi.toml
+
 # Artifact 8 (#206). Data-free: the plan x city post-stratification tests build synthetic fixtures
 # and never read the git-ignored project data, so this runs the same pixi task a developer runs.
 # Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
@@ -193,6 +228,19 @@ network-gates-selftest:
       - .pixi
   script:
     - pixi run test-network-gates
+
+# Artifact 8 (#236). Data-free: the ranking tests build synthetic prediction-base, plan and network
+# fixtures and the module self-check reads nothing from disk, so CI runs the same command a
+# developer runs. Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
+ranking-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-ranking
 
 # Artifact 8 (#208). Data-free: the provider allocation tests build synthetic plan-city, network and
 # gate fixtures and never read the PARTNER_CONFIDENTIAL tree; the self-check covers the gate's BLOCK
