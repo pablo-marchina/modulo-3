@@ -1,4 +1,4 @@
-# Explain how the final model makes its decisions -- July 2025 (#180)
+# Explain how the final model makes its decisions -- July 2025 fit, August-December 2025 out-of-time (#180)
 
 > Companion report to `scripts/build_final_model_explainability.py` (`pixi run explain-final-model`),
 > which refits the frozen rate table and writes `explainability_final_202507.json` plus four figures.
