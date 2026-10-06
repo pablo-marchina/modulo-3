@@ -58,7 +58,7 @@ function Controls({
   const selectClass =
     "h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
   return (
-    <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 surface p-4 sm:grid-cols-3">
       <label htmlFor="ranking-level" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
         Level
         <select id="ranking-level" value={level} onChange={(event) => onLevel(event.target.value as RankingLevel)} className={selectClass}>
@@ -99,7 +99,7 @@ function Controls({
 function RankingChart({ rows, service }: { rows: RankingRow[]; service: string | undefined }) {
   const data = rows.slice(0, CHART_ROWS).map((row) => ({ name: placeName(row), events: row.expected_events }));
   return (
-    <figure className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <figure className="flex flex-col gap-2 surface p-5">
       <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
         {service
           ? `Expected ${serviceLabel(service).toLowerCase()} events`
@@ -147,7 +147,7 @@ function ParetoChart({ rows }: { rows: RankingRow[] }) {
   const ticks = Array.from({ length: Math.ceil(Math.log10(largest)) + 1 }, (_, power) => 10 ** power);
 
   return (
-    <figure className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <figure className="flex flex-col gap-2 surface p-5">
       <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
         Observed rate against covered beneficiaries
         <EvidenceBadge type="OBSERVED_DERIVED" />
@@ -213,7 +213,7 @@ function RankingTable({ rows, crossService }: { rows: RankingRow[]; crossService
           the total.
         </p>
       )}
-      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
         <table className="w-full min-w-[720px] text-left text-sm">
           <caption className="sr-only">Ranking by expected events</caption>
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">

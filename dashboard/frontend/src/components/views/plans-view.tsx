@@ -96,7 +96,7 @@ function Totals({ response }: { response: PlansResponse }) {
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <StatTile label="Beneficiaries" caption="Counted once per municipality, age and sex, whatever the basket.">
-          <span className="text-2xl font-semibold">
+          <span>
             <MeasureValue measure={exposure} digits={0} />
           </span>
         </StatTile>
@@ -104,7 +104,7 @@ function Totals({ response }: { response: PlansResponse }) {
           label="Expected events"
           caption={services.length === 1 ? `Predicted ${serviceLabel(services[0]).toLowerCase()} events.` : `Summed over the basket, in ${CROSS_SERVICE_UNIT}. Events are not distinct people.`}
         >
-          <span className="text-2xl font-semibold">
+          <span>
             <MeasureValue measure={events} digits={1} />
           </span>
         </StatTile>
@@ -136,7 +136,7 @@ function Coverage({ response }: { response: PlansResponse }) {
 function PlanTable({ rows }: { rows: PlanCityRow[] }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
         <table className="w-full min-w-[860px] text-left text-sm">
           <caption className="sr-only">Post-stratified potential by operator and plan</caption>
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -247,7 +247,7 @@ export function PlansView() {
       <FilterBar fields={["period", "uf", "age", "sex"]} />
 
       <Section title="Selection">
-        <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-4 surface p-5">
           <QueryState query={municipalities} label="municipalities" compact dependsOn={meta}>
             {() =>
               municipalities.options && municipalities.options.length > 0 ? (

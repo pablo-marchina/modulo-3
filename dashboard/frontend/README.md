@@ -182,6 +182,8 @@ Numbers keep a fixed number of decimals within a column (`formatNumber`), so 35.
 
 Page titles use Lora and the rest of the text uses Source Sans 3, both loaded through `next/font`. The logo in `src/components/layout/pathways-logo.tsx` and the browser tab icon in `src/app/icon.svg` redraw the group's logo as SVG, so they stay sharp at any size.
 
+Hierarchy comes from size, spacing and type rather than heavy color blocks. Page and section titles use Lora, with a hairline under the page header. Every card shares one `surface` utility (defined in `globals.css`: a hairline border and a soft shadow). Summary tiles come in two weights through `StatTile`'s `emphasis`: `primary` for the figures a reader comes for (set large) and `secondary` for context such as the period and the model version (set smaller), so the size of a number says how much it matters. The active menu item is a light blue tint with a thin left rule, not a solid block.
+
 ## Rules the interface follows
 
 - **Every number carries its evidence type.** The data distinguishes `OBSERVED`, `OBSERVED_DERIVED`, `MODEL_PREDICTED`, `POST_STRATIFIED` and `SCENARIO_ALLOCATED`, shown as four badges: Observed, Predicted, Post-stratified and Scenario. A row can hold values of different types (an observed rate next to a predicted rate), so the badge belongs to each value, not to the row.

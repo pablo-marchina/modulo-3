@@ -2,20 +2,17 @@ import type { ReactNode } from "react";
 
 export function PageHeader({ title, description }: { title: string; description: string }) {
   return (
-    <header className="flex flex-col gap-1">
-      <h1 className="font-display text-3xl font-bold tracking-tight text-brand-900">{title}</h1>
-      <p className="max-w-3xl text-base text-slate-600">{description}</p>
+    <header className="flex flex-col gap-2 border-b border-slate-200/80 pb-5">
+      <h1 className="font-display text-[2rem] font-semibold leading-tight tracking-tight text-brand-900">{title}</h1>
+      <p className="max-w-3xl text-[0.95rem] leading-relaxed text-slate-600">{description}</p>
     </header>
   );
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-brand-700">
-        <span aria-hidden="true" className="h-4 w-1 rounded-full bg-brand-700" />
-        {title}
-      </h2>
+    <section className="flex flex-col gap-4">
+      <h2 className="font-display text-xl font-semibold tracking-tight text-brand-900">{title}</h2>
       {children}
     </section>
   );

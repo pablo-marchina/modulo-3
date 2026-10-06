@@ -38,7 +38,7 @@ function metric(value: number): Measure {
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="flex min-w-0 flex-col gap-3 surface p-5">
       <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
       {children}
     </div>

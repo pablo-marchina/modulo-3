@@ -26,7 +26,7 @@ function RatesChart({ rows, showObserved, showPredicted }: { rows: PotentialRow[
   }));
 
   return (
-    <figure className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <figure className="flex flex-col gap-2 surface p-5">
       <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
         Rate per 1,000 beneficiaries by service
         {showObserved && <EvidenceBadge type="OBSERVED_DERIVED" />}
@@ -67,7 +67,7 @@ function CellTable({ rows, showObserved, showPredicted }: { rows: PotentialRow[]
   ];
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
         <table className="w-full min-w-[760px] text-left text-sm">
           <caption className="sr-only">Every service, age and sex cell of the municipality</caption>
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">

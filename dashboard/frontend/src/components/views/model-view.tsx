@@ -26,7 +26,7 @@ function ComparisonChart({ models }: { models: ModelCard[] }) {
   }));
 
   return (
-    <figure className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <figure className="flex flex-col gap-2 surface p-5">
       <figcaption className="text-sm font-semibold text-slate-800">
         Exposure-weighted MAE per model (lower is better)
       </figcaption>
@@ -52,7 +52,7 @@ function ComparisonChart({ models }: { models: ModelCard[] }) {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+      <dt className="text-[0.7rem] font-medium uppercase tracking-[0.08em] text-slate-500">{label}</dt>
       <dd className="text-sm text-slate-900">{children}</dd>
     </div>
   );
@@ -62,7 +62,7 @@ function SelectedModel({ model }: { model: ModelCard }) {
   const params = Object.entries(model.params);
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-      <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex min-w-0 flex-col gap-3 surface p-5">
         <h3 className="text-sm font-semibold text-slate-800">Estimator</h3>
         <dl className="flex flex-col gap-3">
           <Fact label="Model">{model.display_name}</Fact>
@@ -79,7 +79,7 @@ function SelectedModel({ model }: { model: ModelCard }) {
         </dl>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex min-w-0 flex-col gap-3 surface p-5">
         <h3 className="text-sm font-semibold text-slate-800">Development folds</h3>
         <p className="text-sm text-slate-600">
           Five folds grouped by municipality: every score comes from municipalities the model did not train on.
@@ -100,7 +100,7 @@ function SelectedModel({ model }: { model: ModelCard }) {
         </dl>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex min-w-0 flex-col gap-3 surface p-5">
         <h3 className="text-sm font-semibold text-slate-800">Sealed holdout</h3>
         <p className="text-sm text-slate-600">
           Municipalities set aside before any model was fitted and scored only once, after the choice was made.
@@ -127,7 +127,7 @@ function SelectedModel({ model }: { model: ModelCard }) {
 function ComparisonTable({ models }: { models: ModelCard[] }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
         <table className="w-full min-w-[720px] text-left text-sm">
           <caption className="sr-only">Model comparison</caption>
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -220,7 +220,7 @@ export function ModelView() {
       </Section>
 
       <Section title="What the dispersion range means">
-        <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700 shadow-sm">
+        <div className="flex flex-col gap-2 surface p-5 text-sm text-slate-700">
           <p>
             Each estimate can carry a low and a high value. They come from refitting the rate table on many resampled sets
             of municipalities and keeping the 5th and 95th percentile of each rate.
@@ -234,7 +234,7 @@ export function ModelView() {
       </Section>
 
       <Section title="Limitations">
-        <ul className="flex list-disc flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 pl-8 text-sm text-slate-700 shadow-sm">
+        <ul className="flex list-disc flex-col gap-2 surface p-5 pl-9 text-sm text-slate-700">
           {LIMITATIONS.map((limitation) => (
             <li key={limitation}>{limitation}</li>
           ))}
@@ -242,7 +242,7 @@ export function ModelView() {
       </Section>
 
       <Section title="From claims to potential">
-        <ol className="flex list-decimal flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 pl-8 text-sm text-slate-700 shadow-sm">
+        <ol className="flex list-decimal flex-col gap-2 surface p-5 pl-9 text-sm text-slate-700">
           <li>Claims and active beneficiaries come from ANS open data for the seven North states.</li>
           <li>The model turns them into a rate per 1,000 beneficiaries for each state, service, age bucket and sex.</li>
           <li>Each municipality cell gets expected events: its predicted rate times its beneficiaries.</li>
@@ -251,7 +251,7 @@ export function ModelView() {
       </Section>
 
       <Section title="Evidence types">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="surface p-5">
           <EvidenceLegend />
         </div>
       </Section>

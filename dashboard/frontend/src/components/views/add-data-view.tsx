@@ -69,7 +69,7 @@ function UploadForm() {
           deployment the team runs, where the same checks apply, so the periods above are the ones loaded and checked.
         </p>
       )}
-      <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <form onSubmit={submit} className="flex flex-col gap-4 surface p-5">
         <fieldset disabled={uploadsOff} className="flex min-w-0 flex-col gap-4 disabled:opacity-60">
           <label htmlFor="upload-file" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
             Month file (CSV)
