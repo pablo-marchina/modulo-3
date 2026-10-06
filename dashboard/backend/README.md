@@ -15,7 +15,7 @@ SQLAlchemy, psycopg, Alembic, pytest and httpx, defined under `[feature.dashboar
 scoring stack (`pandas`, `numpy`, `scipy`, `scikit-learn`, `python-multipart`) because
 `POST /datasets` scores the uploaded month on the request path. It opts out of the notebook
 stack with `no-default-feature`. The `dashboard-load` environment is the same feature, used for
-the one-off loader.
+the one-off loader and the load check.
 
 The **public deployment does not ship the scoring stack nor `src/`**: uploads are off there and
 `POST /datasets` answers `503` (see *Deploy*). `requirements.txt` pins only the light runtime
@@ -30,15 +30,41 @@ settings when deployed; it is never committed. `.env` and `*.db` are git-ignored
 Without `DATABASE_URL`, the app falls back to a local SQLite file
 (`dashboard/backend/dashboard_local.db`) and seeds itself on startup with the synthetic fixture.
 
+## Run locally
+
+```bash
+pixi install -e dashboard
+cp dashboard/backend/.env.example dashboard/backend/.env   # optional; see Configuration
+pixi run -e dashboard dashboard-migrate   # create the schema (SQLite by default)
+pixi run -e dashboard dashboard-seed      # real model cards + synthetic July fixture
+pixi run -e dashboard dashboard-dev       # uvicorn --reload on http://127.0.0.1:8000
+```
+
+With no `DATABASE_URL`, the server seeds the synthetic fixture and serves it; open
+http://127.0.0.1:8000/docs for the interactive API. To serve the real July rows instead, load them
+first (the loader needs the git-ignored interim data), then run the load check:
+
+```bash
+pixi run -e dashboard-load dashboard-load-neon    # real scored rows into the store
+pixi run -e dashboard-load dashboard-load-check   # served predictions == the D4 prediction base
+```
+
+Run the data-free test suite (CI runs the same command; it reads no project data):
+
+```bash
+pixi run -e dashboard dashboard-test
+```
+
 ## Tasks
 
 ```bash
 pixi run -e dashboard dashboard-migrate   # alembic upgrade head
 pixi run -e dashboard dashboard-seed      # model cards (real) + synthetic fixture
 pixi run -e dashboard dashboard-dev       # uvicorn --reload on 127.0.0.1:8000
-pixi run -e dashboard dashboard-test      # pytest, in-memory SQLite
-pixi run -e dashboard dashboard-bundle-art7    # refresh the committed Artifact 7 snapshot
-pixi run -e dashboard-load dashboard-load-neon # load the real scored rows
+pixi run -e dashboard dashboard-test      # pytest, data-free
+pixi run -e dashboard dashboard-bundle-art7     # refresh the committed Artifact 7 snapshot
+pixi run -e dashboard-load dashboard-load-neon  # load the real scored rows
+pixi run -e dashboard-load dashboard-load-check # served predictions == the D4 prediction base
 pixi run -e dashboard-load dashboard-upload-month path/to/month.csv # load one new month
 ```
 
@@ -91,6 +117,14 @@ Regenerate the synthetic fixture after editing its builder:
 pixi run -e dashboard python dashboard/backend/app/fixtures/build_synthetic_fixture.py
 ```
 
+## Data classes
+
+The backend only ever serves **PUBLIC_ACADEMIC** rows, enforced by the rule below. The three
+classes (PUBLIC_ACADEMIC, PROJECT_INTERNAL, PARTNER_CONFIDENTIAL) and the per-artifact
+classification live in
+[§4.1.8 Privacy Policy](../../documents/documentation.md#418-privacy-policy); they are not
+restated here so they cannot drift.
+
 ## Layout
 
 ```
@@ -111,11 +145,11 @@ app/
   routers/            meta, potential, rankings, plans, segments, model, datasets
   fixtures/           synthetic_202507.json (+ builder)
   data/               committed Artifact 7 snapshot (gate + model cards)
-load_neon.py          one-off loader of the canonical July rows into Neon
+load_neon.py          loader: real scored rows + the D4 prediction-base reader
 upload_month.py       CLI to load one new reference month (shares app/ingest.py)
 alembic/              migrations
 scripts/              bundle_art7_inputs.py
-tests/                pytest suite, one test per acceptance criterion
+tests/                pytest suite: endpoint contract, gates, loader, prediction-base load check
 ```
 
 ## Data notes
