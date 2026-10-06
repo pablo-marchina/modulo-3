@@ -1531,13 +1531,88 @@ Every response keeps the evidence chain intact. The frozen locks are never resco
 
 ## <a name="c5"></a>5. Conclusions and Recommendations
 
-Main result. The project set out to estimate potential demand for specialized oncology care in the non-vertically-integrated market, on the breast-cancer treatment journey in Brazil's North Region. The final §4.4 evidence shows that, at the beneficiary-municipality grain the data supports, a transparent stratified-rate benchmark is not beaten by five tuned machine-learning candidates: on the development folds and on the sealed municipality holdout no challenger clears the predeclared margin, and the recommended estimator is the benchmark itself. The finding is not that modeling failed; it is that four categorical attributes (state, service category, age bucket, and sex) do not separate a boosted ensemble from an exposure-weighted lookup table at this grain, and that the honest estimate is a transparent rate table rather than a complex model.
+The project set out to estimate potential demand for specialized oncology care on the breast-cancer treatment journey in Brazil's North Region, for a partner that operates in a market without vertical integration. This section states the final model and why it was chosen, gives the final verdict on each hypothesis, and turns the evidence into recommendations. It closes with the limits of that evidence and the work that would extend it. Each claim points to the section or asset file that supports it, and nothing here goes beyond what those sources show.
 
-Recommendation to the partner. Adopt the stratified-rate benchmark as the MVP estimator. It gives Daiichi Sankyo a defensible, auditable estimate of observed utilization per municipality and service category, it runs without a machine-learning stack, and every number is reproducible from the committed snapshot and the shared evaluation module. Use it to prioritize municipalities and service categories; do not present its output as a count of individual patients or as verified clinical demand.
+### 5.1. The Final Model and Why
 
-Recommendations on caution. The output is an observed claims-based utilization proxy, not true patient demand; claims data cannot separate absent demand from demand that was never billed. For small groups the estimates are noisy and should not be quoted precisely. The figures hold for the July 2025 snapshot and move when ANS republishes. Because only one reference month is available, a time-based split is not possible; the sealed municipality holdout in §4.4.2 is the generalization check that stands in its place.
+**The final model is the stratified rate table.** For each combination of beneficiary state, service category, age bucket and sex, it returns the exposure-weighted mean observed claim rate per 1,000 active beneficiary links. It was chosen by a rule that was written down before the test it decides on (§4.5.2).
 
-People affected, and ethics. The people most affected by the model's decisions are patients in the North Region whose access to specialized care is uneven, and the regional commercial teams who would act on the prioritization. Because the target is observed utilization, the estimate reflects care that was billed rather than unmet need; the recommendations to the partner should therefore be framed as prioritizing investment in access, not as rationing it. The estimate is descriptive and must not be used to deny care or to justify decisions about individuals. The project keeps raw and partner data out of the repository and relies only on public ANS/TISS data and the partner's own aggregates.
+- **No challenger beat it in any test.** The table was compared with five tuned machine-learning models and with the champion of an automatic search over nine learners. Three independent tests were run: municipality-grouped development folds (§4.4.5), the sealed municipality holdout (§4.4.5), and five later months, August to December 2025, scored once (§4.5.2). No challenger beat the table by the predeclared margin in any of them.
+- **The out-of-time test, which decides, confirms it.** Pooled over the five months, the table's exposure-weighted MAE is 0.6652. The closest challengers are the AutoML champion at 0.6688 and HGB-Poisson at 0.6712. Both are worse than the table, and each wins 2 of 5 months against the 4 required (`assets/final_model/final_model_decision_art8.md`).
+- **The challengers' ranking was unstable.** The challenger order changed from one test to the next, while the table stayed first or within the tie band every time. The AutoML champion had the largest development advantage (1.0538 against 1.1023), and that advantage did not hold out of time.
+
+The finding is not that modeling failed. At the grain the data supports, four categorical attributes do not separate a boosted ensemble from an exposure-weighted lookup table. The more accurate estimate available is therefore also the most transparent one: every figure can be traced back to an observed rate in a table the partner can inspect.
+
+### 5.2. Hypothesis Verdicts
+
+Each hypothesis was stated as an association and tested with a chi-square test of independence in `notebooks/5_hypotheses.ipynb` [36] (§4.2.3). **Accepted** means the test rejects the null hypothesis of independence, or of equal rates, at any conventional significance level. The largest p-value among the three tests is the H1 permutation test's 0.0001, which is the smallest value its 9,999 shuffles can report. A verdict does not mean that the causal story offered in §4.2.3 is proven.
+
+| Hypothesis | Verdict | Effect size | What the verdict does not cover |
+|---|---|---|---|
+| H1: age bracket is associated with treatment-stage category | **Accepted** | Cramér's V = 0.232 (non-screening events), 0.0915 (all events) | Causality; behavior of individual patients |
+| H2: the North Region's claim rate differs from a comparison sample's | **Accepted, narrowly** | Cramér's V = 0.0086 (negligible) | Hidden or suppressed demand in the North |
+| H3: operator modality is associated with treatment-stage capture | **Accepted as an association** | Cramér's V = 0.195 | Vertical integration as the cause; modality as a model feature |
+
+**H1, accepted.** Age bucket and treatment-stage category are associated.
+
+- Among non-screening events: chi² = 140.97, 12 degrees of freedom, p = 3.82 × 10⁻²⁴, N = 876, V = 0.232. A permutation test agrees (p = 0.0001).
+- Across all 25,961 events with a usable age: chi² = 870.24, 16 degrees of freedom, p = 6.37 × 10⁻¹⁷⁵, V = 0.0915. The screening share falls in every age bucket, from 99.01% under 40 to 87.38% at 70 and over [36].
+- **Final-model evidence.** The final model stratifies on age bucket. In the feature-ablation study of §4.4.6, removing age raises the exposure-weighted MAE by +67.20% on average and worsens all five candidate families. It ranks third of four attributes, after service category (+220.29%) and sex (+106.23%) (`assets/model_comparison/results/feature_ablation_by_group.md`). The out-of-time test chose the same model as the July comparison, so these figures stand.
+
+**H2, accepted narrowly.** The North Region's claim rate is lower than the comparison sample's, and the difference is not sampling noise.
+
+- The rates are 1.095% (25,967 of 2,371,257 consultations) in the North and 1.384% (207,096 of 14,965,711) in BA, GO, MG and RS, a gap of 1.26×. The test gives chi² = 1,286.44, p = 9.98 × 10⁻²⁸² [36].
+- With N above 17 million, the effect size is what matters, and it is negligible: V = 0.0086.
+- The INCA incidence gap for the same comparison, 1.65× [32], is context only. It measures cases per 100,000 women, not claims per consultation, and no test here separates demand from network density, coding practice or plan mix.
+- **Final-model evidence.** The final model covers the North only, so this contrast is not a model input. Within the North, the beneficiary state is the attribute the models rely on least: removing it raises MAE by +8.35% on average and worsens four of the five families. Out of time, the table over-predicts every state, but unevenly, from 1.14× in Pará to 2.46× in Acre (§4.5.2). That is a calibration finding about the test months, not evidence for or against H2.
+
+**H3, accepted as an association.** The non-screening share of events differs by operator modality, in the direction the premise predicts. It is 0.58% for `Not integrated` (9 of 1,558 events), 1.56% for `Mixed / indeterminate` (291 of 18,619) and 9.95% for `Plausibly integrated` (576 of 5,790).
+
+- The test gives chi² = 992.41, 2 degrees of freedom, p = 3.17 × 10⁻²¹⁶, V = 0.195 [36].
+- Against the beneficiary census, Medicina de Grupo holds 42.60% of links with a known modality but 22.30% of events, 673.95 events per 100,000 links against 1,743.27 for the other modalities. Its screening rate is lower (0.35×), while its hormonal-therapy rate (2.74×) and biopsy rate (8.76×) are higher (`assets/model_comparison/results/medicina_grupo_proxy_*_202507.md`).
+- So its high non-screening share has two sources, more treatment-stage events and fewer screening events, and should not be read as treatment capture alone.
+- The modality is a proxy taken from a study of São Paulo operators [33], the design is correlational, and the `Not integrated` share rests on 9 events. H3 supports the business premise. Modality is an attribute of the operator, not of the stratum, so it is not a feature of the final model.
+
+### 5.3. Recommendations
+
+To Daiichi Sankyo:
+
+1. **Adopt the rate table as the estimator.** Use the operational version (refit on all twelve 2025 months, `assets/final_model/operational_rate_table_2025.json`) to rank and size municipalities and service categories by expected billed utilization. Quote the out-of-time evidence of the frozen evaluation version (§4.5.2) as its accuracy, never the in-sample fit of the operational version.
+2. **Plan from service and patient profile first, geography second.** Service category, then sex, then age carry most of the signal. Once these are known, the state adds little (§4.4.6).
+3. **Read figures with their stated uncertainty.**
+   - Treat the potential of small municipalities (segment S2, which the table over-predicts by 1.63 events per 1,000) as an upper estimate (§4.5.2).
+   - Treat therapy-service figures as orders of magnitude, since their error is close to or above their own rate (§4.5.2).
+   - Do not quote estimates for strata flagged as out of support or with insufficient support.
+4. **Treat the latest months as provisional.** November and December 2025 show the pattern of claims still being reported (all-states volume at 0.787 and 0.6521 of the Aug–Oct average). Refresh monthly and wait for a later publication before relying on a month that the volume diagnostic flags (§4.5.2).
+5. **Keep the evidence types visible.** Plan-level figures are `POST_STRATIFIED` under a shared-rate assumption, and a provider figure would be `SCENARIO_ALLOCATED` (§4.5.1). Neither is more certain than the municipality estimate it is split from, and neither should be presented as observed.
+6. **Change the model only through a new pre-registration.** The sealed municipalities and Aug–Dec 2025 have each been used once. A future challenger needs a fresh, pre-registered test window (§4.5.2).
+
+**People affected, and ethics.** The people most affected are patients in the North Region, whose access to specialized care is uneven, and the regional teams who act on the prioritization. Because the target is billed utilization, the estimate reflects care that was delivered and claimed, not unmet need. Recommendations built on it should therefore be framed as directing investment toward access, not as rationing it. The estimate describes groups and must not be used to deny care or to make decisions about individuals. The project uses only public ANS data and the partner's own aggregates, and keeps raw and partner-confidential data out of the repository (§4.1.8).
+
+### 5.4. Limits
+
+These limits bound every result in this report.
+
+1. **The target is a claims proxy, not patients.** The model estimates billed claim events per 1,000 active beneficiary links. It does not count patients, because one patient can generate many events and events cannot be linked to a person (R02). It does not measure clinical need either: care that was never billed, paid out of pocket or delivered by SUS is invisible, and a valid zero means no observed claim, not no demand. No source supplies true demand to validate against (R04), so accuracy here means accuracy against the proxy.
+2. **Rates are per beneficiary link, not per person.** A person enrolled in two plans counts twice in the exposure.
+3. **One year of one source.** The evidence covers January to December 2025 of ANS TISS data. No seasonal law is established, the year-end drop cannot yet be separated from a reporting lag, and nothing is claimed about months after December 2025 (§4.5.2).
+4. **The latest test months look incomplete.** November and December stay in the registered decision. The Aug–Oct analysis selects the same model, but that window was chosen after the drop was seen, so it is not independent confirmation.
+5. **North Region beneficiaries only, by place of residence.** Nothing extends to other regions. Estimates describe where beneficiaries live, not where they receive care (R05).
+6. **No municipality-specific rate.** The table is fitted at state grain. A municipality whose utilization departs from its state's average cannot be seen except through its size and age and sex mix (§4.5.1).
+7. **Small groups are noisy.** The dispersion ranges come from resampling municipalities, so they are not confidence intervals. They cover 74.4% of exposure on rows with a positive-width range, and 60.2% for imaging, below the nominal 90% (§4.5.2).
+8. **The hypotheses are correlational.** H1 to H3 establish associations in claims data. H2's effect is negligible in size, and H3 rests on a coarse modality proxy taken from outside the region.
+9. **The allocation layers rest on assumptions.** The plan layer assumes that every plan in a stratum shares the same rate (`plan_behavior_modeled=false`). The provider layer is not built, and this report makes no provider-level claim (§4.5.1).
+10. **One disclosed protocol deviation.** The one-shot out-of-time script was run a second time on another clone. The official lock is the first run, and the decision is identical in both (`assets/final_model/out_of_time_run_report_2025.md`).
+
+### 5.5. Future Work
+
+The partner named five directions. Each one addresses a specific limit above.
+
+1. **More months and 2026 data.** Additional months would allow seasonality to be tested across more than one year. They would also show whether the November–December drop is a reporting lag, by watching whether later ANS publications fill those months in. A fresh window, such as months of 2026 never scored, is also the only way to run a new pre-registered test of any future challenger (limits 3 and 4).
+2. **Purchasing-power barriers.** The model sees billed care and nothing else (limit 1). Income or purchasing-power indicators by municipality could help explain where low observed utilization reflects access barriers rather than low need, and would give the North's lower claim rate under H2 a measurable candidate cause instead of an untested one. Daiichi Sankyo has already linked its own Brazilian pricing to purchasing power (§4.1.2).
+3. **Provider service capability.** Neither the claims nor the census record oncology capacity (§4.5.1). Data on which providers can deliver imaging, radiotherapy or targeted therapy would let the planned provider layer move from a declared-share scenario toward a capability-grounded allocation, and would address patient mobility between municipalities (R05).
+4. **Unsupervised extensions.** The July segmentation has weak structure (silhouette 0.2178) and cannot separate municipalities on service mix, because exposure is shared equally across services (§4.5.2). Extensions could cluster on several months of rates, on trajectories over time, or on external covariates such as purchasing power and provider capability. Any such segmentation should stay descriptive unless it is tested as a model input under a pre-registered protocol.
+5. **A claims-to-operator link.** The modeling table aggregates claims by municipality, service, age and sex without the operator or plan. Linking claims to operator and plan at that grain would let the plan layer estimate plan-specific rates instead of assuming a shared one (limit 9). It would also let H3 be tested per operator rather than per modality, if a per-operator integration flag were available.
 
 ## <a name="c6"></a>6. References
 
