@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { COLORS } from "@/lib/colors";
 import { ExportButton } from "@/components/export-button";
 import { FilterBar } from "@/components/filters/filter-bar";
@@ -34,13 +34,21 @@ function RatesChart({ rows, showObserved, showPredicted }: { rows: PotentialRow[
       </figcaption>
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 48, bottom: 4, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
             <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
             <YAxis type="category" dataKey="service" width={130} tick={{ fontSize: 11, fill: COLORS.axis }} />
             <Tooltip formatter={(value) => formatNumber(Number(value), 2)} />
-            {showObserved && <Bar isAnimationActive={false} dataKey="observed" name="Observed" fill={COLORS.observed} radius={[0, 3, 3, 0]} />}
-            {showPredicted && <Bar isAnimationActive={false} dataKey="predicted" name="Predicted" fill={COLORS.predicted} radius={[0, 3, 3, 0]} />}
+            {showObserved && (
+              <Bar isAnimationActive={false} dataKey="observed" name="Observed" fill={COLORS.observed} radius={[0, 3, 3, 0]}>
+                <LabelList dataKey="observed" position="right" formatter={(value) => formatNumber(Number(value), 2)} style={{ fontSize: 11, fill: COLORS.axis }} />
+              </Bar>
+            )}
+            {showPredicted && (
+              <Bar isAnimationActive={false} dataKey="predicted" name="Predicted" fill={COLORS.predicted} radius={[0, 3, 3, 0]}>
+                <LabelList dataKey="predicted" position="right" formatter={(value) => formatNumber(Number(value), 2)} style={{ fontSize: 11, fill: COLORS.axis }} />
+              </Bar>
+            )}
           </BarChart>
         </ResponsiveContainer>
       </div>
