@@ -48,6 +48,7 @@ DOCS = (
     "temporal_audit_a1_a6.md",
     "temporal_audit_summary.md",
     "temporal_addendum_01.md",
+    "temporal_addendum_02.md",
 )
 
 

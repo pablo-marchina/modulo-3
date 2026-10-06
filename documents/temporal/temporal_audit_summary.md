@@ -74,3 +74,20 @@ candidate sits at 0.96-0.99. Recommendation: recalibrate `C` (relative to the un
 event-count terms) in a new **Addendum 02**, and pre-register the **gated/ramped blend** as the
 combination to test on the clean final. All of this is exploratory; nothing is adopted and the clean
 final (2026) remains PENDING.
+
+## B -- improved hybrids (development-tuned; validation observed)
+`assets/temporal/temporal_hybrids_exploratory.md` (`pixi run temporal-hybrids`). Fixing the audit A.4
+flaw with a **ratio-to-the-year-mean** seasonal factor and adding a **V-H2** aggregated temporal
+shape, on the seen validation:
+
+| candidate | pooled | unweighted | concentration |
+|---|---:|---:|---:|
+| corrected seasonal alone | +0.4% | **+14.4%** | **0.924** |
+| blend (benchmark + corrected seasonal) | **+13.3%** | **+14.6%** | 0.930 |
+| gated V-H2 (q0.75) | +5.4% | +1.0% | 0.989 |
+| V-H2 aggregated alone | -8.5% | -18.0% | 0.942 |
+
+The corrected seasonal factor has by far the **lowest concentration** and a **broad** (unweighted)
+gain, which is the direction needed; the V-H2 aggregate alone overfits development. This motivates
+**Addendum 02**, which recalibrates the concentration rule and pre-registers **V5** (corrected
+seasonal overlay) and **V2** (gated/ramped blend) alongside H1.
