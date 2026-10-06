@@ -308,3 +308,51 @@ final-model-uncertainty-tests:
   script:
     - pip install --quiet "numpy>=2.5.2,<3" "pandas>=3.0.5,<4" "scipy>=1.18,<2" "scikit-learn>=1.9.0,<2"
     - python src/final_model/uncertainty.py
+
+# Cross-cutting invariants (#241): the scoring contract, post-stratification conservation, the ranking
+# Pareto columns, identifier normalization and upload validation. Data-free — every fixture is
+# synthetic and nothing reads data/ — so CI runs the same pixi task a developer runs. It runs in the
+# `dashboard` environment because that is where pytest is pinned and because two of the five modules
+# under test are the dashboard backend; that also lets it reuse the `pixi-dashboard` cache the
+# dashboard jobs already warm, instead of solving another environment. The remaining tests/ modules
+# keep their own unittest jobs above.
+invariant-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-dashboard
+    paths:
+      - .pixi
+  script:
+    - pixi run -e dashboard test-invariants
+  # Branch pipelines always run it. Merge-request pipelines run it when anything it covers changes, so it gates the merge.
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - tests/**
+        - src/final_model/**
+        - src/business/**
+        - src/evaluation/**
+        - src/qa/**
+        - dashboard/backend/app/**
+        - pixi.toml
+        - pixi.lock
+        - .gitlab-ci.yml
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+
+# Publication criteria (#241), graded against "Avaliação de repositórios para publicação - Módulo 3".
+# The red rules fail this job; the amber ones are reported and fail only under --strict. It reads
+# tracked files only, needs the standard library and git and no project data, so it runs on the same
+# bare image as the guards above.
+#
+# The two release deliverables are deliberately NOT here: the demo-video link and empty notebook
+# outputs are outstanding throughout development, so gating every push on them would block the team.
+# They belong to `pixi run prepare-publication`, which clears the outputs and re-runs this with --final.
+publication-check:
+  extends: .python
+  script:
+    # --selfcheck first: it needs no repository content and catches rules that contradict each
+    # other (a demo-video host the private-link rule blocks, say), which would otherwise show up
+    # as an unpassable run rather than a wrong one.
+    - python scripts/check_publication.py --selfcheck
+    - python scripts/check_publication.py

@@ -156,6 +156,16 @@ uncertainty-202507 = "python scripts/run_uncertainty_202507.py"
 # Artifact 8 (#196): overfitting diagnostics report and its two figures (about 10 minutes).
 overfitting-diagnostics = "python scripts/run_overfitting_diagnostics_202507.py"
 
+# Publication criteria (#241). `check-publication` grades the repository against "Avaliação de
+# repositórios para publicação - Módulo 3" and fixes nothing; it reads tracked files only, needs no
+# project data and runs on a bare interpreter, so CI runs the same command a developer runs. Red rules
+# fail it, amber ones are reported and fail only under `-- --strict`. `-- --final` adds the two release
+# deliverables (the demo-video link, empty notebook outputs). `prepare-publication` is the pre-submission
+# step: it clears every notebook's outputs and then runs the check in final mode, so a submission cannot
+# be prepared and left unchecked.
+check-publication = "python scripts/check_publication.py"
+prepare-publication = "python scripts/clear_notebook_outputs.py && python scripts/check_publication.py --final"
+
 # H2 / regional-comparison reproduction. Notebook 1 refreshes CONS only when the ANS remote
 # validators changed; notebooks 2 and 5 then regenerate the comparison and hypothesis outputs.
 refresh-project-raw = "jupyter nbconvert --to notebook --execute --inplace notebooks/1_data_download.ipynb --ExecutePreprocessor.timeout=-1"
@@ -226,6 +236,13 @@ dashboard-load-test = "python -m pytest dashboard/backend/tests/test_load_neon.p
 # Needs the git-ignored base on disk; run it locally (the test skips when the base is absent).
 dashboard-load-check = "python -m pytest dashboard/backend/tests/test_prediction_base_load.py"
 dashboard-upload-month = "python dashboard/backend/upload_month.py"
+# The cross-cutting invariants (#241): scoring, post-stratification conservation, the ranking Pareto
+# columns, identifier normalization and upload validation. Data-free — every fixture is synthetic
+# and nothing reads data/ — so CI runs the same command a developer runs. It lives in this feature
+# because `pytest` is pinned here and two of the five modules under test are the dashboard backend;
+# that also means the job reuses the existing `pixi-dashboard` cache instead of solving a new
+# environment. The remaining tests/ modules keep their own unittest tasks and CI jobs.
+test-invariants = "python -m pytest tests/test_scoring_contract.py tests/test_post_stratify_conservation.py tests/test_pareto_frontier.py tests/test_id_normalization.py tests/test_upload_validation.py -q"
 
 [environments]
 default = { features = [], solve-group = "default" }
