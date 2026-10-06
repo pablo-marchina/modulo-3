@@ -40,7 +40,7 @@ The project delivers three things. The first is a prediction base (Excel/CSV) of
 
 The demo video (up to 2 minutes, narrated and subtitled) is on YouTube: link to be added at release.
 
-The dashboard is live at https://g03-dashboard.vercel.app. It opens in any browser, on a computer or a phone, with no login.
+The dashboard is live at https://g03-dashboard.vercel.app. It opens in any browser, on a computer or a phone, and requires a team login: accounts are created by the team (`dashboard-create-user`), with no public signup.
 
 ## 📁 Project Structure
 

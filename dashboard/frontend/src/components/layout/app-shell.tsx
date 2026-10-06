@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { PathwaysLogo } from "@/components/layout/pathways-logo";
 import { usesSyntheticData } from "@/lib/api/source";
+import { useAuth } from "@/lib/auth";
 
 export const VIEWS = [
   { href: "/overview", label: "Overview" },
@@ -18,6 +19,11 @@ export const VIEWS = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { user, loading, logout } = useAuth();
+  // Uploading is an admin action; a viewer does not see the view. The synthetic build has no backend
+  // and no roles, so it keeps the view for local demos.
+  const canUpload = usesSyntheticData || user?.role === "admin";
+  const views = VIEWS.filter((view) => view.href !== "/add-data" || canUpload);
 
   return (
     <div className="flex min-h-full flex-col lg:flex-row">
@@ -31,7 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav aria-label="Views" className="px-2 py-3 lg:px-3">
           <ul className="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
-            {VIEWS.map((view) => {
+            {views.map((view) => {
               const active = pathname === view.href;
               return (
                 <li key={view.href}>
@@ -51,9 +57,26 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </ul>
         </nav>
-        <p className="mt-auto hidden border-t border-slate-200 px-5 py-4 text-xs text-slate-500 lg:block">
-          Built by <span className="font-semibold text-brand-800">Pathways</span>, Group 03, Inteli
-        </p>
+        <div className="mt-auto flex flex-col gap-2 border-t border-slate-200 px-4 py-4 lg:px-5">
+          {!usesSyntheticData && !loading && user && (
+            <div className="flex flex-col gap-1">
+              <p className="truncate text-xs font-medium text-slate-700" title={user.email}>
+                {user.name}
+              </p>
+              <p className="text-[0.65rem] uppercase tracking-wide text-slate-500">{user.role}</p>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="self-start text-xs font-medium text-brand-700 underline-offset-2 hover:underline"
+              >
+                Sign out
+              </button>
+            </div>
+          )}
+          <p className="text-xs text-slate-500">
+            Built by <span className="font-semibold text-brand-800">Pathways</span>, Group 03, Inteli
+          </p>
+        </div>
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">

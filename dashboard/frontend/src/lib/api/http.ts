@@ -82,7 +82,8 @@ async function send(url: string, init: RequestInit, timeoutMs: number): Promise<
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    // The session is an httpOnly cookie; same-origin sends it with every call through the /api rewrite.
+    return await fetch(url, { ...init, signal: controller.signal, credentials: "same-origin" });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new ApiError("The dashboard server took too long to answer.", 0);
@@ -93,11 +94,23 @@ async function send(url: string, init: RequestInit, timeoutMs: number): Promise<
   }
 }
 
+/** A 401 means the session expired or was revoked; the browser goes back to the login page. */
+function sendToLogin() {
+  if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+    const next = `${window.location.pathname}${window.location.search}`;
+    window.location.assign(`/login?next=${encodeURIComponent(next)}`);
+  }
+}
+
 export function createHttpSource(baseUrl: string): DataSource {
   const base = baseUrl.replace(/\/+$/, "");
 
   async function get<T>(path: string, params: Record<string, QueryValue> = {}): Promise<{ body: T; response: Response }> {
     const response = await send(`${base}${path}${queryString(params)}`, { headers: { Accept: "application/json" } }, READ_TIMEOUT_MS);
+    if (response.status === 401) {
+      sendToLogin();
+      throw new ApiError("Your session has expired. Sign in again.", 401);
+    }
     if (!response.ok) {
       const messages = detailMessages(await readBody(response));
       throw new ApiError(

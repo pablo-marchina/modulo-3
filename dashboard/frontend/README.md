@@ -109,6 +109,12 @@ src/
       fixtures/         model cards copied from the backend snapshot
 ```
 
+## Authentication
+
+The dashboard requires a login. `src/middleware.ts` redirects any visitor without a session cookie to `/login`, and that page posts the email and password to `/api/auth/login` (through the `/api` rewrite), which sets the httpOnly session cookie. Because the cookie is httpOnly, the browser cannot read it: `src/lib/auth.tsx` calls `/api/auth/me` to learn who is signed in, and offers the logout button in the sidebar. When any data request answers **401** (an expired or revoked session) the data layer sends the browser back to `/login?next=…`, and after signing in the browser returns to that page.
+
+Accounts are created by the backend team with `dashboard-create-user`; there is no signup. A `viewer` sees every view except "Add new data"; an `admin` sees it too. In the synthetic build (no `NEXT_PUBLIC_API_BASE_URL`) there is no backend, so the middleware lets every page through and no login is required.
+
 ## Data layer
 
 Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`, which read from the data source in `src/lib/api/source.ts`. With `NEXT_PUBLIC_API_BASE_URL` set, that is the HTTP source in `http.ts`; without it, the synthetic source in `mock.ts`. Both implement the same interface, so the views do not know which one is in use.

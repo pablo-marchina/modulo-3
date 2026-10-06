@@ -5,9 +5,10 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from . import art7
+from .auth import hash_password
 from .confidentiality import assert_public_columns, assert_public_path
 from .db import Base, get_engine, get_session_factory
-from .models import ModelCard, Period, PlanMix, Potential, Segment
+from .models import ModelCard, Period, PlanMix, Potential, Segment, User
 
 FIXTURE_PATH = Path(__file__).with_name("fixtures") / "synthetic_202507.json"
 
@@ -125,6 +126,51 @@ def seed_synthetic_fixture(session) -> None:
         session.add(Segment(period_id=period.id, **row))
     for row in data["plan_mix"]:
         session.add(PlanMix(period_id=period.id, **row))
+
+
+def create_user(session, email: str, password: str, name: str = "", role: str = User.ROLE_VIEWER) -> User:
+    """Create one account. Emails are case-insensitive; a duplicate is refused."""
+    normalized = email.strip().lower()
+    if not normalized or "@" not in normalized:
+        raise ValueError(f"a valid email is required, got {email!r}")
+    if not password:
+        raise ValueError("a non-empty password is required")
+    if role not in User.ROLES:
+        raise ValueError(f"role must be one of {User.ROLES}, got {role!r}")
+    existing = session.execute(
+        select(User).where(func.lower(User.email) == normalized)
+    ).scalar_one_or_none()
+    if existing is not None:
+        raise ValueError(f"a user with email {normalized} already exists")
+    user = User(
+        email=normalized,
+        name=name or normalized,
+        password_hash=hash_password(password),
+        role=role,
+        is_active=True,
+    )
+    session.add(user)
+    session.commit()
+    return user
+
+
+def ensure_bootstrap_admin(session) -> User | None:
+    """Create the first admin from settings when the table is empty, so a deploy can log in.
+
+    Does nothing unless ``BOOTSTRAP_ADMIN_EMAIL`` and ``BOOTSTRAP_ADMIN_PASSWORD`` are set and no
+    account exists yet.
+    """
+    from .config import get_settings
+
+    settings = get_settings()
+    email = settings.bootstrap_admin_email.strip()
+    if not email or not settings.bootstrap_admin_password:
+        return None
+    if session.execute(select(func.count(User.id))).scalar_one() > 0:
+        return None
+    return create_user(
+        session, email, settings.bootstrap_admin_password, name="Bootstrap admin", role=User.ROLE_ADMIN
+    )
 
 
 def seed_database(session) -> None:

@@ -200,6 +200,7 @@ dashboard-load-test = "python -m pytest dashboard/backend/tests/test_load_neon.p
 # Needs the git-ignored base on disk; run it locally (the test skips when the base is absent).
 dashboard-load-check = "python -m pytest dashboard/backend/tests/test_prediction_base_load.py"
 dashboard-upload-month = "python dashboard/backend/upload_month.py"
+dashboard-create-user = "python dashboard/backend/create_user.py"
 
 [environments]
 default = { features = [], solve-group = "default" }

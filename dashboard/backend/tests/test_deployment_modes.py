@@ -18,6 +18,7 @@ PRODUCTION = {
     "dashboard_api_key": "secret",
     "dashboard_mode": "public",
     "allowed_origins": "https://frontend.example",
+    "auth_session_secret": "a-real-production-session-secret",
 }
 
 

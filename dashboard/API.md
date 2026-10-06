@@ -111,13 +111,43 @@ layer for the whole current period) are at `GET /meta` -> `gates`.
 
 ## Authentication
 
-- On Vercel the `GET` endpoints are public.
-- `POST /datasets` requires the header `X-API-Key: <DASHBOARD_API_KEY>`. A missing or wrong key
-  returns **401**; if the server has no key configured it returns **503**.
+The dashboard is not public. Every data endpoint requires an authenticated account; only
+`GET /health`, `POST /auth/login` and `POST /auth/logout` are open.
+
+- **Login.** `POST /auth/login` takes `{ "email", "password" }` and, on success, sets a signed,
+  `HttpOnly`, `SameSite=Lax` session cookie (`Secure` in production) and returns the user. A wrong
+  email or password returns **401** with one message, so the response does not reveal which
+  accounts exist. There is no public signup; accounts are created with the
+  `dashboard-create-user` CLI.
+- **Session.** Every other request carries the session cookie. A missing, forged or expired
+  session returns **401** with `WWW-Authenticate: Bearer`. `POST /auth/logout` clears the cookie;
+  `GET /auth/me` returns `{ email, name, role }`. The session lifetime is
+  `AUTH_SESSION_TTL_SECONDS` (default 8 hours).
+- **Roles.** `admin` may upload; `viewer` is read-only and gets **403** on uploads.
+- **`POST /datasets`.** Requires an `admin` session **or** the shared header
+  `X-API-Key: <DASHBOARD_API_KEY>` (for scripts; a missing or wrong key with no session is **401**).
 
 ---
 
 ## Endpoints
+
+### `POST /auth/login`
+
+Body `{ "email", "password" }`. On success sets the session cookie and returns
+`{ "email", "name", "role" }`; **401** on a wrong email, a wrong password or an inactive account.
+The dashboard frontend posts here from `/login` (through its `/api` rewrite).
+
+```json
+{ "email": "someone@inteli.edu.br", "name": "Someone", "role": "admin" }
+```
+
+### `POST /auth/logout`
+
+Clears the session cookie. Always **204**.
+
+### `GET /auth/me`
+
+Returns the signed-in account (`{ "email", "name", "role" }`), or **401** without a session.
 
 ### `GET /health`
 

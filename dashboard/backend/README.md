@@ -30,6 +30,22 @@ settings when deployed; it is never committed. `.env` and `*.db` are git-ignored
 Without `DATABASE_URL`, the app falls back to a local SQLite file
 (`dashboard/backend/dashboard_local.db`) and seeds itself on startup with the synthetic fixture.
 
+### Authentication
+
+Every data endpoint requires a signed-in account; only `/health`, `/auth/login` and
+`/auth/logout` are open. Accounts live in the `users` table and are created out of band — there is
+no public signup:
+
+```bash
+pixi run -e dashboard dashboard-create-user someone@inteli.edu.br --role admin
+pixi run -e dashboard dashboard-create-user viewer@inteli.edu.br --name "Jane Doe"
+```
+
+The password is prompted (hidden) or passed with `--password`. In production, set
+`AUTH_SESSION_SECRET` to a private value (`openssl rand -hex 32`), or the app refuses to start. To
+log in on a fresh production database before the CLI is reachable, set `BOOTSTRAP_ADMIN_EMAIL` and
+`BOOTSTRAP_ADMIN_PASSWORD`; the first admin is created on startup when the table is empty.
+
 ## Run locally
 
 ```bash
@@ -66,6 +82,7 @@ pixi run -e dashboard dashboard-bundle-art7     # refresh the committed Artifact
 pixi run -e dashboard-load dashboard-load-neon  # load the real scored rows
 pixi run -e dashboard-load dashboard-load-check # served predictions == the D4 prediction base
 pixi run -e dashboard-load dashboard-upload-month path/to/month.csv # load one new month
+pixi run -e dashboard dashboard-create-user someone@inteli.edu.br --role admin # create an account
 ```
 
 ## Deploy (Vercel)
@@ -81,6 +98,11 @@ Set these environment variables in the Vercel project (Production), never in git
 DATABASE_URL=<Neon pooled connection string, sslmode=require>
 # Shared secret required by POST /datasets (X-API-Key header)
 DASHBOARD_API_KEY=your-api-key
+# HMAC key for the session cookie; required in production (openssl rand -hex 32)
+AUTH_SESSION_SECRET=changeme
+# The first admin, created on startup while the users table is empty (then remove both)
+BOOTSTRAP_ADMIN_EMAIL=someone@inteli.edu.br
+BOOTSTRAP_ADMIN_PASSWORD=changeme
 # Comma-separated list; the deployed frontend origin
 ALLOWED_ORIGINS=https://<frontend-url>
 ENVIRONMENT=production
