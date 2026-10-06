@@ -484,25 +484,25 @@ This closes the loop by feeding Roberto's Gather phase: the prioritized list arr
 
 #### 4.1.8. Privacy Policy
 
-**Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
+**Project:** TAPI: Predictive Model of Potential Patient Demand (Pathways, Group 03)
 
 **1. General Information**
 
-This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD [22]. The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
+This privacy policy explains how the TAPI project, developed by Group 03 (Pathways) in partnership with Daiichi Sankyo, processes the data used by the solution. It complies with Law No. 13.709/2018, the Brazilian General Data Protection Law (LGPD) [22]. The project is academic, developed within the Artificial Intelligence module at Inteli, and delivers three outputs: a predictive model of claims-based utilization of specialized healthcare services, expressed as events per 1,000 beneficiaries of non-vertically integrated health insurance operators in the North region; a prediction base built from that model; and a public dashboard that displays both. The initial clinical scope is oncology, focused on the breast cancer treatment journey.
 
 
 **2. Collected Data**
 
 The solution does not collect personal data from end users. In terms of the two categories defined by the template:
 
-Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
-Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
+Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users. Adding a new month of data is restricted to the team through an API key and takes a table in the project's own format.
+Automatically collected data: none by the project. The dashboard's hosting providers (Vercel for the application and Neon for the database) may keep standard technical request logs under their own policies; the project does not use them.
 
 The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a Google Drive folder, whose handling is set out in item 9. These datasets contain aggregated and anonymized information and do not identify individual patients.
 
 **3. Purpose of Processing**
 
-The sole purpose of processing this data is the development of a predictive model and a supporting dashboard that estimate the potential number of patients who may require specialized healthcare services per region and service line. This supports strategic, data-driven decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
+The data is processed only to build and evaluate the predictive model, the prediction base and the dashboard, which estimate where specialized healthcare services are likely to be used, by municipality, service line, age bucket and sex. The outputs count claims-based healthcare events, not unique patients. They support strategic decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
 
 **4. Storage and Retention**
 
@@ -520,6 +520,7 @@ To ensure the confidentiality and security of the data, the following measures a
 Access control: only team members and supervising professors have access to the partner data, through institutional accounts.
 Private repository: the project's code and committed artifacts are kept in a private repository, not publicly accessible. The only public surface is the dashboard, which serves PUBLIC_ACADEMIC data only (item 9).
 Separation by class: the classification in item 9 decides where each artifact may be stored, and `.gitignore` blocks every data file format (.csv, .xls, .xlsx, .tsv, .db, .sql).
+Credentials: the Neon connection string, the dashboard API key and the Drive folder link belong to no class and are never published. They live only in each member's git-ignored `.env` file and in Vercel's environment settings, never in a notebook, a tracked file or a merge request.
 Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
 
 **7. Data Subject Rights**
@@ -545,7 +546,7 @@ What may be deployed publicly: only PUBLIC_ACADEMIC artifacts. Three mechanisms 
 
 What stays local: the whole `data/` tree and the generated files under `outputs/`. `.gitignore` blocks `*.csv`, `*.xls`, `*.xlsx`, `*.tsv`, `*.db` and `*.sql`, which keeps raw and partner data out of git. Executed notebook outputs are cleared in the release commit, so that an output showing partner rows is never published.
 
-How the team's copy of the partner export is shared: the partner does not restrict its own Drive folder, so the team keeps its copy in a separate Drive folder restricted to named Inteli accounts, which are the team members and the supervising professors. It is not open to the whole Inteli domain and never to "anyone with the link", and an Inteli account that is not on the list is denied. The repository contains no link to either folder. Each team member downloads the zip once into `data/raw/partner/`, which is git-ignored, or, on Colab, reads it through a Drive shortcut named `partner_restricted`. Access is granted per account.
+How the team's copy of the partner export is shared: the team works only from its own copy, kept in a separate Drive folder restricted to named Inteli accounts, which are the team members and the supervising professors. It is not open to the whole Inteli domain and never to "anyone with the link", and an Inteli account that is not on the list is denied. The repository contains no link to the partner's folder or to the team's copy, and no committed report names a provider. Each team member downloads the zip once into `data/raw/partner/`, which is git-ignored, or, on Colab, reads it through a Drive shortcut named `partner_restricted`. Access is granted per account.
 
 The table below gives the class of every output of the final model, the dashboard and the data pipeline.
 
@@ -558,7 +559,7 @@ The table below gives the class of every output of the final model, the dashboar
 | Model results and evidence: pre-registration, AutoML search, metrics by service, uncertainty, segmentation, learning curve, overfitting diagnostics, out-of-time lock, model comparison (including its release manifest and sealed-holdout lock), hypotheses and exploration figures | `assets/final_model/`, `assets/model_comparison/`, `assets/modeling/`, `assets/hypotheses/`, `assets/data_exploration/`, `assets/data_preprocessing/` | PUBLIC_ACADEMIC | Yes | Merge request review |
 | Plan by municipality potential (census post-stratification) | `assets/business/`, `src/business/` | PUBLIC_ACADEMIC | Yes | Merge request review |
 | Prediction base files (CSV and XLSX) and the uncertainty tables | `outputs/` (including `outputs/uncertainty/`), git-ignored, and the team Drive | PUBLIC_ACADEMIC | Yes, through the dashboard upload | `.gitignore`, `confidentiality.py` at upload |
-| Dashboard data in the database and API responses | the Neon database | PUBLIC_ACADEMIC | Yes | `confidentiality.py` at ingestion |
+| Dashboard data in the database and API responses (`periods`, `potential`, `segments`, `plan_mix`, `model_card`) | the Neon database | PUBLIC_ACADEMIC | Yes | `confidentiality.py` at ingestion |
 | Data bundled with the dashboard backend: model cards, the ART 7 gate snapshot and the synthetic fixture | `dashboard/backend/app/data/*.json`, `dashboard/backend/app/fixtures/synthetic_202507.json` | PUBLIC_ACADEMIC | Yes | Merge request review (the fixture builder states it carries no partner field) |
 | Identifier and network gate reports (counts only) | `assets/data_quality/`, committed | PARTNER_CONFIDENTIAL | No | Merge request review of the counts-only rule |
 | Any provider-level or allocation output that uses the market share | local only | PARTNER_CONFIDENTIAL | No | `.gitignore`, merge request review |
