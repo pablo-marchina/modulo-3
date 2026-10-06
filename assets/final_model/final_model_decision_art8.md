@@ -33,7 +33,7 @@ Out of time, by month: 202508 0.4558, 202509 0.5373, 202510 0.4957, 202511 0.777
 ## Evaluation version and operational version
 
 - **Evaluation version (`202507`)**: stratified rate table fit on the 15,835 July 2025 development rows (357 municipalities); frozen; nothing is refit or tuned on any later month.
-- **Operational version (`2025`, origin `OPERATIONAL`)**: the same estimator refit on all 238,220 rows of the twelve 2025 months, all 450 municipalities, through scoring.fit_rate_table(operational=True). Its rates are in `assets/final_model/operational_rate_table_2025.json` and its prediction base is `outputs/prediction_base_operational_2025.csv` (git-ignored). It is in-sample by construction and is never quoted as evidence; no operational metric is reported.
+- **Operational version (`2025`, origin `OPERATIONAL`)**: the same estimator refit on all 238,220 rows of the twelve 2025 months, all 450 municipalities, through scoring.fit_rate_table(operational=True). Its rates are in `assets/final_model/operational_rate_table_2025.json` and its prediction base is `outputs/prediction_base_operational_2025.csv` (git-ignored). It is in-sample by construction and is never quoted as evidence; no operational performance metric is reported.
 
 ## Reported next to the decision, not deciding
 

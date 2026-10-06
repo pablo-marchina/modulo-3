@@ -57,12 +57,13 @@ test-seasonality = "python -m unittest discover -s tests -p test_seasonality.py"
 # assets/final_model/prediction_base_202507.json.
 build-prediction-base = "python scripts/build_prediction_base.py"
 
-# Artifact 8 final-model decision and operational model (reads the out-of-time lock; rescores nothing). Writes the
-# committed decision record, the operational rate table and the git-ignored operational prediction base.
-build-final-decision = "python src/final_model/final_decision.py"
 # Data-free: the invariants run against a synthetic fixture and the workbook writer round-trips a
 # temporary file, so CI runs the same commands a developer runs.
 test-prediction-base = "python scripts/build_prediction_base.py --selfcheck && python src/reporting/xlsx_writer.py --selfcheck"
+
+# Artifact 8 final-model decision and operational model (reads the out-of-time lock; rescores nothing). Writes the
+# committed decision record, the operational rate table and the git-ignored operational prediction base.
+build-final-decision = "python src/final_model/final_decision.py"
 
 # Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
 # census and modeling data, then writes outputs/business/*.csv plus the committed summary
