@@ -126,3 +126,16 @@ export function ageRank(bucket: string): number {
 export function sortAgeBuckets(buckets: readonly string[]): string[] {
   return [...buckets].sort((a, b) => ageRank(a) - ageRank(b));
 }
+
+/** The server writes reasons in lower case; shown on their own, they start a sentence. */
+export function sentence(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/**
+ * The census-support thresholds of the plans gate, as the backend grades it
+ * (`dashboard/backend/app/domain.py`): a stratum with fewer members than this is thin, and the
+ * gate passes while thin strata hold at most this share of the served beneficiaries.
+ */
+export const MIN_CENSUS_SUPPORT = 30;
+export const THIN_SHARE_MAX_PCT = 5;
