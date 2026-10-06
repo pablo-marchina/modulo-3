@@ -8,6 +8,7 @@ export const VIEWS = [
   { href: "/overview", label: "Overview" },
   { href: "/municipalities", label: "Municipalities" },
   { href: "/rankings", label: "Rankings" },
+  { href: "/segments", label: "Segments" },
   { href: "/plans", label: "Plans by city" },
   { href: "/model", label: "Model and method" },
   { href: "/add-data", label: "Add new data" },

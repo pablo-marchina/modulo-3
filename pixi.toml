@@ -18,6 +18,10 @@ reproduce-art7-cached-lock = "python scripts/reproduce_art7_unified_comparison.p
 # One-shot sealed-holdout evaluation (#163): the ONLY path that scores the sealed rows. It is
 # deliberately outside reproduce-art7 and refuses to run again once the lock exists.
 evaluate-sealed-holdout = "python scripts/evaluate_sealed_holdout_once.py"
+
+# Artifact 8 (#203): the pre-registered one-shot out-of-time test. `pixi run evaluate-out-of-time -- --dry-run` checks
+# everything and scores no Aug-Dec month; without the flag it scores them once and writes the lock.
+evaluate-out-of-time = "python scripts/evaluate_out_of_time_once.py"
 # Artifact 8 QA (#197): fetch the external ANS reference the QA harness cross-validates against.
 # Not project data, so it is downloaded on demand rather than committed.
 download-ans-caderno = "python scripts/download_ans_caderno.py"
@@ -41,6 +45,25 @@ automl-search = "python scripts/run_automl_search_202507.py"
 # Artifact 8 (#178): descriptive municipality segmentation on the July development fit set.
 # Regenerates the JSON, the per-municipality label CSV, the markdown report and the figure.
 segment-municipalities = "python src/final_model/segmentation.py"
+# Artifact 8 (#179): descriptive 2025 monthly seasonality scan. The analysis is descriptive and is
+# never used by the model; it writes assets/final_model/seasonality_2025.{json,md} and the figure.
+seasonality-2025 = "python src/final_model/seasonality.py"
+test-seasonality = "python -m unittest discover -s tests -p test_seasonality.py"
+
+# MVP prediction base: consolidates the frozen model's out-of-fold and sealed evidence into the
+# partner-facing table. It refits nothing and rescores no decision: it reproduces the frozen
+# development metric and every metric pinned in the sealed-holdout lock, and fails if one drifts.
+# Writes the git-ignored outputs/prediction_base_202507.{csv,xlsx} plus the committed run report
+# assets/final_model/prediction_base_202507.json.
+build-prediction-base = "python scripts/build_prediction_base.py"
+
+# Data-free: the invariants run against a synthetic fixture and the workbook writer round-trips a
+# temporary file, so CI runs the same commands a developer runs.
+test-prediction-base = "python scripts/build_prediction_base.py --selfcheck && python src/reporting/xlsx_writer.py --selfcheck"
+
+# Artifact 8 final-model decision and operational model (reads the out-of-time lock; rescores nothing). Writes the
+# committed decision record, the operational rate table and the git-ignored operational prediction base.
+build-final-decision = "python src/final_model/final_decision.py"
 
 # Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
 # census and modeling data, then writes outputs/business/*.csv plus the committed summary
@@ -50,10 +73,18 @@ post-stratify-plan = "python src/business/post_stratify_plan_potential.py"
 # same command a developer runs.
 test-post-stratify = "python -m unittest discover -s tests -p test_post_stratify_conservation.py"
 
+# Artifact 8 (#207): identifier and network gates. `extract-network` re-extracts the
+# PARTNER_CONFIDENTIAL market share keeping the plan axis (no averaging) into the Git-ignored
+# data/interim/network/; `network-gates` grades it PASS/WARN/BLOCK against config/gates_v1.json and
+# writes counts-only reports to assets/data_quality/. Data-free self-checks run in CI.
+extract-network = "python src/audit/extract_network.py"
+network-gates = "python src/audit/identifier_compatibility.py && python src/audit/network_semantics.py"
+test-network-gates = "python -m unittest discover -s tests -p test_network_gates.py && python src/audit/extract_network.py --selfcheck && python src/audit/identifier_compatibility.py --selfcheck && python src/audit/network_semantics.py --selfcheck"
+
 
 # Artifact 8 (#191): data-free tests of the scoring contract plus the overfitting module's synthetic
 # self-check. Nothing here reads data/, so CI runs the same command.
-test-final-model = "python -m unittest discover -s tests -p test_scoring_contract.py && python src/final_model/overfitting.py --selfcheck"
+test-final-model = "python -m unittest discover -s tests -p test_scoring_contract.py && python -m unittest discover -s tests -p test_decision_rule.py && python -m unittest discover -s tests -p test_out_of_time.py && python -m unittest discover -s tests -p test_out_of_time_script.py && python -m unittest discover -s tests -p test_final_decision.py && python src/final_model/overfitting.py --selfcheck"
 
 # Release freeze (#164): run once on the submitted commit, after the final notebook run is committed.
 # It fits nothing; it checks the dataset lock and the clean run and writes the release manifest.
@@ -130,6 +161,9 @@ dashboard-test = "python -m pytest dashboard/backend/tests"
 dashboard-bundle-art7 = "python dashboard/backend/scripts/bundle_art7_inputs.py"
 dashboard-load-neon = "python dashboard/backend/load_neon.py"
 dashboard-load-test = "python -m pytest dashboard/backend/tests/test_load_neon.py"
+# #228 load check: loads the full D4 prediction base and asserts the served predictions match it.
+# Needs the git-ignored base on disk; run it locally (the test skips when the base is absent).
+dashboard-load-check = "python -m pytest dashboard/backend/tests/test_prediction_base_load.py"
 dashboard-upload-month = "python dashboard/backend/upload_month.py"
 
 [environments]

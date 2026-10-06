@@ -1,0 +1,19 @@
+{
+  "version": "v2",
+  "reference_month": "202507",
+  "description": "Thresholds for the Artifact 8 identifier and network gates (#207). Committed before the audit reports run; the reports must postdate this file. PARTNER_CONFIDENTIAL inputs never appear here. v2 adds the declared-share coverage criterion and renames the conflict thresholds to say cells. Provenance: the coverage floors were chosen after the v1 run reported 3.5% declared-share coverage on 202507, which the new criterion judges BLOCK. warn=0.05 because a file that declares a provider share for fewer than 1 in 20 plan cells cannot support the provider layer; pass=0.5 because treating the layer as supported needs at least half the plan cells to declare a share. They are set from that observed result, not pre-registered independently of it.",
+  "graded_scope": "hospitalar network only; the non-hospitalar export is extracted but not graded",
+  "identifier_compatibility": {
+    "pass_min_exposure_weighted_match": 0.9,
+    "warn_min_exposure_weighted_match": 0.7
+  },
+  "network_semantics": {
+    "share_sum_tolerance": 0.01,
+    "pass_min_declared_share_cell_share": 0.5,
+    "warn_min_declared_share_cell_share": 0.05,
+    "pass_max_conflict_cell_share": 0.0,
+    "warn_max_conflict_cell_share": 0.05,
+    "pass_max_duplicate_conflict_share": 0.0,
+    "warn_max_duplicate_conflict_share": 0.05
+  }
+}

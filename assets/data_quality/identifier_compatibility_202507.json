@@ -1,0 +1,24 @@
+{
+  "gate": "identifier_compatibility",
+  "version": "v2",
+  "reference_month": "202507",
+  "graded_scope": "hospitalar network only; the non-hospitalar export is extracted but not graded",
+  "classification": "Aggregate counts only; no provider names or identifiers. Derived from the PARTNER_CONFIDENTIAL export. Committing these counts is requested by the #207 scope; the \u00a74.1.8 privacy update (#214) has not classified this content yet.",
+  "verdict": "WARN",
+  "reason": "2131 of 5779 census plans matched the network (36.9% of plans, 77.3% of exposure); 429 census vs 273 network operators",
+  "census_plans": 5779,
+  "network_plans": 6707,
+  "matched_plans": 2131,
+  "row_match_rate": 0.36874891849801006,
+  "exposure_weighted_match_rate": 0.7731221662462269,
+  "census_total_exposure": 2016539.0,
+  "matched_exposure": 1559031.0,
+  "census_operators": 429,
+  "network_operators": 273,
+  "operators_matched": 250,
+  "max_plans_per_operator": 387,
+  "thresholds": {
+    "pass_min_exposure_weighted_match": 0.9,
+    "warn_min_exposure_weighted_match": 0.7
+  }
+}

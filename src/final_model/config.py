@@ -63,6 +63,8 @@ AUTOML_SEARCH_PATH = Path("assets/final_model/automl_search_202507.json")
 
 PREREGISTRATION_PATH = Path("assets/final_model/preregistration_art8.json")
 OUT_OF_TIME_LOCK_PATH = Path("assets/final_model/out_of_time_lock_2025.json")
+# Declared before any Aug-Dec month is scored; additive to the pre-registration, which it leaves unchanged.
+SENSITIVITY_DECLARATION_PATH = Path("assets/final_model/sensitivity_declaration_art8.json")
 
 
 def _read_json(relative: Path, repo: Path) -> dict:
