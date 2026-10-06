@@ -3,7 +3,7 @@
 Thresholds: `config/gates_v2.json` (v2).
 
 - Graded scope: hospitalar network only; the non-hospitalar export is extracted but not graded.
-- Classification: Aggregate counts only; no provider names or identifiers. Derived from the PARTNER_CONFIDENTIAL export. Committing these counts is requested by the #207 scope; the §4.1.8 privacy update (#214) has not classified this content yet.
+- Classification: Aggregate counts only; no provider names or identifiers. Derived from the PARTNER_CONFIDENTIAL export, so it keeps that class and is never deployable. Committing these counts is the counts-only exception in §4.1.8, item 9.
 - Verdict: **BLOCK** -- 6707 plans, provider counts 1-256; 3323 of 139853 plan cells declare a provider share (2.4%); 0 cells claim more than the whole (0.0%); 0 repeating provider key(s) carry conflicting shares
 - Plans: 6,707
 - Plan cells (operator x plan x municipality): 139,853

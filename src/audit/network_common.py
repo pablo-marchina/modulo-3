@@ -30,11 +30,11 @@ GATES_CONFIG_REL = Path("config") / "gates_v2.json"
 GRADED_SCOPE = "hospitalar network only; the non-hospitalar export is extracted but not graded"
 # What may be committed. The counts below are aggregates (operator/plan counts, providers per
 # plan), with no provider name or identifier; the #207 scope asks for counts-only reports under
-# assets/data_quality/, and the §4.1.8 privacy update (#214) classifies this content.
+# assets/data_quality/, and §4.1.8 item 9 classifies this content.
 CLASSIFICATION_NOTE = (
     "Aggregate counts only; no provider names or identifiers. Derived from the "
-    "PARTNER_CONFIDENTIAL export. Committing these counts is requested by the #207 scope; the "
-    "§4.1.8 privacy update (#214) has not classified this content yet."
+    "PARTNER_CONFIDENTIAL export, so it keeps that class and is never deployable. Committing these "
+    "counts is the counts-only exception in §4.1.8, item 9."
 )
 PARTNER_RAW_DIR = Path("data") / "raw" / "partner" / "extracted"
 NETWORK_DIR = Path("data") / "interim" / "network"
