@@ -27,16 +27,6 @@ settings when deployed; it is never committed. `.env` and `*.db` are git-ignored
 Without `DATABASE_URL`, the app falls back to a local SQLite file
 (`dashboard/backend/dashboard_local.db`) and seeds itself on startup with the synthetic fixture.
 
-### `DASHBOARD_MODE`
-
-Two modes select where the backend reads from:
-
-- `public` reads Neon only. This is the deployed mode: a Vercel container has no laptop files.
-- `local` may additionally read the provider files under `outputs/` on the developer's machine.
-
-Production forces `public` (`app/config.py`): any other value is rejected when the app starts, so
-a deployment can never depend on a file that is not there.
-
 ## Run locally
 
 ```bash
@@ -86,50 +76,13 @@ Regenerate the synthetic fixture after editing its builder:
 pixi run -e dashboard python dashboard/backend/app/fixtures/build_synthetic_fixture.py
 ```
 
-## Deploy (Vercel)
-
-The FastAPI app deploys as a single Vercel Python function from `dashboard/backend`. Set the
-Vercel project's **Root Directory** to `dashboard/backend`; Vercel detects the FastAPI `app` in
-`app/main.py`. `vercel.json` pins the function region to `gru1` (São Paulo, next to the Neon
-`sa-east-1` project) and `maxDuration` to 60s.
-
-Set these environment variables in the Vercel project (Production), never in git:
-
-```bash
-DATABASE_URL=<Neon pooled connection string, sslmode=require>
-# Shared secret required by POST /datasets through the X-API-Key header
-DASHBOARD_API_KEY=your-api-key
-ALLOWED_ORIGINS=<comma-separated frontend origins>
-ENVIRONMENT=production
-DASHBOARD_MODE=public
-```
-
-Deploy with the Vercel CLI:
-
-```bash
-vercel deploy --prod --token <VERCEL_TOKEN>    # run from dashboard/backend
-```
-
-`GET /health` runs `select 1`, so it is also the keep-alive target: an external monitor
-(UptimeRobot, id `804172924`, a 5-minute interval) pings
-`https://g03-dashboard-api.vercel.app/health` so the Neon compute, which scales to zero after 5
-minutes of inactivity on the Free plan, stays warm. The keep-alive ping does not guarantee Vercel
-keeps the function instance warm. Everything the API serves comes from Neon; data reaches Neon
-through `load_neon.py`, never through git.
-
 ## Data classes
 
-Every artifact and every endpoint output belongs to one of three classes. The canonical,
-per-artifact description is §4.1.8 of `documents/documentation.md`; in short:
-
-- **PUBLIC_ACADEMIC** -- built from public ANS data (the census, the model outputs). May be
-  deployed publicly; this is the only class the public dashboard serves.
-- **PROJECT_INTERNAL** -- internal working data that is not partner-derived. Stays in the team's
-  domain.
-- **PARTNER_CONFIDENTIAL** -- anything built from the partner's market-share export: never in
-  git, never deployed publicly, and no provider names in any committed report.
-
-The backend only ever serves PUBLIC_ACADEMIC rows, enforced by the rule below.
+The backend only ever serves **PUBLIC_ACADEMIC** rows, enforced by the rule below. The three
+classes (PUBLIC_ACADEMIC, PROJECT_INTERNAL, PARTNER_CONFIDENTIAL) and the per-artifact
+classification live in
+[§4.1.8 Privacy Policy](../../documents/documentation.md#418-privacy-policy); they are not
+restated here so they cannot drift.
 
 ## Layout
 
