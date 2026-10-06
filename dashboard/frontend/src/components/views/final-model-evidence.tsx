@@ -6,7 +6,7 @@ import { serviceLabel } from "@/lib/domain";
 
 /**
  * The out-of-time test and the metrics by service. The dashboard API does not serve them, and both
- * are frozen results that are never rescored, so they are read from
+ * are frozen records, so they are read from
  * `src/lib/api/fixtures/final-model-evidence.json`, a copy of the committed decision record and
  * metrics file that names their paths and hashes.
  */
@@ -60,9 +60,9 @@ export function OutOfTimeResult() {
   return (
     <Card title="Out-of-time test, August to December 2025">
       <p className="text-sm text-slate-700">
-        Pre-registered and scored once, on five months no model had seen. A challenger had to beat the rate table by more
-        than {formatNumber(test.margin, DIGITS)} and in at least {test.required_wins} of {test.months.length} months. None
-        did, so the rate table is the final model.
+        Pre-registered, on five months no model had seen, and the official result is the first run. A challenger had to
+        beat the rate table by more than {formatNumber(test.margin, DIGITS)} and in at least {test.required_wins} of{" "}
+        {test.months.length} months. None did, so the rate table is the final model.
       </p>
       <div className="relative overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full min-w-[520px] text-left text-sm">

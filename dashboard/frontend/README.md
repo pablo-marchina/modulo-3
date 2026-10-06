@@ -158,7 +158,7 @@ The totals need the whole selection in one response. The HTTP source asks `/pote
 
 The selected model, its development folds, its sealed holdout result and the model comparison come from `/model`. Error metrics carry the Observed badge, because they are measured by comparing predictions with observed rates on municipalities the model did not train on.
 
-The out-of-time test that chose the model (August to December 2025, scored once) and the rate table's error by service are not served by the dashboard API. Both are frozen and never rescored, so the view reads them from `src/lib/api/fixtures/final-model-evidence.json`, a trimmed copy of `assets/final_model/final_model_decision_art8.json` and `assets/final_model/metrics_by_service_202507.json` that records each source's path and SHA-256 (LF line endings). If either source changes, regenerate the copy from it rather than editing numbers by hand.
+The out-of-time test that chose the model (August to December 2025, pre-registered, with the first run as the official result) and the rate table's error by service are not served by the dashboard API. Both are frozen records, so the view reads them from `src/lib/api/fixtures/final-model-evidence.json`, a trimmed copy of `assets/final_model/final_model_decision_art8.json` and `assets/final_model/metrics_by_service_202507.json` that records each source's path and SHA-256 (LF line endings). If either source changes, regenerate the copy from it rather than editing numbers by hand.
 
 The private-plan coverage by state from the ANS Caderno de Informação is not in the repository or the API, so the view does not show it; the limitations say that only beneficiaries of private plans are covered.
 
