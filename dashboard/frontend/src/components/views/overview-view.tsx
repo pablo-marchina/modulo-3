@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filters-context";
-import { EvidenceBadge, EvidenceLegend, MeasureValue, formatNumber } from "@/components/evidence/evidence-badge";
+import { EvidenceBadge, EvidenceLegend, MeasureValue, formatNumber, formatTick } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section } from "@/components/layout/wireframe";
 import { QueryState } from "@/components/query-state";
 import { StatTile, TileEmpty, TileSkeleton } from "@/components/stat-tile";
@@ -119,7 +119,7 @@ function SummaryTiles() {
           <span className="font-medium text-slate-700">Selection:</span> {selectionSummary(filters, meta.data)}
         </p>
       )}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <StatTile
           label="Beneficiary exposure"
           muted={exposureHidden}
@@ -129,7 +129,7 @@ function SummaryTiles() {
             <HiddenValue />
           ) : (
             dataTile(
-              <span className="text-2xl font-semibold">
+              <span>
                 <MeasureValue measure={exposureMeasure(summary?.exposure ?? null)} digits={0} />
               </span>,
             )
@@ -149,7 +149,7 @@ function SummaryTiles() {
             <HiddenValue />
           ) : (
             dataTile(
-              <span className="inline-flex flex-wrap items-center gap-1.5 text-2xl font-semibold tabular-nums">
+              <span className="inline-flex flex-wrap items-center gap-2 tabular-nums">
                 {formatNumber(summary?.expectedEvents ?? null, 1)}
                 {eventsEvidence.map((type) => (
                   <EvidenceBadge key={type} type={type} />
@@ -158,17 +158,21 @@ function SummaryTiles() {
             )
           )}
         </StatTile>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 
         <StatTile
           label="Reference period"
+          emphasis="secondary"
           caption={period?.is_current ? "Most recent period loaded." : "Earlier period selected in the filters."}
         >
-          {period ? <p className="text-2xl font-semibold">{period.label}</p> : <TileSkeleton />}
+          {period ? <p>{period.label}</p> : <TileSkeleton />}
         </StatTile>
 
-        <StatTile label="Model version" caption={modelNames.length ? modelNames.join(", ") : undefined}>
+        <StatTile label="Model version" emphasis="secondary" caption={modelNames.length ? modelNames.join(", ") : undefined}>
           {dataTile(
-            <p className="break-all font-mono text-lg font-semibold">
+            <p className="break-all font-mono">
               {summary?.modelVersions.length ? summary.modelVersions.join(", ") : "Not recorded"}
             </p>,
           )}
@@ -176,6 +180,7 @@ function SummaryTiles() {
 
         <StatTile
           label="Plans by city layer"
+          emphasis="secondary"
           caption={
             plansGate ? (
               <>
@@ -219,7 +224,7 @@ function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <figure className={`flex min-w-0 flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm ${className}`}>
+    <figure className={`flex min-w-0 flex-col gap-2 surface p-5 ${className}`}>
       <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
         {title}
         {badges.map((type) => (
@@ -264,7 +269,7 @@ function Distribution() {
                       margin={{ top: 4, right: 56, bottom: 4, left: 8 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
-                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
                       <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 11, fill: COLORS.axis }} />
                       <Tooltip formatter={(value) => formatNumber(Number(value), 1)} />
                       <Bar dataKey="events" name="Expected events" fill={COLORS.predicted} isAnimationActive={false} radius={[0, 3, 3, 0]}>
@@ -297,7 +302,7 @@ function Distribution() {
                     <BarChart data={byAge} margin={{ top: 4, right: 8, bottom: 4, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={COLORS.grid} />
                       <XAxis dataKey="age" tick={{ fontSize: 12, fill: COLORS.axis }} />
-                      <YAxis tick={{ fontSize: 12, fill: COLORS.axis }} width={44} />
+                      <YAxis tick={{ fontSize: 12, fill: COLORS.axis }} width={44} tickFormatter={(value) => formatTick(Number(value))} />
                       <Tooltip formatter={(value) => formatNumber(Number(value), 2)} />
                       {showObserved && <Bar dataKey="observedRate" name="Observed" fill={COLORS.observed} isAnimationActive={false} radius={[3, 3, 0, 0]} />}
                       {showPredicted && <Bar dataKey="predictedRate" name="Predicted" fill={COLORS.predicted} isAnimationActive={false} radius={[3, 3, 0, 0]} />}
@@ -324,7 +329,7 @@ function Distribution() {
                       margin={{ top: 4, right: 56, bottom: 4, left: 8 }}
                     >
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
-                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+                      <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
                       <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: COLORS.axis }} />
                       <Tooltip formatter={(value) => formatNumber(Number(value), 1)} />
                       <Bar dataKey="events" name="Expected events" fill={COLORS.predicted} isAnimationActive={false} radius={[0, 3, 3, 0]}>
@@ -367,7 +372,7 @@ export function OverviewView() {
       </Section>
 
       <Section title="How to read the values">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="surface p-5">
           <EvidenceLegend />
         </div>
       </Section>

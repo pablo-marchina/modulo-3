@@ -300,19 +300,19 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 
 Lucas Moreira, Camila Nakamura, and Roberto Alves were chosen because, together, they span the decision lifecycle identified during alignment sessions with Daiichi Sankyo, rather than trying to model every stakeholder. Each represents a point in that lifecycle where data risk, strategic translation, or field adoption tends to break down.
 
-<img src="../assets/lucasMoreira.png">
+![alt text](<../assets/Lucas Moreira - Profile.png>)
 
 ###### Lucas Moreira (Data Steward & Senior Commercial Data Analyst): Technical Verification & Governance
 
 Audits feature pipelines (ANS and demographic inputs) and model error distributions, closing the upstream trust gap. Lucas acts as the gatekeeper, ensuring automated operator classifications meet internal compliance and accuracy baselines before outputs reach commercial teams.
 
-<img src="../assets/camilaNakamura.png">
+![CamilaNakamura](<../assets/Camila Nakamura - Profile.png>)
 
 ###### Camila Nakamura (Product Manager): Tactical Planning & Market Access Strategy
 
 Bridges data insights and resource allocation. Working under time pressure, Camila needs dynamic cohort filtering (state, municipality, age, sex, technology) to evaluate non-vertical operator potential and build market access proposals for Oncology and Cardiology pathways without manual SQL or data-engineering work.
 
-<img src="../assets/robertoAlves.png">
+![alt text](<../assets/Roberto Alves - Profile.png>)
 
 ###### Roberto Alves (Marketing & Key Account Strategist): Field Execution & B2B Account Planning
 
@@ -329,9 +329,9 @@ These personas do not operate in a vacuum; they form an operational feedback loo
 ##### Stakeholder Map and Power / Interest Matrix
 A stakeholder map takes the project's stakeholders, a set that also includes the personas above, and organizes them by operational proximity to the platform: core hands-on users, direct internal/field contributors, and the indirect external ecosystem, showing who actually touches the system day to day. A power/interest matrix then reclassifies the same stakeholders by organizational authority versus reliance on the model's output, to determine how much engagement effort each one warrants, from close collaboration to simple monitoring. Together, they turn the persona profiles into a plan for where to focus communication and involvement as the project moves forward.
 
-<img src="../assets/circularStakeholderMap.png">
+![circularStakeholderMap](<../assets/Stakeholder Map - Circular.png>)
 
-<img src="../assets/powerInterestMatrix.jpeg">
+![PowerInterest](<../assets/Stakeholder Map - Power Interest Matrix.png>)
 
 
 #### 4.1.7. User Journeys

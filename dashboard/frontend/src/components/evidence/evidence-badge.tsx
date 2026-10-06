@@ -41,9 +41,18 @@ export function EvidenceBadge({ type, compact = false }: { type: EvidenceType; c
   );
 }
 
+/**
+ * A number with exactly `digits` decimals, so the values of one column line up and read alike
+ * (35.20 next to 8.29, not 35.2 next to 8.29).
+ */
 export function formatNumber(value: number | null, digits = 2): string {
   if (value === null) return "n/a";
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
+  return new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+}
+
+/** A chart axis tick: thousands separators, and decimals only where the tick has them. */
+export function formatTick(value: number): string {
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 }
 
 /** A number together with its evidence badge. */
