@@ -98,6 +98,15 @@ test-final-model = "python -m unittest discover -s tests -p test_scoring_contrac
 freeze-art7-release = "python scripts/freeze_art7_release_package.py"
 check-art7-release = "python scripts/freeze_art7_release_package.py --check"
 
+# Artifact 8 release freeze (#239): the same pair for the final model. Run `freeze-art8-release` once,
+# after the full run of notebooks/8_final_model.ipynb is committed; `check-art8-release` verifies it on the
+# `art8-evidence` tag, before outputs are cleared for publication. `qa-art8-execute` re-runs notebook 8
+# in a temporary folder and checks the fresh copy.
+freeze-art8-release = "python scripts/freeze_art8_release_package.py"
+check-art8-release = "python scripts/freeze_art8_release_package.py --check"
+qa-art8-execute = "python src/qa/artifact8_qa.py --execute"
+test-art8-freeze = "python scripts/freeze_art8_release_package.py --selftest"
+
 # Artifact 8 per-prediction dispersion ranges (#177): municipality-level bootstrap of the rate
 # table, 200 draws with a fixed seed, plus the out-of-fold coverage report.
 uncertainty-202507 = "python scripts/run_uncertainty_202507.py"
