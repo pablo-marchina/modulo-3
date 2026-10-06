@@ -13,7 +13,21 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from temporal import diagnostics, evaluate, gate, metrics, models, panel, protocol, report, splits  # noqa: E402
+from temporal import (  # noqa: E402
+    diagnostics,
+    evaluate,
+    gate,
+    global_models,
+    metrics,
+    models,
+    panel,
+    protocol,
+    report,
+    splits,
+)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import build_multi_year_panel as multiyear  # noqa: E402
 
 
 def _synthetic_series(series_count=2, months=8):
@@ -169,6 +183,48 @@ class CloseOutTests(unittest.TestCase):
         self.assertEqual(set(hashes), {"development", "validation", "final"})
         self.assertEqual(len(set(hashes.values())), 3)
         self.assertEqual(hashes, report.partition_hashes(frame, proto))
+
+
+class GlobalModelsTests(unittest.TestCase):
+    def _index(self):
+        return pd.MultiIndex.from_product([["AC", "RO"], ["breast_imaging"], ["40-49"], ["Feminino"]])
+
+    def test_seasonal_factor_lifts_when_a_prior_year_exists(self):
+        long = global_models.series_long(global_models._panel_two_years())
+        train = long[long[protocol.MONTH_COLUMN] <= "202510"]
+        bench = global_models.forecast_benchmark(train, "202511", self._index())
+        seasonal = global_models.forecast_seasonal_factor(train, "202511", self._index())
+        self.assertTrue((seasonal >= bench - 1e-9).all())
+
+    def test_one_year_falls_back_to_the_benchmark(self):
+        long = global_models.series_long(global_models._panel_two_years())
+        one_year = long[long[protocol.MONTH_COLUMN].str[:4] == "2025"]
+        train = one_year[one_year[protocol.MONTH_COLUMN] <= "202508"]
+        seasonal = global_models.forecast_seasonal_factor(train, "202511", self._index())
+        bench = global_models.forecast_benchmark(train, "202511", self._index())
+        self.assertTrue(np.allclose(seasonal.to_numpy(), bench.to_numpy()))
+
+    def test_poisson_deviance(self):
+        self.assertLess(global_models.poisson_deviance([10, 10], [10, 10]), 1e-9)
+        self.assertGreater(global_models.poisson_deviance([10], [5]), 0)
+
+
+class MultiYearTests(unittest.TestCase):
+    def test_panel_months_and_year_correct_urls(self):
+        months = multiyear.panel_months([2023, 2024])
+        self.assertEqual(months[0], "202301")
+        self.assertEqual(len(months), 24)
+        self.assertTrue(
+            multiyear.tiss_url("AC", "202401", "AMBULATORIAL", "AMB", "DET").endswith(
+                "/TISS/AMBULATORIAL/2024/AC/AC_202401_AMB_DET.zip"
+            )
+        )
+        self.assertTrue(
+            multiyear.census_url("AC", "202401").endswith(
+                "-024/202401/pda-024-icb-AC-2024_01.zip"
+            )
+        )
+        self.assertEqual(len(multiyear.expected_sources("AC", "202401")), 5)
 
 
 class DiagnosticsTests(unittest.TestCase):

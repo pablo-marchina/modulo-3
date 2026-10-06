@@ -18,12 +18,22 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from temporal import diagnostics, evaluate, gate, models, panel, protocol, report, splits  # noqa: E402
+from temporal import (  # noqa: E402
+    diagnostics,
+    evaluate,
+    gate,
+    global_models,
+    models,
+    panel,
+    protocol,
+    report,
+    splits,
+)
 from temporal.protocol import REPO_ROOT, load_protocol  # noqa: E402
 
 
 def _run_selfchecks() -> None:
-    for module in (protocol, panel, splits, models, evaluate, diagnostics, gate, report):
+    for module in (protocol, panel, splits, models, evaluate, diagnostics, gate, global_models, report):
         module._selfcheck()
 
 
@@ -95,6 +105,12 @@ def main(argv=None) -> int:
     parser.add_argument("--selfcheck", action="store_true")
     parser.add_argument("--freeze", action="store_true", help="validate the frozen protocol")
     parser.add_argument("--stage", choices=("e0", "e1", "e2"), default=None)
+    parser.add_argument(
+        "--global",
+        dest="global_stage",
+        action="store_true",
+        help="score the global count models (fork A) over validation",
+    )
     parser.add_argument("--repo", type=Path, default=REPO_ROOT)
     args = parser.parse_args(argv)
 
@@ -103,6 +119,43 @@ def main(argv=None) -> int:
         return 0
 
     proto = load_protocol()
+
+    if args.global_stage:
+        proto.assert_stage_allowed("e2")
+        panel_frame = panel.load_panel(args.repo)
+        frame = global_models.evaluate_validation(panel_frame, proto)
+        aggregate = frame.groupby("model", observed=True).agg(
+            mean_wmae=("wmae", "mean"),
+            mean_wmae_base=("wmae_base", "mean"),
+            mean_relative_improvement=("relative_improvement", "mean"),
+            mean_poisson_deviance=("poisson_deviance", "mean"),
+            mean_poisson_deviance_base=("poisson_deviance_base", "mean"),
+            mean_win_rate_weighted=("win_rate_weighted", "mean"),
+        ).reset_index()
+        out_dir = Path(args.repo) / "outputs" / "temporal"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        frame.to_csv(out_dir / "temporal_global_validation_2025.csv", index=False)
+        md = Path(args.repo) / "assets" / "temporal" / "temporal_global_validation_2025.md"
+        lines = [
+            "# Temporal extension -- global count models (validation, 2025)",
+            "",
+            "Fork A follow-up: global Poisson/seasonal models vs the benchmark. Requires >=2 years to",
+            "estimate the month effect; with one year the seasonal models fall back to the benchmark.",
+            "",
+            "| model | WMAE | base WMAE | mean rel. improvement | Poisson deviance | base deviance | win rate (w.) |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for row in aggregate.itertuples(index=False):
+            lines.append(
+                f"| {row.model} | {row.mean_wmae:.4f} | {row.mean_wmae_base:.4f} | "
+                f"{row.mean_relative_improvement:+.2%} | {row.mean_poisson_deviance:.4f} | "
+                f"{row.mean_poisson_deviance_base:.4f} | {row.mean_win_rate_weighted:.3f} |"
+            )
+        lines.append("")
+        md.write_text("\n".join(lines), encoding="utf-8")
+        print(f"[global] {len(frame)} rows -> {md}")
+        print(aggregate.to_string(index=False))
+        return 0
 
     if args.freeze:
         if proto.is_frozen():

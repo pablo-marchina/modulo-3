@@ -69,6 +69,10 @@ temporal-e2 = "python src/temporal/run.py --stage e2"
 temporal-freeze = "python src/temporal/run.py --freeze"
 # Single report index + per-partition data hashes (plan section 13).
 temporal-report = "python src/temporal/report.py"
+# Fork A: global count/seasonal models (Poisson GLM) vs the benchmark, over validation.
+temporal-global = "python src/temporal/run.py --global"
+# Multi-year ANS panel download (needs a longer history for seasonality).
+panel-multi = "python scripts/build_multi_year_panel.py"
 # Data-free: every self-check and test builds synthetic series and never reads data/ or the
 # validation/final partitions, so CI runs the same command a developer runs.
 test-temporal = "python -m unittest discover -s tests -p test_temporal.py && python src/temporal/run.py --selfcheck"
