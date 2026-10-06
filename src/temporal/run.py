@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from temporal import (  # noqa: E402
     combination,
+    combination_search,
     diagnostics,
     evaluate,
     exploratory,
@@ -38,7 +39,7 @@ from temporal.protocol import REPO_ROOT, load_protocol  # noqa: E402
 def _run_selfchecks() -> None:
     for module in (
         protocol, panel, splits, models, evaluate, diagnostics, gate, global_models, report, robustness,
-        exploratory, combination,
+        exploratory, combination, combination_search,
     ):
         module._selfcheck()
 

@@ -51,3 +51,26 @@ metric (w=0.5: +4.5%) but **still negative/marginal unweighted** (-3.0%), **conc
 the CI spans zero. So a blend beats default AutoETS on validation (-9.2%) and is the least-bad
 candidate, but it is **not yet a robust gain** --- this is what finalist **V2** is pre-registered to
 test on the clean final.
+
+## Combination hypothesis -- iterative result (exploratory)
+`assets/temporal/temporal_combination_search.md` (`pixi run temporal-combination-search`). The ETS
+loses alone; in combination it improves, and the improvements learned from the diagnostics:
+
+| iteration | candidate (validation 2024-11/12) | pooled | unweighted | concentration |
+|---|---|---:|---:|---:|
+| 0 | AutoETS alone | -9.2% | -- | 0.98 |
+| 1 | global blend w=0.5 | +4.5% | -3.0% | 0.95 |
+| 2 | gate ETS to the heaviest series, blend | +6.8% | +1.2% | 0.986 |
+| 3 | smooth reliability ramp (tm3, w=0.7) | +6.7% | +1.0% | 0.96 |
+
+Direction that worked: the ETS helps the **heavy, smooth** series (pooled) and hurts the many **small,
+sparse** ones (unweighted), so **gating/ramping the ETS to reliable series** turns a losing ETS into a
+positive pooled **and** unweighted signal on the seen validation (best CIs have a lower bound > 0).
+
+**Hard limit -- the adoption rule is near-infeasible.** The top 5% of series (18) carry **46.1% of the
+exposure weight**, so the minimum possible gain concentration for a *uniform* improvement is ~0.46.
+The pre-registered `C <= 0.5` therefore only admits an almost perfectly uniform gain; every real
+candidate sits at 0.96-0.99. Recommendation: recalibrate `C` (relative to the uniform floor, or in
+event-count terms) in a new **Addendum 02**, and pre-register the **gated/ramped blend** as the
+combination to test on the clean final. All of this is exploratory; nothing is adopted and the clean
+final (2026) remains PENDING.
