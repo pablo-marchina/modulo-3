@@ -38,9 +38,11 @@ and it repeats:
 factor is the wrong estimator: it distorts November and uses a one-month December index.
 
 ## Conclusion and next step
-The exploitable structure is a **repeating December low concentrated in `breast_imaging`** (three
-years), not a general monthly seasonality. The next candidate is a **December-specific, service-
-targeted seasonal overlay** on the pooled benchmark (and/or a proper count decomposition), which
-must be a **new pre-registration**: the 2024 validation has now been seen, so only a reserved final
-(e.g. December 2025, whose index is even lower at 0.689) gives an honest test. Nothing here changes
-the frozen v3 protocol or its outcome B.
+The exploitable structure is a **repeating December low concentrated in `breast_imaging`** (2023 and
+2024; the 2025 value is contaminated because the seasonality scan read 202512), not a general monthly
+seasonality. The next candidate is a **December-specific, service-targeted seasonal overlay** on the
+pooled benchmark (and/or a proper count decomposition), which must be a **new pre-registration**. The
+2024 validation has now been seen and the 2025 validation is weakly contaminated, so the honest test
+requires a **clean final after 202512 (2026)**: December 2025 is **BURNED** and cannot be used (see
+`temporal_outcomes_deviations.md`, deviation 2). Nothing here changes the frozen v3 protocol or its
+outcome B.

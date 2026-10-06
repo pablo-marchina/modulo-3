@@ -129,6 +129,11 @@ def build_report(repo=REPO_ROOT, protocol=None) -> Path:
         lines.append(f"| {name} | {months} | `{digest}` |")
     lines += [
         "",
+        "> **Final slice note.** The final slice (202512) was never *scored* by the temporal models,",
+        "> but it *was read*: the 2025 seasonality scan (#179) used all twelve months, the E0",
+        "> diagnostics load the full 2025 panel, and this report hashes the slice. It is therefore",
+        "> **BURNED for any December hypothesis** (see `temporal_outcomes_deviations.md`, deviation 2).",
+        "",
         "## Reproduce",
         "",
         "```bash",

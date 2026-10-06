@@ -268,7 +268,59 @@ class RobustnessTests(unittest.TestCase):
         self.assertLessEqual(boot["ci_low"], boot["ci_high"])
 
 
+class SeasonalIndexTests(unittest.TestCase):
+    def test_seasonal_index_is_contaminated_by_the_year_level_shift(self):
+        # Two years, constant within-year level, different level; no within-year seasonality.
+        rows = []
+        for year, rate in ((2023, 10.0), (2024, 20.0)):
+            for month in range(1, 13):
+                exposure = 1000.0
+                rows.append(
+                    {
+                        protocol.MONTH_COLUMN: f"{year}{month:02d}",
+                        "SG_UF_BENEFICIARIO": "AC",
+                        "category": "breast_imaging",
+                        "age_bucket": "40-49",
+                        "SEXO": "Feminino",
+                        protocol.EXPOSURE_COLUMN: exposure,
+                        protocol.CLAIM_COUNT_COLUMN: rate * exposure / 1000.0,
+                    }
+                )
+        long = global_models.series_long(pd.DataFrame(rows))
+        train = long[long[protocol.MONTH_COLUMN].astype(str).str.zfill(6) <= "202410"]
+        index = global_models.seasonal_index(train)
+        value = index.get(("breast_imaging", "11"))
+        # no within-year seasonality, yet the pooled index for November is biased far from 1.0
+        self.assertGreater(abs(value - 1.0), 0.1, value)
+
+
 class DiagnosticsTests(unittest.TestCase):
+    def test_quadrants_separate_intermittent_from_lumpy(self):
+        from temporal.diagnostics import series_diagnostics
+
+        # one all-zero series, one smooth (nonzero every month), one intermittent (alternating)
+        rows = []
+        for month in (f"2025{m:02d}" for m in range(1, 13)):
+            for state, claim in (("AC", 0), ("RO", 5), ("PA", 0)):
+                c = claim
+                if state == "PA":
+                    c = 5 if int(month[4:]) % 2 == 0 else 0
+                rows.append(
+                    {
+                        protocol.MONTH_COLUMN: month,
+                        "SG_UF_BENEFICIARIO": state,
+                        "category": "breast_imaging",
+                        "age_bucket": "40-49",
+                        "SEXO": "Feminino",
+                        protocol.EXPOSURE_COLUMN: 1000.0,
+                        protocol.CLAIM_COUNT_COLUMN: c,
+                    }
+                )
+        diag = series_diagnostics(pd.DataFrame(rows))
+        self.assertAlmostEqual(diag["all_zero_share"], 1 / 3, places=3)
+        self.assertGreater(diag["intermittent_share"], 0.0)
+        self.assertIn("lumpy_share", diag)
+
     def test_intermittency_fields(self):
         rows = []
         for month in (f"2025{m:02d}" for m in range(1, 13)):

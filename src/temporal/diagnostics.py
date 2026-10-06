@@ -53,7 +53,13 @@ def series_diagnostics(series_panel, keys=SERIES_KEYS) -> dict:
         cv2.append(c)
     adi = np.asarray(adi, dtype=float)
     cv2 = np.asarray(cv2, dtype=float)
-    intermittent = ((adi > ADI_CUT) & (cv2 > CV2_CUT))
+    # Syntetos-Boylan quadrants over the series that have at least one non-zero month.
+    non_zero = np.isfinite(adi) & np.isfinite(cv2)
+    smooth = non_zero & (adi < ADI_CUT) & (cv2 < CV2_CUT)
+    erratic = non_zero & (adi < ADI_CUT) & (cv2 >= CV2_CUT)
+    intermittent = non_zero & (adi >= ADI_CUT) & (cv2 < CV2_CUT)
+    lumpy = non_zero & (adi >= ADI_CUT) & (cv2 >= CV2_CUT)
+    n_nonzero = int(non_zero.sum()) or 1
     weight = exposure.sum(axis=1).sort_values(ascending=False)
     cumulative = weight.cumsum() / weight.sum() if weight.sum() > 0 else weight * 0
     lengths = pivot.notna().sum(axis=1)
@@ -73,7 +79,12 @@ def series_diagnostics(series_panel, keys=SERIES_KEYS) -> dict:
         "n_disappeared": int((present_first & ~present_last).sum()),
         "mean_zero_month_share": float(zero_month_share.mean()),
         "all_zero_share": float(all_zero.mean()),
-        "intermittent_share": float(np.nanmean(intermittent)) if len(intermittent) else float("nan"),
+        "n_nonzero_series": int(non_zero.sum()),
+        # shares among the non-all-zero series (ADI/CV^2 quadrants, Syntetos-Boylan)
+        "smooth_share": float(smooth.sum() / n_nonzero),
+        "erratic_share": float(erratic.sum() / n_nonzero),
+        "intermittent_share": float(intermittent.sum() / n_nonzero),
+        "lumpy_share": float(lumpy.sum() / n_nonzero),
         "series_for_50pct_weight": int((cumulative <= 0.5).sum()) + 1,
         "series_for_80pct_weight": int((cumulative <= 0.8).sum()) + 1,
         "top1_weight_share": float(weight.iloc[0] / weight.sum()) if weight.sum() > 0 else float("nan"),
@@ -109,17 +120,23 @@ def render_markdown(report: dict) -> str:
         f"- Zero `claim_count` rows: {report['zero_claim_row_share']:.1%}",
         f"- Zero `rate_per_1000` rows: {report['zero_rate_row_share']:.1%}",
         "",
-        "| grain | series | full months | len med | missing cells | appeared | disappeared | mean zero months | all-zero | intermittent | 50% weight | 80% weight |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| grain | series | all-zero | smooth | erratic | intermittent | lumpy | mean zero months | 50% weight | 80% weight |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for name, d in report["by_grain"].items():
         lines.append(
-            f"| {name} | {d['n_series']} | {d['n_full_months']} | {d['length_median']:.0f} | "
-            f"{d['n_missing_cells']} | {d['n_appeared']} | {d['n_disappeared']} | "
-            f"{d['mean_zero_month_share']:.1%} | {d['all_zero_share']:.1%} | {d['intermittent_share']:.1%} | "
-            f"{d['series_for_50pct_weight']} | {d['series_for_80pct_weight']} |"
+            f"| {name} | {d['n_series']} | {d['all_zero_share']:.1%} | {d['smooth_share']:.1%} | "
+            f"{d['erratic_share']:.1%} | {d['intermittent_share']:.1%} | {d['lumpy_share']:.1%} | "
+            f"{d['mean_zero_month_share']:.1%} | {d['series_for_50pct_weight']} | {d['series_for_80pct_weight']} |"
         )
-    lines.append("")
+    lines += [
+        "",
+        "Quadrant shares are among the non-all-zero series (ADI/CV^2, Syntetos-Boylan; "
+        "intermittent = ADI>=1.32 and CV^2<0.49, lumpy = ADI>=1.32 and CV^2>=0.49). The earlier "
+        "'~1.1% intermittent' figure mislabelled the **lumpy** quadrant; the true intermittent share "
+        "at the series grain is **58.0%**, which reopens Croston/TSB.",
+        "",
+    ]
     return "\n".join(lines)
 
 

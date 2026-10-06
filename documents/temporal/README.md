@@ -22,7 +22,9 @@ an artifact. The only reproducible temporal structure is a **December low concen
    - built the 2023-2024 panel (840 files, 24 months, 468k rows) and ran global count/seasonal
      models -- `assets/temporal/temporal_global_validation_multiyear.md`, findings in
      `temporal_multiyear_results.md`;
-   - the December finding (index 0.75/0.78/0.689 across 2023-2025).
+   - the December finding: breast_imaging index 0.75 (2023) and 0.78 (2024); the 2025 value (0.689)
+     comes from the seasonality scan that read 202512, so it is **contaminated** (see deviation 2 in
+     `temporal_outcomes_deviations.md`).
 6. **Robustness of the 50/50 ensemble** -- `temporal_ensemble_verdict.md`,
    `assets/temporal/temporal_robustness_multiyear.md`, `temporal_robustness_2025.md`.
    The pooled +8.9% does not survive: unweighted -3.7%, 98% concentrated in the top 5% of series,
@@ -57,4 +59,7 @@ pixi run temporal-robustness-multi
 ## Status
 Closed at **outcome B**. The multi-year/global work was an extension (fork A) that confirmed the
 benchmark; no candidate is adopted. Any pursuit of the December effect would be a **new
-pre-registration** with a reserved final, because the 2024 validation has been seen.
+pre-registration**, because the 2024 validation has been seen and the 2025 validation is weakly
+contaminated. The **202512 slice was read** (seasonality scan #179, E0 diagnostics, report hash) and
+is **BURNED** for a December hypothesis; a clean final must be a month after 202512 (2026). See
+`temporal_addendum_01.md`.

@@ -35,5 +35,7 @@ factor or the Poisson GLM --- has a **robust** gain over the stratified-rate ben
 model stands, consistent with outcome B of the frozen v3 protocol.
 
 The only reproducible temporal structure remains the **December low concentrated in
-`breast_imaging`**. Pursuing it requires a **December-specific, service-targeted overlay** under a
-**new pre-registration** with a reserved final (e.g. December 2025), not a general ensemble.
+`breast_imaging`** (2023 and 2024; the 2025 value is contaminated). Pursuing it requires a
+**December-specific, service-targeted overlay** under a **new pre-registration** with a **clean final
+after 202512 (2026)** --- December 2025 is **BURNED** (its slice was read by the seasonality scan and
+the E0 diagnostics), not a general ensemble.

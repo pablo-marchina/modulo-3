@@ -141,7 +141,7 @@ def main(argv=None) -> int:
         frame.to_csv(out_dir / f"temporal_global_validation_{args.tag}.csv", index=False)
         md = Path(args.repo) / "assets" / "temporal" / f"temporal_global_validation_{args.tag}.md"
         lines = [
-            "# Temporal extension -- global count models (validation, 2025)",
+            f"# Temporal extension -- global count models (validation, {args.tag})",
             "",
             "Fork A follow-up: global Poisson/seasonal models vs the benchmark. Requires >=2 years to",
             "estimate the month effect; with one year the seasonal models fall back to the benchmark.",
@@ -154,6 +154,21 @@ def main(argv=None) -> int:
                 f"| {row.model} | {row.mean_wmae:.4f} | {row.mean_wmae_base:.4f} | "
                 f"{row.mean_relative_improvement:+.2%} | {row.mean_poisson_deviance:.4f} | "
                 f"{row.mean_poisson_deviance_base:.4f} | {row.mean_win_rate_weighted:.3f} |"
+            )
+        lines += [
+            "",
+            "## Per window (relative WMAE improvement)",
+            "",
+            "A mean hides instability: show every window. With 2-3 windows the series-only bootstrap CI",
+            "**understates** uncertainty (shared time shocks are not resampled).",
+            "",
+            "| model | window | relative improvement | delta Poisson deviance | win rate (w.) |",
+            "|---|---|---:|---:|---:|",
+        ]
+        for row in frame.sort_values(["model", "target_month"]).itertuples(index=False):
+            lines.append(
+                f"| {row.model} | {row.target_month} | {row.relative_improvement:+.2%} | "
+                f"{row.delta_poisson_deviance:+.3f} | {row.win_rate_weighted:.3f} |"
             )
         lines.append("")
         md.write_text("\n".join(lines), encoding="utf-8")

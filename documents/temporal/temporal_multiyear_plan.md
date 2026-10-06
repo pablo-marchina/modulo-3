@@ -31,8 +31,9 @@ is exactly December. The official model ignores the month.
 2. **Generalize the V2 build** (`scripts/build_panel_v2_2025.py`) to the year range, so a stacked
    multi-year panel exists. This re-executes the modeling recipe per month; earlier years may need
    TUSS/age checks.
-3. **New pre-registration**: extend the protocol months to the multi-year panel (and redefine the
-   locked final, e.g. the last months of 2025 or early 2026), then run validation and the gate on the
-   seasonal/global models.
+3. **New pre-registration**: extend the protocol months to the multi-year panel and define the
+   locked final as a **clean month after 202512 (2026)**. December 2025 is **BURNED** (its slice was
+   read by the seasonality scan #179 and the E0 diagnostics; see deviation 2 in
+   `temporal_outcomes_deviations.md`) and cannot serve as the final.
 4. Keep the benchmark as the level; the target is capturing the **real seasonal effect** the official
    model ignores, not "temporal models in general".

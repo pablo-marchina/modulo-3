@@ -36,6 +36,11 @@ Panel: `data/interim/panel_2025/modeling_panel_v2_2025.csv`. Development/validat
 | validation | 202509, 202510, 202511 | `c11456d87a353674a026cde00677e1ee769378a02b540ccab16bc740dfa27a65` |
 | final | 202512 | `aacff3dc227b54057094f5e3a6b51c2039034f91f733ea5d80ade45aeab7a4e2` |
 
+> **Final slice note.** The final slice (202512) was never *scored* by the temporal models,
+> but it *was read*: the 2025 seasonality scan (#179) used all twelve months, the E0
+> diagnostics load the full 2025 panel, and this report hashes the slice. It is therefore
+> **BURNED for any December hypothesis** (see `temporal_outcomes_deviations.md`, deviation 2).
+
 ## Reproduce
 
 ```bash
