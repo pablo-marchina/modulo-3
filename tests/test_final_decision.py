@@ -6,6 +6,7 @@ committed ones.
 """
 
 import json
+import hashlib
 import shutil
 import sys
 import tempfile
@@ -77,7 +78,7 @@ class DecisionTest(unittest.TestCase):
     def setUpClass(cls):
         cls.lock = fd.load_lock(ROOT)
         cls.payload = fd.decision_payload(cls.lock, fd.read_json(ROOT, config.DECISION_RULE_PATH), fd.read_json(ROOT, config.SEALED_LOCK_PATH),
-                                          {"fit": {"rows": 1, "municipalities": 1}}, {"strata": 1}, None)
+                                          {"fit": {"rows": 1, "municipalities": 1}}, {"strata": 1})
 
     def test_the_decision_is_the_locks_and_nothing_else(self):
         decision = self.payload["decision"]
@@ -125,6 +126,56 @@ class DecisionTest(unittest.TestCase):
             synthetic_panel().query("reference_month != '202509'").to_csv(root / fd.STACKED_PANEL, index=False)
             with self.assertRaises(ValueError):
                 fd.load_panel(root)
+
+
+class BuildTest(unittest.TestCase):
+    """The write path on a throwaway repository: committed files must be deterministic and carry no unverifiable field."""
+
+    def make_repo(self, root: Path):
+        for rel in (config.OUT_OF_TIME_LOCK_PATH, config.DECISION_RULE_PATH, config.SEALED_LOCK_PATH):
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / rel, root / rel)
+        (root / fd.PANEL_DIR).mkdir(parents=True)
+        panel = synthetic_panel()
+        panel.to_csv(root / fd.STACKED_PANEL, index=False)
+        for month in config.SEASONALITY_MONTHS:
+            panel[panel["reference_month"] == month].to_csv(root / fd.PANEL_DIR / fd.MONTH_FILE.format(month=month), index=False)
+        (root / fd.DECISION_JSON).parent.mkdir(parents=True, exist_ok=True)
+
+    def test_the_table_carries_exactly_the_twelve_month_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_repo(root)
+            hashes = fd.panel_hashes(root)
+            self.assertEqual(list(hashes["months"]), list(config.SEASONALITY_MONTHS))
+            self.assertEqual(len(hashes["months"]), 12)
+
+    def test_building_twice_gives_identical_committed_files_and_no_unverifiable_field(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_repo(root)
+            fd.build(root)
+            committed = [fd.DECISION_JSON, fd.DECISION_MD, fd.OPERATIONAL_TABLE]
+            first = {str(p): (root / p).read_bytes() for p in committed}
+            fd.build(root)
+            self.assertEqual(first, {str(p): (root / p).read_bytes() for p in committed})
+            record = json.loads((root / fd.DECISION_JSON).read_text(encoding="utf-8"))
+            self.assertNotIn("created_utc", record)
+            self.assertNotIn("sha256_lf", record["operational_version"]["prediction_base"])
+            self.assertEqual(record["issue"], fd.ISSUE)
+            self.assertEqual(record["inputs"]["lock_issue"], "#203")
+            build_log = pd.read_csv(root / fd.OPERATIONAL_BUILD_LOG).set_index("key")["value"]
+            self.assertEqual(build_log["sha256_lf"], hashlib.sha256((root / fd.OPERATIONAL_BASE).read_bytes()).hexdigest())
+
+    def test_conservation_joins_strata_by_value_not_position(self):
+        panel = synthetic_panel()
+        table = fd.fit_operational(panel)
+        base = fd.score_operational(panel, table)
+        shuffled = base.sample(frac=1.0, random_state=1)  # a different row order must give the same verdict
+        self.assertLess(fd.check_operational(panel, table, shuffled)["max_stratum_conservation_gap"], 1e-6)
+        missing = base[~((base["state"] == "AC") & (base["service"] == config.SERVICES[0]))]
+        with self.assertRaises(AssertionError):
+            fd.check_operational(panel, table, missing)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,10 @@
 {
   "artifact": "final_model_decision_art8",
-  "issue": "#203",
+  "issue": "#237",
+  "inputs": {
+    "lock_issue": "#203",
+    "preregistration_issue": "#188"
+  },
   "decision": {
     "selected_estimator": "stratified_rate_benchmark",
     "model_id": "stratified_rate_benchmark",
@@ -114,7 +118,6 @@
     "prediction_base": {
       "path": "outputs/prediction_base_operational_2025.csv",
       "git_ignored": true,
-      "sha256_lf": "283a26a053e10aed6d6d58de38cc77a74221a7babf30dd3ccc7243e6ae556382",
       "checks": {
         "rows": 238220,
         "strata": 360,
@@ -126,7 +129,7 @@
       }
     },
     "never_quoted_as_evidence": true,
-    "reads_as": "in-sample by construction; no operational metric is computed or reported"
+    "reads_as": "in-sample by construction; no operational performance metric is computed or reported (the predicted and observed totals are invariant output, not evidence)"
   },
   "reported_not_deciding": {
     "aug_oct_sensitivity_selected": "stratified_rate_benchmark",
@@ -149,6 +152,5 @@
     "November and December 2025 look partly incomplete: the all-states claim volume is 0.787 and 0.6521 of the Aug-Oct average. They stay in the registered decision and in the operational fit; the Aug-Oct sensitivity analysis, which was chosen after that drop was seen, selects the same model and is not independent confirmation.",
     "One year of one source (ANS TISS): no stable seasonal law is claimed, and nothing beyond the North Region or beyond December 2025.",
     "No tuned or automatic challenger beat the transparent rate table, so the estimate is a lookup of observed rates by state, service, age bucket and sex."
-  ],
-  "created_utc": "2026-10-05T23:06:29+00:00"
+  ]
 }

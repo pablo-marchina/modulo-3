@@ -12,11 +12,11 @@ files and writes three things. It rescores nothing and decides nothing: the deci
    months and all municipalities through `scoring.fit_rate_table(..., operational=True)`, as the
    pre-registration's operational policy says. Aggregated rates only, with the hash of every panel month.
 3. `outputs/prediction_base_operational_2025.csv` (git-ignored, like every data file): every row of the 2025
-   panel scored by that table, `prediction_origin = OPERATIONAL`.
+   panel scored by that table, `prediction_origin = OPERATIONAL`, with a git-ignored build log beside it.
 
 Operational predictions are in-sample by construction: the table saw every row it scores. They are for
 the prediction base and the dashboard and are never quoted as independent evidence; no operational metric
-is computed or reported anywhere.
+is computed or reported anywhere (the predicted and observed totals are invariant output).
 
 Usage
     pixi run build-final-decision
@@ -47,11 +47,13 @@ DECISION_JSON = Path("assets/final_model/final_model_decision_art8.json")
 DECISION_MD = Path("assets/final_model/final_model_decision_art8.md")
 OPERATIONAL_TABLE = Path("assets/final_model/operational_rate_table_2025.json")
 OPERATIONAL_BASE = Path("outputs/prediction_base_operational_2025.csv")
+OPERATIONAL_BUILD_LOG = Path("outputs/prediction_base_operational_2025_build.csv")  # git-ignored: the hash and time of the local build
 OPERATIONAL_VERSION = "2025"
 OPERATIONAL_ORIGIN = "OPERATIONAL"
 PANEL_COLUMNS = ["reference_month", config.GROUP_COLUMN, config.STATE_COLUMN, "category", "age_bucket", "SEXO",
                  config.EXPOSURE_COLUMN, "claim_count", "rate_per_link", config.TARGET_COLUMN, config.SPLIT_COLUMN]
 CONSERVATION_TOLERANCE = 1e-6
+ISSUE = "#237"  # this record; the lock it reads is #203 and the pre-registration is #188
 
 
 def sha256_lf(path: Path) -> str:
@@ -154,10 +156,14 @@ def check_operational(panel: pd.DataFrame, table: scoring.RateTable, base: pd.Da
         raise AssertionError("predicted_expected_events must equal predicted_rate_per_1000 / 1000 x exposure")
     # A rate table is the exposure-weighted mean rate of its stratum, so over the rows it was fit on the
     # expected events of every stratum add up to that stratum's observed claims exactly.
-    predicted = base.groupby(["state", "service", "age_bucket", "sex"])["predicted_expected_events"].sum()
-    observed = panel.groupby(keys)["claim_count"].sum()
-    observed.index = predicted.index
-    gap = float((predicted - observed).abs().max())
+    names = ["state", "service", "age_bucket", "sex"]
+    predicted = base.groupby(names)["predicted_expected_events"].sum().rename("predicted")
+    observed = panel.groupby(keys)["claim_count"].sum().rename("observed")
+    observed.index = observed.index.set_names(names)  # same key names, so the join below matches cells by value
+    joined = pd.concat([predicted, observed], axis=1)
+    if joined.isna().any().any():
+        raise AssertionError("the predicted and observed strata do not cover the same cells")
+    gap = float((joined["predicted"] - joined["observed"]).abs().max())
     if gap > CONSERVATION_TOLERANCE:
         raise AssertionError(f"conservation fails: a stratum's expected events differ from its observed claims by {gap}")
     refit = fit_operational(panel)
@@ -177,7 +183,7 @@ def _lookup(results: list[dict], candidate: str, month: str, metric: str, popula
     raise KeyError((candidate, month, metric, population, service))
 
 
-def decision_payload(lock: dict, art7_rule: dict, art7_sealed: dict, operational: dict, checks: dict, base_sha256: str | None) -> dict:
+def decision_payload(lock: dict, art7_rule: dict, art7_sealed: dict, operational: dict, checks: dict) -> dict:
     """The final-model decision record: values come from the lock and the frozen Artifact 7 files, never recomputed."""
     decision, results, selected = lock["decision"], lock["results"], lock["decision"]["selected"]
     reference = decision["reference"]
@@ -188,7 +194,8 @@ def decision_payload(lock: dict, art7_rule: dict, art7_sealed: dict, operational
     volume_all = {r["month"]: round(r["ratio_to_reference"], 4) for r in reported["volume_diagnostics"]["rows"] if r["state"] == "ALL"}
     return {
         "artifact": "final_model_decision_art8",
-        "issue": "#203",
+        "issue": ISSUE,
+        "inputs": {"lock_issue": lock["issue"], "preregistration_issue": "#188"},
         "decision": {
             "selected_estimator": selected,
             "model_id": config.BENCHMARK,
@@ -201,17 +208,17 @@ def decision_payload(lock: dict, art7_rule: dict, art7_sealed: dict, operational
             "challengers": decision["challengers"],
         },
         "evaluation_version": {
-            "model_version": "202507",
+            "model_version": config.FIT_MONTH,
             "fit": f"stratified rate table fit on the {lock['fit']['rows']:,} July 2025 development rows ({lock['fit']['municipalities']} municipalities); frozen; nothing is refit or tuned on any later month",
             "evidence_kept_apart": {
                 "development_out_of_fold": {
-                    "source": "assets/model_comparison/results/decision_rule_preholdout_202507.json (Artifact 7)",
+                    "source": f"{config.DECISION_RULE_PATH} (Artifact 7)",
                     "exposure_weighted_mae": art7_rule["benchmark_development_cv_test_mae"],
                     "fold_std": art7_rule["benchmark_development_cv_mae_std"],
                     "reads_as": "development, municipality-grouped folds; the margin 0.1 x this std chose the out-of-time bar",
                 },
                 "sealed_municipality_holdout": {
-                    "source": "assets/model_comparison/results/sealed_holdout_lock_202507.json (Artifact 7)",
+                    "source": f"{config.SEALED_LOCK_PATH} (Artifact 7)",
                     "exposure_weighted_mae": sealed["sealed_exposure_weighted_mae"],
                     "event_count_mae": sealed["sealed_event_count_mae"],
                     "reads_as": "consumed once in Artifact 7; it did not choose this model and cannot be scored again",
@@ -230,9 +237,9 @@ def decision_payload(lock: dict, art7_rule: dict, art7_sealed: dict, operational
             "prediction_origin": OPERATIONAL_ORIGIN,
             "fit": f"the same estimator refit on all {operational['fit']['rows']:,} rows of the twelve 2025 months, all {operational['fit']['municipalities']} municipalities, through scoring.fit_rate_table(operational=True)",
             "table": str(OPERATIONAL_TABLE),
-            "prediction_base": {"path": str(OPERATIONAL_BASE), "git_ignored": True, "sha256_lf": base_sha256, "checks": checks},
+            "prediction_base": {"path": str(OPERATIONAL_BASE), "git_ignored": True, "checks": checks},
             "never_quoted_as_evidence": True,
-            "reads_as": "in-sample by construction; no operational metric is computed or reported",
+            "reads_as": "in-sample by construction; no operational performance metric is computed or reported (the predicted and observed totals are invariant output, not evidence)",
         },
         "reported_not_deciding": {
             "aug_oct_sensitivity_selected": reported["sensitivity"]["decision"]["selected"],
@@ -257,7 +264,7 @@ def render_markdown(payload: dict) -> str:
         "# Final model decision (Artifact 8)",
         "",
         f"**Selected estimator: the stratified-rate benchmark** (`{d['model_id']}`). It is the final model by the pre-registered one-shot out-of-time test, "
-        f"applied once to August to December 2025. {d['reason'].capitalize()}.",
+        f"applied once to August to December 2025. {d['reason'][0].upper() + d['reason'][1:]}.",
         "",
         "## The decision rule and how each challenger fared",
         "",
@@ -291,7 +298,7 @@ def render_markdown(payload: dict) -> str:
         "",
         f"- **Evaluation version (`{payload['evaluation_version']['model_version']}`)**: {payload['evaluation_version']['fit']}.",
         f"- **Operational version (`{o['model_version']}`, origin `{o['prediction_origin']}`)**: {o['fit']}. Its rates are in `{o['table']}` and its prediction base is `{o['prediction_base']['path']}` (git-ignored). "
-        "It is in-sample by construction and is never quoted as evidence; no operational metric is reported.",
+        "It is in-sample by construction and is never quoted as evidence; no operational performance metric is reported.",
         "",
         "## Reported next to the decision, not deciding",
         "",
@@ -321,9 +328,13 @@ def build(repo: Path) -> dict:
     base_path.parent.mkdir(parents=True, exist_ok=True)
     base.to_csv(base_path, index=False, lineterminator="\n")
     payload = decision_payload(lock, read_json(repo, config.DECISION_RULE_PATH), read_json(repo, config.SEALED_LOCK_PATH),
-                               operational, checks, sha256_lf(base_path))
+                               operational, checks)
     payload["decision"]["lock"]["sha256_lf"] = sha256_lf(repo / LOCK_PATH)
-    payload["created_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    # Nothing time-dependent or unverifiable is written to the committed record: the lock's own timestamp is in
+    # decision.lock, and the hash and time of this local build go to a git-ignored log beside the csv.
+    pd.DataFrame({"key": ["sha256_lf", "built_utc", "rows"],
+                  "value": [sha256_lf(base_path), datetime.now(timezone.utc).isoformat(timespec="seconds"), len(base)]}
+                 ).to_csv(repo / OPERATIONAL_BUILD_LOG, index=False, lineterminator="\n")
 
     (repo / OPERATIONAL_TABLE).write_text(json.dumps(operational, indent=2) + "\n", encoding="utf-8")
     (repo / DECISION_JSON).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
@@ -341,7 +352,7 @@ def main() -> int:
     print(f"Selected estimator: {payload['decision']['selected_estimator']} (out-of-time pooled MAE "
           f"{payload['evaluation_version']['evidence_kept_apart']['out_of_time_aug_dec_2025']['exposure_weighted_mae_pooled']:.4f})")
     print(f"Operational table: {checks['strata']} strata, {checks['rows']:,} rows scored, max stratum conservation gap {checks['max_stratum_conservation_gap']:.2e}")
-    for path in (DECISION_JSON, DECISION_MD, OPERATIONAL_TABLE, OPERATIONAL_BASE):
+    for path in (DECISION_JSON, DECISION_MD, OPERATIONAL_TABLE, OPERATIONAL_BASE, OPERATIONAL_BUILD_LOG):
         print(f"  -> {path}")
     return 0
 
