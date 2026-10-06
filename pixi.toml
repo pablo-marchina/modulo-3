@@ -81,6 +81,18 @@ extract-network = "python src/audit/extract_network.py"
 network-gates = "python src/audit/identifier_compatibility.py && python src/audit/network_semantics.py"
 test-network-gates = "python -m unittest discover -s tests -p test_network_gates.py && python src/audit/extract_network.py --selfcheck && python src/audit/identifier_compatibility.py --selfcheck && python src/audit/network_semantics.py --selfcheck"
 
+# Artifact 8 (#236): per-service opportunity ranking. Aggregates the prediction base, the #206
+# plan x city post-stratification and the #207 network into one ranking per service for
+# municipalities, plans and (locally, inside one municipality) providers. Refits nothing and
+# produces no composite cross-service score. Writes the git-ignored outputs/business/ranking_*.csv,
+# the PARTNER_CONFIDENTIAL data/interim/network/ranking_provider_202507.csv and the committed
+# summary assets/business/ranking_summary_202507.md. Pass `--skip-plans --skip-providers` to build
+# the municipality ranking from the prediction base alone.
+rank-potential = "python src/business/ranking.py"
+# Data-free: every fixture is synthetic and no test reads data/ or outputs/, so CI runs the same
+# commands a developer runs.
+test-ranking = "python -m unittest discover -s tests -p test_ranking.py && python src/business/ranking.py --selfcheck"
+
 
 # Artifact 8 (#191): data-free tests of the scoring contract plus the overfitting module's synthetic
 # self-check. Nothing here reads data/, so CI runs the same command.
