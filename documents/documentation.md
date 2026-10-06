@@ -1291,7 +1291,7 @@ People affected, and ethics. The people most affected by the model's decisions a
 
 ### Glossary
 
-This glossary fixes the meaning of the modeling terms introduced in Section 4.3, so every part of the write-up refers to them the same way.
+This glossary fixes the meaning of the modeling and dashboard terms used in this document, so every part of the write-up refers to them the same way.
 
 **Stratum.** A single combination of the four grouping columns that define the training table: state (`SG_UF`), care category (`category`), age group, and sex (`SEXO`). For example, *Amazonas · screening_imaging · 50-59 · female* is one stratum. This is distinct from the beneficiary table, which is grouped only by state, sex, and age group (no category) and supplies the population denominator. Demand is estimated per stratum.
 
@@ -1300,6 +1300,16 @@ This glossary fixes the meaning of the modeling terms introduced in Section 4.3,
 **Candidate model.** A supervised model trained and evaluated as a possible choice for the delivered solution. The final comparison in Section 4.4 evaluates five candidate families (Poisson Regression, Decision Tree, Random Forest, HGB-Poisson, and Gradient Boosting) under the development-only, municipality-grouped validation protocol; the stratified-rate benchmark is the transparent reference they are measured against, not a tunable candidate. The first modeling stage in Section 4.3 compared three models (Regression, Decision Tree, and Random Forest) on the earlier state-level table.
 
 **Age group.** The demographic grouping used inside a stratum. The resolution is the five-bucket `age_bucket`, not the native `FAIXA_ETARIA` brackets; Section 4.3(b) settled this on the observed July 2025 cell counts, since the finer native bands leave too many strata sparsely populated.
+
+**Out-of-time test.** A test on months the model never saw. Every candidate is fit once on the July 2025 development rows (357 municipalities) and frozen, then scored on August to December 2025 from the same ANS TISS source and the same North Region states. The rule for choosing the final model was registered before any of those months was scored (`assets/final_model/preregistration_art8.md`), so the result could not shape the rule.
+
+**Segment.** One of the three groups of municipalities produced by the descriptive segmentation of July 2025 (`assets/final_model/municipality_segmentation_202507.md`). The groups come from KMeans over 19 features computed from the frozen July 2025 modeling dataset, fitted only on development municipalities with at least 1,000 active beneficiaries, with k = 3 chosen by the highest silhouette score. Segments describe municipalities for the business side and the dashboard; they are not an input to any prediction model.
+
+**Post-stratification.** Splitting a municipality's estimated potential across health insurance operators and plans in proportion to each plan's active beneficiaries in the ANS census. Every plan inside the same profile (municipality, service, age group and sex) carries the same rate, so the split redistributes the estimate without modeling plan behavior (`plan_behavior_modeled=false`), and the plan-level expected events add up to the municipality total.
+
+**Evidence type.** The label the dashboard attaches to every value so the reader knows where it comes from: `OBSERVED` (directly observed in the claims, including observed zeros), `OBSERVED_DERIVED` (derived from observed data), `MODEL_PREDICTED` (a model estimate), `POST_STRATIFIED` (split across plans by post-stratification) or `SCENARIO_ALLOCATED` (allocated from a scenario). Each row carries one evidence type for its observed value and one for its predicted value.
+
+**Pareto frontier.** In the dashboard rankings, the rows that no other row beats on both measures at once. A row leaves the frontier when another row has an observed rate per 1,000 and an exposure at least as high, and is strictly higher on one of them.
 
 
 
