@@ -54,7 +54,7 @@ FROZEN_CONFIG = "assets/model_comparison/results/rf_frozen_config.json"
 FROZEN_COUNT_FIELD = "sealed_holdout_municipalities_verified"
 RELEASE_MANIFEST = "assets/model_comparison/results/art7_release_manifest_202507.json"
 # Where the root cause of the recorded count is written down.
-FINDING_DOC = "documents/artifact8_qa_harness.md"
+FINDING_DOC = "documents/extras/artifact8_qa_harness.md"
 
 # --- ANS Caderno de Informação da Saúde Suplementar ---------------------------
 # External authoritative reference, published quarterly with a one-quarter lag,
