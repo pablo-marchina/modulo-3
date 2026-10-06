@@ -1,45 +1,47 @@
-# Honest out-of-sample test of V6 -- status: BLOCKED by data
+# Honest out-of-sample test of V6 -- RESULT
 
-Goal: test the pre-registered V6 (seasonally-adjusted level-ETS, `addendum-03-frozen`) on data
-**never used** to design it. It is currently **not possible**; this records the evidence and options.
-No honest test has been run, and the seen-validation result (+49.3%) is **not** an honest test.
+The pre-registered V6 (seasonally-adjusted level-ETS, alpha=0.3, `addendum-03-frozen`) was tested on
+a year **never used** to design it: **2022**, expanding-origin, no tuning. Evidence:
+`assets/temporal/temporal_honest_test.md` (`pixi run temporal-honest --eval-years 2022`).
 
-## Attempt 1 -- earlier years (2018-2022): schema-incompatible
-Built the multi-year panel for 2018-2022:
-- Downloaded 1820 ANS archives (~2.3 GB).
-- `pixi run panel-multi-v2 --years 2018,2019,2020,2021,2022` -> **0 built, 60 blocked**, all with
-  `KeyError: "['REGIME_ATENDIMENTO'] not in index"`.
-- Cause: the frozen 2023+ recipe needs `REGIME_ATENDIMENTO` from the ambulatorial **CONS** archive.
-  2018-2022 CONS has **18 columns without it**; 2023/2024/2025 CONS has **20 columns with it**:
-  ```
-  AC_201812_AMB_CONS: n=18 REGIME=False
-  AC_202212_AMB_CONS: n=18 REGIME=False
-  AC_202312_AMB_CONS: n=20 REGIME=True
-  AC_202512_AMB_CONS: n=20 REGIME=True
-  ```
-  All of 2018-2022 lack it, so **no earlier year is compatible** with the frozen recipe.
+## Result -- positive and statistically significant
+| metric | value |
+|---|---:|
+| Pooled relative WMAE | **+8.90%** |
+| Unweighted per-series relative | **+8.24%** |
+| Cluster bootstrap CI (95%) | **[+4.41%, +13.83%]** |
+| Gain concentration (top 5%) | 0.82 |
+| Drop top 5% heaviest series | +9.01% |
+| Windows improved | 5/8 |
 
-## Attempt 2 -- clean final (2026): not published
-2026 census (01-03) exists but the **2026 TISS is not yet published** (404), and the modeling recipe
-needs TISS. Final remains **PENDING**.
+By calendar month (pooled rel.): 05 -1.0%, 06 **+27.6%**, 07 +7.3%, 08 +4.3%, 09 -0.7%, 10 -17.7%,
+11 +7.4%, 12 **+40.7%**. The December gain (+40.7%) is exactly the seasonal effect V6 was built for;
+October is the one clear regression.
 
-## Consequence
-There is **no clean held-out slice** available today:
-- 2023-01 .. 2025-08 was used to design/tune the candidates;
-- 2024-11/12 and 2025-09/11 were **observed** (weakly contaminated);
-- 2018-2022 is schema-incompatible; 2026 is not published.
+This is much stronger than the seen-validation number: it is out-of-sample, both the pooled and the
+unweighted metric are positive, and the CI lower bound is **above zero**.
 
-Therefore the V6 result on the seen validation (+49.3% pooled, +27.7% unweighted, both windows
-positive, CI [+33.8%, +59.2%]) remains **exploratory**, not an honest test.
+## How the test was made possible (data compatibility)
+2018-2022 is a genuinely held-out block, but the frozen 2023+ recipe fails on it. Two schema
+differences were handled in `scripts/build_panel_v2_multi.py` (flag `--legacy-cons-shim`, on by
+default):
+1. pre-2023 ambulatorial **CONS lacks `REGIME_ATENDIMENTO`** (18 vs 20 columns) -> added empty; it is
+   not used by the count/rate aggregation;
+2. pre-2023 CONS uses **short age labels** (`"1 a 4"`, `"80 ou mais"`, `"<1"`, quoted) vs the recipe's
+   `"1 a 4 anos"`, ... -> normalised 1:1 to the same buckets.
+Neither changes the modelled series (claim counts by service/age/sex and exposure).
 
-## Options
-1. **Wait for 2026** and run the pre-registered V6 on the clean final (the honest test; nothing to do
-   now).
-2. **Authorise a legacy-schema compatibility effort** so 2019-2022 can be built and used as a
-   genuinely held-out test (with 2018 as history). This means a documented deviation from the frozen
-   recipe (handle the missing `REGIME_ATENDIMENTO`/`ID_CMPT_MOVEL`), with a risk that the older TUSS
-   mapping differs. It does not touch the committed 2023-2025 tables.
-3. **Accept the limitation**: report V6 as exploratory and defer adoption to the 2026 final.
+The ANS consolidated-census path only starts at **2021-05** (earlier months are 404), so the held-out
+block with a prior year is **2021-05 .. 2022-12**; the scored slice is **2022** (8 months with a
+prior-year 2021 counterpart, 2022-05..12).
 
-Recommendation: **1** (honest, no recipe risk), with **2** only if the team wants an earlier signal
-and accepts the compatibility risk.
+## Caveats (do not overclaim)
+- One held-out year (2022), 8 scored months; not the pre-registered 2026 final.
+- The gain is uneven month to month (October -17.7%); concentration 0.82 is still above the
+  recalibrated 0.73 bound.
+- The 2026 clean final in `addendum-03-frozen` remains the definitive pre-registered test.
+
+## Verdict
+V6 **survives its first honest out-of-sample test**: it beats the official benchmark significantly on
+2022, driven by the December seasonal effect. The definitive pre-registered test (2026) is still
+pending; the 2026 census path already exists but the TISS 2026 is not published.

@@ -122,8 +122,10 @@ def main(argv=None) -> int:
     parser.add_argument("--repo", type=Path, default=REPO_ROOT)
     parser.add_argument("--panel", default="data/interim/panel_2018_2022/modeling_panel_v2_2018_2022.csv")
     parser.add_argument("--tag", default="2019-2022")
+    parser.add_argument("--eval-years", default="2019,2020,2021,2022", help="comma-separated scored years")
     args = parser.parse_args(argv)
-    result = run(Path(args.repo) / args.panel)
+    eval_years = tuple(y.strip() for y in args.eval_years.split(",") if y.strip())
+    result = run(Path(args.repo) / args.panel, eval_years=eval_years)
     md = Path(args.repo) / "assets" / "temporal" / "temporal_honest_test.md"
     md.write_text(render(result, args.tag), encoding="utf-8")
     print(f"[honest] pooled {result['pooled_relative']:+.2%} | unweighted {result['unweighted_relative']:+.2%} "

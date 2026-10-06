@@ -31,6 +31,67 @@ def panel_months(years) -> list[str]:
     return [f"{year}{month:02d}" for year in years for month in range(1, 13)]
 
 
+# Legacy (pre-2023) ambulatorial CONS schema differences handled for the held-out test:
+# 1) it lacks REGIME_ATENDIMENTO (added empty); 2) it uses short age labels ("1 a 4", "80 ou mais",
+# "<1") that the frozen recipe does not map (it expects "1 a 4 anos", ..., "80 anos ou mais").
+_LEGACY_AGE_MAP = {
+    "<1": "Menos de 1 ano",
+    "1 a 4": "1 a 4 anos",
+    "5 a 9": "5 a 9 anos",
+    "10 a 14": "10 a 14 anos",
+    "15 a 19": "15 a 19 anos",
+    "20 a 29": "20 a 29 anos",
+    "30 a 39": "30 a 39 anos",
+    "40 a 49": "40 a 49 anos",
+    "50 a 59": "50 a 59 anos",
+    "60 a 69": "60 a 69 anos",
+    "70 a 79": "70 a 79 anos",
+    "80 ou mais": "80 anos ou mais",
+}
+
+
+def _pad_legacy_cons(sandbox: Path) -> None:
+    """Normalise legacy CONS files in the sandbox so the frozen recipe runs unchanged for old years."""
+    import glob
+
+    for path in glob.glob(str(Path(sandbox) / "tiss" / "ambulatorial" / "extracted" / "*_CONS" / "*.csv")):
+        with open(path, encoding="utf-8-sig") as handle:
+            header = handle.readline().rstrip("\n").split(";")
+        add_regime = "REGIME_ATENDIMENTO" not in header
+        age_index = header.index("FAIXA_ETARIA") if "FAIXA_ETARIA" in header else None
+        if not add_regime and age_index is None:
+            continue
+        out_header = header + (["REGIME_ATENDIMENTO"] if add_regime else [])
+        lines = [";".join(out_header)]
+        with open(path, encoding="utf-8-sig") as handle:
+            handle.readline()
+            for line in handle:
+                parts = line.rstrip("\n").split(";")
+                if age_index is not None and age_index < len(parts):
+                    # TISS fields may be quoted; compare on the unquoted value.
+                    value = parts[age_index].strip().strip('"')
+                    if value in _LEGACY_AGE_MAP:
+                        parts[age_index] = _LEGACY_AGE_MAP[value]
+                    elif "identificado" in value:
+                        parts[age_index] = "Nao identificado"
+                if add_regime:
+                    parts.append("")
+                lines.append(";".join(parts))
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("\n".join(lines) + "\n")
+
+
+def _install_legacy_shim() -> None:
+    """Wrap the frozen recipe's `prepare_sandbox` to normalise legacy CONS files."""
+    original = b2.prepare_sandbox
+
+    def prepare_sandbox(repo, panel_dir, month, sandbox):
+        original(repo, panel_dir, month, sandbox)
+        _pad_legacy_cons(sandbox)
+
+    b2.prepare_sandbox = prepare_sandbox
+
+
 def configure(years):
     """Point both builders at the multi-year raw and interim trees."""
     years = sorted(years)
@@ -61,6 +122,16 @@ def main(argv=None) -> int:
     parser.add_argument("--years", default="2024", help="comma-separated years, e.g. 2023,2024")
     parser.add_argument("--repo", type=Path, default=SCRIPTS.parent)
     parser.add_argument("--months", default=None, help="override the month list (subset)")
+    parser.add_argument(
+        "--legacy-cons-shim",
+        dest="legacy_cons_shim",
+        action="store_true",
+        default=True,
+        help="normalise pre-2023 CONS files (REGIME_ATENDIMENTO, short age labels) so the recipe runs",
+    )
+    parser.add_argument(
+        "--no-legacy-cons-shim", dest="legacy_cons_shim", action="store_false"
+    )
     parser.add_argument("--selfcheck", action="store_true")
     args = parser.parse_args(argv)
 
@@ -70,6 +141,8 @@ def main(argv=None) -> int:
 
     years = [int(y) for y in args.years.split(",") if y.strip()]
     months, raw_rel, out_rel = configure(years)
+    if args.legacy_cons_shim:
+        _install_legacy_shim()
     selected = [m.strip() for m in args.months.split(",")] if args.months else months
     print(f"[multi-v2] years={years} months={len(selected)} raw={raw_rel} out={out_rel}")
     return b2.main(["--repo", str(args.repo), "--months", ",".join(selected)])

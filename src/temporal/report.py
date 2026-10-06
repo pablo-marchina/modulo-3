@@ -37,6 +37,7 @@ STAGE_TABLES = {
     "Robustness of the ensemble (2025)": "temporal_robustness_2025.md",
     "Robustness of the ensemble (multi-year)": "temporal_robustness_multiyear.md",
     "Metrics comparison (official vs all models)": "temporal_metrics_comparison.md",
+    "Honest out-of-sample test (V6, 2022)": "temporal_honest_test.md",
 }
 DOCS = (
     "README.md",
