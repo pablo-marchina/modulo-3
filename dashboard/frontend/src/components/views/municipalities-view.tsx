@@ -16,8 +16,8 @@ import { predictionOriginLabel, serviceLabel, sexLabel } from "@/lib/domain";
 import { serviceRates, sortCells } from "@/lib/municipality";
 import { showsBadge } from "@/lib/visibility";
 
-const OBSERVED_COLOR = "#0284c7";
-const PREDICTED_COLOR = "#7c3aed";
+const OBSERVED_COLOR = "#3e7a3a";
+const PREDICTED_COLOR = "#0056a4";
 
 function RatesChart({ rows, showObserved, showPredicted }: { rows: PotentialRow[]; showObserved: boolean; showPredicted: boolean }) {
   const data = serviceRates(rows).map((rates) => ({

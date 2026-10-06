@@ -83,7 +83,7 @@ src/
   components/
     evidence/           evidence badge, value with badge, legend
     filters/            shared filter bar and its state
-    layout/             app shell, page header, wireframe blocks, unavailable notice
+    layout/             app shell, Pathways logo, page header, wireframe blocks, unavailable notice
     views/              one component per view
     query-state.tsx     loading and error states of a query
     stat-tile.tsx       summary tile with loading and empty states
@@ -150,6 +150,19 @@ The totals need the whole selection in one response. The HTTP source asks `/pote
 The selected model, its development folds, its sealed holdout result and the model comparison come from `/model`. Error metrics carry the Observed badge, because they are measured by comparing predictions with observed rates on municipalities the model did not train on.
 
 The out-of-time result, the metrics by service and the private-plan coverage by state from the ANS Caderno de Informação are not served by the dashboard API yet. Their blocks say so instead of showing numbers, and they need only a data source call once the backend serves them.
+
+## Design
+
+The interface carries the Pathways identity and a palette aligned with the partner's corporate blue. The colors are defined once, as theme tokens in `src/app/globals.css`, and each one has a single meaning so a reader learns it once:
+
+| Color | Token | Used for |
+|---|---|---|
+| Blue `#0056A4` | `brand` | What the user can act on (menu, buttons, links, focus), section titles, and the Predicted badge and bars |
+| Green `#3E7A3A` | `accent` | The Observed badge and bars, quality checks that passed, and successful uploads |
+| Navy `#0B2540` | `brand-900` | Page titles |
+| Amber and red | Tailwind defaults | Warnings, blocked layers and errors, unchanged |
+
+Page titles use Lora and the rest of the text uses Source Sans 3, both loaded through `next/font`. The logo in `src/components/layout/pathways-logo.tsx` and the browser tab icon in `src/app/icon.svg` redraw the group's logo as SVG, so they stay sharp at any size.
 
 ## Rules the interface follows
 

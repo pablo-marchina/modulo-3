@@ -8,8 +8,8 @@ import {
 } from "@/lib/domain";
 
 const BADGE_STYLES: Record<Badge, string> = {
-  observed: "border-sky-200 bg-sky-50 text-sky-800",
-  predicted: "border-violet-200 bg-violet-50 text-violet-800",
+  observed: "border-accent-200 bg-accent-50 text-accent-800",
+  predicted: "border-brand-200 bg-brand-50 text-brand-800",
   post_stratified: "border-amber-200 bg-amber-50 text-amber-900",
   scenario: "border-rose-200 bg-rose-50 text-rose-800",
 };

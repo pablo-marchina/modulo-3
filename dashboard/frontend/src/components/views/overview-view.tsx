@@ -46,7 +46,7 @@ const GATE_LABELS: Record<GateStatus, string> = {
 };
 
 const GATE_STYLES: Record<GateStatus, string> = {
-  PASS: "bg-teal-50 text-teal-800",
+  PASS: "bg-accent-50 text-accent-800",
   WARN: "bg-amber-50 text-amber-900",
   BLOCK: "bg-red-50 text-red-800",
 };

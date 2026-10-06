@@ -31,7 +31,7 @@ function Basket({ selected, onChange }: { selected: string[]; onChange: (service
               type="checkbox"
               checked={selected.includes(service)}
               onChange={() => toggle(service)}
-              className="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+              className="h-4 w-4 rounded border-slate-300 accent-brand-700 focus:ring-brand-600"
             />
             {serviceLabel(service)}
           </label>
@@ -58,7 +58,7 @@ function GateMessage({ response }: { response: PlansResponse }) {
     );
   }
   return (
-    <p role="status" className="rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
+    <p role="status" className="rounded-lg border border-accent-200 bg-accent-50 p-3 text-sm text-accent-900">
       <span className="font-semibold">Census support is adequate (gate status: PASS).</span> {gate.reason}.
     </p>
   );
@@ -221,7 +221,7 @@ export function PlansView() {
   const plans = usePlans({ ...query, limit: PAGE_SIZE, offset: page * PAGE_SIZE }, ready && municipality !== undefined);
 
   const selectClass =
-    "h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20";
+    "h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
 
   return (
     <>

@@ -43,7 +43,7 @@ function Controls({
   onPareto: (paretoOnly: boolean) => void;
 }) {
   const selectClass =
-    "h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20";
+    "h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
   return (
     <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-3">
       <label htmlFor="ranking-level" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
@@ -75,7 +75,7 @@ function Controls({
           type="checkbox"
           checked={paretoOnly}
           onChange={(event) => onPareto(event.target.checked)}
-          className="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+          className="h-4 w-4 rounded border-slate-300 accent-brand-700 focus:ring-brand-600"
         />
         Pareto set only
       </label>
@@ -100,7 +100,7 @@ function RankingChart({ rows, service }: { rows: RankingRow[]; service: string |
             <XAxis type="number" tick={{ fontSize: 12, fill: "#475569" }} />
             <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11, fill: "#475569" }} />
             <Tooltip formatter={(value) => Number(value).toFixed(1)} />
-            <Bar dataKey="events" name="Expected events" fill="#7c3aed" radius={[0, 3, 3, 0]} />
+            <Bar dataKey="events" name="Expected events" fill="#0056a4" radius={[0, 3, 3, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>

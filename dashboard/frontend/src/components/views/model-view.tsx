@@ -36,7 +36,7 @@ function ComparisonChart({ models }: { models: ModelCard[] }) {
             <XAxis type="number" tick={{ fontSize: 12, fill: "#475569" }} />
             <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11, fill: "#475569" }} />
             <Tooltip formatter={(value) => Number(value).toFixed(METRIC_DIGITS)} />
-            <Bar dataKey="development" name="Development (grouped folds)" fill="#0f766e" radius={[0, 3, 3, 0]} />
+            <Bar dataKey="development" name="Development (grouped folds)" fill="#0056a4" radius={[0, 3, 3, 0]} />
             <Bar dataKey="sealed" name="Sealed municipality holdout" fill="#94a3b8" radius={[0, 3, 3, 0]} />
           </BarChart>
         </ResponsiveContainer>

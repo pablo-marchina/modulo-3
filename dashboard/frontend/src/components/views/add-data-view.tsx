@@ -19,7 +19,7 @@ const STATUS_TITLES: Record<number, string> = {
 function OutcomeMessage({ outcome, labelOf }: { outcome: UploadOutcome; labelOf: (period: string) => string }) {
   if (outcome.ok) {
     return (
-      <div role="status" className="flex flex-col gap-1 rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
+      <div role="status" className="flex flex-col gap-1 rounded-lg border border-accent-200 bg-accent-50 p-4 text-sm text-accent-900">
         <p className="font-semibold">{labelOf(outcome.period_code)} was added.</p>
         <p>It is now available in the reference period selector of every view.</p>
       </div>
@@ -55,7 +55,7 @@ function UploadForm() {
 
   const labelOf = (period: string) => meta.data?.periods.find((item) => item.period_code === period)?.label ?? period;
   const inputClass =
-    "h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20";
+    "h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
 
   return (
     <div className="flex flex-col gap-3">
@@ -103,7 +103,7 @@ function UploadForm() {
           <button
             type="submit"
             disabled={!file || upload.isPending}
-            className="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {upload.isPending ? "Uploading..." : "Upload month"}
           </button>
@@ -140,7 +140,7 @@ export function AddDataView() {
                   className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-800"
                 >
                   {period.label}
-                  {period.is_current && <span className="ml-2 text-xs font-medium text-teal-700">current</span>}
+                  {period.is_current && <span className="ml-2 text-xs font-medium text-brand-700">current</span>}
                 </li>
               ))}
             </ul>
