@@ -506,19 +506,20 @@ The sole purpose of processing this data is the development of a predictive mode
 
 **4. Storage and Retention**
 
-Location: cloud services (the project's private GitLab repository and Google Drive), with access restricted to members of the academic team and the supervising professors at Inteli.
+Location: the project's private GitLab repository (code, documentation and aggregated results built from public ANS data), Google Drive (the prediction base and the team's copy of the partner export), and the dashboard's own hosting, which is Vercel for the application and Neon for the database and holds only PUBLIC_ACADEMIC data (item 9). Access to the repository and to the partner export is restricted to members of the academic team and the supervising professors at Inteli. The dashboard itself is public.
 Duration: the data is retained only for the duration of the project and is deleted or anonymized upon its conclusion.
 
 **5. Data Sharing**
 
-The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
+The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli, and how the team's copy is shared is set out in item 9. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
 
 **6. Data Security**
 
 To ensure the confidentiality and security of the data, the following measures are adopted:
 
-Access control: only team members and supervising professors have access to the data, through institutional accounts.
-Private repositories: the project's code and artifacts are kept in private repositories, not publicly accessible.
+Access control: only team members and supervising professors have access to the partner data, through institutional accounts.
+Private repository: the project's code and committed artifacts are kept in a private repository, not publicly accessible. The only public surface is the dashboard, which serves PUBLIC_ACADEMIC data only (item 9).
+Separation by class: the classification in item 9 decides where each artifact may be stored, and `.gitignore` blocks every data file format (.csv, .xls, .xlsx, .tsv, .db, .sql).
 Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
 
 **7. Data Subject Rights**
@@ -534,31 +535,35 @@ Under the LGPD, data subjects have the right to access, correct, delete, and wit
 
 Every artifact of the project carries one of three classes. The class follows from what the artifact was built from, not from where it is stored.
 
-- PUBLIC_ACADEMIC: built only from the public ANS data [23] (the TISS/TUSS claims, the beneficiary census and the plan registry) or from the project's own code. It may be published and may be deployed on the public dashboard.
+- PUBLIC_ACADEMIC: built only from the public ANS data [23] (the TISS/TUSS claims, the beneficiary census and the plan registry) or from the project's own code and models. This includes aggregates and model outputs computed from that data, such as the prediction base and the evaluation results. It may be published and may be deployed on the public dashboard.
 - PROJECT_INTERNAL: the team's working material (code, configuration, notebooks, documentation and logs). It stays in the private repository and is not published as a data product.
 - PARTNER_CONFIDENTIAL: anything built from the partner's market-share export, in whole or in part. Its rows, provider names, provider identifiers and shares are never committed to git, never deployed publicly and never shown on the dashboard. The one exception is a counts-only quality report: aggregate counts with no provider name, no provider identifier and no per-provider share may be committed to the private repository. It keeps the class PARTNER_CONFIDENTIAL and is never deployable.
 
-What may be deployed publicly: only PUBLIC_ACADEMIC artifacts. The dashboard backend enforces this before anything reaches its database: it refuses the columns `MARKET_SHARE_PCT`, `MARKET_SHARE_PCT_INT`, `CD_CNES` and `NM_ESTABELECIMENTO_SAUDE`, and any source path under `data/raw/partner`, `data/interim/market_share` or `data/interim/market_structure`.
+Aggregates follow one rule. A result that takes the partner's export as an input keeps the class PARTNER_CONFIDENTIAL even when it is aggregated. An aggregate is PUBLIC_ACADEMIC only if it can be recomputed from public ANS data alone.
 
-What stays local: the whole `data/` tree. `.gitignore` blocks `*.csv`, `*.xls`, `*.xlsx`, `*.tsv`, `*.db` and `*.sql`, which keeps raw and partner data out of git. Executed notebook outputs are cleared in the release commit, so that an output showing partner rows is never published.
+What may be deployed publicly: only PUBLIC_ACADEMIC artifacts. Three mechanisms keep the classes apart. First, `.gitignore` keeps data file formats out of git. Second, the dashboard backend's `app/confidentiality.py` is the single place that defines which columns and source paths are partner-confidential, and it refuses them before anything reaches the database (`dashboard/API.md` describes it). Third, merge request review, because the repository has no deploy job that checks a class by itself; the CI jobs `no-private-drive-links` and `no-committed-secrets` only cover links and credentials.
+
+What stays local: the whole `data/` tree and the generated files under `outputs/`. `.gitignore` blocks `*.csv`, `*.xls`, `*.xlsx`, `*.tsv`, `*.db` and `*.sql`, which keeps raw and partner data out of git. Executed notebook outputs are cleared in the release commit, so that an output showing partner rows is never published.
 
 How the team's copy of the partner export is shared: the partner does not restrict its own Drive folder, so the team keeps its copy in a separate Drive folder restricted to named Inteli accounts, which are the team members and the supervising professors. It is not open to the whole Inteli domain and never to "anyone with the link", and an Inteli account that is not on the list is denied. The repository contains no link to either folder. Each team member downloads the zip once into `data/raw/partner/`, which is git-ignored, or, on Colab, reads it through a Drive shortcut named `partner_restricted`. Access is granted per account.
 
 The table below gives the class of every output of the final model, the dashboard and the data pipeline.
 
-| Output | Location | Class | Public deployment |
-|---|---|---|---|
-| Raw ANS sources (TISS/TUSS claims, beneficiary census, plan registry) | `data/raw/ans/`, git-ignored | PUBLIC_ACADEMIC | No, kept local |
-| Partner market-share export (zip and extracted files) | `data/raw/partner/`, git-ignored, and the Inteli-restricted Drive folder | PARTNER_CONFIDENTIAL | No |
-| Tables derived from the partner export (market share, market structure, network extract) | `data/interim/market_*` and `data/interim/network/`, git-ignored | PARTNER_CONFIDENTIAL | No |
-| Analysis-ready ANS tables, the V2 modeling table and the monthly 2025 panel | `data/interim/`, git-ignored | PUBLIC_ACADEMIC | Aggregates only, through the dashboard store |
-| Model results and evidence: pre-registration, AutoML search, metrics by service, uncertainty, segmentation, learning curve, overfitting diagnostics, out-of-time lock, model comparison, hypotheses and exploration figures | `assets/final_model/`, `assets/model_comparison/`, `assets/modeling/`, `assets/hypotheses/`, `assets/data_exploration/`, `assets/data_preprocessing/` | PUBLIC_ACADEMIC | Yes |
-| Plan by municipality potential (census post-stratification) | `assets/business/`, `src/business/` | PUBLIC_ACADEMIC | Yes |
-| Prediction base and dashboard data (database, API responses, uploaded months) | the dashboard store and the delivered Excel/CSV files | PUBLIC_ACADEMIC | Yes |
-| Identifier and network gate reports (counts only) | `assets/data_quality/` | PARTNER_CONFIDENTIAL | No |
-| Any provider-level or allocation output that uses the market share | local only | PARTNER_CONFIDENTIAL | No |
-| Code, configuration and notebooks | `src/`, `scripts/`, `config/`, `notebooks/`, `dashboard/` | PROJECT_INTERNAL | Dashboard application code only; it holds no data |
-| Documentation and team logs | `documents/` | PROJECT_INTERNAL | No |
+| Output | Location | Class | Public deployment | Enforced by |
+|---|---|---|---|---|
+| Raw ANS sources (TISS/TUSS claims, beneficiary census, plan registry) | `data/raw/ans/`, git-ignored | PUBLIC_ACADEMIC | No, kept local | `.gitignore` |
+| Partner market-share export (zip and extracted files) | `data/raw/partner/`, git-ignored, and the Inteli-restricted Drive folder | PARTNER_CONFIDENTIAL | No | `.gitignore`, `confidentiality.py`, the Drive access list |
+| Tables derived from the partner export (market share, market structure, network extract) | `data/interim/market_share_*`, `data/interim/market_structure_*` and `data/interim/network/`, git-ignored | PARTNER_CONFIDENTIAL | No | `.gitignore`, `confidentiality.py` (path markers) |
+| Analysis-ready ANS tables, the V2 modeling table and the monthly 2025 panel | `data/interim/`, git-ignored | PUBLIC_ACADEMIC | Aggregates only, through the dashboard store | `.gitignore` |
+| Model results and evidence: pre-registration, AutoML search, metrics by service, uncertainty, segmentation, learning curve, overfitting diagnostics, out-of-time lock, model comparison (including its release manifest and sealed-holdout lock), hypotheses and exploration figures | `assets/final_model/`, `assets/model_comparison/`, `assets/modeling/`, `assets/hypotheses/`, `assets/data_exploration/`, `assets/data_preprocessing/` | PUBLIC_ACADEMIC | Yes | Merge request review |
+| Plan by municipality potential (census post-stratification) | `assets/business/`, `src/business/` | PUBLIC_ACADEMIC | Yes | Merge request review |
+| Prediction base files (CSV and XLSX) and the uncertainty tables | `outputs/` (including `outputs/uncertainty/`), git-ignored, and the team Drive | PUBLIC_ACADEMIC | Yes, through the dashboard upload | `.gitignore`, `confidentiality.py` at upload |
+| Dashboard data in the database and API responses | the Neon database | PUBLIC_ACADEMIC | Yes | `confidentiality.py` at ingestion |
+| Data bundled with the dashboard backend: model cards, the ART 7 gate snapshot and the synthetic fixture | `dashboard/backend/app/data/*.json`, `dashboard/backend/app/fixtures/synthetic_202507.json` | PUBLIC_ACADEMIC | Yes | Merge request review (the fixture builder states it carries no partner field) |
+| Identifier and network gate reports (counts only) | `assets/data_quality/`, committed | PARTNER_CONFIDENTIAL | No | Merge request review of the counts-only rule |
+| Any provider-level or allocation output that uses the market share | local only | PARTNER_CONFIDENTIAL | No | `.gitignore`, merge request review |
+| Code, configuration and notebooks, including the dashboard application code | `src/`, `scripts/`, `config/`, `notebooks/`, `dashboard/` | PROJECT_INTERNAL | Dashboard application code only; the data it bundles is in the row above | `no-committed-secrets` and `no-private-drive-links` in CI, merge request review |
+| Documentation and team logs | `documents/` | PROJECT_INTERNAL | No | Merge request review |
 
 The TAPI project reaffirms its commitment to the ethical and secure use of data, ensuring that it is processed exclusively for the proposed purposes and deleted at the end of the established period.
 
