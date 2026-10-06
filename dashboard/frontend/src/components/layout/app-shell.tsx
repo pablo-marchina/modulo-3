@@ -24,21 +24,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="border-b border-t-4 border-slate-200 border-t-brand-700 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex flex-col gap-3 px-4 pt-4 lg:px-5 lg:pt-6">
           <PathwaysLogo />
-          <div className="flex flex-col gap-0.5 border-l-4 border-accent-700 pl-3">
+          <div className="flex flex-col gap-0.5 border-l-4 border-brand-700 pl-3">
             <p className="font-display text-base font-bold text-brand-900">Care Potential Dashboard</p>
             <p className="text-xs text-slate-600">Breast cancer care, North region, ANS data</p>
           </div>
         </div>
-        <nav aria-label="Views" className="overflow-x-auto px-2 py-3 lg:px-3">
-          <ul className="flex gap-1 lg:flex-col">
+        <nav aria-label="Views" className="px-2 py-3 lg:px-3">
+          <ul className="flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
             {VIEWS.map((view) => {
               const active = pathname === view.href;
               return (
-                <li key={view.href} className="shrink-0">
+                <li key={view.href}>
                   <Link
                     href={view.href}
                     aria-current={active ? "page" : undefined}
-                    className={`block whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`block whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors lg:px-3 lg:py-2 ${
                       active
                         ? "bg-brand-700 text-white shadow-sm"
                         : "text-slate-700 hover:bg-brand-50 hover:text-brand-800"
@@ -55,14 +55,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           Built by <span className="font-semibold text-brand-800">Pathways</span>, Group 03, Inteli
         </p>
       </aside>
-      <main className="flex min-w-0 flex-1 flex-col gap-6 px-4 py-6 lg:px-8">
-        {usesSyntheticData && (
-          <p role="note" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-            <span className="font-semibold">Synthetic data.</span> This build is not connected to the dashboard API, so
-            every figure is illustrative.
-          </p>
-        )}
-        {children}
+      <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+          {usesSyntheticData && (
+            <p role="note" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+              <span className="font-semibold">Synthetic data.</span> This build is not connected to the dashboard API,
+              so every figure is illustrative.
+            </p>
+          )}
+          {children}
+        </div>
       </main>
     </div>
   );

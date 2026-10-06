@@ -3,14 +3,22 @@
 import { useState } from "react";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filters-context";
-import { EvidenceBadge, MeasureValue } from "@/components/evidence/evidence-badge";
+import { BadgeKey, EvidenceBadge, MeasureValue } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section, UnavailableNotice } from "@/components/layout/wireframe";
 import { MunicipalityPicker, resolveMunicipality } from "@/components/municipality-picker";
 import { QueryState } from "@/components/query-state";
 import { StatTile, TileEmpty } from "@/components/stat-tile";
 import { useMunicipalityOptions, usePlanFilters, usePlans, useResolvedFilters } from "@/lib/api/hooks";
 import type { Measure, PlanCityRow, PlansParams, PlansResponse } from "@/lib/api/types";
-import { CROSS_SERVICE_UNIT, SERVICES, serviceLabel, sexLabel } from "@/lib/domain";
+import {
+  CROSS_SERVICE_UNIT,
+  MIN_CENSUS_SUPPORT,
+  SERVICES,
+  THIN_SHARE_MAX_PCT,
+  sentence,
+  serviceLabel,
+  sexLabel,
+} from "@/lib/domain";
 
 const PAGE_SIZE = 50;
 
@@ -51,15 +59,20 @@ function GateMessage({ response }: { response: PlansResponse }) {
     return (
       <div role="status" className="flex flex-col gap-1 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
         <p className="text-sm font-semibold">
-          Thin census support <span className="font-normal text-amber-800">(gate status: WARN)</span>
+          More than {THIN_SHARE_MAX_PCT}% of this selection&apos;s beneficiaries sit in thinly supported strata{" "}
+          <span className="font-normal text-amber-800">(gate status: WARN)</span>
         </p>
-        <p className="text-sm">{gate.reason}. The figures are shown, but rows marked Thin rest on few census members.</p>
+        <p className="text-sm">{sentence(gate.reason)}. The figures are shown, but rows marked Thin rest on few census members.</p>
       </div>
     );
   }
   return (
     <p role="status" className="rounded-lg border border-accent-200 bg-accent-50 p-3 text-sm text-accent-900">
-      <span className="font-semibold">Census support is adequate (gate status: PASS).</span> {gate.reason}.
+      <span className="font-semibold">
+        Thinly supported strata hold at most {THIN_SHARE_MAX_PCT}% of this selection&apos;s beneficiaries (gate status:
+        PASS).
+      </span>{" "}
+      {sentence(gate.reason)}.
     </p>
   );
 }
@@ -113,57 +126,60 @@ function Coverage({ response }: { response: PlansResponse }) {
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
       Strata the census does not cover are left out (rule: {coverage.rule}):
-      <MeasureValue measure={{ value: coverage.uncovered_strata, evidence_type: "OBSERVED_DERIVED" }} digits={0} compact /> of
-      <MeasureValue measure={{ value: coverage.modelled_strata, evidence_type: "OBSERVED_DERIVED" }} digits={0} compact /> strata,
+      <MeasureValue measure={{ value: coverage.uncovered_strata, evidence_type: "OBSERVED_DERIVED" }} digits={0} /> of
+      <MeasureValue measure={{ value: coverage.modelled_strata, evidence_type: "OBSERVED_DERIVED" }} digits={0} /> strata,
       removing
-      <MeasureValue measure={{ value: coverage.dropped_rows, evidence_type: "OBSERVED_DERIVED" }} digits={0} compact /> cells.
+      <MeasureValue measure={{ value: coverage.dropped_rows, evidence_type: "OBSERVED_DERIVED" }} digits={0} /> cells.
     </p>
   );
 }
 
 function PlanTable({ rows }: { rows: PlanCityRow[] }) {
   return (
-    <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full min-w-[860px] text-left text-sm">
-        <caption className="sr-only">Post-stratified potential by operator and plan</caption>
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">Operator</th>
-            <th scope="col" className="px-3 py-2 font-medium">Plan</th>
-            <th scope="col" className="px-3 py-2 font-medium">Modality</th>
-            <th scope="col" className="px-3 py-2 font-medium">Service</th>
-            <th scope="col" className="px-3 py-2 font-medium">Age</th>
-            <th scope="col" className="px-3 py-2 font-medium">Sex</th>
-            <th scope="col" className="px-3 py-2 font-medium">Beneficiaries</th>
-            <th scope="col" className="px-3 py-2 font-medium">Expected events</th>
-            <th scope="col" className="px-3 py-2 font-medium">Census support</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((row) => (
-            <tr key={`${row.cd_operadora}-${row.cd_plano}-${row.category}-${row.age_bucket}-${row.sexo}`}>
-              <td className="px-3 py-2 font-mono text-xs">{row.cd_operadora}</td>
-              <td className="px-3 py-2 font-mono text-xs">{row.cd_plano}</td>
-              <td className="px-3 py-2">{row.modalidade ?? "Not recorded"}</td>
-              <td className="px-3 py-2">{serviceLabel(row.category)}</td>
-              <td className="px-3 py-2">{row.age_bucket}</td>
-              <td className="px-3 py-2">{sexLabel(row.sexo)}</td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={postStratified(row.exposure)} compact />
-              </td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={{ value: row.predicted_expected_events, evidence_type: row.predicted_evidence_type }} digits={3} compact />
-              </td>
-              <td className="px-3 py-2">
-                <span className={row.support_level === "THIN" ? "font-medium text-amber-800" : "text-slate-700"}>
-                  {row.support_level === "THIN" ? "Thin" : "Adequate"}
-                </span>{" "}
-                <MeasureValue measure={{ value: row.support_n, evidence_type: "OBSERVED" }} digits={0} compact />
-              </td>
+    <div className="flex flex-col gap-2">
+      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full min-w-[860px] text-left text-sm">
+          <caption className="sr-only">Post-stratified potential by operator and plan</caption>
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">Operator</th>
+              <th scope="col" className="px-3 py-2 font-medium">Plan</th>
+              <th scope="col" className="px-3 py-2 font-medium">Modality</th>
+              <th scope="col" className="px-3 py-2 font-medium">Service</th>
+              <th scope="col" className="px-3 py-2 font-medium">Age</th>
+              <th scope="col" className="px-3 py-2 font-medium">Sex</th>
+              <th scope="col" className="px-3 py-2 font-medium">Beneficiaries</th>
+              <th scope="col" className="px-3 py-2 font-medium">Expected events</th>
+              <th scope="col" className="px-3 py-2 font-medium">Census support</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((row) => (
+              <tr key={`${row.cd_operadora}-${row.cd_plano}-${row.category}-${row.age_bucket}-${row.sexo}`}>
+                <td className="px-3 py-2 font-mono text-xs">{row.cd_operadora}</td>
+                <td className="px-3 py-2 font-mono text-xs">{row.cd_plano}</td>
+                <td className="px-3 py-2">{row.modalidade ?? "Not recorded"}</td>
+                <td className="px-3 py-2">{serviceLabel(row.category)}</td>
+                <td className="px-3 py-2">{row.age_bucket}</td>
+                <td className="px-3 py-2">{sexLabel(row.sexo)}</td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={postStratified(row.exposure)} compact />
+                </td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={{ value: row.predicted_expected_events, evidence_type: row.predicted_evidence_type }} digits={3} compact />
+                </td>
+                <td className="px-3 py-2">
+                  <span className={row.support_level === "THIN" ? "font-medium text-amber-800" : "text-slate-700"}>
+                    {row.support_level === "THIN" ? "Thin" : "Adequate"}
+                  </span>{" "}
+                  <MeasureValue measure={{ value: row.support_n, evidence_type: "OBSERVED" }} digits={0} compact />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <BadgeKey types={["POST_STRATIFIED", "OBSERVED"]} />
     </div>
   );
 }
@@ -227,7 +243,7 @@ export function PlansView() {
     <>
       <PageHeader
         title="Plans by city"
-        description="Municipality potential distributed across health plan operators and plans, in proportion to their beneficiaries in the ANS census."
+        description={`Municipality potential distributed across health plan operators and plans, in proportion to their beneficiaries in the ANS census. A stratum with fewer than ${MIN_CENSUS_SUPPORT} census members is thin; the figures pass when thin strata hold at most ${THIN_SHARE_MAX_PCT}% of the selection's beneficiaries, show a warning above that, and are unavailable when the period has no plan data.`}
       />
       <FilterBar fields={["period", "uf", "age", "sex"]} />
 

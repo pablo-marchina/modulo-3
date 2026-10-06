@@ -1,12 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Scatter,
+  ScatterChart,
+  Tooltip,
+  XAxis,
+  YAxis,
+  ZAxis,
+} from "recharts";
+import { COLORS } from "@/lib/colors";
 import { ExportButton } from "@/components/export-button";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filters-context";
-import { EvidenceBadge, MeasureValue } from "@/components/evidence/evidence-badge";
-import { PageHeader, Section, WireframeBlock } from "@/components/layout/wireframe";
+import { BadgeKey, EvidenceBadge, MeasureValue, formatNumber } from "@/components/evidence/evidence-badge";
+import { PageHeader, Section } from "@/components/layout/wireframe";
 import { QueryState } from "@/components/query-state";
 import { TileEmpty } from "@/components/stat-tile";
 import { useRankings, useResolvedFilters } from "@/lib/api/hooks";
@@ -96,17 +108,89 @@ function RankingChart({ rows, service }: { rows: RankingRow[]; service: string |
       <div className="w-full" style={{ height: Math.max(160, data.length * 28 + 40) }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-            <XAxis type="number" tick={{ fontSize: 12, fill: "#475569" }} />
-            <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11, fill: "#475569" }} />
+            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
+            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+            <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11, fill: COLORS.axis }} />
             <Tooltip formatter={(value) => Number(value).toFixed(1)} />
-            <Bar dataKey="events" name="Expected events" fill="#0056a4" radius={[0, 3, 3, 0]} />
+            <Bar isAnimationActive={false} dataKey="events" name="Expected events" fill={COLORS.predicted} radius={[0, 3, 3, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
       {rows.length > CHART_ROWS && (
         <p className="text-xs text-slate-500">The chart shows the first {CHART_ROWS} places; the table lists them all.</p>
       )}
+    </figure>
+  );
+}
+
+/**
+ * Observed rate against covered beneficiaries for every place of the level, with the Pareto set
+ * (places no other place beats on both) highlighted. It reads the full ranking rather than the
+ * top N on screen, because the Pareto set is defined over every place.
+ */
+function ParetoChart({ rows }: { rows: RankingRow[] }) {
+  const points = rows
+    .filter((row) => row.exposure >= 1 && row.observed_rate_per_1000 !== null)
+    .map((row) => ({ name: placeName(row), exposure: row.exposure, rate: row.observed_rate_per_1000, pareto: row.pareto }));
+  const pareto = points.filter((point) => point.pareto);
+  const others = points.filter((point) => !point.pareto);
+  // A log axis left to itself picks awkward ticks; powers of ten across the data read at a glance.
+  const largest = Math.max(1, ...points.map((point) => point.exposure));
+  const ticks = Array.from({ length: Math.ceil(Math.log10(largest)) + 1 }, (_, power) => 10 ** power);
+
+  return (
+    <figure className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+        Observed rate against covered beneficiaries
+        <EvidenceBadge type="OBSERVED_DERIVED" />
+      </figcaption>
+      <div className="h-72 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <ScatterChart margin={{ top: 8, right: 16, bottom: 20, left: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke={COLORS.grid} />
+            <XAxis
+              type="number"
+              dataKey="exposure"
+              name="Beneficiaries"
+              scale="log"
+              domain={[1, ticks[ticks.length - 1]]}
+              ticks={ticks}
+              tick={{ fontSize: 12, fill: COLORS.axis }}
+              tickFormatter={(value) => formatNumber(Number(value), 0)}
+              label={{ value: "Beneficiaries (log scale)", position: "insideBottom", offset: -12, fontSize: 12, fill: COLORS.axis }}
+            />
+            <YAxis
+              type="number"
+              dataKey="rate"
+              name="Observed rate per 1,000"
+              width={48}
+              tick={{ fontSize: 12, fill: COLORS.axis }}
+            />
+            <ZAxis range={[36, 36]} />
+            <Tooltip
+              cursor={{ strokeDasharray: "3 3" }}
+              content={({ active, payload }) => {
+                const point = active ? (payload?.[0]?.payload as (typeof points)[number] | undefined) : undefined;
+                if (!point) return null;
+                return (
+                  <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-sm">
+                    <p className="font-semibold text-slate-900">{point.name}</p>
+                    <p>{formatNumber(point.exposure, 0)} beneficiaries</p>
+                    <p>Observed rate {formatNumber(point.rate, 2)} per 1,000</p>
+                    {point.pareto && <p className="font-medium text-accent-800">In the Pareto set</p>}
+                  </div>
+                );
+              }}
+            />
+            <Scatter isAnimationActive={false} name="Other places" data={others} fill={COLORS.neutral} />
+            <Scatter isAnimationActive={false} name="Pareto set" data={pareto} fill={COLORS.observed} />
+          </ScatterChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="text-xs text-slate-500">
+        Green: the Pareto set, {pareto.length} of {points.length} places, where no other place has both a higher observed rate
+        and more beneficiaries. Grey: every other place. Places with no beneficiaries are left out.
+      </p>
     </figure>
   );
 }
@@ -163,6 +247,7 @@ function RankingTable({ rows, crossService }: { rows: RankingRow[]; crossService
           </tbody>
         </table>
       </div>
+      <BadgeKey types={["OBSERVED", "MODEL_PREDICTED"]} />
     </div>
   );
 }
@@ -201,6 +286,7 @@ export function RankingsView() {
     pareto: paretoOnly,
   };
   const rankings = useRankings(params, ready);
+  const allPlaces = useRankings({ level, period: filters.period, service: filters.service }, ready);
 
   return (
     <>
@@ -235,12 +321,12 @@ export function RankingsView() {
             )
           }
         </QueryState>
-        <WireframeBlock
-          kind="chart"
-          title="Pareto view"
-          description="Scatter of observed rate against covered beneficiaries, with the Pareto set highlighted."
-          source="/rankings?pareto=true"
-        />
+      </Section>
+
+      <Section title="Pareto view">
+        <QueryState query={allPlaces} label="the Pareto view" dependsOn={meta}>
+          {(rows) => (rows.length === 0 ? <TileEmpty>No data for this selection.</TileEmpty> : <ParetoChart rows={rows} />)}
+        </QueryState>
       </Section>
     </>
   );

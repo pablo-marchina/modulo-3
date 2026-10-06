@@ -1,12 +1,14 @@
+import { COLORS } from "@/lib/colors";
+
 /** The Pathways mark: three connected points, drawn from the group's logo. */
 export function PathwaysMark({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 84 86" aria-hidden="true" focusable="false" className={className}>
-      <line x1="12" y1="43" x2="72" y2="12" stroke="#0056a4" strokeWidth="7" strokeLinecap="round" />
-      <line x1="12" y1="43" x2="72" y2="73" stroke="#3e7a3a" strokeWidth="7" strokeLinecap="round" />
-      <circle cx="72" cy="12" r="9" fill="#0056a4" />
-      <circle cx="72" cy="73" r="9" fill="#3e7a3a" />
-      <circle cx="12" cy="43" r="9" fill="#0b2540" />
+      <line x1="12" y1="43" x2="72" y2="12" stroke={COLORS.brandBlue} strokeWidth="7" strokeLinecap="round" />
+      <line x1="12" y1="43" x2="72" y2="73" stroke={COLORS.brandGreen} strokeWidth="7" strokeLinecap="round" />
+      <circle cx="72" cy="12" r="9" fill={COLORS.brandBlue} />
+      <circle cx="72" cy="73" r="9" fill={COLORS.brandGreen} />
+      <circle cx="12" cy="43" r="9" fill={COLORS.navy} />
     </svg>
   );
 }

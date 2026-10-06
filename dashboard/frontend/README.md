@@ -67,9 +67,9 @@ The API needs no change for a new deployment address, because the browser reache
 
 | Route | View | Main data |
 |---|---|---|
-| `/overview` | Overview: summary tiles, distribution charts, how to read the values | `/meta`, `/potential`, `/rankings` |
+| `/overview` | Overview: summary tiles, expected events by service and by state, observed and predicted rate by age, how to read the values | `/meta`, `/potential` |
 | `/municipalities` | One municipality: observed and predicted rate by service, and every service, age and sex cell, with CSV export | `/rankings` (municipality list), `/potential` |
-| `/rankings` | Municipalities or states by expected events, with level, size and Pareto-only controls, the Pareto column and CSV export | `/rankings` |
+| `/rankings` | Municipalities or states by expected events, with level, size and Pareto-only controls, the Pareto column and CSV export, and a chart of observed rate against beneficiaries with the Pareto set highlighted | `/rankings` |
 | `/segments` | Municipalities grouped into segments, filtered by state | `/segments`, `/rankings` (names) |
 | `/plans` | Potential by operator and plan within a municipality: treatment basket, operator and plan filters, basket totals, the tri-state gate and the coverage report | `/plans`, `/plans/filters` |
 | `/model` | The selected model with its development and sealed holdout results, the model comparison, what the dispersion range means, the limitations, and how claims become potential | `/model` |
@@ -83,7 +83,7 @@ src/
   components/
     evidence/           evidence badge, value with badge, legend
     filters/            shared filter bar and its state
-    layout/             app shell, Pathways logo, page header, wireframe blocks, unavailable notice
+    layout/             app shell, Pathways logo, page header, section, unavailable notice
     views/              one component per view
     query-state.tsx     loading and error states of a query
     stat-tile.tsx       summary tile with loading and empty states
@@ -92,9 +92,10 @@ src/
     municipality-picker.tsx  municipality selector shared by the detail views
   lib/
     domain.ts           data domain and evidence types
-    overview.ts         overview summary calculation
+    overview.ts         overview summary and distribution calculations
     municipality.ts     per-service rates and cell ordering for one municipality
     visibility.ts       which values the "Values shown" filter lets through
+    colors.ts           chart and logo colors, mirroring the theme tokens
     csv.ts              CSV writer
     download.ts         browser file download
     api/
@@ -120,7 +121,7 @@ The HTTP source calls the site's own `/api` path, which `next.config.ts` rewrite
 - `src/lib/api/measures.ts` pairs each value with its evidence type for display, using the `observed_evidence_type` and `predicted_evidence_type` the backend sends with each row.
 - `useResolvedFilters` resolves the reference period: the period selected in the filter bar, or the current period from `/meta` when none is selected. Queries wait for it, so a view never mixes several months.
 - The "Values shown" filter only decides which values a view displays. `rowFilters` keeps it out of the `/potential` request and its cache key, so changing it never refetches the same rows.
-- `/plans` always answers 200. Its envelope carries the tri-state gate (`PASS`, `WARN`, `BLOCK`) with the reason, the counted services, the operator and plan scope, the coverage report and the basket totals. With `BLOCK` it has no rows and the view shows the reason; with `WARN` it shows the warning and the rows. The operator and plan codes come from `/plans/filters`, and a code the selected period does not have is never sent.
+- `/plans` always answers 200. Its envelope carries the tri-state gate (`PASS`, `WARN`, `BLOCK`) with the reason, the counted services, the operator and plan scope, the coverage report and the basket totals. The gate grades how much of the selection rests on thin census strata (fewer than 30 members): `PASS` while thin strata hold at most 5% of the served beneficiaries, `WARN` above that, and `BLOCK` when nothing can be served. With `BLOCK` it has no rows and the view shows the reason; with `WARN` it shows the warning and the rows. The thresholds are mirrored in `src/lib/domain.ts` (`MIN_CENSUS_SUPPORT`, `THIN_SHARE_MAX_PCT`) from the backend's `app/domain.py`. The operator and plan codes come from `/plans/filters`, and a code the selected period does not have is never sent.
 - `POST /datasets` errors (401, 409 and 422 with the list of messages, and 503 when the server has uploads turned off, as on the public deployment) come back as an outcome rather than an exception, so the Add new data view can list each message as the server wrote it. A successful upload refreshes every cached query, so the new period appears in the selector without a page reload. The upload needs the server's API key, which the person uploading types in the form; the app sends it with that request only and never stores it or ships it in the code.
 - The municipality picked in the Municipalities view is kept apart from the shared filters, so a closer look at one place never narrows the Overview totals or the rankings. When none is picked, or the picked one is outside the selected state, the view opens on the municipality with the most expected events.
 
@@ -143,6 +144,13 @@ The summary tiles are computed in `src/lib/overview.ts` from the cells that matc
 
 A selection with no data shows an empty state instead of a zero. In the synthetic data, choose June 2025, Roraima and age Unknown to see it.
 
+The three charts under the tiles come from the same cells, through `overviewDistributions`:
+
+- **Expected events by service** and **by state** add the predicted expected events of each service or state.
+- **Rate per 1,000 by age** shows the observed and the predicted rate of each age bucket, in the canonical order. Rates do not add, so each is the bucket's summed claims or expected events over its beneficiaries, with each municipality, age and sex counted once, as in the tiles. Without a service filter both rates cover every service, in service-event equivalents per 1,000; the sex filter decides which sexes they cover.
+
+Each chart follows the "Values shown" filter, like the tiles.
+
 The totals need the whole selection in one response. The HTTP source asks `/potential` for its maximum of 100,000 rows (the full North region table for one period has about 20,000) and refuses to show totals from a partial response: the view shows an error asking to narrow the filters. It compares the rows received with `X-Total-Count`; if that header is ever missing, a response that fills the limit is treated as partial.
 
 ## Model and method
@@ -153,14 +161,21 @@ The out-of-time result, the metrics by service and the private-plan coverage by 
 
 ## Design
 
-The interface carries the Pathways identity and a palette aligned with the partner's corporate blue. The colors are defined once, as theme tokens in `src/app/globals.css`, and each one has a single meaning so a reader learns it once:
+The interface carries the Pathways identity and a palette aligned with the partner's corporate blue. Each color has a single meaning, so a reader learns it once:
 
 | Color | Token | Used for |
 |---|---|---|
-| Blue `#0056A4` | `brand` | What the user can act on (menu, buttons, links, focus), section titles, and the Predicted badge and bars |
+| Blue `#0056A4` | `brand` | What the user can act on (menu, buttons, links, focus), section titles and markers, and the Predicted badge and bars |
 | Green `#3E7A3A` | `accent` | The Observed badge and bars, quality checks that passed, and successful uploads |
+| Violet | Tailwind `violet` | The Post-stratified badge |
+| Fuchsia | Tailwind `fuchsia` | The Scenario badge |
 | Navy `#0B2540` | `brand-900` | Page titles |
-| Amber and red | Tailwind defaults | Warnings, blocked layers and errors, unchanged |
+| Grey | Tailwind `slate` | Text, borders, and chart series with no evidence meaning (the sealed holdout, places outside the Pareto set) |
+| Amber and red | Tailwind defaults | Warnings, thin support, blocked layers and errors, and nothing else |
+
+The only exception is the Pathways logo, which keeps its own blue and green. The brand colors are theme tokens in `src/app/globals.css`; chart fills, chart strokes and the logo read the same values from `src/lib/colors.ts`, and `src/app/icon.svg` repeats them because a static icon cannot import code.
+
+Tables that use the compact one-letter badges (O, P, PS, S) show a key under them, since a badge's `title` only appears on hover. On a phone the menu wraps onto several lines so every view stays visible, and on a wide screen the content stops at 80rem.
 
 Page titles use Lora and the rest of the text uses Source Sans 3, both loaded through `next/font`. The logo in `src/components/layout/pathways-logo.tsx` and the browser tab icon in `src/app/icon.svg` redraw the group's logo as SVG, so they stay sharp at any size.
 
