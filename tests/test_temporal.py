@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from temporal import diagnostics, evaluate, gate, metrics, models, panel, protocol, splits  # noqa: E402
+from temporal import diagnostics, evaluate, gate, metrics, models, panel, protocol, report, splits  # noqa: E402
 
 
 def _synthetic_series(series_count=2, months=8):
@@ -145,6 +145,30 @@ class GateTests(unittest.TestCase):
         failed = gate.gate_e1(frame, proto)
         self.assertEqual(failed["verdict"], "FAIL")
         self.assertEqual(gate.classify_outcome(frame, failed)["outcome"], "B")
+
+
+class CloseOutTests(unittest.TestCase):
+    def test_final_month_is_reserved_from_dev_and_val_windows(self):
+        proto = protocol.Protocol()
+        windows = splits.build_windows(proto)
+        used = set()
+        for w in windows:
+            if w.partition in ("development", "validation"):
+                used |= set(w.target_months) | set(w.train_months)
+        self.assertFalse(used & set(proto.final_months))
+
+    def test_partition_hashes_are_distinct_and_deterministic(self):
+        frame = pd.DataFrame(
+            [
+                {protocol.MONTH_COLUMN: month, "SG_UF_BENEFICIARIO": "AC", "category": "breast_imaging", "age_bucket": "40-49", "SEXO": "Feminino", protocol.EXPOSURE_COLUMN: 100, protocol.CLAIM_COUNT_COLUMN: i}
+                for i, month in enumerate((f"2025{m:02d}" for m in range(1, 13)))
+            ]
+        )
+        proto = protocol.Protocol()
+        hashes = report.partition_hashes(frame, proto)
+        self.assertEqual(set(hashes), {"development", "validation", "final"})
+        self.assertEqual(len(set(hashes.values())), 3)
+        self.assertEqual(hashes, report.partition_hashes(frame, proto))
 
 
 class DiagnosticsTests(unittest.TestCase):

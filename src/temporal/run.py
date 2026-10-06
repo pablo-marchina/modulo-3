@@ -18,12 +18,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from temporal import diagnostics, evaluate, gate, models, panel, protocol, splits  # noqa: E402
+from temporal import diagnostics, evaluate, gate, models, panel, protocol, report, splits  # noqa: E402
 from temporal.protocol import REPO_ROOT, load_protocol  # noqa: E402
 
 
 def _run_selfchecks() -> None:
-    for module in (protocol, panel, splits, models, evaluate, diagnostics, gate):
+    for module in (protocol, panel, splits, models, evaluate, diagnostics, gate, report):
         module._selfcheck()
 
 

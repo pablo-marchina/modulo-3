@@ -1,0 +1,32 @@
+# Temporal forecasting extension -- report index (2025)
+
+Single index for the `comparison-autoetl-arima` study (plan v3). Protocol: `config/temporal_protocol_v3.json` (frozen).
+
+## Outcome
+
+**B** -- the stratified-rate benchmark stands; Pablo's exploratory AutoETS signal is not replicated (gate FAIL).
+
+## Tables
+
+- E0 diagnostics: `../../../assets/temporal/temporal_e0_diagnostics_2025.md`
+- E1 development: `../../../assets/temporal/temporal_e1_development_2025.md`
+- E2 validation: `../../../assets/temporal/temporal_e2_validation_2025.md`
+
+## Per-partition data hashes (sha256)
+
+Panel: `data/interim/panel_2025/modeling_panel_v2_2025.csv`. Development/validation/final slices are disjoint and sum to the reference months.
+
+| partition | months | sha256 |
+|---|---|---|
+| development | 202501, 202502, 202503, 202504, 202505, 202506, 202507, 202508 | `eaa504778b5341bc094987c381d263b54cc5f3a72a32af5e1b92e2179a09d6c5` |
+| validation | 202509, 202510, 202511 | `c11456d87a353674a026cde00677e1ee769378a02b540ccab16bc740dfa27a65` |
+| final | 202512 | `aacff3dc227b54057094f5e3a6b51c2039034f91f733ea5d80ade45aeab7a4e2` |
+
+## Reproduce
+
+```bash
+pixi run temporal-e0      # diagnostics
+pixi run temporal-e1      # development main round
+pixi run temporal-e2      # validation + gate E1->E2
+pixi run temporal-report  # this index and the hashes
+```
