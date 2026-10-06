@@ -1,0 +1,11 @@
+.env*
+*.db
+__pycache__/
+.pytest_cache/
+.vercel/
+tests/
+alembic/
+alembic.ini
+scripts/
+load_neon.py
+upload_month.py

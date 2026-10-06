@@ -2,11 +2,13 @@
 
 Web interface of the Care Potential Dashboard. It lets a non-technical user explore the estimated claims-based utilization of breast cancer care services in the North region of Brazil, by municipality, service, age and sex, together with the model behind the estimates.
 
-The app currently runs on a synthetic data source that follows the dashboard API contract and covers the full data domain. The Overview is a working view: its summary tiles respond to every filter. The other views are still wireframes that show where each filter, tile, chart and table will sit and which endpoint of the dashboard API feeds it.
+The app reads the deployed dashboard API. When no API address is configured, it runs on a synthetic data source that follows the same contract, and every page says so.
+
+**Live dashboard: https://g03-dashboard.vercel.app.** It opens in any browser, on a computer or a phone, with no login. Share this address only: the per-deployment addresses Vercel prints (`g03-dashboard-<id>-inteli4.vercel.app`) are behind Vercel's deployment protection and ask for a Vercel login.
 
 ## Stack
 
-- **Next.js** (App Router) with **React** and **TypeScript**. Next.js deploys natively on Vercel, where the dashboard is hosted. The app is client-rendered: all data comes from the FastAPI backend in `dashboard/backend/`, and the app defines no API routes of its own.
+- **Next.js** (App Router) with **React** and **TypeScript**. Next.js deploys natively on Vercel, where the dashboard is hosted. The app is client-rendered: all data comes from the FastAPI backend in `dashboard/backend/`, and the app defines no API routes of its own. A rewrite in `next.config.ts` forwards the site's `/api` path to that backend.
 - **Tailwind CSS** for styling.
 - **TanStack Query** for data fetching, caching and the loading and error states of every view.
 - **Recharts** for charts. It is built on React components and SVG, so charts are composed like the rest of the interface and stay responsive without extra setup.
@@ -17,11 +19,12 @@ Requires Node.js 20.9 or later and npm.
 
 ```bash
 cd dashboard/frontend
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000. Without `.env.local`, the app runs on the synthetic data.
 
 | Command | What it does |
 |---|---|
@@ -30,16 +33,47 @@ Then open http://localhost:3000.
 | `npm run start` | Serves the production build |
 | `npm run lint` | ESLint |
 
+## Configuration
+
+| Variable | Value | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | `https://g03-dashboard-api.vercel.app` | Base URL of the dashboard API, the target of the `/api` rewrite. Unset, the app uses the synthetic data source. |
+
+The value is read at build time and ends up in the browser bundle, so it must never hold a secret. Changing it requires a new build (on Vercel, a redeploy). The upload API key is not configuration: the person uploading types it in the Add new data form.
+
+## Deploying to Vercel
+
+The site is the Vercel project `g03-dashboard` in the `inteli4` team. It is deployed with the Vercel CLI, because Vercel's Git import does not reach this repository's self-hosted GitLab. Pushing or merging does not update the live site: after a frontend change is merged, redeploy it.
+
+**Updating the live site** (from an up-to-date checkout of the branch to publish):
+
+```bash
+cd dashboard/frontend
+npx vercel login
+npx vercel --prod
+```
+
+`npx vercel login` is needed once per computer, with an account in the `inteli4` team. On a computer that has not deployed before, `npx vercel --prod` first asks which project to use: pick the existing `g03-dashboard`, never a new one. The command deploys the files in the local folder, so check out the right branch first. When it finishes, open https://g03-dashboard.vercel.app and check that the Overview totals load and the synthetic data notice is absent.
+
+**Setting up the project from scratch** (already done; only for a new project or team):
+
+1. From `dashboard/frontend`, run `npx vercel login`, then `npx vercel` and create a new project. Keep the detected Next.js settings and the code directory `./`.
+2. Add the API address for production: `npx vercel env add NEXT_PUBLIC_API_BASE_URL production`, with the value above.
+3. Run `npx vercel --prod`. The first deployment, made before the variable existed, runs on the synthetic data; this one reads the API.
+
+The API needs no change for a new deployment address, because the browser reaches it through the site's own `/api` path (see Data layer).
+
 ## Views
 
 | Route | View | Main data |
 |---|---|---|
-| `/overview` | Overview: summary tiles, distribution charts, how to read the values | `/meta`, `/potential`, `/rankings` |
-| `/municipalities` | Observed and predicted values for one municipality | `/potential` |
-| `/rankings` | Municipalities and states by expected events, with the Pareto set | `/rankings` |
-| `/plans` | Potential by operator and plan within a municipality | `/plans` |
-| `/model` | Model comparison, method and evidence types | `/model` |
-| `/add-data` | Upload and validation of a new reference month | `/meta`, `POST /datasets` |
+| `/overview` | Overview: summary tiles, expected events by service and by state, observed and predicted rate by age, how to read the values | `/meta`, `/potential` |
+| `/municipalities` | One municipality: observed and predicted rate by service, and every service, age and sex cell, with CSV export | `/rankings` (municipality list), `/potential` |
+| `/rankings` | Municipalities or states by expected events, with level, size and Pareto-only controls, the Pareto column and CSV export, and a chart of observed rate against beneficiaries with the Pareto set highlighted | `/rankings` |
+| `/segments` | Municipalities grouped into segments, filtered by state | `/segments`, `/rankings` (names) |
+| `/plans` | Potential by operator and plan within a municipality: treatment basket, operator and plan filters, basket totals, the tri-state gate and the coverage report | `/plans`, `/plans/filters` |
+| `/model` | The selected model with its development and sealed holdout results, the model comparison, what the dispersion range means, the limitations, and how claims become potential | `/model` |
+| `/add-data` | Upload of a new reference month, with every validation error listed and the new period added to the selector | `/meta`, `POST /datasets` |
 
 ## Structure
 
@@ -49,33 +83,55 @@ src/
   components/
     evidence/           evidence badge, value with badge, legend
     filters/            shared filter bar and its state
-    layout/             app shell, page header, wireframe blocks, unavailable notice
+    layout/             app shell, Pathways logo, page header, section, unavailable notice
     views/              one component per view
     query-state.tsx     loading and error states of a query
     stat-tile.tsx       summary tile with loading and empty states
+    export-button.tsx   CSV export of the table on screen
+    pending-block.tsx   a block whose data the API does not serve yet
+    municipality-picker.tsx  municipality selector shared by the detail views
   lib/
     domain.ts           data domain and evidence types
-    overview.ts         overview summary calculation
+    overview.ts         overview summary and distribution calculations
+    municipality.ts     per-service rates and cell ordering for one municipality
+    visibility.ts       which values the "Values shown" filter lets through
+    colors.ts           chart and logo colors, mirroring the theme tokens
+    csv.ts              CSV writer
+    download.ts         browser file download
     api/
       types.ts          response shapes of the dashboard API
       measures.ts       values paired with their evidence type
-      source.ts         data source interface used by every view
+      source.ts         data source interface and the choice of source
+      http.ts           data source that reads the dashboard API
       mock.ts           synthetic data source
+      export.ts         CSV export file built from table rows
       hooks.ts          TanStack Query hooks
       fixtures/         model cards copied from the backend snapshot
 ```
 
 ## Data layer
 
-Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`, which read from the data source in `src/lib/api/source.ts`. The current source is the synthetic one in `mock.ts`. Connecting the frontend to the dashboard API means adding an HTTP implementation of the same interface; the views do not change.
+Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`, which read from the data source in `src/lib/api/source.ts`. With `NEXT_PUBLIC_API_BASE_URL` set, that is the HTTP source in `http.ts`; without it, the synthetic source in `mock.ts`. Both implement the same interface, so the views do not know which one is in use.
+
+The HTTP source calls the site's own `/api` path, which `next.config.ts` rewrites to the API. The browser therefore only talks to the site it loaded: the API does not need to list the site's address among its allowed origins, so a new deployment or preview URL works without a backend change, and every response header is readable.
+
+- Failed requests become errors with a message a user can read: the status and the server's `detail`, a timeout (30 seconds for reads, 2 minutes for uploads), or an unreachable server. Every view shows them with a retry button. A view whose queries wait for `/meta` shows the `/meta` error instead of loading forever.
 
 - `src/lib/api/types.ts` mirrors the response schemas of `dashboard/API.md` field by field.
 - `src/lib/api/measures.ts` pairs each value with its evidence type for display, using the `observed_evidence_type` and `predicted_evidence_type` the backend sends with each row.
 - `useResolvedFilters` resolves the reference period: the period selected in the filter bar, or the current period from `/meta` when none is selected. Queries wait for it, so a view never mixes several months.
 - The "Values shown" filter only decides which values a view displays. `rowFilters` keeps it out of the `/potential` request and its cache key, so changing it never refetches the same rows.
-- When the plans layer is closed, the backend answers `/plans` with 409 and the gate. The data source turns that into `{ available: false, gate }`, which the view shows as a notice.
+- `/plans` always answers 200. Its envelope carries the tri-state gate (`PASS`, `WARN`, `BLOCK`) with the reason, the counted services, the operator and plan scope, the coverage report and the basket totals. The gate grades how much of the selection rests on thin census strata (fewer than 30 members): `PASS` while thin strata hold at most 5% of the served beneficiaries, `WARN` above that, and `BLOCK` when nothing can be served. With `BLOCK` it has no rows and the view shows the reason; with `WARN` it shows the warning and the rows. The thresholds are mirrored in `src/lib/domain.ts` (`MIN_CENSUS_SUPPORT`, `THIN_SHARE_MAX_PCT`) from the backend's `app/domain.py`. The operator and plan codes come from `/plans/filters`, and a code the selected period does not have is never sent.
+- `POST /datasets` errors (401, 409 and 422 with the list of messages, and 503 when the server has uploads turned off, as on the public deployment) come back as an outcome rather than an exception, so the Add new data view can list each message as the server wrote it. A successful upload refreshes every cached query, so the new period appears in the selector without a page reload. The upload needs the server's API key, which the person uploading types in the form; the app sends it with that request only and never stores it or ships it in the code.
+- The municipality picked in the Municipalities view is kept apart from the shared filters, so a closer look at one place never narrows the Overview totals or the rankings. When none is picked, or the picked one is outside the selected state, the view opens on the municipality with the most expected events.
 
-The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, every cell has a predicted rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. June 2025 has no rows for Roraima at age Unknown, so the empty state can be reached. The gate is open with the backend's current reason, since the release gate is open today. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
+The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, every cell has a predicted rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. June 2025 has no rows for Roraima at age Unknown, so the empty state can be reached. The release gate is open with the backend's current reason, since it is open today. As in the backend, the plan mix is loaded for July 2025 only, so June 2025 and any uploaded month show the plans layer as `BLOCK`. Synthetic municipality RR-3 is small, so its strata have thin census support and its plans layer shows `WARN`. An uploaded month is validated with a subset of the backend's rules and kept in memory until the page is reloaded; the synthetic source does not check the API key, so the 401 message only appears against the real server. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.
+
+## Table export
+
+Municipalities and Rankings export the table on screen as CSV through `exportTable` in the data source. The request names the endpoint whose rows are exported (`potential` or `rankings`), the same filters the view used, and the columns to write, so the file has the same rows as the table. It has every column shown on screen plus the columns that make a row usable on its own: the period, the municipality code and name, the state, the observed claim count and the model version. Evidence types, shown on screen as badges, become their own columns.
+
+The backend has no export endpoint yet, so both data sources build the file in the browser from the same rows (`export.ts`). The proposed endpoint is `GET /export?table=potential|rankings&<the endpoint's filters>&columns=<field names>`, answering `text/csv`; connecting it only changes the data source. The CSV writer prefixes text cells that start with `=`, `+`, `-` or `@`, so a spreadsheet never evaluates a cell as a formula, and the file starts with a byte order mark so accented names open correctly.
 
 ## Overview summary
 
@@ -84,11 +140,44 @@ The summary tiles are computed in `src/lib/overview.ts` from the cells that matc
 - **Beneficiary exposure** counts each municipality, age and sex once. Summing the service rows would count the same beneficiaries once per service.
 - **Expected events** adds the predicted expected events of every cell. Without a service filter, the total is labeled service-event equivalents. It carries a badge for every evidence type behind it, so a selection that mixes model predictions with post-stratified values shows both.
 - **Model version** lists the model versions recorded on the rows in the selection.
-- **Plans by city layer** shows the gate from `/meta`, its reason, and whether the check behind it is provisional.
+- **Plans by city layer** shows the plans gate from `/meta` (`gates.plans`): its status (`PASS`, `WARN` or `BLOCK`) and its reason. The server grades it for the current period only, so the caption names that period, and points to Plans by city when another period is selected.
 
 A selection with no data shows an empty state instead of a zero. In the synthetic data, choose June 2025, Roraima and age Unknown to see it.
 
-The totals assume the whole selection arrives in one response. `/potential` returns at most `limit` rows (25,000 by default) and reports the full count in `X-Total-Count`. The HTTP data source must check that header, or the overview must move to an aggregated endpoint, before a selection can exceed that limit.
+The three charts under the tiles come from the same cells, through `overviewDistributions`:
+
+- **Expected events by service** and **by state** add the predicted expected events of each service or state.
+- **Rate per 1,000 by age** shows the observed and the predicted rate of each age bucket, in the canonical order. Rates do not add, so each is the bucket's summed claims or expected events over its beneficiaries, with each municipality, age and sex counted once, as in the tiles. Without a service filter both rates cover every service, in service-event equivalents per 1,000; the sex filter decides which sexes they cover.
+
+Each chart follows the "Values shown" filter, like the tiles.
+
+The totals need the whole selection in one response. The HTTP source asks `/potential` for its maximum of 100,000 rows (the full North region table for one period has about 20,000) and refuses to show totals from a partial response: the view shows an error asking to narrow the filters. It compares the rows received with `X-Total-Count`; if that header is ever missing, a response that fills the limit is treated as partial.
+
+## Model and method
+
+The selected model, its development folds, its sealed holdout result and the model comparison come from `/model`. Error metrics carry the Observed badge, because they are measured by comparing predictions with observed rates on municipalities the model did not train on.
+
+The out-of-time result, the metrics by service and the private-plan coverage by state from the ANS Caderno de Informação are not served by the dashboard API yet. Their blocks say so instead of showing numbers, and they need only a data source call once the backend serves them.
+
+## Design
+
+The interface carries the Pathways identity and a palette aligned with the partner's corporate blue. Each color has a single meaning, so a reader learns it once:
+
+| Color | Token | Used for |
+|---|---|---|
+| Blue `#0056A4` | `brand` | What the user can act on (menu, buttons, links, focus), section titles and markers, and the Predicted badge and bars |
+| Green `#3E7A3A` | `accent` | The Observed badge and bars, quality checks that passed, and successful uploads |
+| Violet | Tailwind `violet` | The Post-stratified badge |
+| Fuchsia | Tailwind `fuchsia` | The Scenario badge |
+| Navy `#0B2540` | `brand-900` | Page titles |
+| Grey | Tailwind `slate` | Text, borders, and chart series with no evidence meaning (the sealed holdout, places outside the Pareto set) |
+| Amber and red | Tailwind defaults | Warnings, thin support, blocked layers and errors, and nothing else |
+
+The only exception is the Pathways logo, which keeps its own blue and green. The brand colors are theme tokens in `src/app/globals.css`; chart fills, chart strokes and the logo read the same values from `src/lib/colors.ts`, and `src/app/icon.svg` repeats them because a static icon cannot import code.
+
+Tables that use the compact one-letter badges (O, P, PS, S) show a key under them, since a badge's `title` only appears on hover. On a phone the menu wraps onto several lines so every view stays visible, and on a wide screen the content stops at 80rem.
+
+Page titles use Lora and the rest of the text uses Source Sans 3, both loaded through `next/font`. The logo in `src/components/layout/pathways-logo.tsx` and the browser tab icon in `src/app/icon.svg` redraw the group's logo as SVG, so they stay sharp at any size.
 
 ## Rules the interface follows
 

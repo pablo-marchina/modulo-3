@@ -44,7 +44,7 @@ function Select({
         id={id}
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value || undefined)}
-        className="h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+        className="h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
       >
         {allLabel !== undefined && <option value="">{allLabel}</option>}
         {options.map((option) => (
@@ -154,7 +154,7 @@ export function FilterBar({ fields = ALL_FIELDS }: { fields?: FilterField[] }) {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="self-start text-xs font-medium text-teal-700 underline-offset-2 hover:underline"
+                  className="self-start text-xs font-medium text-brand-700 underline-offset-2 hover:underline"
                 >
                   Clear filters
                 </button>

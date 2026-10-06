@@ -1,14 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dataSource } from "./source";
-import type { Filters, RankingParams } from "./types";
+import type { ExportRequest, Filters, PlansParams, RankingParams, RankingRow, UploadRequest } from "./types";
 
 export const queryKeys = {
   meta: ["meta"] as const,
   potential: (filters: Filters) => ["potential", filters] as const,
   rankings: (params: RankingParams) => ["rankings", params] as const,
-  plans: (period?: string) => ["plans", period ?? "current"] as const,
+  plans: (params: PlansParams) => ["plans", params] as const,
+  planFilters: (period?: string) => ["plan-filters", period ?? "current"] as const,
   segments: (period?: string) => ["segments", period ?? "current"] as const,
   models: ["models"] as const,
 };
@@ -22,11 +23,12 @@ export function useMeta() {
  * from the metadata when none is selected. `ready` is false until the metadata has loaded,
  * so views never query every period at once by accident.
  */
-export function useResolvedFilters(filters: Filters): { filters: Filters; ready: boolean } {
+export function useResolvedFilters(filters: Filters) {
   const meta = useMeta();
   const current = meta.data?.periods.find((period) => period.is_current)?.period_code;
   const period = filters.period ?? current;
-  return { filters: { ...filters, period }, ready: period !== undefined };
+  // `meta` is returned so a view can show its error on the blocks that wait for the period.
+  return { filters: { ...filters, period }, ready: period !== undefined, meta };
 }
 
 /**
@@ -56,12 +58,69 @@ export function useRankings(params: RankingParams, enabled = true) {
   });
 }
 
-export function usePlans(period?: string, enabled = true) {
-  return useQuery({ queryKey: queryKeys.plans(period), queryFn: () => dataSource.getPlans(period), enabled });
+export type MunicipalityOption = {
+  cd_municipio: string;
+  nm_municipio: string;
+  sg_uf: string;
+  /** Position by expected events in the period, used to pick a sensible default. */
+  rank: number;
+};
+
+/**
+ * The municipalities of a period, optionally restricted to one state, ordered by name. Read from
+ * the city ranking, which has one row per municipality, so the list never needs the cell table.
+ */
+export function useMunicipalityOptions(period: string | undefined, uf: string | undefined) {
+  const rankings = useRankings({ level: "city", period }, period !== undefined);
+  const options: MunicipalityOption[] | undefined = rankings.data
+    ?.filter((row): row is RankingRow & { cd_municipio: string } => row.cd_municipio !== null)
+    .filter((row) => !uf || row.sg_uf === uf)
+    .map((row) => ({
+      cd_municipio: row.cd_municipio,
+      nm_municipio: row.nm_municipio ?? row.cd_municipio,
+      sg_uf: row.sg_uf ?? "",
+      rank: row.rank,
+    }))
+    .sort((a, b) => a.nm_municipio.localeCompare(b.nm_municipio, "pt-BR"));
+  return { ...rankings, options };
 }
 
-export function useSegments(period?: string) {
-  return useQuery({ queryKey: queryKeys.segments(period), queryFn: () => dataSource.getSegments(period) });
+export function useExportTable() {
+  return useMutation({ mutationFn: (request: ExportRequest) => dataSource.exportTable(request) });
+}
+
+export function usePlans(params: PlansParams, enabled = true) {
+  return useQuery({ queryKey: queryKeys.plans(params), queryFn: () => dataSource.getPlans(params), enabled });
+}
+
+export function usePlanFilters(period: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.planFilters(period),
+    queryFn: () => dataSource.getPlanFilters(period),
+    enabled,
+  });
+}
+
+export function useSegments(period: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.segments(period),
+    queryFn: () => dataSource.getSegments(period),
+    enabled,
+  });
+}
+
+/**
+ * Uploads a month. After a successful upload every cached query is refreshed, so the new period
+ * appears in the period selector and in every view without a page reload.
+ */
+export function useUploadDataset() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: UploadRequest) => dataSource.uploadDataset(request),
+    onSuccess: (outcome) => {
+      if (outcome.ok) void queryClient.invalidateQueries();
+    },
+  });
 }
 
 export function useModels() {

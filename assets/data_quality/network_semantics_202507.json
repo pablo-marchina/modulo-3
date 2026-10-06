@@ -3,7 +3,7 @@
   "version": "v2",
   "reference_month": "202507",
   "graded_scope": "hospitalar network only; the non-hospitalar export is extracted but not graded",
-  "classification": "Aggregate counts only; no provider names or identifiers. Derived from the PARTNER_CONFIDENTIAL export. Committing these counts is requested by the #207 scope; the \u00a74.1.8 privacy update (#214) has not classified this content yet.",
+  "classification": "Aggregate counts only; no provider names or identifiers. Derived from the PARTNER_CONFIDENTIAL export, so it keeps that class and is never deployable. Committing these counts is the counts-only exception in \u00a74.1.8, item 9.",
   "verdict": "BLOCK",
   "reason": "6707 plans, provider counts 1-256; 3323 of 139853 plan cells declare a provider share (2.4%); 0 cells claim more than the whole (0.0%); 0 repeating provider key(s) carry conflicting shares",
   "plans": 6707,

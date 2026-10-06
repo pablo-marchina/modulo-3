@@ -14,11 +14,11 @@ export function StatTile({
 }) {
   return (
     <div
-      className={`flex min-w-0 flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm ${
+      className={`flex min-w-0 flex-col gap-2 rounded-lg border border-t-4 border-slate-200 border-t-brand-700 bg-white p-4 shadow-sm ${
         muted ? "opacity-60" : ""
       }`}
     >
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-brand-800">{label}</p>
       <div className="min-w-0 text-slate-900">{children}</div>
       {caption && <div className="mt-auto text-xs text-slate-500">{caption}</div>}
     </div>
