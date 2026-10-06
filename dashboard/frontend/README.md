@@ -4,6 +4,8 @@ Web interface of the Care Potential Dashboard. It lets a non-technical user expl
 
 The app reads the deployed dashboard API. When no API address is configured, it runs on a synthetic data source that follows the same contract, and every page says so.
 
+**Live dashboard: https://g03-dashboard.vercel.app.** It opens in any browser, on a computer or a phone, with no login. Share this address only: the per-deployment addresses Vercel prints (`g03-dashboard-<id>-inteli4.vercel.app`) are behind Vercel's deployment protection and ask for a Vercel login.
+
 ## Stack
 
 - **Next.js** (App Router) with **React** and **TypeScript**. Next.js deploys natively on Vercel, where the dashboard is hosted. The app is client-rendered: all data comes from the FastAPI backend in `dashboard/backend/`, and the app defines no API routes of its own. A rewrite in `next.config.ts` forwards the site's `/api` path to that backend.
@@ -24,6 +26,13 @@ npm run dev
 
 Then open http://localhost:3000. Without `.env.local`, the app runs on the synthetic data.
 
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server with hot reload |
+| `npm run build` | Production build, including the type check |
+| `npm run start` | Serves the production build |
+| `npm run lint` | ESLint |
+
 ## Configuration
 
 | Variable | Value | Purpose |
@@ -34,17 +43,25 @@ The value is read at build time and ends up in the browser bundle, so it must ne
 
 ## Deploying to Vercel
 
-1. In Vercel, import the repository and set **Root Directory** to `dashboard/frontend`. The framework is detected as Next.js; the build settings stay at their defaults.
-2. Under **Environment Variables**, add `NEXT_PUBLIC_API_BASE_URL` with the value above, for Production and Preview.
-3. Deploy, and note the production URL (for example `https://<project>.vercel.app`).
-4. Open the URL and check that the Overview totals load and the synthetic data notice is absent.
+The site is the Vercel project `g03-dashboard` in the `inteli4` team. It is deployed with the Vercel CLI, because Vercel's Git import does not reach this repository's self-hosted GitLab. Pushing or merging does not update the live site: after a frontend change is merged, redeploy it.
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | Development server with hot reload |
-| `npm run build` | Production build, including the type check |
-| `npm run start` | Serves the production build |
-| `npm run lint` | ESLint |
+**Updating the live site** (from an up-to-date checkout of the branch to publish):
+
+```bash
+cd dashboard/frontend
+npx vercel login
+npx vercel --prod
+```
+
+`npx vercel login` is needed once per computer, with an account in the `inteli4` team. On a computer that has not deployed before, `npx vercel --prod` first asks which project to use: pick the existing `g03-dashboard`, never a new one. The command deploys the files in the local folder, so check out the right branch first. When it finishes, open https://g03-dashboard.vercel.app and check that the Overview totals load and the synthetic data notice is absent.
+
+**Setting up the project from scratch** (already done; only for a new project or team):
+
+1. From `dashboard/frontend`, run `npx vercel login`, then `npx vercel` and create a new project. Keep the detected Next.js settings and the code directory `./`.
+2. Add the API address for production: `npx vercel env add NEXT_PUBLIC_API_BASE_URL production`, with the value above.
+3. Run `npx vercel --prod`. The first deployment, made before the variable existed, runs on the synthetic data; this one reads the API.
+
+The API needs no change for a new deployment address, because the browser reaches it through the site's own `/api` path (see Data layer).
 
 ## Views
 
