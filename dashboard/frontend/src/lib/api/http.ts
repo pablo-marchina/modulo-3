@@ -98,6 +98,9 @@ async function send(url: string, init: RequestInit, timeoutMs: number): Promise<
 function sendToLogin() {
   if (typeof window !== "undefined" && window.location.pathname !== "/login") {
     const next = `${window.location.pathname}${window.location.search}`;
+    // A full reload is intentional: it drops the TanStack Query cache so no data from the expired
+    // session survives into the next one, which a client-side navigation would keep.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/login?next=${encodeURIComponent(next)}`);
   }
 }
@@ -206,6 +209,8 @@ export function createHttpSource(baseUrl: string): DataSource {
         const created = body as { period_code: string; rows_ingested: number };
         return { ok: true, period_code: created.period_code, rows_ingested: created.rows_ingested };
       }
+      // A 401 is an expired or revoked session; send the browser back to the login page.
+      if (response.status === 401) sendToLogin();
       const messages = detailMessages(body);
       return {
         ok: false,

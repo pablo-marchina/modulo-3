@@ -20,6 +20,9 @@ export const VIEWS = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, loading, logout } = useAuth();
+  // The login page brings its own frame; wrapping it in the sidebar would nest a main in a main and
+  // show navigation to views that only bounce back. The hooks above still run, so the order is safe.
+  if (pathname === "/login") return <>{children}</>;
   // Uploading is an admin action; a viewer does not see the view. The synthetic build has no backend
   // and no roles, so it keeps the view for local demos.
   const canUpload = usesSyntheticData || user?.role === "admin";

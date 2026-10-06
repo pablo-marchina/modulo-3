@@ -10,7 +10,8 @@ const REQUIRED_COLUMNS =
   "CD_MUNICIPIO_BENEFICIARIO, SG_UF_BENEFICIARIO, category, age_bucket, SEXO, QT_BENEFICIARIO_ATIVO, claim_count, rate_per_1000, reference_month";
 
 const STATUS_TITLES: Record<number, string> = {
-  401: "The API key is missing or not valid.",
+  401: "Your session has expired. Sign in again, then upload.",
+  403: "Your account cannot upload months. An admin account is required.",
   409: "This month is already loaded.",
   422: "The file was not accepted. Fix the points below and upload it again.",
   503: "Uploads are turned off on the public site. Load new months from a local deployment.",
@@ -84,20 +85,21 @@ function UploadForm() {
             />
           </label>
           <label htmlFor="upload-key" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
-            API key
+            API key (optional)
             <input
               id="upload-key"
               type="password"
               value={apiKey}
               autoComplete="off"
+              placeholder="Not needed when signed in"
               onChange={(event) => setApiKey(event.target.value)}
               className={inputClass}
             />
           </label>
         </div>
         <p className="text-xs text-slate-500">
-          The API key authorizes the upload on the dashboard server. It is sent with this request only and is never stored
-          by the app.
+          Your signed-in admin account authorizes the upload. The API key is only an alternative for scripts: leave it
+          blank when you are signed in. Either way it is sent with this request only and is never stored by the app.
         </p>
         <div>
           <button

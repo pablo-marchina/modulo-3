@@ -4,7 +4,7 @@ Web interface of the Care Potential Dashboard. It lets a non-technical user expl
 
 The app reads the deployed dashboard API. When no API address is configured, it runs on a synthetic data source that follows the same contract, and every page says so.
 
-**Live dashboard: https://g03-dashboard.vercel.app.** It opens in any browser, on a computer or a phone, with no login. Share this address only: the per-deployment addresses Vercel prints (`g03-dashboard-<id>-inteli4.vercel.app`) are behind Vercel's deployment protection and ask for a Vercel login.
+**Live dashboard: https://g03-dashboard.vercel.app.** It opens in any browser, on a computer or a phone, and requires a login; accounts are created by the backend team (see Authentication). Share this address only: the per-deployment addresses Vercel prints (`g03-dashboard-<id>-inteli4.vercel.app`) are behind Vercel's deployment protection and ask for a Vercel login.
 
 ## Stack
 
@@ -39,7 +39,7 @@ Then open http://localhost:3000. Without `.env.local`, the app runs on the synth
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | `https://g03-dashboard-api.vercel.app` | Base URL of the dashboard API, the target of the `/api` rewrite. Unset, the app uses the synthetic data source. |
 
-The value is read at build time and ends up in the browser bundle, so it must never hold a secret. Changing it requires a new build (on Vercel, a redeploy). The upload API key is not configuration: the person uploading types it in the Add new data form.
+The value is read at build time and ends up in the browser bundle, so it must never hold a secret. Changing it requires a new build (on Vercel, a redeploy). The upload API key is not configuration: an admin uploads with the session cookie, and the key is only an alternative for scripts, typed in the Add new data form.
 
 ## Deploying to Vercel
 
@@ -111,9 +111,9 @@ src/
 
 ## Authentication
 
-The dashboard requires a login. `src/middleware.ts` redirects any visitor without a session cookie to `/login`, and that page posts the email and password to `/api/auth/login` (through the `/api` rewrite), which sets the httpOnly session cookie. Because the cookie is httpOnly, the browser cannot read it: `src/lib/auth.tsx` calls `/api/auth/me` to learn who is signed in, and offers the logout button in the sidebar. When any data request answers **401** (an expired or revoked session) the data layer sends the browser back to `/login?next=…`, and after signing in the browser returns to that page.
+The dashboard requires a login. `src/proxy.ts` (Next 16's renamed middleware) redirects any visitor without a session cookie to `/login`, and that page posts the email and password to `/api/auth/login` (through the `/api` rewrite), which sets the httpOnly session cookie. Because the cookie is httpOnly, the browser cannot read it: `src/lib/auth.tsx` calls `/api/auth/me` to learn who is signed in, and offers the logout button in the sidebar. When any data request answers **401** (an expired or revoked session) the data layer sends the browser back to `/login?next=…`, and after signing in the browser returns to that page.
 
-Accounts are created by the backend team with `dashboard-create-user`; there is no signup. A `viewer` sees every view except "Add new data"; an `admin` sees it too. In the synthetic build (no `NEXT_PUBLIC_API_BASE_URL`) there is no backend, so the middleware lets every page through and no login is required.
+Accounts are created by the backend team with `dashboard-create-user`; there is no signup. A `viewer` sees every view except "Add new data"; an `admin` sees it too. In the synthetic build (no `NEXT_PUBLIC_API_BASE_URL`) there is no backend, so the proxy lets every page through and no login is required.
 
 ## Data layer
 
@@ -128,7 +128,7 @@ The HTTP source calls the site's own `/api` path, which `next.config.ts` rewrite
 - `useResolvedFilters` resolves the reference period: the period selected in the filter bar, or the current period from `/meta` when none is selected. Queries wait for it, so a view never mixes several months.
 - The "Values shown" filter only decides which values a view displays. `rowFilters` keeps it out of the `/potential` request and its cache key, so changing it never refetches the same rows.
 - `/plans` always answers 200. Its envelope carries the tri-state gate (`PASS`, `WARN`, `BLOCK`) with the reason, the counted services, the operator and plan scope, the coverage report and the basket totals. The gate grades how much of the selection rests on thin census strata (fewer than 30 members): `PASS` while thin strata hold at most 5% of the served beneficiaries, `WARN` above that, and `BLOCK` when nothing can be served. With `BLOCK` it has no rows and the view shows the reason; with `WARN` it shows the warning and the rows. The thresholds are mirrored in `src/lib/domain.ts` (`MIN_CENSUS_SUPPORT`, `THIN_SHARE_MAX_PCT`) from the backend's `app/domain.py`. The operator and plan codes come from `/plans/filters`, and a code the selected period does not have is never sent.
-- `POST /datasets` errors (401, 409 and 422 with the list of messages, and 503 when the server has uploads turned off, as on the public deployment) come back as an outcome rather than an exception, so the Add new data view can list each message as the server wrote it. A successful upload refreshes every cached query, so the new period appears in the selector without a page reload. The upload needs the server's API key, which the person uploading types in the form; the app sends it with that request only and never stores it or ships it in the code.
+- `POST /datasets` errors (401, 403, 409 and 422 with the list of messages, and 503 when the server has uploads turned off, as on the public deployment) come back as an outcome rather than an exception, so the Add new data view can list each message as the server wrote it; a 401 also sends the browser back to the login page. A successful upload refreshes every cached query, so the new period appears in the selector without a page reload. An admin uploads with the session cookie; the API-key field in the form is only for scripts, and the app sends it with that request only and never stores it or ships it in the code.
 - The municipality picked in the Municipalities view is kept apart from the shared filters, so a closer look at one place never narrows the Overview totals or the rankings. When none is picked, or the picked one is outside the selected state, the view opens on the municipality with the most expected events.
 
 The synthetic data keeps the properties of the real modeling table: most cells have zero observed claims, every cell has a predicted rate, and the beneficiary exposure of a municipality, age and sex is repeated in each of its service rows. It has two reference months, and one municipality per state is marked with the `SEALED_HOLDOUT` prediction origin. June 2025 has no rows for Roraima at age Unknown, so the empty state can be reached. The release gate is open with the backend's current reason, since it is open today. As in the backend, the plan mix is loaded for July 2025 only, so June 2025 and any uploaded month show the plans layer as `BLOCK`. Synthetic municipality RR-3 is small, so its strata have thin census support and its plans layer shows `WARN`. An uploaded month is validated with a subset of the backend's rules and kept in memory until the page is reloaded; the synthetic source does not check the API key, so the 401 message only appears against the real server. Municipality codes and names are synthetic. The model cards in `src/lib/api/fixtures/model-cards.json` are a copy of the backend's bundled snapshot of the frozen model comparison.

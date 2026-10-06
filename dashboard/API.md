@@ -120,12 +120,19 @@ The dashboard is not public. Every data endpoint requires an authenticated accou
   accounts exist. There is no public signup; accounts are created with the
   `dashboard-create-user` CLI.
 - **Session.** Every other request carries the session cookie. A missing, forged or expired
-  session returns **401** with `WWW-Authenticate: Bearer`. `POST /auth/logout` clears the cookie;
-  `GET /auth/me` returns `{ email, name, role }`. The session lifetime is
-  `AUTH_SESSION_TTL_SECONDS` (default 8 hours).
+  session returns **401** with `WWW-Authenticate: Bearer`. `GET /auth/me` returns
+  `{ email, name, role }`. The session lifetime is `AUTH_SESSION_TTL_SECONDS` (default 8 hours).
+- **Logout revokes the token.** `POST /auth/logout` clears the cookie and bumps the account's
+  `session_version`, so a token already captured stops working immediately instead of staying valid
+  for the rest of its lifetime. The version is signed into each token and checked on every request.
+- **Login throttling.** Ten consecutive failures lock the account for 15 minutes; the lock is stored
+  on the user row so it works on a serverless deployment with no shared memory. Every refusal (wrong
+  email, inactive account, wrong password, locked account) returns the same **401** and runs the
+  password hash, so neither the message nor the response time reveals whether an email exists.
 - **Roles.** `admin` may upload; `viewer` is read-only and gets **403** on uploads.
 - **`POST /datasets`.** Requires an `admin` session **or** the shared header
-  `X-API-Key: <DASHBOARD_API_KEY>` (for scripts; a missing or wrong key with no session is **401**).
+  `X-API-Key: <DASHBOARD_API_KEY>` (for scripts). No session and no valid key is **401**; a `viewer`
+  session is **403**.
 
 ---
 
@@ -143,7 +150,8 @@ The dashboard frontend posts here from `/login` (through its `/api` rewrite).
 
 ### `POST /auth/logout`
 
-Clears the session cookie. Always **204**.
+Clears the session cookie and revokes the token by bumping the account's `session_version`. Always
+**204**, even without a session.
 
 ### `GET /auth/me`
 
@@ -415,8 +423,8 @@ Model cards. Numbers come from the frozen Artifact 7 evidence.
 
 ### `POST /datasets`
 
-Scores and registers a new reference month from a V2-shaped CSV. Requires `X-API-Key`. The file
-is a multipart upload whose columns are:
+Scores and registers a new reference month from a V2-shaped CSV. Requires an `admin` session or the
+`X-API-Key` header (for scripts). The file is a multipart upload whose columns are:
 
 ```
 CD_MUNICIPIO_BENEFICIARIO, SG_UF_BENEFICIARIO, category, age_bucket, SEXO,
@@ -446,8 +454,8 @@ Response `201`:
 { "period_code": "202508", "rows_ingested": 19880 }
 ```
 
-Errors are readable and name the column, the row and the rule: `401` missing or wrong key, `409`
-period already exists, `422` for a missing column, more than one `reference_month`, a negative or
+Errors are readable and name the column, the row and the rule: `401` no session and no valid key,
+`403` a `viewer` session, `409` period already exists, `422` for a missing column, more than one `reference_month`, a negative or
 non-numeric exposure, an unknown state/service/age/sex, duplicate keys, a `sealed_holdout` row, a
 partner-confidential column, an invalid `source` or `prediction_origin`, or an unreadable CSV.
 

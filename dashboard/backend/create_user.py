@@ -5,8 +5,9 @@ Accounts are never created by the public API, so this CLI is the way to add a pe
     pixi run -e dashboard dashboard-create-user someone@inteli.edu.br --role admin
     pixi run -e dashboard dashboard-create-user viewer@inteli.edu.br --name "Jane Doe"
 
-The password is read from ``--password`` or prompted (hidden) when omitted. A duplicate email is
-refused.
+The password is prompted (hidden) by default and must be at least ``MIN_PASSWORD_LENGTH``
+characters. ``--password`` is accepted for scripting but is discouraged, because the value stays in
+the shell history; prefer the prompt. A duplicate email is refused.
 """
 
 from __future__ import annotations
@@ -24,7 +25,18 @@ from app import models  # noqa: F401 - register the tables before Base.metadata.
 from app.config import get_settings
 from app.db import Base, get_engine, get_session_factory
 from app.models import User
-from app.seed import create_user
+from app.seed import MIN_PASSWORD_LENGTH, create_user
+
+
+def _prompt_password() -> str:
+    while True:
+        password = getpass.getpass("Password: ")
+        if len(password) >= MIN_PASSWORD_LENGTH:
+            return password
+        print(
+            f"error: password must be at least {MIN_PASSWORD_LENGTH} characters",
+            file=sys.stderr,
+        )
 
 
 def main() -> int:
@@ -32,13 +44,22 @@ def main() -> int:
     parser.add_argument("email")
     parser.add_argument("--name", default="")
     parser.add_argument("--role", choices=User.ROLES, default=User.ROLE_VIEWER)
-    parser.add_argument("--password", default=None, help="omit to be prompted (hidden)")
+    parser.add_argument(
+        "--password",
+        default=None,
+        help=f"discouraged: visible in your shell history; omit to be prompted (hidden, "
+        f"at least {MIN_PASSWORD_LENGTH} characters)",
+    )
     args = parser.parse_args()
 
-    password = args.password or getpass.getpass("Password: ")
-    if not password:
-        print("error: a non-empty password is required", file=sys.stderr)
-        return 1
+    if args.password is not None:
+        print(
+            "warning: --password stays in your shell history; omit it to be prompted securely.",
+            file=sys.stderr,
+        )
+        password = args.password
+    else:
+        password = _prompt_password()
 
     settings = get_settings()
     if settings.is_sqlite:

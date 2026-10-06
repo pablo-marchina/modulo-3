@@ -50,7 +50,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
     } finally {
       setUser(null);
-      if (typeof window !== "undefined") window.location.assign("/login");
+      if (typeof window !== "undefined") {
+        // A full reload is intentional: it clears the TanStack Query cache so the next account
+        // never sees the previous one's data, which a client-side navigation would keep.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/login");
+      }
     }
   }, []);
 

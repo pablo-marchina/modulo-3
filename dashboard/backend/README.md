@@ -41,10 +41,18 @@ pixi run -e dashboard dashboard-create-user someone@inteli.edu.br --role admin
 pixi run -e dashboard dashboard-create-user viewer@inteli.edu.br --name "Jane Doe"
 ```
 
-The password is prompted (hidden) or passed with `--password`. In production, set
-`AUTH_SESSION_SECRET` to a private value (`openssl rand -hex 32`), or the app refuses to start. To
-log in on a fresh production database before the CLI is reachable, set `BOOTSTRAP_ADMIN_EMAIL` and
-`BOOTSTRAP_ADMIN_PASSWORD`; the first admin is created on startup when the table is empty.
+The password is prompted (hidden) by default and must be at least 8 characters; `--password` is
+still accepted for scripting but stays in the shell history, so the prompt is preferred. Set
+`AUTH_SESSION_SECRET` to a private value (`openssl rand -hex 32`): the app refuses to start with the
+development fallback whenever the database is not SQLite, so a deploy that loses the variable fails
+closed instead of accepting forgeable sessions. A login is throttled after ten consecutive failures
+(15-minute lock), and logout bumps a per-account `session_version` so a captured token is revoked.
+
+To log in on a fresh production database before the CLI is reachable, set `BOOTSTRAP_ADMIN_EMAIL`
+and `BOOTSTRAP_ADMIN_PASSWORD`; the first admin is created on startup when the table is empty.
+**Remove both variables after the first login**, so the bootstrap password is no longer a live
+credential. Graders and instructors need accounts too; share the credentials privately (not in the
+repository, not in an issue) and never commit them.
 
 ## Run locally
 
@@ -112,7 +120,15 @@ DASHBOARD_MODE=public
 ENABLE_UPLOADS=false
 ```
 
-Deploy with the Vercel CLI:
+Run the migrations **against the deployment database before deploying the new code**, so the
+schema is in place when the function starts (the bootstrap admin runs in the FastAPI lifespan and
+fails at startup if a table is missing):
+
+```bash
+pixi run -e dashboard-load dashboard-migrate   # with DATABASE_URL pointing at the Neon database
+```
+
+Then deploy with the Vercel CLI:
 
 ```bash
 vercel deploy --prod --token <VERCEL_TOKEN>    # run from dashboard/backend, or set Root Directory

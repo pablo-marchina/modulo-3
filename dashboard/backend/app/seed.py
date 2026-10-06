@@ -12,6 +12,10 @@ from .models import ModelCard, Period, PlanMix, Potential, Segment, User
 
 FIXTURE_PATH = Path(__file__).with_name("fixtures") / "synthetic_202507.json"
 
+# Shortest password the CLI and the bootstrap admin accept; a one-character password is a
+# guessing foothold, and the account may be an admin.
+MIN_PASSWORD_LENGTH = 8
+
 DISPLAY_NAMES = {
     "stratified_rate_benchmark": ("Stratified rate benchmark", "benchmark"),
     "poisson_regression": ("Poisson Regression", "linear"),
@@ -135,6 +139,8 @@ def create_user(session, email: str, password: str, name: str = "", role: str = 
         raise ValueError(f"a valid email is required, got {email!r}")
     if not password:
         raise ValueError("a non-empty password is required")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"password must be at least {MIN_PASSWORD_LENGTH} characters")
     if role not in User.ROLES:
         raise ValueError(f"role must be one of {User.ROLES}, got {role!r}")
     existing = session.execute(

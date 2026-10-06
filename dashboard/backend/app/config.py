@@ -88,6 +88,15 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"DASHBOARD_MODE must be one of {sorted(DASHBOARD_MODES)}, got {self.dashboard_mode!r}"
             )
+        # Fail closed on any non-SQLite database, not only on ENVIRONMENT=production: a real
+        # deployment that lost ENVIRONMENT would otherwise keep the repository-visible fallback key
+        # and let anyone forge a session cookie. A local SQLite file keeps the fallback so the suite
+        # and a laptop run need no secret.
+        if self.auth_session_secret == DEV_SESSION_FALLBACK and not self.is_sqlite:
+            raise ValueError(
+                "AUTH_SESSION_SECRET must be set to a private value when the database is not "
+                "SQLite; the development fallback would let anyone forge a session cookie"
+            )
         if not self.is_production:
             return self
         if not self.database_url or self.is_sqlite:
@@ -102,11 +111,6 @@ class Settings(BaseSettings):
             raise ValueError(
                 "DASHBOARD_MODE must be 'public' in production; a deployed server cannot read "
                 "the laptop's outputs/ provider files"
-            )
-        if self.auth_session_secret == DEV_SESSION_FALLBACK:
-            raise ValueError(
-                "AUTH_SESSION_SECRET must be set to a private value when ENVIRONMENT is not "
-                "local or test"
             )
         return self
 

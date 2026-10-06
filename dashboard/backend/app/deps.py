@@ -36,11 +36,15 @@ def _current_user_or_none(request: Request, db: Session) -> User | None:
     token = request.cookies.get(settings.auth_cookie_name) or _bearer_token(request)
     if not token:
         return None
-    user_id = read_session_token(settings.auth_session_secret, token)
-    if user_id is None:
+    decoded = read_session_token(settings.auth_session_secret, token)
+    if decoded is None:
         return None
+    user_id, session_version = decoded
     user = db.get(User, user_id)
     if user is None or not user.is_active:
+        return None
+    # A token minted before the last logout or password change carries a stale version.
+    if session_version != user.session_version:
         return None
     return user
 

@@ -10,7 +10,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE = "session";
 const SYNTHETIC_BUILD = !process.env.NEXT_PUBLIC_API_BASE_URL;
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   if (SYNTHETIC_BUILD) return NextResponse.next();
 
   const { pathname, search } = request.nextUrl;

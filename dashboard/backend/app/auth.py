@@ -57,16 +57,27 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(derived, expected)
 
 
-def create_session_token(secret: str, user_id: int, ttl_seconds: int, now: float | None = None) -> str:
-    """Sign ``{user_id, expiry}`` into ``payload.signature`` (base64url, no padding)."""
+def create_session_token(
+    secret: str, user_id: int, ttl_seconds: int, *, session_version: int = 0, now: float | None = None
+) -> str:
+    """Sign ``{user_id, version, expiry}`` into ``payload.signature`` (base64url, no padding).
+
+    ``session_version`` mirrors ``User.session_version``; bumping that column invalidates every
+    token minted before it, which is how logout revokes a token the browser already has.
+    """
     issued = int(now if now is not None else time.time())
-    payload = _b64e(json.dumps({"uid": int(user_id), "exp": issued + int(ttl_seconds)}, separators=(",", ":")).encode("utf-8"))
+    payload = _b64e(
+        json.dumps(
+            {"uid": int(user_id), "ver": int(session_version), "exp": issued + int(ttl_seconds)},
+            separators=(",", ":"),
+        ).encode("utf-8")
+    )
     signature = hmac.new(secret.encode("utf-8"), payload.encode("ascii"), hashlib.sha256).digest()
     return f"{payload}.{_b64e(signature)}"
 
 
-def read_session_token(secret: str, token: str, now: float | None = None) -> int | None:
-    """Return the user id when ``token`` is well formed, authentic and unexpired, else ``None``."""
+def read_session_token(secret: str, token: str, now: float | None = None) -> tuple[int, int] | None:
+    """Return ``(user_id, session_version)`` when ``token`` is well formed, authentic and unexpired."""
     try:
         payload, signature_b64 = token.split(".")
         expected = hmac.new(secret.encode("utf-8"), payload.encode("ascii"), hashlib.sha256).digest()
@@ -75,6 +86,6 @@ def read_session_token(secret: str, token: str, now: float | None = None) -> int
         data = json.loads(_b64d(payload).decode("utf-8"))
         if int(data["exp"]) <= int(now if now is not None else time.time()):
             return None
-        return int(data["uid"])
+        return int(data["uid"]), int(data.get("ver", 0))
     except (ValueError, KeyError, TypeError, json.JSONDecodeError):
         return None
