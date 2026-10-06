@@ -144,6 +144,19 @@ network-gates-selftest:
   script:
     - pixi run test-network-gates
 
+# Artifact 8 (#236). Data-free: the ranking tests build synthetic prediction-base, plan and network
+# fixtures and the module self-check reads nothing from disk, so CI runs the same command a
+# developer runs. Same pinned pixi image and `pixi-default` cache as `final-model-tests`.
+ranking-tests:
+  stage: check
+  image: ghcr.io/prefix-dev/pixi:0.77.1
+  cache:
+    key: pixi-default
+    paths:
+      - .pixi
+  script:
+    - pixi run test-ranking
+
 # MVP prediction base. Data-free: the invariants run against a synthetic fixture and the workbook
 # writer round-trips a file in a tmp directory, so neither reads the git-ignored project data. Same
 # pinned pixi image and `pixi-default` cache as `final-model-tests`.
