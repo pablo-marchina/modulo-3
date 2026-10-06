@@ -108,3 +108,10 @@ in `temporal_addendum_03.md` (tag `addendum-03-frozen`); the clean final (2026) 
   rather than adding out-of-sample gain. V6 stays primary; V7 is a secondary finalist.
 - Refuted on discovery: reliability guard/eligibility, median level, benchmark blend.
 - The 2026 clean final decides.
+
+## V8 (Addendum 05) -- V7 gap fixed
+V7's fixed shrinkage (0.5) over-shrank on 2022. Deriving lambda by prior-year count from discovery
+(2024 with 1 prior year -> ~0.75; 2025 with 2 -> ~0.5) gives **V8**: `lambda(n) = 0.75 if n<=1 else
+0.5`. V8 dominates V6 and V7 on **both** discovery (+36.4%/+14.2%) and the **2022 retro**
+(+10.95%/+8.33%, CI [+7.11%,+15.10%], conc 0.84). Registered in `temporal_addendum_05.md` (tag
+`addendum-05-frozen`); 2022 is seen, so the 2026 clean final decides.

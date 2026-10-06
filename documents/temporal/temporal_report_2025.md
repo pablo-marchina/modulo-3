@@ -18,6 +18,7 @@ Single index for the `comparison-autoetl-arima` study (plan v3). Protocol: `conf
 - Metrics comparison (official vs all models): `../../../assets/temporal/temporal_metrics_comparison.md`
 - Honest out-of-sample test (V6, 2022): `../../../assets/temporal/temporal_honest_test.md`
 - Honest retro (V7 shrinkage, 2022): `../../../assets/temporal/temporal_honest_test_v7.md`
+- Honest retro (V8 reliability rule, 2022): `../../../assets/temporal/temporal_honest_test_v8.md`
 
 ## Documents
 

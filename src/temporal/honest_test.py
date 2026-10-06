@@ -183,11 +183,14 @@ def main(argv=None) -> int:
     parser.add_argument("--tag", default="2019-2022")
     parser.add_argument("--eval-years", default="2019,2020,2021,2022", help="comma-separated scored years")
     parser.add_argument("--lam", type=float, default=LAMBDA, help="seasonal factor shrinkage (1.0 = V6)")
+    parser.add_argument("--lam-rule", action="store_true", help="use the V8 reliability rule (0.75 one prior year, else 0.5)")
     parser.add_argument("--alpha", type=float, default=ALPHA, help="level-ETS alpha")
     args = parser.parse_args(argv)
     eval_years = tuple(y.strip() for y in args.eval_years.split(",") if y.strip())
-    result = run(Path(args.repo) / args.panel, eval_years=eval_years, lam=args.lam, alpha=args.alpha)
-    md = Path(args.repo) / "assets" / "temporal" / f"temporal_honest_test{("_v7" if abs(args.lam-1.0)>1e-9 else "")}.md"
+    lam = None if args.lam_rule else args.lam
+    result = run(Path(args.repo) / args.panel, eval_years=eval_years, lam=lam, alpha=args.alpha)
+    suffix = "_v8" if args.lam_rule else ("_v7" if abs(args.lam - 1.0) > 1e-9 else "")
+    md = Path(args.repo) / "assets" / "temporal" / f"temporal_honest_test{suffix}.md"
     md.write_text(render(result, args.tag), encoding="utf-8")
     print(f"[honest] pooled {result['pooled_relative']:+.2%} | unweighted {result['unweighted_relative']:+.2%} "
           f"| CI [{result['bootstrap']['ci_low']:+.2%},{result['bootstrap']['ci_high']:+.2%}] "

@@ -24,12 +24,21 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from temporal.exploratory import ses_forecast  # noqa: E402
-from temporal.hybrids import _long, corrected_seasonal_factor  # noqa: E402
+from temporal.hybrids import CAL, YEAR, _long, corrected_seasonal_factor  # noqa: E402
 from temporal.models import benchmark_forecast  # noqa: E402
 from temporal.panel import build_series_panel, series_matrix  # noqa: E402
 
-ALPHA = 0.3  # V6/V7 frozen
-LAMBDA = 0.5  # V7 shrinkage, derived on discovery
+ALPHA = 0.3  # V6/V7/V8 frozen
+LAMBDA = 0.5  # V7 fixed shrinkage, derived on discovery
+# V8 reliability rule: with a single prior year shrink less (0.75); with two or more, more (0.5).
+# Derived on discovery (2024 prefers ~0.75 with one prior year; 2025 prefers ~0.5 with two), and it
+# also improved the 2022 retro. See temporal_addendum_05.
+LAMBDA_RULE = ((1, 0.75), (2, 0.5))
+
+
+def reliability_lambda(n_prior_years: int) -> float:
+    """V8 shrinkage: 0.75 with at most one prior year, 0.5 with two or more."""
+    return LAMBDA_RULE[0][1] if n_prior_years <= LAMBDA_RULE[0][0] else LAMBDA_RULE[1][1]
 
 
 def shrunk_factor(factor: pd.Series, lam: float) -> pd.Series:
@@ -37,8 +46,12 @@ def shrunk_factor(factor: pd.Series, lam: float) -> pd.Series:
     return 1.0 + lam * (factor - 1.0)
 
 
-def forecast(train_rates, train_exposure, long_train, index, target, alpha=ALPHA, lam=1.0):
-    """V6 (lam=1) / V7 (lam<1) forecast for one target month, aligned to `index`."""
+def _prior_years(long_train, calendar: str) -> int:
+    return int(long_train.loc[long_train[CAL] == calendar, YEAR].nunique())
+
+
+def forecast(train_rates, train_exposure, long_train, index, target, alpha=ALPHA, lam=None):
+    """V6 (lam=1) / V7 (lam=0.5) / V8 (lam=None -> reliability rule) for one target month."""
     factor = corrected_seasonal_factor(long_train)
     service_of = [key[1] for key in index]
     des = train_rates.copy()
@@ -46,6 +59,8 @@ def forecast(train_rates, train_exposure, long_train, index, target, alpha=ALPHA
         fm = pd.Series([factor.get((s, month[-2:]), 1.0) for s in service_of], index=train_rates.index)
         des[month] = des[month] / fm
     level = ses_forecast(des, alpha)
+    if lam is None:
+        lam = reliability_lambda(_prior_years(long_train, target[-2:]))
     tf = shrunk_factor(
         pd.Series([factor.get((s, target[-2:]), 1.0) for s in service_of], index=train_rates.index),
         lam,
@@ -113,7 +128,11 @@ def _selfcheck() -> None:
     idx = rates["202012"].index
     v6 = forecast(tr, te, long[long["ym"].isin(train)], idx, "202012", lam=1.0)
     v7 = forecast(tr, te, long[long["ym"].isin(train)], idx, "202012", lam=0.5)
-    assert np.isfinite(v6).all() and np.isfinite(v7).all()
+    v8 = forecast(tr, te, long[long["ym"].isin(train)], idx, "202012", lam=None)
+    assert np.isfinite(v6).all() and np.isfinite(v7).all() and np.isfinite(v8).all()
+    assert reliability_lambda(1) == 0.75 and reliability_lambda(2) == 0.5 and reliability_lambda(5) == 0.5
+    # one prior year (2019) -> the V8 rule uses lam=0.75, so it sits between V7 (0.5) and V6 (1.0)
+    assert float(v6.iloc[0]) <= float(v8.iloc[0]) <= float(v7.iloc[0])
     # shrinkage pulls the December factor toward 1, so V7 predicts higher than V6 in a low December
     assert float(v7.iloc[0]) >= float(v6.iloc[0])
     f = corrected_seasonal_factor(long[long["ym"].isin(train)])
