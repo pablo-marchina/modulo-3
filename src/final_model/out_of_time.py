@@ -468,7 +468,10 @@ def check_preregistration(repo: Path = config.REPO_ROOT) -> dict:
 
 
 def _git(repo: Path, *args) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
+    try:
+        return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
+    except FileNotFoundError as exc:  # no git binary (for example a slim CI image): a failure, never "uncommitted"
+        raise RuntimeError("git is not installed or not on PATH") from exc
 
 
 def git_state(repo: Path, paths) -> dict:

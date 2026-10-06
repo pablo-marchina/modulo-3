@@ -41,7 +41,7 @@ The test runs at event grain: the 27,162 line items of `breast_cancer_north_2025
 
 *Frozen Hypothesis 3 contingency table, reproduced from §4.2.3 of `documentation.md` and `notebooks/5_hypotheses.ipynb` [36]. Chi-square test of independence [28]: chi2 = 992.41, 2 degrees of freedom, p = 3.17 x 10^-216, N = 25,967 events, Cramér's V [29] = 0.195.*
 
-![Non-screening claim share by vertical-integration proxy](../assets/hypotheses/03_modality_x_category_h3.png)
+![Non-screening claim share by vertical-integration proxy](../../assets/hypotheses/03_modality_x_category_h3.png)
 
 ### 1.2 Interpretation
 
@@ -80,7 +80,7 @@ Third, the design is correlational and no confounder is controlled. Operator siz
 
 ### 2.1 What the frozen analysis contains
 
-The primary evidence for this topic is the dedicated temporal-coverage and seasonality audit in [extras/temporal_coverage_audit.md](extras/temporal_coverage_audit.md) (the temporal-coverage audit), which establishes line by line, from the committed notebooks, which periods the project covers. This section interprets that audit rather than restating its evidence table, and adds the labeling and the downstream consequences for §4.4 and partner materials.
+The primary evidence for this topic is the dedicated temporal-coverage and seasonality audit in [extras/temporal_coverage_audit.md](temporal_coverage_audit.md) (the temporal-coverage audit), which establishes line by line, from the committed notebooks, which periods the project covers. This section interprets that audit rather than restating its evidence table, and adds the labeling and the downstream consequences for §4.4 and partner materials.
 
 Every dataset in the frozen set is anchored to a single reference month, July 2025 (`202507`). The column inventory in §4.2.1 records `DT_REALIZACAO` as carrying **1 unique value across all 25,967 events**, with 0.00% missing. The `REFERENCE_MONTH` constant driving every path and export in `notebooks/7_model_comparison.ipynb` [38] is `202507`, and the committed gradient export is named `gradient_family_comparison_202507.md` accordingly. The audit confirms the same anchor at every upstream stage: the ANS sources are pulled for `202507`, the pipeline rejects rows whose `ID_CMPT_MOVEL` differs from the reference month rather than silently mixing a second month, and every analysis-ready file carries the period in its own filename.
 
@@ -119,7 +119,7 @@ The last of these is the one most at risk of being asserted by omission. Silence
 
 | Claim | Status | Basis |
 |---|---|---|
-| The dataset covers exactly one reference month (July 2025) | **Supported** | `DT_REALIZACAO` has 1 unique value, 0.00% missing, §4.2.1; `REFERENCE_MONTH = 202507` [38]; line-by-line audit in [extras/temporal_coverage_audit.md](extras/temporal_coverage_audit.md) |
+| The dataset covers exactly one reference month (July 2025) | **Supported** | `DT_REALIZACAO` has 1 unique value, 0.00% missing, §4.2.1; `REFERENCE_MONTH = 202507` [38]; line-by-line audit in [extras/temporal_coverage_audit.md](temporal_coverage_audit.md) |
 | `DT_REALIZACAO` carries no day component, only the month | **Supported** | Every value is exactly `2025-07`; the audit attributes `n_unique = 1` to the field's own granularity, not to processing |
 | Anything can be described at a grain finer than the month | **Not supported** | No day component exists in the source field, so no within-month distribution can be computed at all |
 | A chronological train/test split is impossible on this data | **Supported** | §4.3(a); no time axis exists to split on |
@@ -152,9 +152,9 @@ Per-fold validation MAE for the two winning configurations, from the same frozen
 | `hgb_poisson` | 0.5739 | 1.2602 | 0.8919 | 1.8655 | 0.9436 |
 | `gradient_boosting` | 1.2485 | 1.5453 | 1.3706 | 2.1842 | 1.3551 |
 
-![Gradient-family ranking by exposure-weighted CV test MAE](../assets/model_comparison/figures/ranking_gradient_family_ranking.png)
+![Gradient-family ranking by exposure-weighted CV test MAE](../../assets/model_comparison/figures/ranking_submission_202507_gradient_family_comparison.png)
 
-![Gradient-family train-versus-validation MAE](../assets/model_comparison/figures/overfitting_gradient_family_overfitting.png)
+![Gradient-family train-versus-validation MAE](../../assets/model_comparison/figures/overfitting_submission_202507_gradient_family_overfitting.png)
 
 ### 3.2 Interpretation
 
@@ -297,7 +297,7 @@ Every claim in this document traces to one of the artifacts below. All were comm
 | `documents/documentation.md` §4.2.3 | Frozen Hypothesis 3 table and its published caveats (§1), Hypothesis 2 framing (§2) |
 | `documents/documentation.md` §4.3(a), §4.3(b) | Random-split rationale, V1 split and metrics, `NM_MODALIDADE` exclusion (§1, §2, §4) |
 | `documents/documentation.md` §4.4.2, §4.4.4, §4.4.5 | V2 protocol, sealed-holdout description, Random Forest write-up, row counts (§3, §4) |
-| `documents/evidence_framework_4_4.md` | Frozen terminology, the V2 `valid zeros` decision (which replaced the V1 143/350 open decision), partner-facing definition (§2, §4) |
+| `documents/extras/evidence_framework_4_4.md` | Frozen terminology, the V2 `valid zeros` decision (which replaced the V1 143/350 open decision), partner-facing definition (§2, §4) |
 | `documents/extras/temporal_coverage_audit.md` (the temporal-coverage audit) | Primary evidence for temporal coverage: the line-by-line period audit, the month-only `DT_REALIZACAO` granularity, and the wording constraints (§2) |
 | `assets/model_comparison/results/unified_development_model_comparison_202507.md` (the reviewed V2 rebaseline) | Cross-candidate ranking, benchmark deltas, the near-tie heuristic, and the development-only/`sealed_holdout_used` status (§3, §4) |
 | `notebooks/7_model_comparison.ipynb` [38] | Gradient-family comparison and fold table, the Poisson candidate analysis Poisson outputs, the stratified-rate benchmark analysis benchmark value, holdout guard and `prepare_features` (§1, §3, §4) |
@@ -306,7 +306,7 @@ Every claim in this document traces to one of the artifacts below. All were comm
 | `assets/model_comparison/results/rf_frozen_config.json`, `rf_frozen_config.md` | Random Forest frozen configuration, `sealed_holdout_used`, municipalities-verified count (§3, §4) |
 | `assets/model_comparison/results/rf_tuning_fold_dispersion.md`, `rf_tuning_complexity_evidence.md` | Random Forest dispersion and complexity evidence (§3) |
 | `assets/hypotheses/03_modality_x_category_h3.png` | Hypothesis 3 figure (§1) |
-| `assets/model_comparison/figures/ranking_gradient_family_ranking.png`, `overfitting_gradient_family_overfitting.png` | Gradient-family ranking and overfitting figures (§3) |
+| `assets/model_comparison/figures/ranking_submission_202507_gradient_family_comparison.png`, `overfitting_submission_202507_gradient_family_overfitting.png` | Gradient-family ranking and overfitting figures (§3) |
 | `documents/documentation.md` §4.1.5.4, §4.1.5.5 | Risks R02, R04, R10 and opportunity O04 (§2, §4) |
 
 Citation numbers in square brackets follow the Vancouver sequence already established in §6 of `documentation.md`. No new source is introduced by this document, so the sequence is unchanged and still ends at [39].

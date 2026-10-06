@@ -53,6 +53,15 @@ def test_potential_reports_total_header(client):
     assert int(response.headers["X-Total-Count"]) == len(response.json())
 
 
+def test_cors_exposes_the_total_count_header(client):
+    """A browser reads X-Total-Count only when CORS exposes it, which the overview needs."""
+    response = client.get(
+        "/potential", params={"uf": "AC"}, headers={"Origin": "http://localhost:3000"}
+    )
+    assert response.headers["X-Total-Count"]
+    assert response.headers.get("access-control-expose-headers") == "X-Total-Count"
+
+
 def test_potential_orders_deterministically(client):
     rows = client.get("/potential", params={"municipality": "900001", "limit": 1000}).json()
     keys = [(row["cd_municipio"], row["category"], row["age_bucket"], row["sexo"]) for row in rows]

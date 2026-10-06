@@ -1333,7 +1333,7 @@ def write_report(
         "July V2 shares one exposure value across the five `category` rows of each municipality x "
         "age bucket x SEXO cell: `notebooks/2_data_pipeline.ipynb` builds the domain by cross join "
         '(`exposure_base.merge(services, how="cross")`), copying each cell\'s exposure into all '
-        "five category rows instead of apportioning it. `documents/evidence_framework_4_4.md` "
+        "five category rows instead of apportioning it. `documents/extras/evidence_framework_4_4.md` "
         "records that the same value is the `sample_weight` of every fit and metric, and "
         "`notebooks/7_model_comparison.ipynb` gives the reason: the same beneficiaries are the "
         "population at risk for each category.",

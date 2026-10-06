@@ -137,7 +137,7 @@ accidental type promotion in the test is what kept that loss invisible.
 
 An earlier review recorded the arithmetic and left the resolution
 **Unresolved** pending execution, in
-`documents/partner_feedback_interpretation.md`. This document closes that item.
+`documents/extras/partner_feedback_interpretation.md`. This document closes that item.
 
 ### What was deliberately not changed
 
