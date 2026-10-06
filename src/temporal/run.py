@@ -114,6 +114,7 @@ def main(argv=None) -> int:
     parser.add_argument("--repo", type=Path, default=REPO_ROOT)
     parser.add_argument("--protocol", type=Path, default=None, help="override the protocol config")
     parser.add_argument("--panel", type=Path, default=None, help="override the panel CSV path")
+    parser.add_argument("--tag", default="2025", help="run tag for the output filenames")
     args = parser.parse_args(argv)
 
     if args.selfcheck:
@@ -136,8 +137,8 @@ def main(argv=None) -> int:
         ).reset_index()
         out_dir = Path(args.repo) / "outputs" / "temporal"
         out_dir.mkdir(parents=True, exist_ok=True)
-        frame.to_csv(out_dir / "temporal_global_validation_2025.csv", index=False)
-        md = Path(args.repo) / "assets" / "temporal" / "temporal_global_validation_2025.md"
+        frame.to_csv(out_dir / f"temporal_global_validation_{args.tag}.csv", index=False)
+        md = Path(args.repo) / "assets" / "temporal" / f"temporal_global_validation_{args.tag}.md"
         lines = [
             "# Temporal extension -- global count models (validation, 2025)",
             "",
