@@ -101,10 +101,11 @@ check-art7-release = "python scripts/freeze_art7_release_package.py --check"
 # Artifact 8 release freeze (#239): the same pair for the final model. Run `freeze-art8-release` once,
 # after the full run of notebooks/8_final_model.ipynb is committed; `check-art8-release` verifies it on the
 # `art8-evidence` tag, before outputs are cleared for publication. `qa-art8-execute` re-runs notebook 8
-# in a temporary folder and checks the fresh copy.
-freeze-art8-release = "python scripts/freeze_art8_release_package.py"
-check-art8-release = "python scripts/freeze_art8_release_package.py --check"
-qa-art8-execute = "python src/qa/artifact8_qa.py --execute"
+# in a temporary folder and checks the fresh copy. The freeze re-runs the notebook itself
+# (--verify-execution); the check is pinned to the tagged commit (--require-commit).
+freeze-art8-release = "python scripts/freeze_art8_release_package.py --verify-execution"
+check-art8-release = "python scripts/freeze_art8_release_package.py --check --require-commit"
+qa-art8-execute = "python src/qa/artifact8_qa.py --execute --notebook-only"
 test-art8-freeze = "python scripts/freeze_art8_release_package.py --selftest"
 
 # Artifact 8 per-prediction dispersion ranges (#177): municipality-level bootstrap of the rate

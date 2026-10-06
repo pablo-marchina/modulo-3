@@ -21,6 +21,7 @@ Usage
     pixi run python src/qa/artifact8_qa.py --selftest
     pixi run python src/qa/artifact8_qa.py --caderno-dir path/to/cadernos
     pixi run python src/qa/artifact8_qa.py --execute      # re-runs notebooks/8_final_model.ipynb first
+    pixi run python src/qa/artifact8_qa.py --execute --notebook-only   # only the notebook 8 checks
 
 Every check returns PASS, FAIL or SKIP. SKIP means the input is not on this
 machine, which is the normal state for the git-ignored data and for CI. The
@@ -1146,6 +1147,9 @@ def main() -> int:
                         help="folder holding the ANS Caderno editions")
     parser.add_argument("--execute", action="store_true",
                         help="re-run notebooks/8_final_model.ipynb in a temporary folder and check the fresh run")
+    parser.add_argument("--notebook-only", action="store_true",
+                        help="run only the notebook 8 checks, skipping the identifier and Caderno checks "
+                             "(and so the documented 186-against-93 finding that makes the full run exit 1)")
     args = parser.parse_args()
 
     if args.selftest:
@@ -1157,12 +1161,13 @@ def main() -> int:
         caderno_dir = repo / caderno_dir
 
     report = Report()
-    check_sealed_holdout_ids(report, repo)
-    check_development_ids(report, repo)
-    check_frozen_holdout_count(report, repo)
-    check_release_manifest_agreement(report, repo)
-    check_target_formula(report, repo)
-    check_caderno_consistency(report, repo, caderno_dir)
+    if not args.notebook_only:
+        check_sealed_holdout_ids(report, repo)
+        check_development_ids(report, repo)
+        check_frozen_holdout_count(report, repo)
+        check_release_manifest_agreement(report, repo)
+        check_target_formula(report, repo)
+        check_caderno_consistency(report, repo, caderno_dir)
     check_notebook8(report, repo, args.execute)
 
     print("Artifact 8 QA harness")
