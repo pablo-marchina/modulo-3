@@ -48,7 +48,9 @@ Root folders and files:
 
 - <b>README.md</b>: this file, a general guide to the project.
 
-- <b>assets</b>: images, media and the generated evidence behind the documentation and notebooks (`assets/final_model/` for Artifact 8, `assets/model_comparison/` for the frozen Artifact 7 release, and one folder per earlier notebook).
+- <b>assets</b>: images, media and the generated evidence behind the documentation and notebooks (`assets/final_model/` for Artifact 8, `assets/data_quality/` for the count-only identifier and network gate summaries, `assets/model_comparison/` for the frozen Artifact 7 release, and one folder per earlier notebook).
+
+- <b>config</b>: thresholds committed before a run, such as the identifier and network gate thresholds in `config/gates_v2.json`.
 
 - <b>dashboard</b>: the interactive dashboard. `dashboard/backend/` is the FastAPI service (contract in `dashboard/API.md`) and `dashboard/frontend/` is the Next.js web interface. Its own icons and UI assets stay inside this folder.
 
@@ -56,13 +58,13 @@ Root folders and files:
 
 - <b>documents</b>: the project documentation (`documents/documentation.md`, the master report) and supporting documents in `documents/extras/`.
 
-- <b>notebooks</b>: the Jupyter/Colab notebooks, numbered in execution order (data download, data pipeline, exploration, preprocessing, hypotheses, modeling and the Artifact 7 model comparison).
+- <b>notebooks</b>: the Jupyter/Colab notebooks, numbered in execution order (data download, data pipeline, exploration, preprocessing, hypotheses, modeling and the Artifact 7 model comparison), plus `normal_distribution_hypothesis_testing.ipynb`, the normality and scaling analysis.
 
 - <b>scripts</b>: command-line entry points behind the `pixi` tasks, such as the data rebuild, the reproduction and release checks, the AutoML search and the 2025 panel builder.
 
-- <b>src</b>: reusable Python code. `src/evaluation/` holds the shared metrics module, `src/final_model/` the Artifact 8 code (configuration, scoring contract, overfitting diagnostics, uncertainty, segmentation, metrics by service), `src/qa/` the QA harnesses and `src/audit/` the temporal-coverage audit.
+- <b>src</b>: reusable Python code. `src/evaluation/` holds the shared metrics module, `src/final_model/` the Artifact 8 code (configuration, scoring contract, overfitting diagnostics, uncertainty, segmentation, metrics by service, seasonality), `src/business/` the plan-by-city post-stratification, `src/reporting/` the prediction-base Excel writer, `src/qa/` the QA harnesses and `src/audit/` the temporal-coverage audit and the identifier and network gates.
 
-- <b>tests</b>: data-free tests that run without project data (the scoring contract and the panel builder).
+- <b>tests</b>: data-free tests that build synthetic fixtures and run without project data (scoring contract, 2025 panel builders, seasonality, plan post-stratification and network gates).
 
 - <b>pixi.toml</b> and <b>pixi.lock</b>: the environment and the task definitions; <b>.env.example</b>: the names of the environment variables to set locally; <b>.gitignore</b>, <b>.gitattributes</b>, <b>.gitlab-ci.yml</b> and <b>.gitlab</b>: repository and CI configuration.
 
@@ -98,6 +100,12 @@ The Artifact 8 code lives in `src/final_model/` and runs through `pixi` tasks (`
 | `pixi run metrics-by-service` | Writes the per-service metrics and the event-overlap audit. |
 | `pixi run segment-municipalities` | Groups municipalities into three segments, shown next to the supervised estimate. |
 | `pixi run build-panel-2025` | Downloads the 2025 monthly ANS panel (about 1 GB) into the git-ignored `data/raw/ans/panel_2025/` and checks that every file is complete. `build-panel-2025-cached` only validates. |
+| `pixi run build-panel-v2-2025` | Builds one V2 modeling table per 2025 month by re-running the frozen July recipe (Git-ignored, under `data/interim/panel_2025/`) and writes the committed manifest `assets/modeling/manifests/panel_2025_manifest.json`. |
+| `pixi run seasonality-2025` | Descriptive scan of whether each service's rate moves across the 2025 months by more than sampling noise; writes the report and figure to `assets/final_model/`. Nothing is fitted or predicted. |
+| `pixi run build-prediction-base` | Builds the MVP prediction base, one row per period, municipality, service, age and sex, scored by the frozen stratified rate table (out of fold for development rows, sealed for holdout rows). The workbook stays out of Git; its summary is `assets/final_model/prediction_base_202507.json`. |
+| `pixi run post-stratify-plan` | Splits the July 2025 municipality potential across operators and plans using the ANS beneficiary census. A post-stratification, not a model of plan behavior. |
+| `pixi run network-gates` | Grades the identifier and network gates (PASS, WARN, BLOCK) on the re-extracted partner network (`pixi run extract-network` first, written to the Git-ignored `data/interim/network/`) and writes count-only summaries to `assets/data_quality/`. Needs the partner export locally. |
+| `pixi run download-ans-caderno` | Downloads the ANS Caderno de Informação editions used as coverage context into the Git-ignored `data/raw/ans/caderno/`. |
 
 The pre-registration that fixes how the final model is chosen is in `assets/final_model/preregistration_art8.md`.
 
