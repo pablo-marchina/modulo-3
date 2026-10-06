@@ -1,0 +1,118 @@
+{
+  "sources": [
+    {
+      "path": "assets/final_model/final_model_decision_art8.json",
+      "sha256_lf": "c6265a755d55a5695a39832a30f4816ea3f24f2377f63f8075e1e0660f68278d"
+    },
+    {
+      "path": "assets/final_model/metrics_by_service_202507.json",
+      "sha256_lf": "8d760b22c376a25d14d5bc618943ed86cb7b6c41bacb872275175c9b00205eba"
+    }
+  ],
+  "out_of_time": {
+    "selected_model": "stratified_rate_benchmark",
+    "margin": 0.040714056953725236,
+    "required_wins": 4,
+    "months": [
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512"
+    ],
+    "selected_pooled_mae": 0.6651741839822929,
+    "selected_mae_by_month": {
+      "202508": 0.4558363651,
+      "202509": 0.5373335012,
+      "202510": 0.4956953527,
+      "202511": 0.7769892331,
+      "202512": 1.0586477151
+    },
+    "challengers": [
+      {
+        "model": "automl_champion",
+        "pooled_mae": 0.6687529510485849,
+        "improvement": -0.00357876706629201,
+        "months_won": 2,
+        "qualifies": false
+      },
+      {
+        "model": "hgb_poisson",
+        "pooled_mae": 0.6712162659318918,
+        "improvement": -0.0060420819495988765,
+        "months_won": 2,
+        "qualifies": false
+      },
+      {
+        "model": "decision_tree",
+        "pooled_mae": 0.7023414485299818,
+        "improvement": -0.03716726454768893,
+        "months_won": 0,
+        "qualifies": false
+      },
+      {
+        "model": "poisson_regression",
+        "pooled_mae": 0.7576454638129192,
+        "improvement": -0.09247127983062631,
+        "months_won": 0,
+        "qualifies": false
+      },
+      {
+        "model": "random_forest",
+        "pooled_mae": 0.8556279709599635,
+        "improvement": -0.19045378697767057,
+        "months_won": 0,
+        "qualifies": false
+      },
+      {
+        "model": "gradient_boosting",
+        "pooled_mae": 1.0763716243855952,
+        "improvement": -0.4111974404033023,
+        "months_won": 0,
+        "qualifies": false
+      }
+    ]
+  },
+  "metrics_by_service": {
+    "model": "stratified_rate_benchmark",
+    "reference_month": "202507",
+    "protocol": "municipality GroupKFold(n_splits=5) on development only",
+    "services": [
+      {
+        "service": "biopsy_diagnostic",
+        "exposure_weighted_mae": 0.03817396550336116,
+        "observed_rate_per_1000": 0.03428245143132045,
+        "mae_to_observed_rate": 1.1135132964407972,
+        "observed_events": 61
+      },
+      {
+        "service": "breast_imaging",
+        "exposure_weighted_mae": 4.288559636229966,
+        "observed_rate_per_1000": 11.937599194306191,
+        "mae_to_observed_rate": 0.35924808384213935,
+        "observed_events": 21241
+      },
+      {
+        "service": "hormonal_targeted_therapy",
+        "exposure_weighted_mae": 0.09774418027579242,
+        "observed_rate_per_1000": 0.10959144310012274,
+        "mae_to_observed_rate": 0.8918960961805507,
+        "observed_events": 195
+      },
+      {
+        "service": "other_procedural",
+        "exposure_weighted_mae": 0.025450933191544886,
+        "observed_rate_per_1000": 0.009554125808728648,
+        "mae_to_observed_rate": 2.6638683330182773,
+        "observed_events": 17
+      },
+      {
+        "service": "radiotherapy",
+        "exposure_weighted_mae": 0.09645067117210217,
+        "observed_rate_per_1000": 0.04102654023748185,
+        "mae_to_observed_rate": 2.3509335813792274,
+        "observed_events": 73
+      }
+    ]
+  }
+}

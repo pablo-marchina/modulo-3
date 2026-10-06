@@ -21,11 +21,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-full flex-col lg:flex-row">
-      <aside className="border-b border-t-4 border-slate-200 border-t-brand-700 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
+      <aside className="border-b border-t-[3px] border-slate-200 border-t-brand-700 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex flex-col gap-3 px-4 pt-4 lg:px-5 lg:pt-6">
           <PathwaysLogo />
-          <div className="flex flex-col gap-0.5 border-l-4 border-brand-700 pl-3">
-            <p className="font-display text-base font-bold text-brand-900">Care Potential Dashboard</p>
+          <div className="flex flex-col gap-0.5 border-l-2 border-brand-200 pl-3">
+            <p className="font-display text-[0.95rem] font-semibold text-brand-900">Care Potential Dashboard</p>
             <p className="text-xs text-slate-600">Breast cancer care, North region, ANS data</p>
           </div>
         </div>
@@ -38,10 +38,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link
                     href={view.href}
                     aria-current={active ? "page" : undefined}
-                    className={`block whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors lg:px-3 lg:py-2 ${
+                    className={`block whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm transition-colors lg:px-3 lg:py-2 ${
                       active
-                        ? "bg-brand-700 text-white shadow-sm"
-                        : "text-slate-700 hover:bg-brand-50 hover:text-brand-800"
+                        ? "bg-brand-50 font-semibold text-brand-800 shadow-[inset_2px_0_0_var(--color-brand-700)]"
+                        : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                     }`}
                   >
                     {view.label}
@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </p>
       </aside>
       <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-10">
           {usesSyntheticData && (
             <p role="note" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
               <span className="font-semibold">Synthetic data.</span> This build is not connected to the dashboard API,

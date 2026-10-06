@@ -79,7 +79,6 @@ function GateMessage({ response }: { response: PlansResponse }) {
 
 function Totals({ response }: { response: PlansResponse }) {
   const services = response.counted_services;
-  const unit = services.length === 1 ? "expected events" : CROSS_SERVICE_UNIT;
   const scope = (value: string, kind: string) => (value === "SELECTED" ? `selected ${kind}` : `all ${kind}s`);
   // Over every operator and plan the plan shares add up to one, so the totals are the municipality's
   // own figures: the observed beneficiary count and the model's expected events. Only a selection of
@@ -97,7 +96,7 @@ function Totals({ response }: { response: PlansResponse }) {
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <StatTile label="Beneficiaries" caption="Counted once per municipality, age and sex, whatever the basket.">
-          <span className="text-2xl font-semibold">
+          <span>
             <MeasureValue measure={exposure} digits={0} />
           </span>
         </StatTile>
@@ -105,8 +104,8 @@ function Totals({ response }: { response: PlansResponse }) {
           label="Expected events"
           caption={services.length === 1 ? `Predicted ${serviceLabel(services[0]).toLowerCase()} events.` : `Summed over the basket, in ${CROSS_SERVICE_UNIT}. Events are not distinct people.`}
         >
-          <span className="text-2xl font-semibold">
-            <MeasureValue measure={events} digits={1} unit={unit} />
+          <span>
+            <MeasureValue measure={events} digits={1} />
           </span>
         </StatTile>
       </div>
@@ -137,7 +136,7 @@ function Coverage({ response }: { response: PlansResponse }) {
 function PlanTable({ rows }: { rows: PlanCityRow[] }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
         <table className="w-full min-w-[860px] text-left text-sm">
           <caption className="sr-only">Post-stratified potential by operator and plan</caption>
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -160,10 +159,10 @@ function PlanTable({ rows }: { rows: PlanCityRow[] }) {
                 <td className="px-3 py-2 font-mono text-xs">{row.cd_plano}</td>
                 <td className="px-3 py-2">{row.modalidade ?? "Not recorded"}</td>
                 <td className="px-3 py-2">{serviceLabel(row.category)}</td>
-                <td className="px-3 py-2">{row.age_bucket}</td>
+                <td className="whitespace-nowrap px-3 py-2">{row.age_bucket}</td>
                 <td className="px-3 py-2">{sexLabel(row.sexo)}</td>
                 <td className="px-3 py-2">
-                  <MeasureValue measure={postStratified(row.exposure)} compact />
+                  <MeasureValue measure={postStratified(row.exposure)} digits={0} compact />
                 </td>
                 <td className="px-3 py-2">
                   <MeasureValue measure={{ value: row.predicted_expected_events, evidence_type: row.predicted_evidence_type }} digits={3} compact />
@@ -248,7 +247,7 @@ export function PlansView() {
       <FilterBar fields={["period", "uf", "age", "sex"]} />
 
       <Section title="Selection">
-        <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-4 surface p-5">
           <QueryState query={municipalities} label="municipalities" compact dependsOn={meta}>
             {() =>
               municipalities.options && municipalities.options.length > 0 ? (

@@ -12,6 +12,7 @@ export const queryKeys = {
   planFilters: (period?: string) => ["plan-filters", period ?? "current"] as const,
   segments: (period?: string) => ["segments", period ?? "current"] as const,
   models: ["models"] as const,
+  health: ["health"] as const,
 };
 
 export function useMeta() {
@@ -125,4 +126,8 @@ export function useUploadDataset() {
 
 export function useModels() {
   return useQuery({ queryKey: queryKeys.models, queryFn: () => dataSource.getModels() });
+}
+
+export function useHealth() {
+  return useQuery({ queryKey: queryKeys.health, queryFn: () => dataSource.getHealth() });
 }

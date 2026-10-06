@@ -29,3 +29,16 @@
 body {
   font-family: var(--font-sans);
 }
+
+/*
+ * The one card surface every view uses: a hairline border and a soft two-layer shadow, so blocks read
+ * as separate without a heavy frame competing with the numbers inside them.
+ */
+@utility surface {
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-slate-200) 85%, transparent);
+  background-color: var(--color-white);
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 4px 12px -6px rgb(15 23 42 / 0.06);
+}

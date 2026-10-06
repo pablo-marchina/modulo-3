@@ -8,6 +8,7 @@ import type { DataSource } from "./source";
 import type {
   ExportRequest,
   Filters,
+  Health,
   Meta,
   ModelCard,
   PlanFilters,
@@ -179,6 +180,8 @@ export function createHttpSource(baseUrl: string): DataSource {
     getSegments: async (period?: string) => (await get<Segment[]>("/segments", { period })).body,
 
     getModels: async () => (await get<ModelCard[]>("/model")).body,
+
+    getHealth: async () => (await get<Health>("/health")).body,
 
     uploadDataset: async (request: UploadRequest): Promise<UploadOutcome> => {
       const form = new FormData();
