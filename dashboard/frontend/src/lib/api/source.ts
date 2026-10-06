@@ -36,11 +36,12 @@ export type DataSource = {
 };
 
 /**
- * The dashboard API base URL, read at build time. When it is set the app reads the live API; when it
- * is not, it runs on the synthetic source and says so on screen.
+ * The dashboard API base URL, read at build time. When it is set the app reads the live API through
+ * the /api rewrite in next.config.ts; when it is not, it runs on the synthetic source and says so on
+ * screen.
  */
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || undefined;
 
 export const usesSyntheticData = API_BASE_URL === undefined;
 
-export const dataSource: DataSource = API_BASE_URL ? createHttpSource(API_BASE_URL) : mockSource;
+export const dataSource: DataSource = API_BASE_URL ? createHttpSource("/api") : mockSource;

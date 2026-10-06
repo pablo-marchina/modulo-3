@@ -118,8 +118,8 @@ export function createHttpSource(baseUrl: string): DataSource {
       sex: filters.sex,
       limit: POTENTIAL_LIMIT,
     });
-    // The full count is in X-Total-Count. A browser can only read it when the server exposes the
-    // header; when it cannot, a response that fills the limit is treated as possibly cut short.
+    // The full count is in X-Total-Count. If the header is ever missing, a response that fills the
+    // limit is treated as possibly cut short.
     const header = response.headers.get("X-Total-Count");
     const total = header === null ? Number.NaN : Number(header);
     const truncated = Number.isFinite(total) ? total > body.length : body.length >= POTENTIAL_LIMIT;

@@ -6,7 +6,7 @@ The app reads the deployed dashboard API. When no API address is configured, it 
 
 ## Stack
 
-- **Next.js** (App Router) with **React** and **TypeScript**. Next.js deploys natively on Vercel, where the dashboard is hosted. The app is client-rendered: all data comes from the FastAPI backend in `dashboard/backend/`, and the app defines no API routes of its own.
+- **Next.js** (App Router) with **React** and **TypeScript**. Next.js deploys natively on Vercel, where the dashboard is hosted. The app is client-rendered: all data comes from the FastAPI backend in `dashboard/backend/`, and the app defines no API routes of its own. A rewrite in `next.config.ts` forwards the site's `/api` path to that backend.
 - **Tailwind CSS** for styling.
 - **TanStack Query** for data fetching, caching and the loading and error states of every view.
 - **Recharts** for charts. It is built on React components and SVG, so charts are composed like the rest of the interface and stay responsive without extra setup.
@@ -22,13 +22,13 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. Keep port 3000: the API only accepts browser requests from the origins it lists, and `http://localhost:3000` is one of them. Without `.env.local`, the app runs on the synthetic data.
+Then open http://localhost:3000. Without `.env.local`, the app runs on the synthetic data.
 
 ## Configuration
 
 | Variable | Value | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_API_BASE_URL` | `https://g03-dashboard-api.vercel.app` | Base URL of the dashboard API. Unset, the app uses the synthetic data source. |
+| `NEXT_PUBLIC_API_BASE_URL` | `https://g03-dashboard-api.vercel.app` | Base URL of the dashboard API, the target of the `/api` rewrite. Unset, the app uses the synthetic data source. |
 
 The value is read at build time and ends up in the browser bundle, so it must never hold a secret. Changing it requires a new build (on Vercel, a redeploy). The upload API key is not configuration: the person uploading types it in the Add new data form.
 
@@ -37,8 +37,7 @@ The value is read at build time and ends up in the browser bundle, so it must ne
 1. In Vercel, import the repository and set **Root Directory** to `dashboard/frontend`. The framework is detected as Next.js; the build settings stay at their defaults.
 2. Under **Environment Variables**, add `NEXT_PUBLIC_API_BASE_URL` with the value above, for Production and Preview.
 3. Deploy, and note the production URL (for example `https://<project>.vercel.app`).
-4. Add that URL to `ALLOWED_ORIGINS` in the backend's Vercel settings and redeploy the backend. Until then the browser blocks every API request from the deployed site, and each view shows a "could not be reached" error.
-5. Open the URL and check that the Overview totals load and the synthetic data notice is absent.
+4. Open the URL and check that the Overview totals load and the synthetic data notice is absent.
 
 | Command | What it does |
 |---|---|
@@ -96,6 +95,8 @@ src/
 
 Views never call `fetch` directly. They use the hooks in `src/lib/api/hooks.ts`, which read from the data source in `src/lib/api/source.ts`. With `NEXT_PUBLIC_API_BASE_URL` set, that is the HTTP source in `http.ts`; without it, the synthetic source in `mock.ts`. Both implement the same interface, so the views do not know which one is in use.
 
+The HTTP source calls the site's own `/api` path, which `next.config.ts` rewrites to the API. The browser therefore only talks to the site it loaded: the API does not need to list the site's address among its allowed origins, so a new deployment or preview URL works without a backend change, and every response header is readable.
+
 - Failed requests become errors with a message a user can read: the status and the server's `detail`, a timeout (30 seconds for reads, 2 minutes for uploads), or an unreachable server. Every view shows them with a retry button. A view whose queries wait for `/meta` shows the `/meta` error instead of loading forever.
 
 - `src/lib/api/types.ts` mirrors the response schemas of `dashboard/API.md` field by field.
@@ -125,7 +126,7 @@ The summary tiles are computed in `src/lib/overview.ts` from the cells that matc
 
 A selection with no data shows an empty state instead of a zero. In the synthetic data, choose June 2025, Roraima and age Unknown to see it.
 
-The totals need the whole selection in one response. The HTTP source asks `/potential` for its maximum of 100,000 rows (the full North region table for one period has about 20,000) and refuses to show totals from a partial response: the view shows an error asking to narrow the filters. It compares the rows received with `X-Total-Count`. The API does not list that header in `expose_headers` yet, so the browser cannot read it, and the source treats a response that fills the limit as partial instead. Exposing the header on the backend makes the check exact.
+The totals need the whole selection in one response. The HTTP source asks `/potential` for its maximum of 100,000 rows (the full North region table for one period has about 20,000) and refuses to show totals from a partial response: the view shows an error asking to narrow the filters. It compares the rows received with `X-Total-Count`; if that header is ever missing, a response that fills the limit is treated as partial.
 
 ## Model and method
 
