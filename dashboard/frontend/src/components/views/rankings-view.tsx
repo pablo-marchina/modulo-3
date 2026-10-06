@@ -111,59 +111,80 @@ function RankingChart({ rows, service }: { rows: RankingRow[]; service: string |
   );
 }
 
-function RankingTable({ rows }: { rows: RankingRow[] }) {
+function RankingTable({ rows, crossService }: { rows: RankingRow[]; crossService: boolean }) {
   return (
-    <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full min-w-[720px] text-left text-sm">
-        <caption className="sr-only">Ranking by expected events</caption>
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">Rank</th>
-            <th scope="col" className="px-3 py-2 font-medium">Place</th>
-            <th scope="col" className="px-3 py-2 font-medium">State</th>
-            <th scope="col" className="px-3 py-2 font-medium">Beneficiaries</th>
-            <th scope="col" className="px-3 py-2 font-medium">Predicted rate / 1,000</th>
-            <th scope="col" className="px-3 py-2 font-medium">Expected events</th>
-            <th scope="col" className="px-3 py-2 font-medium">Pareto set</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.map((row) => (
-            <tr key={row.cd_municipio ?? row.sg_uf ?? row.rank}>
-              <td className="px-3 py-2 font-semibold text-slate-500">{row.rank}</td>
-              <td className="px-3 py-2">{placeName(row)}</td>
-              <td className="px-3 py-2">{row.sg_uf}</td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={exposureMeasure(row.exposure)} digits={0} compact />
-              </td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={{ value: row.predicted_rate_per_1000, evidence_type: "MODEL_PREDICTED" }} compact />
-              </td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={rankingExpectedEventsMeasure(row)} unit={MEASURE_UNITS[row.measure]} digits={1} compact />
-              </td>
-              <td className="px-3 py-2">{row.pareto ? "Yes" : "No"}</td>
+    <div className="flex flex-col gap-2">
+      {crossService && (
+        <p className="text-xs text-slate-500">
+          With every service counted, the predicted rate is the average rate of a single service, while expected events
+          add up all five services. Beneficiaries times that rate gives the expected events of an average service, not
+          the total.
+        </p>
+      )}
+      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <caption className="sr-only">Ranking by expected events</caption>
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">Rank</th>
+              <th scope="col" className="px-3 py-2 font-medium">Place</th>
+              <th scope="col" className="px-3 py-2 font-medium">State</th>
+              <th scope="col" className="px-3 py-2 font-medium">Beneficiaries</th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                {crossService ? "Predicted rate / 1,000 (per service)" : "Predicted rate / 1,000"}
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">Expected events</th>
+              <th scope="col" className="px-3 py-2 font-medium">Pareto set</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((row) => (
+              <tr key={row.cd_municipio ?? row.sg_uf ?? row.rank}>
+                <td className="px-3 py-2 font-semibold text-slate-500">{row.rank}</td>
+                <td className="px-3 py-2">{placeName(row)}</td>
+                <td className="px-3 py-2">{row.sg_uf}</td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={exposureMeasure(row.exposure)} digits={0} compact />
+                </td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={{ value: row.predicted_rate_per_1000, evidence_type: "MODEL_PREDICTED" }} compact />
+                </td>
+                <td className="px-3 py-2">
+                  <MeasureValue
+                    measure={rankingExpectedEventsMeasure(row)}
+                    unit={MEASURE_UNITS[row.measure]}
+                    digits={1}
+                    compact
+                  />
+                </td>
+                <td className="px-3 py-2">{row.pareto ? "Yes" : "No"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
-const EXPORT_COLUMNS: ExportColumn<RankingRow>[] = [
-  { key: "rank", header: "Rank" },
-  { key: "level", header: "Level" },
-  { key: "cd_municipio", header: "Municipality code" },
-  { key: "nm_municipio", header: "Municipality" },
-  { key: "sg_uf", header: "State" },
-  { key: "service", header: "Service" },
-  { key: "exposure", header: "Beneficiaries" },
-  { key: "predicted_rate_per_1000", header: "Predicted rate per 1000" },
-  { key: "expected_events", header: "Expected events" },
-  { key: "measure", header: "Unit" },
-  { key: "pareto", header: "Pareto set" },
-];
+function exportColumns(crossService: boolean): ExportColumn<RankingRow>[] {
+  return [
+    { key: "rank", header: "Rank" },
+    { key: "level", header: "Level" },
+    { key: "cd_municipio", header: "Municipality code" },
+    { key: "nm_municipio", header: "Municipality" },
+    { key: "sg_uf", header: "State" },
+    { key: "service", header: "Service" },
+    { key: "exposure", header: "Beneficiaries" },
+    {
+      key: "predicted_rate_per_1000",
+      header: crossService ? "Predicted rate per 1000 (average per service)" : "Predicted rate per 1000",
+    },
+    { key: "expected_events", header: "Expected events" },
+    { key: "measure", header: "Unit" },
+    { key: "pareto", header: "Pareto set" },
+  ];
+}
 
 export function RankingsView() {
   const { filters: selected } = useFilters();
@@ -208,8 +229,8 @@ export function RankingsView() {
             ) : (
               <div className="flex flex-col gap-3">
                 <RankingChart rows={rows} service={filters.service} />
-                <ExportButton request={{ table: "rankings", params, columns: EXPORT_COLUMNS }} />
-                <RankingTable rows={rows} />
+                <ExportButton request={{ table: "rankings", params, columns: exportColumns(!filters.service) }} />
+                <RankingTable rows={rows} crossService={!filters.service} />
               </div>
             )
           }

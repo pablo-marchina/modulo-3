@@ -68,12 +68,24 @@ function Totals({ response }: { response: PlansResponse }) {
   const services = response.counted_services;
   const unit = services.length === 1 ? "expected events" : CROSS_SERVICE_UNIT;
   const scope = (value: string, kind: string) => (value === "SELECTED" ? `selected ${kind}` : `all ${kind}s`);
+  // Over every operator and plan the plan shares add up to one, so the totals are the municipality's
+  // own figures: the observed beneficiary count and the model's expected events. Only a selection of
+  // operators or plans turns them into post-stratified allocations.
+  const aggregate = response.operator_scope === "AGGREGATE" && response.plan_scope === "AGGREGATE";
+  const exposure: Measure = {
+    value: response.totals.exposure,
+    evidence_type: aggregate ? "OBSERVED" : "POST_STRATIFIED",
+  };
+  const events: Measure = {
+    value: response.totals.predicted_expected_events,
+    evidence_type: aggregate ? "MODEL_PREDICTED" : "POST_STRATIFIED",
+  };
   return (
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <StatTile label="Beneficiaries" caption="Counted once per municipality, age and sex, whatever the basket.">
           <span className="text-2xl font-semibold">
-            <MeasureValue measure={postStratified(response.totals.exposure)} digits={0} />
+            <MeasureValue measure={exposure} digits={0} />
           </span>
         </StatTile>
         <StatTile
@@ -81,7 +93,7 @@ function Totals({ response }: { response: PlansResponse }) {
           caption={services.length === 1 ? `Predicted ${serviceLabel(services[0]).toLowerCase()} events.` : `Summed over the basket, in ${CROSS_SERVICE_UNIT}. Events are not distinct people.`}
         >
           <span className="text-2xl font-semibold">
-            <MeasureValue measure={postStratified(response.totals.predicted_expected_events)} digits={1} unit={unit} />
+            <MeasureValue measure={events} digits={1} unit={unit} />
           </span>
         </StatTile>
       </div>
@@ -231,39 +243,53 @@ export function PlansView() {
             }
           </QueryState>
           <Basket selected={basket} onChange={setBasket} />
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label htmlFor="plans-operator" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
-              Operator
-              <select id="plans-operator" value={knownOperator ?? ""} onChange={(event) => setOperator(event.target.value)} className={selectClass}>
-                <option value="">All operators</option>
-                {(planFilters.data?.operators ?? []).map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label htmlFor="plans-plan" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
-              Plan code
-              <input
-                id="plans-plan"
-                type="text"
-                list="plans-plan-codes"
-                value={planInput}
-                placeholder="All plans"
-                onChange={(event) => setPlanInput(event.target.value)}
-                className={selectClass}
-              />
-              <datalist id="plans-plan-codes">
-                {(planFilters.data?.plans ?? []).map((code) => (
-                  <option key={code} value={code} />
-                ))}
-              </datalist>
-              {planInput.trim() !== "" && knownPlan === undefined && planFilters.data && (
-                <span className="font-normal text-amber-800">This plan code is not in the selected period, so all plans are shown.</span>
-              )}
-            </label>
-          </div>
+          <QueryState query={planFilters} label="operator and plan codes" compact>
+            {(codes) => (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label htmlFor="plans-operator" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
+                  Operator
+                  <select
+                    id="plans-operator"
+                    value={knownOperator ?? ""}
+                    onChange={(event) => setOperator(event.target.value)}
+                    className={selectClass}
+                  >
+                    <option value="">All operators</option>
+                    {codes.operators.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                  {codes.operators.length === 0 && (
+                    <span className="font-normal text-slate-500">This period has no operator or plan data.</span>
+                  )}
+                </label>
+                <label htmlFor="plans-plan" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
+                  Plan code
+                  <input
+                    id="plans-plan"
+                    type="text"
+                    list="plans-plan-codes"
+                    value={planInput}
+                    placeholder="All plans"
+                    onChange={(event) => setPlanInput(event.target.value)}
+                    className={selectClass}
+                  />
+                  <datalist id="plans-plan-codes">
+                    {codes.plans.map((code) => (
+                      <option key={code} value={code} />
+                    ))}
+                  </datalist>
+                  {planInput.trim() !== "" && knownPlan === undefined && (
+                    <span className="font-normal text-amber-800">
+                      This plan code is not in the selected period, so all plans are shown.
+                    </span>
+                  )}
+                </label>
+              </div>
+            )}
+          </QueryState>
         </div>
       </Section>
 

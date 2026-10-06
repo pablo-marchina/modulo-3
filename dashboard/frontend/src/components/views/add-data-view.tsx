@@ -28,8 +28,9 @@ function OutcomeMessage({ outcome, labelOf }: { outcome: UploadOutcome; labelOf:
     <div role="alert" className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
       <p className="font-semibold">{STATUS_TITLES[outcome.status] ?? "The upload failed. Try again later."}</p>
       <ul className="flex list-disc flex-col gap-1 pl-5">
-        {outcome.errors.map((error) => (
-          <li key={error} className="break-words">
+        {outcome.errors.map((error, index) => (
+          // The server may repeat a message, so the position is the only stable key.
+          <li key={index} className="break-words">
             {error}
           </li>
         ))}
