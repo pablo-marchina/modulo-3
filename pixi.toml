@@ -81,7 +81,6 @@ extract-network = "python src/audit/extract_network.py"
 network-gates = "python src/audit/identifier_compatibility.py && python src/audit/network_semantics.py"
 test-network-gates = "python -m unittest discover -s tests -p test_network_gates.py && python src/audit/extract_network.py --selfcheck && python src/audit/identifier_compatibility.py --selfcheck && python src/audit/network_semantics.py --selfcheck"
 
-
 # Artifact 8 (#236): per-service opportunity ranking. Aggregates the prediction base, the #206
 # plan x city post-stratification and the #207 network into one ranking per service for
 # municipalities, plans and (locally, inside one municipality) providers. Refits nothing and
@@ -93,6 +92,8 @@ rank-potential = "python src/business/ranking.py"
 # Data-free: every fixture is synthetic and no test reads data/ or outputs/, so CI runs the same
 # commands a developer runs.
 test-ranking = "python -m unittest discover -s tests -p test_ranking.py && python src/business/ranking.py --selfcheck"
+
+
 
 # Artifact 8 (#208): provider allocation scenario. `allocate-provider` reads the #207 gate, the #206
 # plan-city potential and the PARTNER_CONFIDENTIAL network, then writes the scenario to the
