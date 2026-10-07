@@ -447,7 +447,7 @@ def rank_correlation_by_group(y_true, y_pred, exposure, group_ids):
 
 
 def flag_small_count_strata(df, count_col="QT_BENEFICIARIOS_ATIVOS", threshold=100):
-    """Flag strata whose count column is below threshold or missing (V1 rubric caveat).
+    """Flag strata whose count column is below threshold or missing (the V1 small-count caveat).
 
     Default column name matches the V1 `beneficiary_links` dataset; pass the V2 column name
     (`QT_BENEFICIARIO_ATIVO`, singular) explicitly when calling this against a V2 frame.

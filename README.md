@@ -52,19 +52,19 @@ Root folders and files:
 
 - <b>assets</b>: images, media and the generated evidence behind the documentation and notebooks (`assets/final_model/` for Artifact 8, `assets/data_quality/` for the count-only identifier and network gate summaries, `assets/model_comparison/` for the frozen Artifact 7 release, `assets/dashboard/screenshots/` for the dashboard views, and one folder per earlier notebook).
 
-- <b>config</b>: thresholds committed before a run, such as the identifier and network gate thresholds in `config/gates_v2.json`.
+- <b>config</b>: thresholds committed before a run, such as the identifier and network gate thresholds in `config/gates_v2.json` and the frozen protocols and addenda of the temporal forecasting extension (`config/temporal_*.json`).
 
 - <b>dashboard</b>: the interactive dashboard. `dashboard/backend/` is the FastAPI service (contract in `dashboard/API.md`) and `dashboard/frontend/` is the Next.js web interface. Its own icons and UI assets stay inside this folder.
 
 - <b>data</b>: raw and interim data, created locally when the notebooks run. Git-ignored on purpose (only a placeholder is tracked), because raw and partner data are never committed.
 
-- <b>documents</b>: the project documentation (`documents/documentation.md`, the master report) and supporting documents in `documents/extras/`.
+- <b>documents</b>: the project documentation (`documents/documentation.md`, the master report) and supporting documents in `documents/extras/`, the monthly-refresh policy in `documents/refresh_month_policy.md`, and the protocol, plan, audits and results of the temporal forecasting extension in `documents/temporal/`.
 
-- <b>notebooks</b>: the Jupyter/Colab notebooks, numbered in execution order (data download, data pipeline, exploration, preprocessing, hypotheses, modeling and the Artifact 7 model comparison), plus `normal_distribution_hypothesis_testing.ipynb`, the normality and scaling analysis.
+- <b>notebooks</b>: the Jupyter/Colab notebooks, numbered in execution order (data download, data pipeline, exploration, preprocessing, hypotheses, modeling, the Artifact 7 model comparison, the Artifact 8 final model and the temporal forecasting extension in `9_temporal_forecast.ipynb`), plus `normal_distribution_hypothesis_testing.ipynb`, the normality and scaling analysis.
 
 - <b>scripts</b>: command-line entry points behind the `pixi` tasks, such as the data rebuild, the reproduction, release and publication checks, the AutoML search and the 2025 panel builder.
 
-- <b>src</b>: reusable Python code. `src/evaluation/` holds the shared metrics module, `src/final_model/` the Artifact 8 code (configuration, scoring contract, overfitting diagnostics, uncertainty, segmentation, metrics by service, seasonality), `src/business/` the plan-by-city post-stratification, `src/reporting/` the prediction-base Excel writer, `src/qa/` the QA harnesses and `src/audit/` the temporal-coverage audit and the identifier and network gates.
+- <b>src</b>: reusable Python code. `src/evaluation/` holds the shared metrics module, `src/final_model/` the Artifact 8 code (configuration, scoring contract, overfitting diagnostics, uncertainty, segmentation, metrics by service, seasonality), `src/business/` the plan-by-city post-stratification, `src/reporting/` the prediction-base Excel writer, `src/qa/` the QA harnesses, `src/audit/` the temporal-coverage audit and the identifier and network gates, and `src/temporal/` the temporal forecasting extension.
 
 - <b>tests</b>: data-free tests that run without project data, on synthetic fixtures only. They cover the scoring contract, the 2025 panel builders, seasonality, the out-of-time test and the final decision rule, post-stratification conservation and provider allocation, the ranking and its Pareto columns, identifier normalization and the network gates, upload validation and the monthly refresh, the final figures and the Colab explorer.
 
@@ -76,13 +76,13 @@ Root folders and files:
 
 **Run the final model notebook.** `notebooks/8_final_model.ipynb` presents the final model and the evidence behind it. It reads only result files already committed under `assets/`, so it needs no ANS or partner data and no download.
 
-- **On Google Colab:** download the repository from GitLab (Code, then download the source code as a ZIP), unzip it, rename the folder to `inteli-g03` and upload it to your Google Drive, so its path is `MyDrive/inteli-g03/`. Open `notebooks/8_final_model.ipynb` from there in Colab and choose Runtime, then Run all. The setup cell mounts Drive and installs the one package Colab lacks. Colab link: TODO, added at release.
+- **On Google Colab:** download the repository from GitLab (Code, then download the source code as a ZIP), unzip it, rename the folder to `inteli-g03` and upload it to your Google Drive, so its path is `MyDrive/inteli-g03/`. Open `notebooks/8_final_model.ipynb` from there in Colab and choose Runtime, then Run all. The setup cell mounts Drive and installs the one package Colab lacks.
 - **Locally:** install [pixi](https://pixi.sh) and run `pixi install` from the repository root, then open the notebook in VS Code with the pixi-managed Python interpreter selected and run all cells.
 
 **Rebuild everything from the data.** The full pipeline, from the ANS download to the model comparison, uses the [pixi](https://pixi.sh) environment. Locally:
 
 1. Install pixi, then run `pixi install` from the repo root to set up the environment declared in `pixi.toml`/`pixi.lock` (pandas, numpy, scipy, matplotlib, seaborn, scikit-learn, and the notebook tooling).
-2. Run `pixi run jupyter lab` (or open the notebooks in VS Code with the pixi-managed Python interpreter selected).
+2. Open the notebooks in VS Code with the pixi-managed Python interpreter selected (the environment ships the Jupyter kernel, not JupyterLab).
 3. Run the notebooks in order, starting from `notebooks/1_data_download.ipynb`, which fetches every public ANS source automatically. The partner's market-share export is the one exception: it lives in a Drive folder shared with Inteli accounts only, so it is downloaded by hand once (see *Partner data access* below).
 
 **Data volume and runtime.** Notebook 1 downloads the ANS open-data files and extracts the partner's market-share export (a zip of about 470 MB); once downloaded and extracted, `data/raw/` takes about 7.4 GB, so the first run is dominated by download time and depends on the connection. After that, each notebook runs in a few minutes on a laptop: notebook 7, the longest, takes about 5 minutes in the locked pixi environment (measured on an Apple-silicon laptop), and `pixi run reproduce-art7` adds the V2 dataset rebuild to that.
@@ -128,8 +128,8 @@ The pre-registration that fixes how the final model is chosen is in `assets/fina
 
 1. `pixi install`.
 2. Generate the canonical dataset (see *Data prerequisite* below).
-3. `pixi run reproduce-art7` runs the full reproduction (dataset fingerprint, comparison, artifacts) and rejects stale, holdout-scored, or machine-specific evidence. To open the notebook interactively, run `pixi run jupyter lab notebooks/7_model_comparison.ipynb`.
-4. `pixi run python src/qa/artifact7_qa.py --execute` re-runs the notebook from scratch and checks it against every graded criterion (metrics, models, tuning, text-code integration, writing and citations, reproducibility, release provenance); `pixi run check-art7-release` confirms the committed evidence still matches the frozen release manifest.
+3. `pixi run reproduce-art7` runs the full reproduction (dataset fingerprint, comparison, artifacts) and rejects stale, holdout-scored, or machine-specific evidence. To open the notebook interactively, open it in VS Code with the pixi-managed interpreter selected.
+4. `pixi run python src/qa/artifact7_qa.py --execute` re-runs the notebook from scratch and checks it against every evaluation criterion (metrics, models, tuning, text-code integration, writing and citations, reproducibility, release provenance); `pixi run check-art7-release` confirms the committed evidence still matches the frozen release manifest.
 
 `check-art7-release` compares the committed files by hash, so run it on a clean checkout. Steps 3 and 4 regenerate the notebook and the files under `assets/model_comparison/`, and the regenerated Poisson Regression, Random Forest and Decision Tree outputs can differ from the committed ones in late decimals depending on the machine and its thread count, within the tolerance the reproduction accepts. After either step, restore the committed evidence with `git checkout -- assets/ notebooks/7_model_comparison.ipynb` before running the release check; otherwise its hash comparison fails even though nothing is wrong.
 
@@ -148,7 +148,7 @@ Notebooks 1 and 2 run on Colab the same way, and resolve their own roots rather 
 ## 📊 Artifact 8: Dashboard API
 
 `dashboard/backend/` is a FastAPI service that exposes the frozen quantitative results to the
-ART-8 dashboard. The frozen contract is `dashboard/API.md`. It runs in its own pixi
+dashboard. The frozen contract is `dashboard/API.md`. It runs in its own pixi
 environment, separate from the notebooks:
 
 ```bash
@@ -164,9 +164,9 @@ pixi run -e dashboard-load dashboard-load-neon  # load the real July development
 The Neon Postgres connection string lives only in `dashboard/backend/.env` locally and in
 Vercel's environment settings when deployed; it is never committed. Nothing derived from the
 partner's market-share export is ever loaded into that store. The rule and its enforcement are
-documented in `dashboard/API.md` and `dashboard/backend/README.md`. Until the remaining ART-8
-data tasks land, the API serves `model_card` from the real frozen evidence and
-`potential`/`segments`/`plan_city` from a clearly labelled synthetic fixture.
+documented in `dashboard/API.md` and `dashboard/backend/README.md`. On a fresh seed the API serves
+`model_card` from the real frozen evidence and `potential`/`segments`/`plan_city` from a
+clearly labelled synthetic fixture.
 
 ## ✅ Tests and Publication Checks
 
@@ -181,21 +181,21 @@ pixi run check-publication -- --final   # the above, plus the release deliverabl
 pixi run prepare-publication            # clear every notebook's outputs, then run the check with --final
 ```
 
-`check-publication` grades the repository against *Avaliação de repositórios para publicação (Módulo 3)* and changes nothing. It reports each rule with the impact the grid gives it: `BLOCK` for the red rules, which fail the run, and `WARN` for the amber ones, which do not block publication and fail only under `--strict`.
+`check-publication` checks the repository against the Inteli Project Office publication criteria for Module 3 and changes nothing. It reports each rule as `BLOCK`, which fails the run, or `WARN`, which does not block publication and fails only under `--strict`.
 
 It checks the required folders, the data-protection `.gitignore` patterns, that no data file is tracked, that the README names the project and group and carries every required section with a 150-600 word description, that every team member carries a profile link, that the licence is Creative Commons Attribution 4.0 International naming the project and Inteli, that `documents/documentation.md` has its title block, table of contents and references, that every relative link in both documents resolves, and that no private Drive link is committed. The amber rules are the template `instruction.txt` files and anything but a notebook at the `notebooks/` root.
 
-`--final` adds the two release deliverables, the demo-video link and empty notebook outputs. Both are outstanding throughout development, so gating every push on them would block the team; `prepare-publication` is the pre-submission step that clears the outputs and then re-checks. Four grid criteria still need a human: that the demo-video link resolves, that the README's run instructions work, that the notebooks execute every cell, and that documentation.md's sections are substantively filled in.
+`--final` adds the two release deliverables, the demo-video link and empty notebook outputs. Both are outstanding throughout development, so gating every push on them would block the team; `prepare-publication` is the pre-submission step that clears the outputs and then re-checks. Four criteria still need a human: that the demo-video link resolves, that the README's run instructions work, that the notebooks execute every cell, and that documentation.md's sections are substantively filled in.
 
 ## 🗃 Release History
 
-The repository history documents sprint evolution through Git commits and merge requests. Each sprint below lists what it released; the Artifact 7 release is also tagged `art7-release`.
+The repository history documents sprint evolution through Git commits and merge requests. Each sprint below lists what it released and the date it reached `main`; the Artifact 7 release is also tagged `art7-release`.
 
-* [Sprint 5 / Artifacts 8-10] Final model selected by a one-shot test on August to December 2025 whose rules were fixed in advance: the stratified-rate table, which no challenger beat by the agreed margin (`assets/final_model/final_model_decision_art8.md`). Also delivered: `notebooks/8_final_model.ipynb`, the prediction base, the overfitting, uncertainty and explainability reports, the 2025 monthly panel, the live dashboard (FastAPI backend and Next.js frontend on Vercel), the Colab results explorer, the publication-criteria fixes and the final documentation. Released from `main` at the end of the sprint.
-* [Sprint 4 / Artifact 7] Model comparison (`notebooks/7_model_comparison.ipynb`, Section 4.4): stratified-rate benchmark against five tuned candidates, one-shot sealed-holdout result, QA harness and frozen release package (`art7-release`).
-* [Sprint 3 / Artifact 6] Data preparation and modeling (Regression, Decision Tree, Random Forest baselines), documentation §3/§4.3.
-* [Sprint 2 / Artifacts 3 and 5] Data exploration, preprocessing, hypothesis testing, normality/scaling analysis.
-* [Sprint 1] Business understanding documentation (SWOT, personas, risk register, privacy policy).
+* [Sprint 5 / Artifacts 8-10, 2026-10-06] Final model selected by a one-shot test on August to December 2025 whose rules were fixed in advance: the stratified-rate table, which no challenger beat by the agreed margin (`assets/final_model/final_model_decision_art8.md`). Also delivered: `notebooks/8_final_model.ipynb`, the prediction base, the overfitting, uncertainty and explainability reports, the 2025 monthly panel, the live dashboard (FastAPI backend and Next.js frontend on Vercel), the Colab results explorer, the publication-criteria fixes and the final documentation. Released to `main` on 2026-10-06; the full executed run of notebook 8 is tagged `art8-evidence`.
+* [Sprint 4 / Artifact 7, 2026-09-26] Model comparison (`notebooks/7_model_comparison.ipynb`, Section 4.4): stratified-rate benchmark against five tuned candidates, one-shot sealed-holdout result, QA harness and frozen release package (`art7-release`).
+* [Sprint 3 / Artifact 6, 2026-09-12] Data preparation and modeling (Regression, Decision Tree, Random Forest baselines), documentation §3/§4.3.
+* [Sprint 2 / Artifacts 3 and 5, 2026-08-29] Data exploration, preprocessing, hypothesis testing, normality/scaling analysis.
+* [Sprint 1, 2026-08-15] Business understanding documentation (SWOT, personas, risk register, privacy policy).
 
 ## 📋 License
 
