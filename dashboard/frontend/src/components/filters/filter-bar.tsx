@@ -67,7 +67,7 @@ export function FilterBar({ fields = ALL_FIELDS }: { fields?: FilterField[] }) {
   const { filters, setFilter, resetFilters } = useFilters();
 
   return (
-    <section aria-label="Filters" className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+    <section aria-label="Filters" className="surface p-4">
       <QueryState query={meta} label="filters" compact>
         {(data) => {
           const evidenceOptions = [...new Set(data.evidence_types.map((type) => BADGE_OF[type]))].map((badge) => ({
@@ -135,7 +135,7 @@ export function FilterBar({ fields = ALL_FIELDS }: { fields?: FilterField[] }) {
                 id="filter-evidence"
                 label="Values shown"
                 value={filters.evidence_type}
-                allLabel="All evidence types"
+                allLabel="All types"
                 options={evidenceOptions}
                 onChange={(value) => setFilter("evidence_type", value as EvidenceType | undefined)}
               />

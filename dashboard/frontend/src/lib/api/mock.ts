@@ -30,6 +30,7 @@ import type {
   Filters,
   LayerGate,
   Meta,
+  Health,
   ModelCard,
   Period,
   PlanCityRow,
@@ -670,6 +671,9 @@ export const mockSource = {
   getPlanFilters: (period?: string) => respondWith(() => planFilters(period ?? currentPeriodCode())),
   getSegments: (period?: string) => respondWith(() => buildSegments(period ?? currentPeriodCode())),
   getModels: () => respond(modelCards as ModelCard[]),
+
+  // The synthetic source accepts uploads, so the whole upload flow can be tried without a server.
+  getHealth: () => respond<Health>({ status: "ok", environment: "synthetic", uploads: true }),
   uploadDataset: async (request: UploadRequest) => {
     const outcome = await upload(request);
     return respond(outcome);

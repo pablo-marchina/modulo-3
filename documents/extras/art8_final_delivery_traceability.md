@@ -10,9 +10,9 @@ Branch: `feat(#252)/art8-final-model-publication`
 |---|---|---|---|
 | 2026-09-29 | #248 | Consolidate final-model and publication decision criteria | Final model choice, publication strategy |
 | 2026-09-30 | #249 | Integrate useful local classical benchmark evidence | Model evidence, TAPI classical boundary |
-| 2026-10-01 | #250 | Align final model artifacts with benchmark evidence | Single production model |
-| 2026-10-05 | #251 | Finalize Colab and documentation Sections 2, 4.5 and 5 | Colab, documentation, hypothesis verdicts |
-| 2026-10-06 | #252 | Validate publication readiness and MR compatibility | Tests, merge readiness, MR traceability |
+| 2026-10-01 | #250 | Align final model artifacts with benchmark evidence | Superseded by the Artifact 8 release freeze on `develop`; frozen decision/notebook files stay unchanged |
+| 2026-10-05 | #251 | Finalize Colab and documentation Sections 2, 4.5 and 5 | Superseded by the executed/frozen notebook and documentation now on `develop` |
+| 2026-10-06 | #252 | Validate publication readiness and MR compatibility | Tests, merge readiness, MR traceability after merging `develop` |
 
 ## Decision boundary
 
@@ -23,15 +23,15 @@ The final delivery keeps one production model. A benchmark challenger can replac
 - a complete operational scoring path that can serve the dashboard and prediction base;
 - a stronger result than the current model under the accepted decision protocol.
 
-The local 18,005-series benchmark evidence improves the discussion of model discovery. It does not by itself replace the current Artifact 8 production model unless it also satisfies the operational and decision-record requirements above.
+The local 18,005-series benchmark evidence improves the discussion of model discovery. Its source manifest and analysis were produced offline and are not committed in this branch, so the summary is not a frozen release artifact. It does not by itself replace the current Artifact 8 production model unless it also satisfies the operational and decision-record requirements above.
 
 ## Files selected for the final branch
 
 The branch may include:
 
 - lightweight benchmark summaries;
-- final model decision updates;
-- notebook and documentation narrative improvements;
+- auxiliary notes around the final model decision;
+- notebook and documentation narrative improvements outside the frozen Artifact 8 release files;
 - publication and merge-readiness notes;
 - tests or QA updates when they directly support the final delivery.
 

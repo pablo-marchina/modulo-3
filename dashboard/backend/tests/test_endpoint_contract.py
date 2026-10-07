@@ -22,6 +22,7 @@ FORBIDDEN_TOKENS = (
 # test fails rather than silently letting an untested endpoint through.
 GET_ROUTES = [
     ("/health", {}),
+    ("/auth/me", {}),
     ("/meta", {}),
     ("/potential", {}),
     ("/rankings", {"level": "city"}),

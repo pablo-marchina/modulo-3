@@ -36,6 +36,14 @@ export type LayerGate = {
   reason: string;
 };
 
+/** `GET /health`. `uploads` is false when the server has `POST /datasets` turned off, as on the public site. */
+export type Health = {
+  status: string;
+  environment?: string;
+  mode?: string;
+  uploads?: boolean;
+};
+
 export type Meta = {
   periods: Period[];
   services: string[];

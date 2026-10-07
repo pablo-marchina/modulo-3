@@ -1,15 +1,15 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .config import Settings, get_settings
-from .deps import DbSession
+from .deps import DbSession, require_user
 from .gates import GateClosedError
-from .routers import meta, model, plans, potential, rankings, segments
+from .routers import auth, meta, model, plans, potential, rankings, segments
 
 
 @asynccontextmanager
@@ -19,6 +19,15 @@ async def lifespan(app: FastAPI):
         from .seed import bootstrap_sqlite
 
         bootstrap_sqlite()
+    if settings.bootstrap_admin_email and settings.bootstrap_admin_password:
+        from .db import get_session_factory
+        from .seed import ensure_bootstrap_admin
+
+        session = get_session_factory()()
+        try:
+            ensure_bootstrap_admin(session)
+        finally:
+            session.close()
     yield
 
 
@@ -73,12 +82,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return {"status": "degraded", **payload}
         return {"status": "ok", **payload}
 
-    app.include_router(meta.router)
-    app.include_router(potential.router)
-    app.include_router(rankings.router)
-    app.include_router(plans.router)
-    app.include_router(segments.router)
-    app.include_router(model.router)
+    # Login/logout/me stay public; every data router requires an active session. The dependency
+    # is applied at inclusion so a route cannot be added to one of them without a session.
+    app.include_router(auth.router)
+    protected = [Depends(require_user)]
+    app.include_router(meta.router, dependencies=protected)
+    app.include_router(potential.router, dependencies=protected)
+    app.include_router(rankings.router, dependencies=protected)
+    app.include_router(plans.router, dependencies=protected)
+    app.include_router(segments.router, dependencies=protected)
+    app.include_router(model.router, dependencies=protected)
 
     if settings.uploads_enabled:
         from .routers import datasets

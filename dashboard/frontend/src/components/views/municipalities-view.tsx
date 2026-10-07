@@ -1,11 +1,11 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { COLORS } from "@/lib/colors";
 import { ExportButton } from "@/components/export-button";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filters-context";
-import { BadgeKey, EvidenceBadge, MeasureValue } from "@/components/evidence/evidence-badge";
+import { BadgeKey, EvidenceBadge, MeasureValue, formatNumber, formatTick } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section } from "@/components/layout/wireframe";
 import { MunicipalityPicker, resolveMunicipality } from "@/components/municipality-picker";
 import { QueryState } from "@/components/query-state";
@@ -26,7 +26,7 @@ function RatesChart({ rows, showObserved, showPredicted }: { rows: PotentialRow[
   }));
 
   return (
-    <figure className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <figure className="flex flex-col gap-2 surface p-5">
       <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
         Rate per 1,000 beneficiaries by service
         {showObserved && <EvidenceBadge type="OBSERVED_DERIVED" />}
@@ -34,13 +34,21 @@ function RatesChart({ rows, showObserved, showPredicted }: { rows: PotentialRow[
       </figcaption>
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 48, bottom: 4, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
-            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} />
+            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
             <YAxis type="category" dataKey="service" width={130} tick={{ fontSize: 11, fill: COLORS.axis }} />
-            <Tooltip formatter={(value) => Number(value).toFixed(2)} />
-            {showObserved && <Bar isAnimationActive={false} dataKey="observed" name="Observed" fill={COLORS.observed} radius={[0, 3, 3, 0]} />}
-            {showPredicted && <Bar isAnimationActive={false} dataKey="predicted" name="Predicted" fill={COLORS.predicted} radius={[0, 3, 3, 0]} />}
+            <Tooltip formatter={(value) => formatNumber(Number(value), 2)} />
+            {showObserved && (
+              <Bar isAnimationActive={false} dataKey="observed" name="Observed" fill={COLORS.observed} radius={[0, 3, 3, 0]}>
+                <LabelList dataKey="observed" position="right" formatter={(value) => formatNumber(Number(value), 2)} style={{ fontSize: 11, fill: COLORS.axis }} />
+              </Bar>
+            )}
+            {showPredicted && (
+              <Bar isAnimationActive={false} dataKey="predicted" name="Predicted" fill={COLORS.predicted} radius={[0, 3, 3, 0]}>
+                <LabelList dataKey="predicted" position="right" formatter={(value) => formatNumber(Number(value), 2)} style={{ fontSize: 11, fill: COLORS.axis }} />
+              </Bar>
+            )}
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -59,7 +67,7 @@ function CellTable({ rows, showObserved, showPredicted }: { rows: PotentialRow[]
   ];
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
         <table className="w-full min-w-[760px] text-left text-sm">
           <caption className="sr-only">Every service, age and sex cell of the municipality</caption>
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -78,7 +86,7 @@ function CellTable({ rows, showObserved, showPredicted }: { rows: PotentialRow[]
             {sortCells(rows).map((row) => (
               <tr key={`${row.category}-${row.age_bucket}-${row.sexo}`}>
                 <td className="px-3 py-2">{serviceLabel(row.category)}</td>
-                <td className="px-3 py-2">{row.age_bucket}</td>
+                <td className="whitespace-nowrap px-3 py-2">{row.age_bucket}</td>
                 <td className="px-3 py-2">{sexLabel(row.sexo)}</td>
                 {showObserved && (
                   <td className="px-3 py-2">
@@ -100,7 +108,7 @@ function CellTable({ rows, showObserved, showPredicted }: { rows: PotentialRow[]
                     <MeasureValue measure={expectedEventsMeasure(row)} compact />
                   </td>
                 )}
-                <td className="px-3 py-2">{predictionOriginLabel(row.prediction_origin)}</td>
+                <td className="whitespace-nowrap px-3 py-2">{predictionOriginLabel(row.prediction_origin)}</td>
               </tr>
             ))}
           </tbody>

@@ -70,6 +70,7 @@ dashboard-public-bundle:
       PYTHONPATH=. ENVIRONMENT=production DASHBOARD_MODE=public
       DATABASE_URL="postgresql://user:password@localhost/db?sslmode=require"
       DASHBOARD_API_KEY=changeme
+      AUTH_SESSION_SECRET=changeme
       python -c "from app.main import app; print('imported', len(app.routes), 'routes')"
   rules:
     - changes:

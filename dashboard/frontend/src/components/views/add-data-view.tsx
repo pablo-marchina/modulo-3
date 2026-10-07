@@ -3,14 +3,15 @@
 import { useState, type FormEvent } from "react";
 import { PageHeader, Section } from "@/components/layout/wireframe";
 import { QueryState } from "@/components/query-state";
-import { useMeta, useUploadDataset } from "@/lib/api/hooks";
+import { useHealth, useMeta, useUploadDataset } from "@/lib/api/hooks";
 import type { UploadOutcome } from "@/lib/api/types";
 
 const REQUIRED_COLUMNS =
   "CD_MUNICIPIO_BENEFICIARIO, SG_UF_BENEFICIARIO, category, age_bucket, SEXO, QT_BENEFICIARIO_ATIVO, claim_count, rate_per_1000, reference_month";
 
 const STATUS_TITLES: Record<number, string> = {
-  401: "The API key is missing or not valid.",
+  401: "Your session has expired. Sign in again, then upload.",
+  403: "Your account cannot upload months. An admin account is required.",
   409: "This month is already loaded.",
   422: "The file was not accepted. Fix the points below and upload it again.",
   503: "Uploads are turned off on the public site. Load new months from a local deployment.",
@@ -43,6 +44,10 @@ function OutcomeMessage({ outcome, labelOf }: { outcome: UploadOutcome; labelOf:
 function UploadForm() {
   const meta = useMeta();
   const upload = useUploadDataset();
+  const health = useHealth();
+  // The public site has uploads turned off. Saying so up front, with the form disabled, spares the
+  // reader a file pick and an API key that can only end in a refusal.
+  const uploadsOff = health.data?.uploads === false;
   const [file, setFile] = useState<File | null>(null);
   const [label, setLabel] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -59,55 +64,64 @@ function UploadForm() {
 
   return (
     <div className="flex flex-col gap-3">
-      <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <label htmlFor="upload-file" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
-          Month file (CSV)
-          <input
-            id="upload-file"
-            type="file"
-            accept=".csv,text/csv"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-            className="block w-full min-w-0 text-sm text-slate-900 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-slate-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-800"
-          />
-        </label>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label htmlFor="upload-label" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
-            Label (optional)
-            <input
-              id="upload-label"
-              type="text"
-              value={label}
-              maxLength={64}
-              placeholder="For example, August 2025"
-              onChange={(event) => setLabel(event.target.value)}
-              className={inputClass}
-            />
-          </label>
-          <label htmlFor="upload-key" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
-            API key
-            <input
-              id="upload-key"
-              type="password"
-              value={apiKey}
-              autoComplete="off"
-              onChange={(event) => setApiKey(event.target.value)}
-              className={inputClass}
-            />
-          </label>
-        </div>
-        <p className="text-xs text-slate-500">
-          The API key authorizes the upload on the dashboard server. It is sent with this request only and is never stored
-          by the app.
+      {uploadsOff && (
+        <p role="status" className="rounded-lg border border-slate-300 bg-slate-50 p-4 text-sm text-slate-800">
+          <span className="font-semibold">Uploads are turned off on this public site.</span> New months are loaded from a
+          deployment the team runs, where the same checks apply, so the periods above are the ones loaded and checked.
         </p>
-        <div>
-          <button
-            type="submit"
-            disabled={!file || upload.isPending}
-            className="rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {upload.isPending ? "Uploading..." : "Upload month"}
-          </button>
-        </div>
+      )}
+      <form onSubmit={submit} className="flex flex-col gap-4 surface p-5">
+        <fieldset disabled={uploadsOff} className="flex min-w-0 flex-col gap-4 disabled:opacity-60">
+          <label htmlFor="upload-file" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
+            Month file (CSV)
+            <input
+              id="upload-file"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+              className="block w-full min-w-0 text-sm text-slate-900 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-slate-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-800"
+            />
+          </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label htmlFor="upload-label" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
+              Label (optional)
+              <input
+                id="upload-label"
+                type="text"
+                value={label}
+                maxLength={64}
+                placeholder="For example, August 2025"
+                onChange={(event) => setLabel(event.target.value)}
+                className={inputClass}
+              />
+            </label>
+            <label htmlFor="upload-key" className="flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600">
+              API key (optional)
+              <input
+                id="upload-key"
+                type="password"
+                value={apiKey}
+                autoComplete="off"
+                placeholder="Not needed when signed in"
+                onChange={(event) => setApiKey(event.target.value)}
+                className={inputClass}
+              />
+            </label>
+          </div>
+          <p className="text-xs text-slate-500">
+            Your signed-in admin account authorizes the upload. The API key is only an alternative for scripts: leave it
+            blank when you are signed in. Either way it is sent with this request only and is never stored by the app.
+          </p>
+          <div>
+            <button
+              type="submit"
+              disabled={!file || upload.isPending}
+              className="rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {upload.isPending ? "Uploading..." : "Upload month"}
+            </button>
+          </div>
+        </fieldset>
       </form>
 
       {upload.isError && (

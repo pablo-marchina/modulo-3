@@ -6,6 +6,8 @@
     "manifest": "assets/automl_benchmark_v3/promoted_full_18005/experiment_manifest.json",
     "analysis": "assets/automl_benchmark_v3/promoted_full_18005/screening_analysis_v1_3/SCREENING_ANALYSIS_V1_3.md",
     "analysis_metadata": "assets/automl_benchmark_v3/promoted_full_18005/screening_analysis_v1_3/analysis_metadata.json",
+    "source_artifacts_committed": false,
+    "source_artifact_note": "The run manifest and analysis path document the offline benchmark source. They are not committed in this branch, so this summary is model-discovery context rather than a frozen Artifact 8 decision record.",
     "input_series": 18005,
     "evaluation_months": [
       "202501",
@@ -128,9 +130,10 @@
     }
   ],
   "decision_use": {
-    "best_course_official_benchmark_candidate": "AGTabularWeighted::temporal_full::LightGBM_r42",
+    "best_classical_candidate_within_offline_benchmark": "AGTabularWeighted::temporal_full::LightGBM_r42",
+    "beats_full_screening_reference": false,
     "promotes_to_artifact8_production_model": false,
-    "reason": "The 18,005-series benchmark is useful model-discovery evidence, but the production Artifact 8 model remains the pre-registered stratified-rate benchmark because it is the only candidate with the complete committed operational scoring path, out-of-time decision record and dashboard-ready prediction base.",
+    "reason": "The 18,005-series benchmark is useful model-discovery evidence. Its best classical candidate is still worse than the full-screening reference in that offline comparison, and the production Artifact 8 model remains the pre-registered stratified-rate benchmark because it is the only candidate with the complete committed operational scoring path, out-of-time decision record and dashboard-ready prediction base.",
     "single_production_model_after_review": "stratified_rate_benchmark"
   }
 }
