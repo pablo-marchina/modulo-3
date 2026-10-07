@@ -41,4 +41,4 @@ The branch must not include:
 - zipped benchmark directories;
 - local backup folders;
 - generated dumps that are not required for review;
-- broad rewrites of dashboard or Artifact 8 assets that do not improve the final grade.
+- broad rewrites of dashboard or Artifact 8 assets that do not change the final model or its evidence.

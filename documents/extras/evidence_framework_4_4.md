@@ -32,8 +32,6 @@ The V1 training table started from observed claim strata, so a stratum with bene
 
 ## 2. Section 4.4 Skeleton
 
-The seven subsections do not map 1:1 to the four rubric criteria: several subsections serve more than one criterion, and criterion 2c spans almost all of them. The forward map is the table in §3; the reverse map below lets coverage be checked from either side.
-
 - 4.4.1 Evaluation Metrics and Selection Criterion
 - 4.4.2 Validation Protocol
 - 4.4.3 Candidate Models
@@ -41,46 +39,15 @@ The seven subsections do not map 1:1 to the four rubric criteria: several subsec
 - 4.4.5 Comparative Results
 - 4.4.6 Model Explainability
 - 4.4.7 Interpretation, Limitations and Reproducibility
+
 **Renamed from the V1 skeleton.** The V1 skeleton named the three V1 baselines one per subsection (Regression, Decision Tree, Random Forest). The V2 grouped hyperparameter-tuning framework replaced that roster with the stratified-rate benchmark and five candidates built and tuned together in one notebook section, so the subsections follow the analysis instead: metrics, validation, candidates, optimization, comparative results, explainability, and interpretation.
 
-**Explainability decision.** Explainability lives in §4.4.6. Rubric criterion 2a requires it alongside the candidate models, which makes it §4.4 evidence, and the artifact (Random Forest impurity and permutation importance, §4.4.6) is already produced by the notebook. §4.5 keeps only a short cross-reference to §4.4.6 (and any business-facing reading tied to the §4.1 personas); it does not repeat or redo the analysis.
-
-### Reverse map: subsection → criteria
-
-| Subsection | Criteria it serves | Status |
-|---|---|---|
-| 4.4.1 Evaluation Metrics and Selection Criterion | 1 | ☑ Done |
-| 4.4.2 Validation Protocol | 1, 2b | ☑ Done |
-| 4.4.3 Candidate Models | 2a, 2c | ☑ Done |
-| 4.4.4 Hyperparameter Optimization | 2b, 2c | ☑ Done |
-| 4.4.5 Comparative Results | 2a, 2c | ☑ Done |
-| 4.4.6 Model Explainability | 2a, 2c | ☑ Done |
-| 4.4.7 Interpretation, Limitations and Reproducibility | 2c | ☑ Done |
-Coverage check: every subsection serves at least one criterion (no orphaned subsection), and every criterion (1, 2a, 2b, 2c) appears in at least one row above (no criterion without a home).
+**Explainability decision.** Explainability lives in §4.4.6, next to the candidate models it explains, and the artifact (Random Forest impurity and permutation importance, §4.4.6) is already produced by the notebook. §4.5 keeps only a short cross-reference to §4.4.6 (and any business-facing reading tied to the §4.1 personas); it does not repeat or redo the analysis.
 
 ---
 
-## 3. Criterion → Evidence Map
-
-Notebook references are section headings in `notebooks/7_model_comparison.ipynb`; metric formulas live in the shared module `src/evaluation/evaluation_benchmark.py`.
-
-| # | Grading Criterion | Points | Evidence Required | Notebook Section Ref | Doc Paragraph Ref | Status |
-|---|---|---|---|---|---|---|
-| 1 | Metric selection is justified based on what matters for the problem | 3 | Written justification tying the primary metric (out-of-fold exposure-weighted MAE on `rate_per_1000`), the secondary metrics (event-count MAE, Poisson deviance), and the diagnostics to the zero-heavy, exposure-varying demand problem, with formulas, units, and the reason MAPE is excluded; the grouped validation protocol that produces every score | "5. Metric hierarchy" and "4. Grouped validation" (methodology), "Evaluation interface" and "Validation against the real V2 dataset" (`7_model_comparison.ipynb`); `METRIC_DEFINITIONS` in `evaluation_benchmark.py` | §4.4.1 (metrics, all paragraphs), §4.4.2 (validation protocol) | ☑ Done |
-| 2a | ≥3 candidate models presented with metrics; ≥1 supervised model has explainability | 3 | Table/output of the benchmark and all 5 challengers' metrics side by side + an explainability artifact for at least one supervised model | Models named: "Hyperparameter-tuning interface" (`7_model_comparison.ipynb`). Metrics table: "Unified development model comparison" (`7_model_comparison.ipynb`; `unified_development_model_comparison_202507.md`). Explainability: "Feature-ablation study" and "Result and interpretation" (`7_model_comparison.ipynb`) | §4.4.3 (models), §4.4.6 (Random Forest importance and Poisson coefficients), §4.4.5 (comparison and ablation tables) | ☑ Done |
-| 2b | Models optimized via a hyperparameter search algorithm (Grid/Random Search, etc.) | 2 | Code cell showing the search setup (param grid, CV, best params) for each of the 5 models | "Hyperparameter-tuning interface" and "The grouped tuning runner" (`7_model_comparison.ipynb`), plus "Poisson Regression candidate" for the widened Poisson grid: all five challenger families are searched by the same municipality-grouped procedure | §4.4.4, procedure and summary table with best params per family | ☑ Done |
-| 2c | Clarity of text + integration between text and Colab code | 2 | Each model's write-up in the doc directly references its corresponding notebook section/output (no orphaned prose, no unreferenced code) | n/a, cross-check only | §4.4.1–4.4.7, inline notebook-section references | ☑ Done |
-
-**Source:** the Artifact 7 rubric in the Project Assignment Term (TAPI) [18], whose four criteria total 3 + 3 + 2 + 2 = 10 points, matching the rows above. The rubric is held with the course materials rather than in this repository.
-
-**2b's earlier open point is resolved.** The criterion read "for each of the 3 models" against a V1 roster where the Regression baseline (plain `LinearRegression`) had no tunable hyperparameters. In V2, all five candidates are tuned challengers and all go through the same grouped search procedure, so no candidate is exempt from 2b. The stratified-rate benchmark is the reference the candidates are measured against, not a candidate, and has no hyperparameters to search.
-
-**Pointer rule:** every criterion row points at a concrete notebook section and document paragraph. "Somewhere in the notebook" does not satisfy the Acceptance Criteria. If a notebook heading is renamed, update it here, and set Status to `☑ Done` only when both the notebook evidence and the §4.4 prose exist.
-
----
-
-## 5. Notes for Reviewers
+## 3. Notes for Reviewers
 
 - If a term above needs a different definition once the actual data/pipeline is confirmed, edit it here only, don't redefine it inline in §4.4.1–4.4.7.
-- `documentation.md` §4.4 points to this file; the definitions and the criterion map live here, not there.
-- This document does not contain the evidence itself (per ticket scope), only the map of what's required and where it will live.
+- `documentation.md` §4.4 points to this file; the definitions live here, not there.
+- This document does not contain the evidence itself (per ticket scope), only the definitions and the section skeleton.

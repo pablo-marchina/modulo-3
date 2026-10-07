@@ -212,8 +212,6 @@ The limitations below are the ones that survive the frozen analyses and constrai
 
 **The `valid zeros` question is still pending, and it is the largest open item in the project.** [evidence_framework_4_4.md](evidence_framework_4_4.md) records the decision as undecided, with neither owner nor date. The frozen arithmetic is stark: the full grid of 7 states x 5 categories x 5 age buckets x 2 sexes contains 350 possible strata, `training_table` holds 143 of them, and **207 strata (59.1% of the grid) are absent**. All 70 demographic cells have a denominator, so every one of those 207 is a stratum with a known beneficiary population and no observed claim event. The two readings on the table lead to different projects: if they are genuine zero demand, the training table must be rebuilt from all 350 strata, which changes the split and every metric already quoted in §4.3 and §4.4; if they are unreported or unobservable, they stay out and the model is documented as estimating demand only for strata that already show at least one claim event. Until this is recorded, §4.4 must describe the training table as "observed claim strata only (143 of 350)" and must not state that zeros were retained. **Unresolved**, and blocking for any partner-facing statement about coverage.
 
-**The rubric behind the criterion-to-evidence map is uncited.** The evidence framework's §3 carries `the course-supplied Artifact 7 rubric` and notes that the rubric is not stored in the repository, so the map cannot be checked for completeness. A related open point sits under criterion 2b, where the criterion is written as applying to all three models but the Regression baseline has no hyperparameter search. **Unresolved**.
-
 ### 4.2 Data constraints that cannot be closed within this dataset
 
 **No ground truth exists for the target.** Risk **R04** states it directly: the true provider-level number and allocation of potential patients in the non-verticalized market are not observed. Strong metrics against `demand_rate` demonstrate that a model reproduces held-out values of a proxy, not that its predictions are clinically or commercially accurate. **Proxy**, permanently, unless an external validation source is obtained.
@@ -270,7 +268,6 @@ The items in §4.3 and §4.4 above are internal: they concern how the project's 
 |---|---|---|
 | 207 of 350 possible strata (59.1%) are absent from `training_table` | **Supported** | Grid arithmetic in [evidence_framework_4_4.md](evidence_framework_4_4.md); all 70 demographic cells carry a denominator |
 | Those 207 strata represent genuine zero demand rather than missing data | **Unresolved** | Team decision recorded as pending, with neither owner nor date |
-| The criterion-to-evidence map is complete against the rubric | **Unresolved** | `the course-supplied Artifact 7 rubric`; the rubric is not stored in this repository |
 | `demand_rate` measures true patient demand | **Proxy** | R04; no observed provider-level ground truth exists for the target |
 | `claim_count` counts patients | **Proxy** | Frozen definition counts distinct `ID_EVENTO_ATENCAO_SAUDE` events, not people; R02 |
 | Results hold outside July 2025 | **Unresolved** | Single reference month; see §2 of this document |
