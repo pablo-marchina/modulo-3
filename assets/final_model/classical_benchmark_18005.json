@@ -1,0 +1,139 @@
+{
+  "artifact": "classical_benchmark_18005",
+  "issue": "#249",
+  "source": {
+    "experiment": "V3_PROMOTED_FULL_BENCHMARK",
+    "manifest": "assets/automl_benchmark_v3/promoted_full_18005/experiment_manifest.json",
+    "analysis": "assets/automl_benchmark_v3/promoted_full_18005/screening_analysis_v1_3/SCREENING_ANALYSIS_V1_3.md",
+    "analysis_metadata": "assets/automl_benchmark_v3/promoted_full_18005/screening_analysis_v1_3/analysis_metadata.json",
+    "source_artifacts_committed": false,
+    "source_artifact_note": "The run manifest and analysis path document the offline benchmark source. They are not committed in this branch, so this summary is model-discovery context rather than a frozen Artifact 8 decision record.",
+    "input_series": 18005,
+    "evaluation_months": [
+      "202501",
+      "202502",
+      "202503",
+      "202504",
+      "202505",
+      "202506",
+      "202507",
+      "202508",
+      "202509",
+      "202510",
+      "202511",
+      "202512"
+    ],
+    "expected_predictions_per_model": 216060,
+    "prediction_rows": 1944540,
+    "failures": 0
+  },
+  "course_official_boundary": {
+    "policy": "TAPI classical-only estimator for the course delivery",
+    "included_for_course_decision": [
+      "AGTabularWeighted::temporal_full::LightGBM_r42",
+      "AGTabular::temporal_full::CatBoost_r60",
+      "AGClassicalTS::AutoETS",
+      "AGTabularWeighted::temporal_full::RandomForest_r127",
+      "Baseline::moving_average_3",
+      "Baseline::last_value",
+      "Baseline::seasonal_naive"
+    ],
+    "reported_as_experimental_context_only": [
+      "AGTimeSeries::Chronos2",
+      "TimesFM3::zero_shot"
+    ]
+  },
+  "classical_screening_results": [
+    {
+      "rank_within_course_boundary": 1,
+      "model": "AGTabularWeighted::temporal_full::LightGBM_r42",
+      "family": "LightGBM",
+      "wmae": 0.410529,
+      "delta_vs_full_screening_reference": 0.029664,
+      "ci95_delta_vs_reference": [
+        0.0173,
+        0.044697
+      ],
+      "probability_better_than_reference": 0.0
+    },
+    {
+      "rank_within_course_boundary": 2,
+      "model": "AGTabular::temporal_full::CatBoost_r60",
+      "family": "CatBoost",
+      "wmae": 0.414037,
+      "delta_vs_full_screening_reference": 0.032775,
+      "ci95_delta_vs_reference": [
+        0.00659,
+        0.063917
+      ],
+      "probability_better_than_reference": 0.0046
+    },
+    {
+      "rank_within_course_boundary": 3,
+      "model": "AGClassicalTS::AutoETS",
+      "family": "ETS",
+      "wmae": 0.415447,
+      "delta_vs_full_screening_reference": 0.034634,
+      "ci95_delta_vs_reference": [
+        0.023892,
+        0.047952
+      ],
+      "probability_better_than_reference": 0.0
+    },
+    {
+      "rank_within_course_boundary": 4,
+      "model": "Baseline::moving_average_3",
+      "family": "Baseline",
+      "wmae": 0.42377,
+      "delta_vs_full_screening_reference": 0.042746,
+      "ci95_delta_vs_reference": [
+        0.030493,
+        0.057467
+      ],
+      "probability_better_than_reference": 0.0
+    },
+    {
+      "rank_within_course_boundary": 5,
+      "model": "Baseline::last_value",
+      "family": "Baseline",
+      "wmae": 0.464157,
+      "delta_vs_full_screening_reference": 0.083133,
+      "ci95_delta_vs_reference": [
+        0.061675,
+        0.108425
+      ],
+      "probability_better_than_reference": 0.0
+    },
+    {
+      "rank_within_course_boundary": 6,
+      "model": "AGTabularWeighted::temporal_full::RandomForest_r127",
+      "family": "RandomForest",
+      "wmae": 0.504503,
+      "delta_vs_full_screening_reference": 0.123479,
+      "ci95_delta_vs_reference": [
+        0.059714,
+        0.216642
+      ],
+      "probability_better_than_reference": 0.0
+    },
+    {
+      "rank_within_course_boundary": 7,
+      "model": "Baseline::seasonal_naive",
+      "family": "Baseline",
+      "wmae": 0.543854,
+      "delta_vs_full_screening_reference": 0.16283,
+      "ci95_delta_vs_reference": [
+        0.117447,
+        0.215265
+      ],
+      "probability_better_than_reference": 0.0
+    }
+  ],
+  "decision_use": {
+    "best_classical_candidate_within_offline_benchmark": "AGTabularWeighted::temporal_full::LightGBM_r42",
+    "beats_full_screening_reference": false,
+    "promotes_to_artifact8_production_model": false,
+    "reason": "The 18,005-series benchmark is useful model-discovery evidence. Its best classical candidate is still worse than the full-screening reference in that offline comparison, and the production Artifact 8 model remains the pre-registered stratified-rate benchmark because it is the only candidate with the complete committed operational scoring path, out-of-time decision record and dashboard-ready prediction base.",
+    "single_production_model_after_review": "stratified_rate_benchmark"
+  }
+}
