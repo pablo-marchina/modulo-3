@@ -29,7 +29,7 @@ Source: Project Office publication criteria sheet, Module 3 (predictive), one ro
 | 2.3 | Table of contents navigable | caveat | partial | Every entry to be clicked in GitLab's rendered view | Leonardo | D6 |
 | 2.4 | All links reachable, except NDA data | blocking | verify | `check-publication` report | Maria Clara (check), Leonardo (fixes) | D6 |
 | 2.5 | Structure follows the template (Introduction, Objectives, Methodology, etc.) | blocking | verify | Top-level headings compared with the InteliHub M3 template | Leonardo | D6 |
-| 2.6 | Bibliographic references present | blocking | pass | `References`, entries [1] to [53]; Sprint 5 entries added after [53] | Leonardo | D5 |
+| 2.6 | Bibliographic references present | blocking | pass | `References`, entries [1] to [58]: the Sprint 5 methods are [50] to [54], and the normality references moved to [55] to [58] | Leonardo | D5 |
 | 2.7 | All sections filled | blocking | in progress | Section 2 (D1), Section 4.5 (D3, D5), Section 5 (D2, D6) | Anna | D6 |
 | 2.8 | All subsections filled, at least with "Not applicable" | blocking | verify | Heading-by-heading walk of `documentation.md` | Leonardo | D6 |
 
