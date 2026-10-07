@@ -1,0 +1,52 @@
+{
+  "addendum": "temporal_addendum_04",
+  "study": "comparison-autoetl-arima",
+  "supersedes": "temporal_addendum_03 (stays on record)",
+  "protocol_v3_unchanged": true,
+  "status": "frozen",
+  "registered": {
+    "V6": {
+      "model": "seasonally_adjusted_level_ets",
+      "spec": "seasonal factor per service = mean over prior years of rate(service, month)/rate(service, that year) (ratio to the year mean); prior years only, December 2025 excluded. Deseasonalize the training series by the factor, fit a level-only ETS (alpha=0.3), reseasonalize by the target month factor.",
+      "alpha": 0.3,
+      "shrinkage_lambda": 1.0,
+      "honest_test_2022": {"pooled": 0.089, "unweighted": 0.0824, "ci": [0.0441, 0.1383], "poisson_deviance_change": 0.1055, "december": 0.407},
+      "status": "primary finalist; awaiting the 2026 clean final"
+    },
+    "V7": {
+      "model": "shrunk_seasonal_level_ets",
+      "spec": "V6 with the seasonal factor shrunk toward 1: factor' = 1 + lambda*(factor - 1).",
+      "alpha": 0.3,
+      "shrinkage_lambda": 0.5,
+      "lambda_derivation": "discovery sweep 2024-01..2025-08; lambda=0.5 maximised the unweighted improvement (pooled +35.2%, unweighted +13.8%) vs V6 (lambda=1: +33.2%/+10.6%).",
+      "status": "secondary finalist; developed on discovery only"
+    }
+  },
+  "refuted_on_discovery": {
+    "reliability_guard_and_service_eligibility": "restricting the overlay to fewer services lost (pooled -3.6pp, unweighted -3.0pp); no count threshold helped",
+    "median_level": "pooled -3.3%",
+    "benchmark_blend_0.25_0.5": "pooled +12.6% / +24.0%, both below V6"
+  },
+  "partitions": {
+    "discovery": ["2024-01", "2025-08"],
+    "observed": ["202411", "202412", "202509", "202510", "202511"],
+    "honest_retro": "2022 (seen for V6, so retro only for V7)",
+    "clean_final": {"status": "PENDING", "rule": "first month(s) after 202512 (2026); December factor from 2023-2024 only; 2025 December is BURNED"}
+  },
+  "metrics": {
+    "primary": "pooled WMAE, exposure weights known at origin",
+    "always_report": ["unweighted per-series mean", "per-window", "per-service", "per-horizon", "gain concentration (pooled and unweighted)", "win rate weighted", "win rate unweighted", "Poisson deviance", "failures", "fallbacks", "cost"]
+  },
+  "inference": {"cluster_bootstrap": "by series", "two_way_bootstrap_when_m_at_least": 6, "n_bootstrap": 2000, "ci_level": 0.95, "seed": 42},
+  "rules": {
+    "adoption_min_ci_lower": 0.01,
+    "adoption_min_win_rate": 0.5,
+    "gain_concentration_bound": 0.73,
+    "adoption_windows_reproduced": [2, 3],
+    "same_sign_on_clean_final": true,
+    "gate_min_improvement": 0.02,
+    "if_gate_fails": "stop; outcome B stands"
+  },
+  "finalists": ["V6", "V7"],
+  "note": "Committed and tagged addendum-04-frozen before any further run. V6 is registered with its honest 2022 evidence; V7 adds the discovery-derived shrinkage. The 2026 clean final decides; nothing is adopted."
+}

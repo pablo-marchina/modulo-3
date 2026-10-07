@@ -1,0 +1,57 @@
+{
+  "addendum": "temporal_addendum_01",
+  "study": "comparison-autoetl-arima",
+  "supersedes_for_new_candidates": "config/temporal_protocol_v3.json (v3 stays frozen and unchanged)",
+  "status": "frozen",
+  "partitions": {
+    "discovery_months": ["202301", "202302", "202303", "202304", "202305", "202306", "202307", "202308", "202309", "202310", "202311", "202312", "202401", "202402", "202403", "202404", "202405", "202406", "202407", "202408", "202409", "202410", "202411", "202412", "202501", "202502", "202503", "202504", "202505", "202506", "202507", "202508"],
+    "weakly_contaminated_secondary": ["202509", "202510", "202511"],
+    "clean_final": {
+      "status": "PENDING",
+      "months": [],
+      "rule": "first month(s) after 202512 (2026) once ANS publishes the TISS archives; 2026-01..03 census exists but TISS 2026 is not yet published (404). Never substitute a seen month. Lock with a sha256, a separate path, a single evaluation script and an access log before any final run."
+    }
+  },
+  "primary_hypothesis": {
+    "id": "H1",
+    "statement": "A restricted local ETS (level-only, no trend, no seasonality, smoothing alpha bounded in [alpha_min, alpha_max], the model chosen on development only) has a lower aggregate WMAE than the stratified-rate benchmark on the clean final.",
+    "rationale": "The earlier AutoETS loss looks like a variance problem (8-11 noisy points, AICc over a large model space); constraining the model space should reduce variance. This is a hypothesis, not a promise."
+  },
+  "restricted_ets": {"alpha_min": 0.05, "alpha_max": 0.6},
+  "finalists": [
+    {"id": "H1", "model": "restricted_level_ets"},
+    {"id": "V2", "model": "shrinkage_blend", "lambda_range": [0.0, 1.0], "note": "forecast = benchmark * (1 + lambda * (ETS/benchmark - 1)); lambda learned on discovery only"},
+    {"id": "V5", "model": "december_overlay_breast_only", "note": "December multiplicative index on breast_imaging only, computed from 2023 and 2024 ONLY (never 2025); other services unchanged"}
+  ],
+  "secondary_variants": [
+    {"id": "V3", "model": "aggregated_level_ets", "note": "ETS at state x service, distributed to strata with benchmark shares; secondary, not a finalist"},
+    {"id": "V4", "model": "median_and_zero", "note": "quantile 0.5 forecast plus a zero-forecast baseline for sparse series; secondary, not a finalist"}
+  ],
+  "baselines_always_reported": ["benchmark", "trailing_mean_k3", "trailing_mean_k6", "trailing_mean_k12", "naive", "average_benchmark_autoets"],
+  "metrics": {
+    "primary": "pooled WMAE, exposure weights known at the origin",
+    "always_report": ["unweighted per-series mean", "per-window", "per-service", "per-horizon", "top-5% gain concentration", "win rate weighted", "win rate unweighted", "failures", "fallbacks", "cost"],
+    "sanitization": "as protocol v3 (clip at zero, sanity cap k=5, non-finite invalid, fallback to benchmark)",
+    "tie_epsilon": 1e-09
+  },
+  "inference": {
+    "cluster_bootstrap": "by series",
+    "two_way_bootstrap_when_m_at_least": 6,
+    "always": "per-window variability",
+    "n_bootstrap": 2000,
+    "ci_level": 0.95,
+    "seed": 42
+  },
+  "rules": {
+    "adoption_min_ci_lower": 0.01,
+    "adoption_min_win_rate": 0.5,
+    "adoption_max_gain_concentration": 0.5,
+    "adoption_windows_reproduced": [2, 3],
+    "same_sign_on_clean_final": true,
+    "gate_min_improvement": 0.02,
+    "gate_windows": ">= 2/3 of the weakly contaminated validation windows",
+    "if_gate_fails": "stop; outcome B stands"
+  },
+  "max_finalists": 3,
+  "note": "This addendum is committed and tagged addendum-01-frozen BEFORE any candidate run. The 2025 validation is weakly contaminated and only a secondary check; the clean final is PENDING."
+}
