@@ -1,0 +1,31 @@
+{
+  "n_rows": 720,
+  "n_series": 360,
+  "n_windows": 2,
+  "pooled_relative": 0.08510209085632138,
+  "unweighted_relative": -0.03735861061720278,
+  "by_window": {
+    "202411": 0.4307669665284849,
+    "202412": -0.25202634201250507
+  },
+  "by_service": {
+    "biopsy_diagnostic": 0.006806924021152246,
+    "breast_imaging": 0.07326586445202875,
+    "hormonal_targeted_therapy": 0.3900471041094168,
+    "other_procedural": 0.01837788820670224,
+    "radiotherapy": 0.08721993227719815
+  },
+  "by_calendar": {
+    "11": 0.4307669665284849,
+    "12": -0.25202634201250507
+  },
+  "gain_concentration_top5": 0.9774340639750182,
+  "drop_top1pct_relative": 0.08352662908563599,
+  "drop_top5pct_relative": 0.03706692762699834,
+  "bootstrap": {
+    "point": 0.08305066958157076,
+    "ci_low": 0.008183310887296754,
+    "ci_high": 0.18089630783244426,
+    "level": 0.95
+  }
+}

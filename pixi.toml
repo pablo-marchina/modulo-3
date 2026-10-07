@@ -92,6 +92,48 @@ test-prediction-base = "python scripts/build_prediction_base.py --selfcheck && p
 # committed decision record, the operational rate table and the git-ignored operational prediction base.
 build-final-decision = "python src/final_model/final_decision.py"
 
+# Temporal forecasting extension (mission comparison-autoetl-arima, plan v3). E0 diagnostics over
+# history only; E1 is the development main round. Validation/final refuse to run until every
+# `[FILL IN]` in config/temporal_protocol_v3.json is frozen.
+temporal-e0 = "python src/temporal/run.py --stage e0"
+temporal-e1 = "python src/temporal/run.py --stage e1"
+temporal-e2 = "python src/temporal/run.py --stage e2"
+temporal-freeze = "python src/temporal/run.py --freeze"
+# Single report index + per-partition data hashes (plan section 13).
+temporal-report = "python src/temporal/report.py"
+# Fork A: global count/seasonal models (Poisson GLM) vs the benchmark, over validation.
+temporal-global = "python src/temporal/run.py --global"
+# Fork A on the multi-year (2023-2024) panel, evaluated on the seasonal peak (202411/202412).
+temporal-global-multi = "python src/temporal/run.py --global --tag multiyear --protocol config/temporal_protocol_multiyear.json --panel data/interim/panel_2023_2024/modeling_panel_v2_2023_2024.csv"
+# Robustness of the 50/50 benchmark+AutoETS average vs the benchmark (per window/service, drops, bootstrap).
+temporal-robustness = "python src/temporal/robustness.py"
+temporal-robustness-multi = "python src/temporal/robustness.py --tag multiyear --protocol config/temporal_protocol_multiyear.json --panel data/interim/panel_2023_2024/modeling_panel_v2_2023_2024.csv"
+# Part C exploratory diagnostic (development only; cannot support adoption).
+temporal-exploratory = "python src/temporal/exploratory.py"
+# Exploratory combination diagnostic (benchmark + restricted level-ETS blends; not adoption).
+temporal-combination = "python src/temporal/combination.py"
+# Exploratory combination search (gated/ramped reliability blends; development-tuned; not adoption).
+temporal-combination-search = "python src/temporal/combination_search.py"
+# Exploratory hybrids (corrected seasonal factor, V-H2 aggregate shape; not adoption).
+temporal-hybrids = "python src/temporal/hybrids.py"
+# Honest out-of-sample test of the pre-registered V6/V7/V8 on held-out years.
+temporal-honest = "python src/temporal/honest_test.py"
+# Factor-shrinkage diagnostic deriving lambda (V7) on discovery.
+temporal-factor-reliability = "python src/temporal/factor_reliability.py"
+# Adoption gate + decision record for the mode-B substitution (clean final).
+temporal-adopt = "python src/temporal/adopt.py"
+# Lock the clean final slice (sha256 + access log) before scoring it once.
+temporal-final-lock = "python src/temporal/final_lock.py"
+# Score the locked clean final once, with an explicit allowed-history window and the burned
+# months excluded by construction (no 2025-12 in the 2026 December factor).
+temporal-final-eval = "python src/temporal/final_eval.py"
+# Multi-year ANS panel download + V2 build (needs a longer history for seasonality).
+panel-multi = "python scripts/build_multi_year_panel.py"
+panel-multi-v2 = "python scripts/build_panel_v2_multi.py"
+# Data-free: every self-check and test builds synthetic series and never reads data/ or the
+# validation/final partitions, so CI runs the same command a developer runs.
+test-temporal = "python -m unittest discover -s tests -p test_temporal.py && python src/temporal/run.py --selfcheck && python src/temporal/adopt.py --selfcheck && python src/temporal/final_eval.py --selfcheck && python scripts/build_multi_year_panel.py --selfcheck && python scripts/build_panel_v2_multi.py --selfcheck"
+
 # Artifact 8 (#206): plan x city post-stratification. `post-stratify-plan` reads the git-ignored
 # census and modeling data, then writes outputs/business/*.csv plus the committed summary
 # assets/business/plan_city_summary_202507.md. Pass `--uf AC` to restrict the run to one state.
@@ -196,6 +238,7 @@ flaml = ">=2.7.0,<3"
 xgboost = ">=3.4.2,<4"
 lightgbm = ">=4.7.0,<5"
 catboost = ">=1.2.10,<2"
+statsforecast = ">=1.7.6,<2"
 
 [activation.env]
 PYTHONNOUSERSITE = "1"

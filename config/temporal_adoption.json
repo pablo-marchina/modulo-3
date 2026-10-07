@@ -1,0 +1,18 @@
+{
+  "mode": "replacement",
+  "adopted": null,
+  "benchmark_fallback": "stratified_rate",
+  "candidates": ["V6", "V7", "V8"],
+  "leading_candidate": "V8",
+  "shadow_cycles": 3,
+  "rules": {
+    "gate_min_improvement": 0.02,
+    "gate_fraction": 0.6666666667,
+    "adoption_min_ci_lower": 0.01,
+    "adoption_min_win_rate": 0.5,
+    "gain_concentration_bound": 0.73,
+    "adoption_windows_reproduced": [2, 3],
+    "same_sign_on_final": true
+  },
+  "note": "Adoption parameters for the mode-B substitution (new model version) with the stratified benchmark as permanent fallback. Frozen with addendum 05; applied only on the clean 2026 final by src/temporal/adopt.py."
+}

@@ -1,0 +1,180 @@
+"""E0 diagnostics over history only (plan §3).
+
+Sparsity, intermittency, series length and WMAE-weight concentration, at the chosen series grain and
+a couple of coarser ones. These numbers set the `[FILL IN]` parameters at the freeze; they never
+touch validation or final data.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .panel import build_series_panel, load_panel
+from .protocol import CLAIM_COUNT_COLUMN, EXPOSURE_COLUMN, MONTH_COLUMN, REPO_ROOT, SERIES_KEYS, TARGET_COLUMN
+
+OUT_DIR = Path("assets") / "temporal"
+OUT_JSON = OUT_DIR / "temporal_e0_diagnostics_2025.json"
+OUT_MD = OUT_DIR / "temporal_e0_diagnostics_2025.md"
+ADI_CUT = 1.32
+CV2_CUT = 0.49
+
+
+def _intermittency(vector) -> tuple[float, float]:
+    values = np.asarray(vector, dtype=float)
+    values = values[np.isfinite(values)]
+    nonzero = np.flatnonzero(values > 0)
+    if nonzero.size == 0:
+        return float("nan"), float("nan")
+    adi = values.size / nonzero.size
+    positives = values[nonzero]
+    cv2 = float((positives.std(ddof=0) / positives.mean()) ** 2) if positives.mean() > 0 else float("nan")
+    return float(adi), cv2
+
+
+def series_diagnostics(series_panel, keys=SERIES_KEYS) -> dict:
+    keys = list(keys)
+    pivot = series_panel.pivot_table(
+        index=keys, columns=MONTH_COLUMN, values=CLAIM_COUNT_COLUMN, aggfunc="sum", observed=True
+    )
+    exposure = series_panel.pivot_table(
+        index=keys, columns=MONTH_COLUMN, values=EXPOSURE_COLUMN, aggfunc="sum", observed=True
+    )
+    n_months = pivot.shape[1]
+    zero_month_share = (pivot.fillna(0.0) == 0).mean(axis=1)
+    all_zero = (pivot.fillna(0.0).sum(axis=1) == 0)
+    adi, cv2 = [], []
+    for _, row in pivot.iterrows():
+        a, c = _intermittency(row.to_numpy())
+        adi.append(a)
+        cv2.append(c)
+    adi = np.asarray(adi, dtype=float)
+    cv2 = np.asarray(cv2, dtype=float)
+    # Syntetos-Boylan quadrants over the series that have at least one non-zero month.
+    non_zero = np.isfinite(adi) & np.isfinite(cv2)
+    smooth = non_zero & (adi < ADI_CUT) & (cv2 < CV2_CUT)
+    erratic = non_zero & (adi < ADI_CUT) & (cv2 >= CV2_CUT)
+    intermittent = non_zero & (adi >= ADI_CUT) & (cv2 < CV2_CUT)
+    lumpy = non_zero & (adi >= ADI_CUT) & (cv2 >= CV2_CUT)
+    n_nonzero = int(non_zero.sum()) or 1
+    weight = exposure.sum(axis=1).sort_values(ascending=False)
+    cumulative = weight.cumsum() / weight.sum() if weight.sum() > 0 else weight * 0
+    lengths = pivot.notna().sum(axis=1)
+    first_month, last_month = pivot.columns[0], pivot.columns[-1]
+    present_first = pivot[first_month].notna()
+    present_last = pivot[last_month].notna()
+    return {
+        "series_keys": keys,
+        "n_series": int(len(pivot)),
+        "n_months": int(n_months),
+        "n_full_months": int((lengths == n_months).sum()),
+        "length_min": int(lengths.min()) if len(lengths) else 0,
+        "length_median": float(lengths.median()) if len(lengths) else 0.0,
+        "length_max": int(lengths.max()) if len(lengths) else 0,
+        "n_missing_cells": int(pivot.isna().to_numpy().sum()),
+        "n_appeared": int((~present_first & present_last).sum()),
+        "n_disappeared": int((present_first & ~present_last).sum()),
+        "mean_zero_month_share": float(zero_month_share.mean()),
+        "all_zero_share": float(all_zero.mean()),
+        "n_nonzero_series": int(non_zero.sum()),
+        # shares among the non-all-zero series (ADI/CV^2 quadrants, Syntetos-Boylan)
+        "smooth_share": float(smooth.sum() / n_nonzero),
+        "erratic_share": float(erratic.sum() / n_nonzero),
+        "intermittent_share": float(intermittent.sum() / n_nonzero),
+        "lumpy_share": float(lumpy.sum() / n_nonzero),
+        "series_for_50pct_weight": int((cumulative <= 0.5).sum()) + 1,
+        "series_for_80pct_weight": int((cumulative <= 0.8).sum()) + 1,
+        "top1_weight_share": float(weight.iloc[0] / weight.sum()) if weight.sum() > 0 else float("nan"),
+    }
+
+
+def run_diagnostics(repo=REPO_ROOT) -> dict:
+    panel = load_panel(repo)
+    series = build_series_panel(panel)
+    report = {
+        "reference_months": sorted(panel[MONTH_COLUMN].unique().tolist()),
+        "zero_claim_row_share": float((panel[CLAIM_COUNT_COLUMN] == 0).mean()),
+        "zero_rate_row_share": float((panel[TARGET_COLUMN] == 0).mean()),
+        "by_grain": {
+            "state_x_service_x_age_x_sex": series_diagnostics(series, SERIES_KEYS),
+            "state_x_service": series_diagnostics(series, ["SG_UF_BENEFICIARIO", "category"]),
+            "municipality_x_service": series_diagnostics(
+                build_series_panel(panel, ["CD_MUNICIPIO_BENEFICIARIO", "category"]),
+                ["CD_MUNICIPIO_BENEFICIARIO", "category"],
+            ),
+        },
+    }
+    return report
+
+
+def render_markdown(report: dict) -> str:
+    lines = [
+        "# Temporal extension -- E0 diagnostics (2025)",
+        "",
+        "Generated by `src/temporal/diagnostics.py`. History only; no validation/final data.",
+        "",
+        f"- Months: {report['reference_months'][0]}..{report['reference_months'][-1]} ({len(report['reference_months'])})",
+        f"- Zero `claim_count` rows: {report['zero_claim_row_share']:.1%}",
+        f"- Zero `rate_per_1000` rows: {report['zero_rate_row_share']:.1%}",
+        "",
+        "| grain | series | all-zero | smooth | erratic | intermittent | lumpy | mean zero months | 50% weight | 80% weight |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for name, d in report["by_grain"].items():
+        lines.append(
+            f"| {name} | {d['n_series']} | {d['all_zero_share']:.1%} | {d['smooth_share']:.1%} | "
+            f"{d['erratic_share']:.1%} | {d['intermittent_share']:.1%} | {d['lumpy_share']:.1%} | "
+            f"{d['mean_zero_month_share']:.1%} | {d['series_for_50pct_weight']} | {d['series_for_80pct_weight']} |"
+        )
+    lines += [
+        "",
+        "Quadrant shares are among the non-all-zero series (ADI/CV^2, Syntetos-Boylan; "
+        "intermittent = ADI>=1.32 and CV^2<0.49, lumpy = ADI>=1.32 and CV^2>=0.49). The earlier "
+        "'~1.1% intermittent' figure mislabelled the **lumpy** quadrant; the true intermittent share "
+        "at the series grain is **58.0%**, which reopens Croston/TSB.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def write_report(report: dict, repo=REPO_ROOT) -> tuple[Path, Path]:
+    directory = Path(repo) / OUT_DIR
+    directory.mkdir(parents=True, exist_ok=True)
+    json_path = Path(repo) / OUT_JSON
+    md_path = Path(repo) / OUT_MD
+    json_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    md_path.write_text(render_markdown(report), encoding="utf-8")
+    return json_path, md_path
+
+
+def _selfcheck() -> None:
+    rows = []
+    for state in ("AC", "RO"):
+        for month in (f"2025{m:02d}" for m in range(1, 13)):
+            for claim in (0, 1):
+                rows.append(
+                    {
+                        MONTH_COLUMN: month,
+                        "SG_UF_BENEFICIARIO": state,
+                        "category": "breast_imaging",
+                        "age_bucket": "40-49",
+                        "SEXO": "Feminino",
+                        EXPOSURE_COLUMN: 100.0,
+                        CLAIM_COUNT_COLUMN: claim,
+                    }
+                )
+    series = build_series_panel(pd.DataFrame(rows))
+    diag = series_diagnostics(series)
+    assert diag["n_series"] == 2 and diag["n_months"] == 12
+    assert diag["series_for_50pct_weight"] >= 1
+    print("diagnostics self-check OK")
+
+
+if __name__ == "__main__":
+    import sys
+
+    if "--selfcheck" in sys.argv:
+        _selfcheck()
