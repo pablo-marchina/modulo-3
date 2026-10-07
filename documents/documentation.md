@@ -21,7 +21,7 @@ One of the company's central strategic challenges concerns estimating the potent
 ## <a name="c2"></a>2. Objectives and Justification
 ### 2.1 Objectives
 
-**General objective.** Estimate, from historical ANS data, the potential number of patients who will need specialized healthcare technologies among health insurance operators that are not vertically integrated with the provider network, closing the visibility gap Daiichi Sankyo already resolves for vertically integrated operators through direct data access.
+**General objective.** Estimate, from historical ANS data, the claims-based utilization proxy for specialized healthcare technologies among health insurance operators that are not vertically integrated with the provider network, closing the visibility gap Daiichi Sankyo already resolves for vertically integrated operators through direct data access.
 
 **Specific objectives**, as defined in the project's assignment term:
 1. Structure and clean the relevant ANS datasets (TISS claims, beneficiary demographics, TUSS terminology) and identify correlations between patient profile (sex, age), geography, and service utilization.
