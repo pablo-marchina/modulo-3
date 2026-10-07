@@ -36,15 +36,15 @@ The team develops an estimator of potential demand for specialized healthcare se
 
 TISS records billed claims, not identified unique patients, so a literal one-claim-to-one-patient count cannot be defended (risk **R02**, Section 4.1.5.4). Consistent with R02's own contingency plan, the target is `rate_per_1000`: the number of distinct healthcare events billed for a profile, divided by the active beneficiary links of its municipality, age and sex cell (one exposure value shared by the five services) and multiplied by 1,000. It is a claims-based utilization proxy for demand. The deliverable reports it, and the expected number of events it implies for a given exposure (`rate_per_1000 / 1000 x exposure`), as a relative demand and potential index. It is never reported as a count of patients. Exposure is the number of active medical-plan beneficiary links living in the municipality, so the estimate is tied to where beneficiaries live and not to where the provider is.
 
-##### At what grain
+#### At what grain
 
 The model works at the grain of beneficiary municipality x service x age bucket x sex. The five services are breast imaging, biopsy and diagnostics, radiotherapy, hormonal and targeted therapy, and other procedures; the age buckets are under 40, 40-49, 50-59, 60-69, 70 and over, and unknown. The July 2025 reference table covers 450 North Region municipalities, 357 of them used for development and 93 held out by a deterministic split, and every profile with positive exposure stays in the table even when it has no billed event.
 
-###### How the final model is chosen
+#### How the final model is chosen
 
-The candidates are a transparent stratified-rate table, which serves as the benchmark, and five tuned classical models (Poisson Regression, Decision Tree, Random Forest, HGB-Poisson and Gradient Boosting), plus one champion from a classical-learners-only automatic search. The held-out municipalities were already used once in the model comparison of Section 4.4, so they cannot choose the final model. The final model is therefore chosen by a pre-registered, one-shot out-of-time test on the months August to December 2025. The candidates, the fit scope, the metric, the decision rule and its numeric margin were committed before any of those months was scored (`assets/final_model/preregistration_art8.json`), and the test is scored once. Section 4.5 reports the evaluation and the choice; the test confirmed the stratified-rate table as the final model.
+The candidates are a transparent stratified-rate table, which serves as the benchmark, and five tuned classical models (Poisson Regression, Decision Tree, Random Forest, HGB-Poisson and Gradient Boosting), plus one champion from a classical-learners-only automatic search. The held-out municipalities were already used once in the model comparison of Section 4.4, so they cannot choose the final model. The final model is therefore chosen by a pre-registered, one-shot out-of-time test on the months August to December 2025. The candidates, the fit scope, the metric, the decision rule and its numeric margin were committed before any of those months was scored (`assets/final_model/preregistration_art8.json`), and the first run of the test is its official result (a second, disclosed run is reported in §4.5.2). Section 4.5 reports the evaluation and the choice; the test confirmed the stratified-rate table as the final model.
 
-###### What the project delivers
+#### What the project delivers
 
 The MVP delivers three components within the project's 10-week cycle: a structured prediction base (Excel/CSV) listing the estimated rate and expected events per municipality, service, age bucket and sex, with flags that mark where the estimate has little or no training support; a basic interactive dashboard with region and patient-profile filters, fed by the model's output; and documented source code (the Jupyter/Colab notebook `8_final_model.ipynb`) covering the final model, its evaluation and how to use the outputs. The prediction base and `8_final_model.ipynb` are completed once the final model is chosen; the dashboard is built in parallel against the same outputs.
 
@@ -86,11 +86,11 @@ The Deployment phase involves integrating the resulting models into an organizat
 #### 4.1.1. Market and Industry Analysis
 ##### 4.1.1.1 Industry Context
 
-While Daiichi Sankyo focuses heavily on innovation in areas such as Cardiology and Oncology, it faces significant competition from other major global pharmaceutical companies operating in the Brazilian market. Three main competitors in these specific therapeutic areas include Roche, which maintains a dominant presence in oncology treatments and targeted therapies; Novartis, which competes directly with a robust portfolio in both cardiovascular health and oncology; and AstraZeneca, a global powerhouse that aggressively disputes market share in the oncology sector. These companies continuously vie for market access, aiming to integrate their specialized treatments into the coverage networks of Brazilian health insurance operators.
+While Daiichi Sankyo focuses heavily on innovation in areas such as Cardiology and Oncology, it faces significant competition from other major global pharmaceutical companies operating in the Brazilian market. Three main competitors in these specific therapeutic areas include Roche, which maintains a dominant presence in oncology treatments and targeted therapies; Novartis, which competes directly in both cardiovascular health and oncology; and AstraZeneca, which competes for market share in oncology. These companies continuously vie for market access, aiming to integrate their specialized treatments into the coverage networks of Brazilian health insurance operators.
 
 Daiichi Sankyo is a global pharmaceutical company of Japanese origin, with a primary focus on Cardiology and Oncology. In Brazil, its business model relies on supplying these treatments, exporting to the broader Latin American market, and expanding operations through strategic partnerships. Its "Market Access" area works to understand and predict patient demand within health insurance operators, using public data to guide where the company directs resources and commercial effort.
 
-A major trend in the Brazilian supplementary health sector is the shift towards data-driven strategic planning and the use of artificial intelligence to map healthcare consumption. Stakeholders are increasingly abandoning traditional mathematical models in favor of classical Machine Learning techniques to resolve the complexity of demographic, geographic, and infrastructure variables. There is also a strong push to leverage public regulatory data from the ANS (Agência Nacional de Saúde Suplementar), such as the TISS and TUSS datasets, to uncover "hidden demand" within non-vertically-integrated health insurance operators, which lets the industry better anticipate patient volume for specific treatments (like breast cancer protocols) and optimize the allocation of health investments across outpatient and hospital settings.
+A major trend in the Brazilian supplementary health sector is the shift towards data-driven strategic planning and the use of artificial intelligence to map healthcare consumption. Stakeholders are increasingly abandoning traditional mathematical models in favor of classical Machine Learning techniques to resolve the complexity of demographic, geographic, and infrastructure variables. Companies also increasingly use public regulatory data from the ANS (Agência Nacional de Saúde Suplementar), such as the TISS and TUSS datasets, to uncover "hidden demand" within non-vertically-integrated health insurance operators, which lets the industry better anticipate patient volume for specific treatments (like breast cancer protocols) and optimize the allocation of health investments across outpatient and hospital settings.
 
 
 ##### 4.1.1.2 Porter’s Five Forces
@@ -308,19 +308,19 @@ The solution lets Daiichi Sankyo estimate where specialized care is likely to be
 
 Lucas Moreira, Camila Nakamura, and Roberto Alves were chosen because, together, they span the decision lifecycle identified during alignment sessions with Daiichi Sankyo, rather than trying to model every stakeholder. Each represents a point in that lifecycle where data risk, strategic translation, or field adoption tends to break down.
 
-![alt text](<../assets/Lucas Moreira - Profile.png>)
+![alt text](../assets/lucasMoreiraProfile.png)
 
 ###### Lucas Moreira (Data Steward & Senior Commercial Data Analyst): Technical Verification & Governance
 
 Audits feature pipelines (ANS and demographic inputs) and model error distributions, closing the upstream trust gap. Lucas acts as the gatekeeper, ensuring automated operator classifications meet internal compliance and accuracy baselines before outputs reach commercial teams.
 
-![CamilaNakamura](<../assets/Camila Nakamura - Profile.png>)
+![CamilaNakamura](../assets/camilaNakamuraProfile.png)
 
 ###### Camila Nakamura (Product Manager): Tactical Planning & Market Access Strategy
 
 Bridges data insights and resource allocation. Working under time pressure, Camila needs dynamic cohort filtering (state, municipality, age, sex, technology) to evaluate non-vertical operator potential and build market access proposals for Oncology and Cardiology pathways without manual SQL or data-engineering work.
 
-![alt text](<../assets/Roberto Alves - Profile.png>)
+![alt text](../assets/robertoAlvesProfile.png)
 
 ###### Roberto Alves (Marketing & Key Account Strategist): Field Execution & B2B Account Planning
 
@@ -337,9 +337,9 @@ These personas do not operate in a vacuum; they form an operational feedback loo
 ##### Stakeholder Map and Power / Interest Matrix
 A stakeholder map takes the project's stakeholders, a set that also includes the personas above, and organizes them by operational proximity to the platform: core hands-on users, direct internal/field contributors, and the indirect external ecosystem, showing who actually touches the system day to day. A power/interest matrix then reclassifies the same stakeholders by organizational authority versus reliance on the model's output, to determine how much engagement effort each one warrants, from close collaboration to simple monitoring. Together, they turn the persona profiles into a plan for where to focus communication and involvement as the project moves forward.
 
-![circularStakeholderMap](<../assets/Stakeholder Map - Circular.png>)
+![circularStakeholderMap](../assets/stakeholderMapCircular.png)
 
-![PowerInterest](<../assets/Stakeholder Map - Power Interest Matrix.png>)
+![PowerInterest](../assets/stakeholderMapPowerInterestMatrix.png)
 
 
 #### 4.1.7. User Journeys
@@ -1338,7 +1338,7 @@ The test was fixed before any month after July 2025 was scored. `assets/final_mo
 
 - **Fit scope.** Every candidate is fit once on the July 2025 development rows (15,835 rows, 357 municipalities), as in §4.4, and then frozen. Nothing is refit or tuned on any later month.
 - **Candidates.** The stratified rate table is the reference. The challengers are the five frozen §4.4 configurations, read from `decision_rule_preholdout_202507.json`, and one AutoML champion taken from `automl_search_202507.json` as it stood on 2026-09-30.
-- **Test scope.** The test covers the months 202508 to 202512, scored once by `scripts/evaluate_out_of_time_once.py` (`pixi run evaluate-out-of-time`). The primary population is all North Region municipalities, pooled over the months. The development and sealed municipalities are also reported separately, and those subsets do not decide. A month that fails the ANS completeness check is dropped, never filled with zeros.
+- **Test scope.** The test covers the months 202508 to 202512, scored by `scripts/evaluate_out_of_time_once.py` (`pixi run evaluate-out-of-time`), whose first run is the official result. The primary population is all North Region municipalities, pooled over the months. The development and sealed municipalities are also reported separately, and those subsets do not decide. A month that fails the ANS completeness check is dropped, never filled with zeros.
 - **Decision rule.** A challenger replaces the table only if two conditions hold. First, its pooled exposure-weighted MAE is lower than the table's by more than a **margin of 0.040714**. Second, it is strictly lower in at least 4 of the 5 months. The margin is 0.1 times the table's development fold standard deviation (0.4071). It is one fixed bar for every challenger. In §4.4.5, by contrast, each challenger's bar depended on its own fold spread. The pre-registration also records that the AutoML development gain over the table (0.0485) was already known and is larger than this margin.
 
 A second file, `assets/final_model/sensitivity_declaration_art8.json`, was committed on 2026-10-05, before any candidate was scored on Aug–Dec. It declares two additions, both reported next to the decision and neither able to change it: an Aug–Oct sensitivity analysis and a volume diagnostic per state and month. It also discloses why they were added. The claim volume of the test months had already been seen to fall in November and December, although no model had been scored on them.
@@ -1565,7 +1565,7 @@ The project set out to estimate potential demand for specialized oncology care o
 
 **The final model is the stratified rate table.** For each combination of beneficiary state, service category, age bucket and sex, it returns the exposure-weighted mean observed claim rate per 1,000 active beneficiary links. It was chosen by a rule that was written down before the test it decides on (§4.5.2).
 
-- **No challenger beat it in any test.** The table was compared with five tuned machine-learning models and with the champion of an automatic search over nine learners. Three independent tests were run: municipality-grouped development folds (§4.4.5), the sealed municipality holdout (§4.4.5), and five later months, August to December 2025, scored once (§4.5.2). No challenger beat the table by the predeclared margin in any of them.
+- **No challenger beat it in any test.** The table was compared with five tuned machine-learning models and with the champion of an automatic search over nine learners. Three independent tests were run: municipality-grouped development folds (§4.4.5), the sealed municipality holdout (§4.4.5), and five later months, August to December 2025, scored under the pre-registered rule with the first run as the official result (§4.5.2). No challenger beat the table by the predeclared margin in any of them.
 - **The out-of-time test, which decides, confirms it.** Pooled over the five months, the table's exposure-weighted MAE is 0.6652. The closest challengers are the AutoML champion at 0.6688 and HGB-Poisson at 0.6712. Both are worse than the table, and each wins 2 of 5 months against the 4 required (`assets/final_model/final_model_decision_art8.md`).
 - **The challengers' ranking was unstable.** The challenger order changed from one test to the next, while the table stayed first or within the tie band every time. The AutoML champion had the largest development advantage (1.0538 against 1.1023), and that advantage did not hold out of time.
 
@@ -1589,7 +1589,7 @@ Age bucket and treatment-stage category are associated.
 - Across all 25,961 events with a usable age: chi² = 870.24, 16 degrees of freedom, p = 6.37 × 10⁻¹⁷⁵, V = 0.0915. The screening share falls in every age bucket, from 99.01% under 40 to 87.38% at 70 and over [36].
 - **Final-model evidence.** The final model stratifies on age bucket. In the feature-ablation study of §4.4.6, removing age raises the exposure-weighted MAE by +67.20% on average and worsens all five candidate families. It ranks third of four attributes, after service category (+220.29%) and sex (+106.23%) (`assets/model_comparison/results/feature_ablation_by_group.md`). The out-of-time test chose the same model as the July comparison, so these figures stand.
 
-##### H2, accepted narrowly
+#### H2, accepted narrowly
 
 The North Region's claim rate is lower than the comparison sample's, and the difference is not sampling noise.
 
@@ -1598,7 +1598,7 @@ The North Region's claim rate is lower than the comparison sample's, and the dif
 - The INCA incidence gap for the same comparison, 1.65× [32], is context only. It measures cases per 100,000 women, not claims per consultation, and no test here separates demand from network density, coding practice or plan mix.
 - **Final-model evidence.** The final model covers the North only, so this contrast is not a model input. Within the North, the beneficiary state is the attribute the models rely on least: removing it raises MAE by +8.35% on average and worsens four of the five families. Out of time, the table over-predicts every state, but unevenly, from 1.14× in Pará to 2.46× in Acre (§4.5.2). That is a calibration finding about the test months, not evidence for or against H2.
 
-###### H3, accepted as an association
+#### H3, accepted as an association
 
 The non-screening share of events differs by operator modality, in the direction the premise predicts. It is 0.58% for `Not integrated` (9 of 1,558 events), 1.56% for `Mixed / indeterminate` (291 of 18,619) and 9.95% for `Plausibly integrated` (576 of 5,790).
 
