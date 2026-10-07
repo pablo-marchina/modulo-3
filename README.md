@@ -40,7 +40,7 @@ The project delivers three things: a prediction base, a spreadsheet with the exp
 
 ## 🎥 Demo Video
 
-The demo video (up to 2 minutes, narrated and subtitled) is on YouTube: https://youtu.be/pL60qyPZt9U
+The demo video (up to 2 minutes, narrated and subtitled) is on YouTube: [https://youtu.be/pL60qyPZt9U](https://youtu.be/pL60qyPZt9U).
 
 
 The dashboard is live at https://g03-dashboard.vercel.app. It opens in any browser, on a computer or a phone, and requires a team login: accounts are created by the team (`dashboard-create-user`), with no public signup. The two-minute demo path is in `dashboard/DEMO.md`, and screenshots of every view are in `assets/dashboard/screenshots/`.
