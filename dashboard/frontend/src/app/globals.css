@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+}
+
+/*
+ * Pathways palette, aligned with the partner's corporate blue. Blue marks what the user can act on
+ * and the model's estimates; green marks what was counted in the data and checks that passed.
+ */
+@theme {
+  --color-brand-50: #eef4fb;
+  --color-brand-100: #d6e6f5;
+  --color-brand-200: #b3cfeb;
+  --color-brand-600: #1a66b0;
+  --color-brand-700: #0056a4;
+  --color-brand-800: #00468a;
+  --color-brand-900: #0b2540;
+
+  --color-accent-50: #eef6ed;
+  --color-accent-200: #c4dcc1;
+  --color-accent-600: #4a8a45;
+  --color-accent-700: #3e7a3a;
+  --color-accent-800: #2f5f2c;
+  --color-accent-900: #1f3f1d;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/*
+ * The one card surface every view uses: a hairline border and a soft two-layer shadow, so blocks read
+ * as separate without a heavy frame competing with the numbers inside them.
+ */
+@utility surface {
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-slate-200) 85%, transparent);
+  background-color: var(--color-white);
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 4px 12px -6px rgb(15 23 42 / 0.06);
+}

@@ -1,7 +1,7 @@
-# Predictive Model Documentation - Inteli
+# Predictive Model of Potential Patient Demand: Documentation - Inteli
 
-## Pathways
-Anna Castellini, Leonardo Blagevitch, Guilherme Nunes, Maria Clara Bosschart, Matheus Almeida, Oscar Luiggi, Pablo Marchina e Victoria Garcia.
+## Pathways - Group 03
+Anna Castellini, Leonardo Blagevitch, Guilherme Nunes, Maria Clara Bosschart, Matheus Almeida, Oscar Luiggi, Pablo Marchina and Victoria Garcia.
 
 ## Table of Contents
 [1. Introduction](#1-introduction)
@@ -21,7 +21,7 @@ One of the company's central strategic challenges concerns estimating the potent
 ## <a name="c2"></a>2. Objectives and Justification
 ### 2.1 Objectives
 
-**General objective.** Estimate, from historical ANS data, the potential number of patients who will need specialized healthcare technologies among health insurance operators that are not vertically integrated with the provider network, closing the visibility gap Daiichi Sankyo already resolves for vertically integrated operators through direct data access.
+**General objective.** Estimate, from historical ANS data, the claims-based utilization proxy for specialized healthcare technologies among health insurance operators that are not vertically integrated with the provider network, closing the visibility gap Daiichi Sankyo already resolves for vertically integrated operators through direct data access.
 
 **Specific objectives**, as defined in the project's assignment term:
 1. Structure and clean the relevant ANS datasets (TISS claims, beneficiary demographics, TUSS terminology) and identify correlations between patient profile (sex, age), geography, and service utilization.
@@ -30,17 +30,31 @@ One of the company's central strategic challenges concerns estimating the potent
 
 ### 2.2 Proposed Solution
 
-The team will develop a Machine Learning predictive model that estimates potential patient demand for specialized healthcare technologies among non-vertically-integrated operators, combining ANS/TISS claims data with the partner's own market-share exports. The clinical scope is narrowed to oncology, specifically the breast cancer treatment journey, and the geographic scope of the MVP to Brazil's North Region, as detailed in Section 4.1.3.
+The team develops an estimator of potential demand for specialized healthcare services among non-vertically-integrated operators, built from ANS/TISS claims data and the ANS beneficiary census. A transparent stratified-rate table is the reference, and classical Machine Learning models are compared against it. The partner's market-share exports are confidential and are not a model input. The clinical scope is narrowed to oncology, specifically the breast cancer treatment journey, and the geographic scope of the MVP to Brazil's North Region (the seven states AC, AM, AP, PA, RO, RR and TO), as detailed in Section 4.1.3.
 
-TISS records billed claims, not identified unique patients, so a literal one-claim-to-one-patient count cannot be defended (risk **R02**, Section 4.1.5.4). Consistent with R02's own contingency plan, the model's actual target is `demand_rate`, a claims-based rate per stratum (claim events per 1,000 active beneficiaries, Section 4.3(a)), which the deliverable reports as a relative demand/potential index rather than a literal patient count.
+#### What the model predicts
 
-The MVP delivers three components within the project's 10-week cycle: a structured prediction base (Excel/CSV) listing the estimated demand index per specialized service and region; a basic interactive dashboard with region and patient-profile filters, fed by the model's output; and documented source code (Jupyter/Colab notebooks) covering data treatment, exploratory analysis, and model evaluation metrics.
+TISS records billed claims, not identified unique patients, so a literal one-claim-to-one-patient count cannot be defended (risk **R02**, Section 4.1.5.4). Consistent with R02's own contingency plan, the target is `rate_per_1000`: the number of distinct healthcare events billed for a profile, divided by the active beneficiary links of its municipality, age and sex cell (one exposure value shared by the five services) and multiplied by 1,000. It is a claims-based utilization proxy for demand. The deliverable reports it, and the expected number of events it implies for a given exposure (`rate_per_1000 / 1000 x exposure`), as a relative demand and potential index. It is never reported as a count of patients. Exposure is the number of active medical-plan beneficiary links living in the municipality, so the estimate is tied to where beneficiaries live and not to where the provider is.
+
+#### At what grain
+
+The model works at the grain of beneficiary municipality x service x age bucket x sex. The five services are breast imaging, biopsy and diagnostics, radiotherapy, hormonal and targeted therapy, and other procedures; the age buckets are under 40, 40-49, 50-59, 60-69, 70 and over, and unknown. The July 2025 reference table covers 450 North Region municipalities, 357 of them used for development and 93 held out by a deterministic split, and every profile with positive exposure stays in the table even when it has no billed event.
+
+#### How the final model is chosen
+
+The candidates are a transparent stratified-rate table, which serves as the benchmark, and five tuned classical models (Poisson Regression, Decision Tree, Random Forest, HGB-Poisson and Gradient Boosting), plus one champion from a classical-learners-only automatic search. The held-out municipalities were already used once in the model comparison of Section 4.4, so they cannot choose the final model. The final model is therefore chosen by a pre-registered, one-shot out-of-time test on the months August to December 2025. The candidates, the fit scope, the metric, the decision rule and its numeric margin were committed before any of those months was scored (`assets/final_model/preregistration_art8.json`), and the first run of the test is its official result (a second, disclosed run is reported in §4.5.2). Section 4.5 reports the evaluation and the choice; the test confirmed the stratified-rate table as the final model.
+
+#### What the project delivers
+
+The MVP delivers three components within the project's 10-week cycle: a structured prediction base (Excel/CSV) listing the estimated rate and expected events per municipality, service, age bucket and sex, with flags that mark where the estimate has little or no training support; a basic interactive dashboard with region and patient-profile filters, fed by the model's output; and documented source code (the Jupyter/Colab notebook `8_final_model.ipynb`) covering the final model, its evaluation and how to use the outputs. The prediction base and `8_final_model.ipynb` were completed after the final model was chosen (§4.5), and the dashboard was built in parallel against the same outputs.
 
 ### 2.3 Justification
 
-The classical ML approach (Regression, Decision Tree, Random Forest) is required by the project's assignment term rather than chosen freely, but it also fits the actual decision-making context described in Section 4.1.4's personas: commercial stakeholders such as Roberto (Marketing Specialist) need rankings they can act on without understanding the model itself, while data stewards such as Lucas need to defend the model's output to non-technical leadership. Tree-based and regression models keep that explanation tractable in a way a deep learning model would not, without giving up the predictive power the task needs.
+The classical ML approach (Regression, Decision Tree, Random Forest) is required by the project's assignment term rather than chosen freely, but it also fits the actual decision-making context described in Section 4.1.6's personas: commercial stakeholders such as Roberto (Marketing Specialist) need rankings they can act on without understanding the model itself, while data stewards such as Lucas need to defend the model's output to non-technical leadership. Tree-based and regression models keep that explanation tractable in a way a deep learning model would not, without giving up the predictive power the task needs. The automatic search is restricted to classical learners (no deep learning), so it widens the search for a better model without leaving that constraint.
 
-The clinical scope narrows to breast cancer at the partner's own suggestion, given the clinical and strategic relevance of that patient journey, using the Brazilian Society of Clinical Oncology's treatment guidelines as the clinical reference [4]. The North Region MVP lets the team validate the full pipeline, from ANS/TISS ingestion through a trained model to a working dashboard, against one region's market-share data before deciding whether to extend geographic coverage.
+The clinical scope narrows to breast cancer at the partner's own suggestion, given the clinical and strategic relevance of that patient journey, using the Brazilian Society of Clinical Oncology's treatment guidelines as the clinical reference [4]. The North Region MVP lets the team validate the full pipeline, from ANS/TISS ingestion through a trained model to a working dashboard, against one region before deciding whether to extend geographic coverage. The municipality grain gives the partner a result at the level where a service is actually located and where a decision to expand access is made, which a state-level figure would hide.
+
+The out-of-time test is the design choice that most needs defending. A model that is tuned on the same held-out data it is later judged on cannot be trusted, and the project's held-out municipalities had already been used once. Writing the rule down before scoring, scoring once, and keeping the simple rate table as the default unless a challenger clearly beats it means a more complex model is chosen only when the evidence supports it, and not because it looks better in one comparison.
 
 If successful, the model turns raw ANS data into actionable predictive intelligence: it lets Daiichi Sankyo anticipate demand in the non-vertically-integrated market with statistical evidence rather than manual estimation, supporting the strategic access-expansion and resource-allocation decisions described in Section 4.1.3's success criteria.
 
@@ -72,28 +86,28 @@ The Deployment phase involves integrating the resulting models into an organizat
 #### 4.1.1. Market and Industry Analysis
 ##### 4.1.1.1 Industry Context
 
-While Daiichi Sankyo focuses heavily on innovation in areas such as Cardiology and Oncology, it faces significant competition from other major global pharmaceutical companies operating in the Brazilian market. Three main competitors in these specific therapeutic areas include Roche, which maintains a dominant presence in oncology treatments and targeted therapies; Novartis, which competes directly with a robust portfolio in both cardiovascular health and oncology; and AstraZeneca, a global powerhouse that aggressively disputes market share in the oncology sector. These companies continuously vie for market access, aiming to integrate their specialized treatments into the coverage networks of Brazilian health insurance operators.
+While Daiichi Sankyo focuses heavily on innovation in areas such as Cardiology and Oncology, it faces significant competition from other major global pharmaceutical companies operating in the Brazilian market. Three main competitors in these specific therapeutic areas include Roche, which maintains a dominant presence in oncology treatments and targeted therapies; Novartis, which competes directly in both cardiovascular health and oncology; and AstraZeneca, which competes for market share in oncology. These companies continuously vie for market access, aiming to integrate their specialized treatments into the coverage networks of Brazilian health insurance operators.
 
 Daiichi Sankyo is a global pharmaceutical company of Japanese origin, with a primary focus on Cardiology and Oncology. In Brazil, its business model relies on supplying these treatments, exporting to the broader Latin American market, and expanding operations through strategic partnerships. Its "Market Access" area works to understand and predict patient demand within health insurance operators, using public data to guide where the company directs resources and commercial effort.
 
-A major trend in the Brazilian supplementary health sector is the shift towards data-driven strategic planning and the use of artificial intelligence to map healthcare consumption. Stakeholders are increasingly abandoning traditional mathematical models in favor of classical Machine Learning techniques to resolve the complexity of demographic, geographic, and infrastructure variables. There is also a strong push to leverage public regulatory data from the ANS (Agência Nacional de Saúde Suplementar), such as the TISS and TUSS datasets, to uncover "hidden demand" within non-vertically-integrated health insurance operators, which lets the industry better anticipate patient volume for specific treatments (like breast cancer protocols) and optimize the allocation of health investments across outpatient and hospital settings.
+A major trend in the Brazilian supplementary health sector is the shift towards data-driven strategic planning and the use of artificial intelligence to map healthcare consumption. Stakeholders are increasingly abandoning traditional mathematical models in favor of classical Machine Learning techniques to resolve the complexity of demographic, geographic, and infrastructure variables. Companies also increasingly use public regulatory data from the ANS (Agência Nacional de Saúde Suplementar), such as the TISS and TUSS datasets, to uncover "hidden demand" within non-vertically-integrated health insurance operators, which lets the industry better anticipate patient volume for specific treatments (like breast cancer protocols) and optimize the allocation of health investments across outpatient and hospital settings.
 
 
 ##### 4.1.1.2 Porter’s Five Forces
 
-##### Competitive rivalry (High, but geographically uneven):
+###### Competitive rivalry (High, but geographically uneven):
 The national operator market is characterized as competitive, and the consolidation trend underway since 2006 has not yet pushed the largest regional markets into even moderate concentration [8]. This competitiveness, however, is not uniform: Amapá is the state with the fewest plan options and the highest concentration, and Belo Horizonte sits at the threshold between highly competitive and moderately concentrated [8]. Rivalry is most intense between two distinct operator profiles: vertically-integrated giants, such as Hapvida/NotreDame Intermédica, which has more than 15 million beneficiaries and surpassed 815 owned facilities in 2025 [9], or the Unimed System, with more than 20 million beneficiaries and 38% national market share [10], and smaller, non-vertically-integrated operators, which are financially more fragile, 45% of operators with fewer than one million beneficiaries ended 2025 at a loss [9].
 
-##### Bargaining power of suppliers (Moderate to High):
+###### Bargaining power of suppliers (Moderate to High):
 For a non-vertically-integrated operator, "suppliers" are the hospitals, labs, and credentialed networks it depends on without owning them. Hospitals have been restricting credentialing and reducing coverage terms with operators in recent years, which led hospital groups such as Kora, in Vitória, to launch their own operators rather than remain dependent on operator contracts [11]. This "reverse" verticalization, with hospitals taking on the operator role themselves, increases the bargaining power of the provider link specifically over operators without their own network, the target segment of the predictive model.
 
-##### Bargaining power of buyers (Moderate, and rising):
+###### Bargaining power of buyers (Moderate, and rising):
 On one hand, regulatory and judicial pressure functions as a proxy for beneficiary power: assistance-related complaints made up 80.8% of ANS NIP complaints recorded between January and October 2025, and lawsuits against operators accelerated between 2020 and 2024 [12]. On the other, the sector's record profitability in 2025, with a total revenue of 391.6 billion Brazilian Reais and net profit of 24.4 billion Brazilian Reais, with an ROE of 16.4% [13], suggests this power has not yet meaningfully compressed margins at the top of the market. Profit concentration is telling: three of the largest operators captured nearly half of the sector's aggregate profit [13], which shows that smaller, non-vertically-integrated operators have thinner margins and less capacity to absorb utilization shocks, making demand forecasting more critical, not less, for this segment.
 
-##### Threat of substitutes (Moderate):
+###### Threat of substitutes (Moderate):
 The most direct substitute to the traditional operator-intermediation model is the health plan launched directly by hospitals, such as Kora [11], Hospital Sagrada Família, and Rede [11], which capture the beneficiary directly without needing an intermediary operator. SUS (the public system) remains a structural backstop substitute, though it's less preferred by those who can afford private coverage. This substitution risk hits non-vertically-integrated operators asymmetrically, since the market's own largest players are the ones building the vertically-integrated substitute.
 
-##### Threat of new entrants (Low to Moderate):
+###### Threat of new entrants (Low to Moderate):
 Regulatory barriers are significant: operators must meet ANS capital reserve and financial guarantee requirements, which have become harder for small companies to satisfy, accelerating their exit from the market [8]. Capital intensity also raises the barrier, especially given the verticalization trend, which requires hospital and lab infrastructure investment that a new entrant can hardly replicate [14]. The main entry threat, however, doesn't come from new traditional operators, but from providers (hospitals) migrating into the operator model themselves [11].
 
 
@@ -131,19 +145,19 @@ The project uses two primary sources of data. First, it uses public data from th
 ##### The proposed solution
 
 
-To address the challenge of estimating patient demand in non-vertically integrated structures, the project develops a machine-learning predictive model that estimates potential demand for specialized healthcare technologies, with an initial clinical scope focused on oncology and the breast-cancer treatment journey.
+To address the challenge of estimating potential demand for specialized care in non-vertically integrated structures, the project develops a machine-learning predictive model that estimates claims-based utilization of specialized healthcare services (billed events per 1,000 beneficiaries) as a proxy for that demand, with an initial clinical scope focused on oncology and the breast-cancer treatment journey.
 
 
 ##### How it will be used
 
 
-The project produces a dashboard fed by structured data files (Excel/CSV) generated by the model, listing estimated demand by specialized service and region. The application, designed for decision-makers within Daiichi Sankyo's Market Access and Pricing teams, provides data-backed statistical evidence for negotiations with hospitals and healthcare providers and helps prioritize commercial efforts where estimated demand is highest.
+The project produces a dashboard fed by structured data files (Excel/CSV) generated by the model, listing estimated utilization by specialized service and region. The application, designed for decision-makers within Daiichi Sankyo's Market Access and Pricing teams, provides data-backed statistical evidence for negotiations with hospitals and healthcare providers and helps prioritize commercial efforts where estimated utilization is highest.
 
 
 ##### The benefits
 
 
-The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated market, so strategic and marketing decisions can be supported by real evidence rather than guesswork.
+The solution lets Daiichi Sankyo estimate where specialized care is likely to be used in the non-vertically-integrated market, so strategic and marketing decisions can rest on evidence from claims data rather than guesswork.
 
 
 ##### The success criteria
@@ -182,9 +196,9 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 
  &emsp;Her main desire is to uncover hidden patient demand in non-vertical operators before competitors do, maximizing access to innovative therapies and technologies while optimizing return on investment (ROI). She wants commercial strategies grounded in transparent, repeatable demand modeling built on official ANS data, not subjective impressions or stale reports, and needs clear, evidence-based proposals and opportunity score matrices to present to the executive committee.
 
- &emsp;The predictive model offers dashboards that can be filtered dynamically by state, municipality, sex, age group, operator, or technology, generating heatmaps and opportunity rankings; the workflow supports weekly use through executive dashboards, scenario modeling, and exportable strategic summaries for regional budget allocation and market-access proposals. This lets her make proactive, data-backed decisions using dynamic demand estimates generated by classical ML algorithms that infer patient volume from regional demographic profiles.
+ &emsp;The predictive model offers dashboards that can be filtered dynamically by state, municipality, sex, age group, operator, or technology, generating heatmaps and opportunity rankings; the workflow supports weekly use through executive dashboards, scenario modeling, and exportable strategic summaries for regional budget allocation and market-access proposals. This lets her make proactive, data-backed decisions using utilization estimates from classical ML models trained on regional demographic profiles.
 
- &emsp;The predictive demand models let her see through the lack of visibility in non-vertical operators, showing exactly where specialized technologies are needed most to expand patient access, a defensible way to point commercial resources at where the real demand is.
+ &emsp;The predictive models give her visibility into non-vertical operators by estimating where specialized care is most likely to be used, a defensible starting point for directing commercial resources and expanding patient access.
 
 ##### Persona 3: Marketing and Key Account Strategist
 
@@ -294,19 +308,19 @@ The solution lets Daiichi Sankyo predict demand in the non-vertically-integrated
 
 Lucas Moreira, Camila Nakamura, and Roberto Alves were chosen because, together, they span the decision lifecycle identified during alignment sessions with Daiichi Sankyo, rather than trying to model every stakeholder. Each represents a point in that lifecycle where data risk, strategic translation, or field adoption tends to break down.
 
-<img src="../assets/lucasMoreira.png">
+![alt text](../assets/lucasMoreiraProfile.png)
 
 ###### Lucas Moreira (Data Steward & Senior Commercial Data Analyst): Technical Verification & Governance
 
 Audits feature pipelines (ANS and demographic inputs) and model error distributions, closing the upstream trust gap. Lucas acts as the gatekeeper, ensuring automated operator classifications meet internal compliance and accuracy baselines before outputs reach commercial teams.
 
-<img src="../assets/camilaNakamura.png">
+![CamilaNakamura](../assets/camilaNakamuraProfile.png)
 
 ###### Camila Nakamura (Product Manager): Tactical Planning & Market Access Strategy
 
 Bridges data insights and resource allocation. Working under time pressure, Camila needs dynamic cohort filtering (state, municipality, age, sex, technology) to evaluate non-vertical operator potential and build market access proposals for Oncology and Cardiology pathways without manual SQL or data-engineering work.
 
-<img src="../assets/robertoAlves.png">
+![alt text](../assets/robertoAlvesProfile.png)
 
 ###### Roberto Alves (Marketing & Key Account Strategist): Field Execution & B2B Account Planning
 
@@ -323,9 +337,9 @@ These personas do not operate in a vacuum; they form an operational feedback loo
 ##### Stakeholder Map and Power / Interest Matrix
 A stakeholder map takes the project's stakeholders, a set that also includes the personas above, and organizes them by operational proximity to the platform: core hands-on users, direct internal/field contributors, and the indirect external ecosystem, showing who actually touches the system day to day. A power/interest matrix then reclassifies the same stakeholders by organizational authority versus reliance on the model's output, to determine how much engagement effort each one warrants, from close collaboration to simple monitoring. Together, they turn the persona profiles into a plan for where to focus communication and involvement as the project moves forward.
 
-<img src="../assets/circularStakeholderMap.png">
+![circularStakeholderMap](../assets/stakeholderMapCircular.png)
 
-<img src="../assets/powerInterestMatrix.jpeg">
+![PowerInterest](../assets/stakeholderMapPowerInterestMatrix.png)
 
 
 #### 4.1.7. User Journeys
@@ -415,7 +429,7 @@ Roberto receives the demand tables produced by the analytics team, in Excel and 
 Emotion: neutral start with underlying impatience. He knows the cycle will begin with work that is not his own.
 
 ##### Phase 2: INTERPRET
-This is where the journey breaks. Roberto opens the file and finds every account labelled high priority, which makes the label meaningless as a decision tool. He skips over the model metrics, since feature weights and error margins mean nothing to him and no plain-language equivalent is provided, and falls back on proxies he can understand, such as operator size, existing relationship and last year's results. The consequence is that he ends up reading the data through intuition and history rather than through the model.
+This is where the journey breaks. Roberto opens the file and finds every account labeled high priority, which makes the label meaningless as a decision tool. He skips over the model metrics, since feature weights and error margins mean nothing to him and no plain-language equivalent is provided, and falls back on proxies he can understand, such as operator size, existing relationship and last year's results. The consequence is that he ends up reading the data through intuition and history rather than through the model.
 
 Emotion: frustration. The instrument built to guide his decision is the one part of the material he cannot use.
 
@@ -456,7 +470,7 @@ Emotion: growing confidence. The classification no longer depends on his memory 
 The standardized base built here feeds directly into Camila's Gather phase, replacing the fragmented regional counts she has to assemble herself today.
 
 ##### Phase 3: REVIEW
-Lucas runs the demand estimate and explores it by state, municipality, age band, and sex, comparing scenarios before choosing which numbers to take forward. The system applies interpretable classical models (regression, decision trees) and returns the estimate with its error metrics, displaying in plain language the variables that drove each score, addressing his pain of executives treating predictive models as an unexplainable "black box."
+Lucas runs the utilization estimate and explores it by state, municipality, age band, and sex, comparing scenarios before choosing which numbers to take forward. The system applies interpretable classical models (regression, decision trees) and returns the estimate with its error metrics, displaying in plain language the variables that drove each score, addressing his pain of executives treating predictive models as an unexplainable "black box."
 
 Emotion: engagement. He's finally doing analytical work instead of spreadsheet work.
 
@@ -478,41 +492,43 @@ This closes the loop by feeding Roberto's Gather phase: the prioritized list arr
 
 #### 4.1.8. Privacy Policy
 
-**Project:** TAPI – Predictive Model of Potential Patient Demand (Group 03)
+**Project:** TAPI: Predictive Model of Potential Patient Demand (Pathways, Group 03)
 
 **1. General Information**
 
-This privacy policy explains how the TAPI project, developed by Group 03 in partnership with Daiichi Sankyo, processes the data used during the operation of the solution. It complies with Law No. 13.709/2018 – LGPD [22]. The project is academic in nature and aims to develop a Machine Learning predictive model and an interactive dashboard to estimate the potential demand for specialized healthcare services among patients covered by non-vertically integrated health insurance operators, with an initial clinical scope focused on oncology and the breast cancer treatment journey, developed within the Artificial Intelligence module at Inteli.
+This privacy policy explains how the TAPI project, developed by Group 03 (Pathways) in partnership with Daiichi Sankyo, processes the data used by the solution. It complies with Law No. 13.709/2018, the Brazilian General Data Protection Law (LGPD) [22]. The project is academic, developed within the Artificial Intelligence module at Inteli, and delivers three outputs: a predictive model of claims-based utilization of specialized healthcare services, expressed as events per 1,000 beneficiaries of non-vertically integrated health insurance operators in the North region; a prediction base built from that model; and a dashboard that displays both. The initial clinical scope is oncology, focused on the breast cancer treatment journey.
 
 
 **2. Collected Data**
 
 The solution does not collect personal data from end users. In terms of the two categories defined by the template:
 
-Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users.
-Automatically collected data: none. The solution does not automatically collect personal data such as IP address, geolocation, or browser type.
+Directly provided data: none. Using the dashboard does not require registration; no name, email, phone number, or other identifying data is requested from end users. Adding a new month of data is restricted to the team through an API key and takes a table in the project's own format.
+Automatically collected data: none by the project. The dashboard's hosting providers (Vercel for the application and Neon for the database) may keep standard technical request logs under their own policies; the project does not use them.
 
-The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a restricted Google Drive link. These datasets contain aggregated and anonymized information and do not identify individual patients.
+The data actually used by the project consists exclusively of: (i) public and aggregated datasets published by the National Regulatory Agency for Private Health Insurance (ANS) [23], such as TISS/TUSS records and consolidated beneficiary demographics; and (ii) aggregated market-share data provided by the partner (Daiichi Sankyo) through a Google Drive folder, whose handling is set out in item 9. These datasets contain aggregated and anonymized information and do not identify individual patients.
 
 **3. Purpose of Processing**
 
-The sole purpose of processing this data is the development of a predictive model and a supporting dashboard that estimate the potential number of patients who may require specialized healthcare services per region and service line. This supports strategic, data-driven decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
+The data is processed only to build and evaluate the predictive model, the prediction base and the dashboard, which estimate where specialized healthcare services are likely to be used, by municipality, service line, age bucket and sex. The outputs count claims-based healthcare events, not unique patients. They support strategic decisions by Daiichi Sankyo's Market Access and Pricing teams. The data is not used for marketing purposes.
 
 **4. Storage and Retention**
 
-Location: cloud services (the project's private GitLab repository and Google Drive), with access restricted to members of the academic team and the supervising professors at Inteli.
+Location: the project's private GitLab repository (code, documentation and aggregated results built from public ANS data), Google Drive (the prediction base and the team's copy of the partner export), and the dashboard's own hosting, which is Vercel for the application and Neon for the database and holds only PUBLIC_ACADEMIC data (item 9). Access to the repository and to the partner export is restricted to members of the academic team and the supervising professors at Inteli. The dashboard itself is not public: every view requires a login, and accounts are created by the team, not by a public signup.
 Duration: the data is retained only for the duration of the project and is deleted or anonymized upon its conclusion.
 
 **5. Data Sharing**
 
-The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
+The data provided by Daiichi Sankyo is confidential and will not be shared with third parties. Access is limited to the project development team and the supervising professors at Inteli, and how the team's copy is shared is set out in item 9. Any dataset provided by the partner must not be disclosed through media or any other means of communication, in order to protect the company's business relationships.
 
 **6. Data Security**
 
 To ensure the confidentiality and security of the data, the following measures are adopted:
 
-Access control: only team members and supervising professors have access to the data, through institutional accounts.
-Private repositories: the project's code and artifacts are kept in private repositories, not publicly accessible.
+Access control: only team members and supervising professors have access to the partner data, through institutional accounts.
+Private repository: the project's code and committed artifacts are kept in a private repository, not publicly accessible. The only externally reachable surface is the dashboard, which serves PUBLIC_ACADEMIC data only (item 9) and is behind the team login.
+Separation by class: the classification in item 9 decides where each artifact may be stored, and `.gitignore` blocks the data file formats and the `data/` tree (the file itself is the list).
+Credentials: the Neon connection string, the dashboard API key and the Drive folder link belong to no class and are never published. They live only in each member's git-ignored `.env` file and in Vercel's environment settings, never in a notebook, a tracked file or a merge request.
 Confidentiality: the team and the institution are aware of their obligation not to disclose the datasets or any sensitive information to third parties.
 
 **7. Data Subject Rights**
@@ -523,6 +539,40 @@ Under the LGPD, data subjects have the right to access, correct, delete, and wit
 
 - Name: Leonardo Guedes Paiva Blagevitch
 - Email: leonardo.blagevitch@sou.inteli.edu.br
+
+**9. Data Classification and Publication Rules**
+
+Every output of the final model, the dashboard and the data pipeline carries one of three classes. The class follows from what the artifact was built from, not from where it is stored. Supporting files that the table does not name (tests, the README, environment and CI configuration, templates and the team's figures) are PROJECT_INTERNAL by default.
+
+- PUBLIC_ACADEMIC: built only from the public ANS data [23] (the TISS/TUSS claims, the beneficiary census and the plan registry) or from the project's own code and models. This includes aggregates and model outputs computed from that data, such as the prediction base and the evaluation results. It may be published and may be deployed on the dashboard, which is behind the team login.
+- PROJECT_INTERNAL: the team's working material (code, configuration, notebooks, documentation and logs). It stays in the private repository and is not published as a data product.
+- PARTNER_CONFIDENTIAL: anything built from the partner's market-share export, in whole or in part. Its rows, provider names, provider identifiers and shares are never committed to git, never deployed publicly and never shown on the dashboard. The one exception is a counts-only quality report: aggregate counts with no provider name, no provider identifier and no per-provider share may be committed to the private repository. It keeps the class PARTNER_CONFIDENTIAL and is never deployable.
+
+Aggregates follow one rule. A result that takes the partner's export as an input keeps the class PARTNER_CONFIDENTIAL even when it is aggregated. An aggregate is PUBLIC_ACADEMIC only if it can be recomputed from public ANS data alone.
+
+What may be deployed: only PUBLIC_ACADEMIC data, on the dashboard behind the team login. The dashboard application code is PROJECT_INTERNAL and is deployed as code, carrying no data of its own; the data it serves comes from the database and from the bundled files named in the table. Three mechanisms keep the classes apart. First, `.gitignore` keeps data file formats out of git. Second, the dashboard backend's `app/confidentiality.py` is the single place that defines which columns and source paths are partner-confidential, and it refuses them before anything reaches the database (`dashboard/API.md` describes it). Third, merge request review, because the repository has no deploy job that checks a class by itself; the CI jobs `no-private-drive-links` and `no-committed-secrets` only cover links and credentials.
+
+What stays local: the whole `data/` tree and the generated files under `outputs/`. `.gitignore` blocks the data file formats and the whole `data/` tree (see the file for the full list), which keeps raw and partner data out of git. Executed notebook outputs are cleared in the release commit, so that an output showing partner rows is never published.
+
+How the team's copy of the partner export is shared: the team works only from its own copy, kept in a separate Drive folder restricted to named Inteli accounts, which are the team members and the supervising professors. It is not open to the whole Inteli domain and never to "anyone with the link", and an Inteli account that is not on the list is denied. The repository contains no link to the partner's folder or to the team's copy, and no committed report names a provider. Each team member downloads the zip once into `data/raw/partner/`, which is git-ignored, or, on Colab, reads it through a Drive shortcut named `partner_restricted`. Access is granted per account.
+
+The table below gives the class of every output of the final model, the dashboard and the data pipeline. Where a path falls under two rows, the more specific row applies: the partner-derived tables in `data/interim/` are PARTNER_CONFIDENTIAL even though the rest of that folder is PUBLIC_ACADEMIC, and the code in `src/` is PROJECT_INTERNAL even where it produces PUBLIC_ACADEMIC outputs.
+
+| Output | Location | Class | Public deployment | Enforced by |
+|---|---|---|---|---|
+| Raw ANS sources (TISS/TUSS claims, beneficiary census, plan registry) | `data/raw/ans/`, git-ignored | PUBLIC_ACADEMIC | No, kept local | `.gitignore` |
+| Partner market-share export (zip and extracted files) | `data/raw/partner/`, git-ignored, and the Inteli-restricted Drive folder | PARTNER_CONFIDENTIAL | No | `.gitignore`, `confidentiality.py`, the Drive access list |
+| Tables derived from the partner export (market share, market structure, network extract) | `data/interim/market_share_*`, `data/interim/market_structure_*` and `data/interim/network/`, git-ignored | PARTNER_CONFIDENTIAL | No | `.gitignore`; `confidentiality.py` refuses the `market_share_*` and `market_structure_*` paths, while `data/interim/network/` relies on `.gitignore` and merge request review |
+| Analysis-ready ANS tables, the V2 modeling table and the monthly 2025 panel | `data/interim/`, git-ignored | PUBLIC_ACADEMIC | Aggregates only, through the dashboard store | `.gitignore` |
+| Model results and evidence: pre-registration, AutoML search, metrics by service, uncertainty, segmentation, learning curve, overfitting diagnostics, out-of-time lock, model comparison (including its release manifest and sealed-holdout lock), hypotheses and exploration figures | `assets/final_model/`, `assets/model_comparison/`, `assets/modeling/`, `assets/hypotheses/`, `assets/data_exploration/`, `assets/data_preprocessing/` | PUBLIC_ACADEMIC | Yes | Merge request review |
+| Plan by municipality potential (census post-stratification) | `assets/business/` | PUBLIC_ACADEMIC | Yes | Merge request review |
+| Prediction base files (CSV and XLSX) and the uncertainty tables | `outputs/` (including `outputs/uncertainty/`), git-ignored, and the team Drive | PUBLIC_ACADEMIC | Yes, through the dashboard upload | `.gitignore`, `confidentiality.py` at upload |
+| Dashboard data in the database and API responses (`periods`, `potential`, `segments`, `plan_mix`, `model_card`) | the Neon database | PUBLIC_ACADEMIC | Yes | `confidentiality.py` at ingestion |
+| Data bundled with the dashboard backend: model cards, the model-comparison gate snapshot and the synthetic fixture | `dashboard/backend/app/data/*.json`, `dashboard/backend/app/fixtures/synthetic_202507.json` | PUBLIC_ACADEMIC | Yes | Merge request review (the fixture builder states it carries no partner field) |
+| Identifier and network gate reports (counts only) | `assets/data_quality/`, committed | PARTNER_CONFIDENTIAL | No | Merge request review of the counts-only rule |
+| Any provider-level or allocation output that uses the market share | local only | PARTNER_CONFIDENTIAL | No | `.gitignore`, merge request review |
+| Code, configuration and notebooks, including the dashboard application code | `src/`, `scripts/`, `config/`, `notebooks/`, `dashboard/` | PROJECT_INTERNAL | Dashboard application code deploys as code and holds no data; the data it bundles is in the row above | `no-committed-secrets` and `no-private-drive-links` in CI, merge request review |
+| Documentation and team logs | `documents/` | PROJECT_INTERNAL | No | Merge request review |
 
 The TAPI project reaffirms its commitment to the ethical and secure use of data, ensuring that it is processed exclusively for the proposed purposes and deleted at the end of the established period.
 
@@ -623,7 +673,7 @@ The three item-level columns (`QT_ITEM_EVENTO_INFORMADO`, `VL_ITEM_EVENTO_INFORM
 
 ##### Relationship analysis and visualizations
 
-Because `screening_imaging` represents 96.77% of rows, a relationship chart built on the complete dataset collapses every other category to a sliver, regardless of which variable is crossed with `category`. This subsection works around that in two ways: absolute counts on a logarithmic y-axis, which keep the dominant category and the minority categories simultaneously visible, and a non-screening subset (877 of 27,162 rows, 3.23% of the dataset) used only in selected charts to show how treatment-stage categories vary by age, state, and plan attributes. No rows are removed from the analytical dataframe; the subset exists only for these visualizations. Seven figures were produced in total, and six of them examine relationships between columns, more than the three the rubric requires.
+Because `screening_imaging` represents 96.77% of rows, a relationship chart built on the complete dataset collapses every other category to a sliver, regardless of which variable is crossed with `category`. This subsection works around that in two ways: absolute counts on a logarithmic y-axis, which keep the dominant category and the minority categories simultaneously visible, and a non-screening subset (877 of 27,162 rows, 3.23% of the dataset) used only in selected charts to show how treatment-stage categories vary by age, state, and plan attributes. No rows are removed from the analytical dataframe; the subset exists only for these visualizations. Seven figures were produced in total, and six of them examine relationships between columns.
 
 **Figure 1: Category distribution (log scale).**
 
@@ -864,7 +914,7 @@ Purpose of each set. Training fits the parameters of the three candidate models 
 
 Preventing leakage. Three distinct risks are checked directly rather than assumed away, and they are not the same thing. Row-level leakage, the same stratum appearing in more than one split, is ruled out by assertion: the notebook checks that the three splits' row indices are pairwise disjoint. Separately, two representativeness checks confirm the split didn't drop or duplicate anything: the three splits' row counts sum back to the original 143, and all five care categories are present in every partition. Target leakage through the features is prevented structurally: the `ColumnTransformer` only ever sees `NOMINAL_COLUMNS` (`SG_UF`, `category`, `age_bucket`, `SEXO`) and drops every other column, including `claim_count` and `QT_BENEFICIARIO_ATIVO`, the two quantities `demand_rate` is computed from, so the target's own ingredients can never reach the model as inputs. Finally, encoding itself is fit only on the training split: the `OneHotEncoder(handle_unknown='ignore')` [35] learns its category levels from training data alone, and validation/test are transformed with that already-fitted encoder rather than used to refit it.
 
-#### b) Problem modeling (feature proposal with full explanation of your reasoning)
+#### b) Problem modeling and feature proposal
 
 The modeling grain fixed by `5_hypotheses.ipynb`'s "Modeling unit" section [36] is one row per (state × care category × age group × sex) stratum, not a row-level claim, so every feature proposed below is a property of that stratum, not of an individual claim or operator. Four features are retained, mapping directly onto the three axes the TAPI names as required for the predictive model [18]: patient profile, geography, and service. One candidate feature already in the data is deliberately excluded.
 
@@ -878,7 +928,7 @@ The age dimension is retained as `age_bucket`, not the native `FAIXA_ETARIA`. Th
 
 `NM_MODALIDADE` (operator modality) is deliberately excluded. It is fully populated in the data and used elsewhere in this project, the vertical-integration proxy behind Hypothesis 3, and the classification underlying `2_data_pipeline.ipynb` Section 10 [34], but it does not enter the feature set. Hypothesis 3 found that this proxy is significantly associated with treatment-stage claim capture: operators proxied as `Not integrated` show a markedly lower non-screening claim share (0.58%) than those proxied as `Plausibly integrated` (9.95%), with `Mixed / indeterminate` operators in between (1.56%) [33,36]. That result is evidence for the project's business premise, that non-integrated operators structurally see less of a patient's downstream treatment journey; it is not evidence that modality belongs in this model's feature set. The reason for the exclusion is structural, not statistical: modality is an attribute of the *operator*, not of the (state × care category × age group × sex) *stratum* the model predicts on, and two patients who fall into the exact same stratum can be covered by operators of entirely different modalities. A feature needs a single, well-defined value per row of the training table; `NM_MODALIDADE` does not have one at this grain, so including it would mean redefining the grain itself, a separate design change `5_hypotheses.ipynb` explicitly declines to make on the strength of Hypothesis 3's results alone [36].
 
-#### c) Model metrics (at least 3)
+#### c) Model metrics
 
 Three metrics are used to evaluate and compare the candidate models: Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and the coefficient of determination (R²).
 
@@ -904,7 +954,7 @@ On the held-out test split, the Regression baseline reaches MAE 11.90, RMSE 15.2
 
 *Random Forest's test-split predictions plotted against the actual `demand_rate` values, reproduced from the same test-set predictions `notebooks/6_modeling.ipynb` scores in the table above, so points close to the dashed diagonal are accurate predictions and points far from it are the model's largest test-set misses.*
 
-#### d) First candidate model and a discussion on its results (metric analysis)
+#### d) First candidate model and results
 
 Random Forest is this project's candidate model, carried forward on the strength of `5_hypotheses.ipynb`'s closing recommendation [36]: the predictors entering the stratum grain are categorical, several of the relationships they carry are non-monotonic (Hypothesis 1's age-bracket × treatment-category association, Section 4.2.1's network-reach finding), and multiple subgroups throughout the data are small, conditions that favor a tree-based ensemble over plain Regression, with Decision Tree and Regression retained as required baselines rather than discarded. The candidate itself is a `RandomForestRegressor` tuned on the validation split alone, over a grid of `n_estimators in {100, 200, 300}` × `max_depth in {None, 5, 10}`; `n_estimators=300, max_depth=10` was selected for the lowest validation MAE of all nine configurations, with the test split held untouched until the three-model comparison in §4.3(c).
 
@@ -971,9 +1021,9 @@ The second baseline (the first being Regression) is a single `DecisionTreeRegres
 
 ### 4.4. Model Comparison
 
-This section compares a transparent stratified-rate benchmark with five tuned candidate models on the canonical V2 modeling table, in which each row is one beneficiary municipality, service category, age bucket, and sex, its exposure is the number of active beneficiary links of that cell, and its utilization proxy is the number of observed health-care events. Every number in the section comes from `notebooks/7_model_comparison.ipynb` [38] and the shared evaluation module `notebooks/evaluation_benchmark.py` [39], executed on the accepted 19,880-row snapshot for July 2025. Before any model is fit, the notebook checks that snapshot against its committed lock (row counts per split, column order, and SHA-256) and stops if they differ. Subsections 4.4.1 and 4.4.2 fix how models are scored and validated; the subsections after them report the candidates, their tuning, the comparative results, and the explainability evidence.
+This section compares a transparent stratified-rate benchmark with five tuned candidate models on the canonical V2 modeling table, in which each row is one beneficiary municipality, service category, age bucket, and sex, its exposure is the number of active beneficiary links of that cell, and its utilization proxy is the number of observed health-care events. Every number in the section comes from `notebooks/7_model_comparison.ipynb` [38] and the shared evaluation module `src/evaluation/evaluation_benchmark.py` [39], executed on the accepted 19,880-row snapshot for July 2025. Before any model is fit, the notebook checks that snapshot against its committed lock (row counts per split, column order, and SHA-256) and stops if they differ. Subsections 4.4.1 and 4.4.2 fix how models are scored and validated; the subsections after them report the candidates, their tuning, the comparative results, and the explainability evidence.
 
-> Definitions used in this section (utilization proxy, exposure, valid zeros, model selection, partner-facing limitations) and the criterion-to-evidence map are frozen in [evidence_framework_4_4.md](evidence_framework_4_4.md). Reference them there instead of redefining them here.
+> Definitions used in this section (utilization proxy, exposure, valid zeros, model selection, partner-facing limitations) are frozen in [evidence_framework_4_4.md](extras/evidence_framework_4_4.md). Reference them there instead of redefining them here.
 
 #### 4.4.1 Evaluation Metrics and Selection Criterion
 
@@ -1025,7 +1075,7 @@ Every tuned ML challenger (§4.4.3) is optimized through the same procedure, def
 
 1. **Search space.** Each candidate family has its own small, fixed grid of hyperparameters, for example tree depth and minimum leaf size for the tree-based challengers, the number of leaf nodes and learning rate for HGB-Poisson, or tree depth and learning rate for Gradient Boosting, enumerated exhaustively rather than sampled, since the framework's shared grids are kept intentionally compact given the session's computation budget. The stratified-rate benchmark has no hyperparameters and is not searched.
 2. **Validation strategy.** Every configuration in every grid is scored with municipality-grouped k-fold cross-validation (`sklearn.model_selection.GroupKFold` [35], grouping on the beneficiary municipality), restricted to the `development` portion of the deterministic outer split fixed by the data pipeline (`2_data_pipeline.ipynb` [34]). Grouping on municipality is what keeps a place's rows out of both sides of a fold at once, so a configuration cannot score well by recognizing a municipality it was trained on rather than by generalizing to one it was not. The `sealed_holdout` municipalities never enter this procedure: the runner verifies their absence against the pipeline's own split manifest once per candidate family, before that family's grid search starts, and raises an error rather than proceeding if that boundary cannot be confirmed. A separate check runs inside every fold: it confirms that no municipality appears on both the training and the validation side of that fold, which protects the grouped validation itself rather than the sealed holdout.
-3. **Selection criterion.** For each candidate family, the configuration with the lowest mean validation error across folds is kept as that family's tuned configuration. The error measure is exposure-weighted, so a demographic cell with more active beneficiary links counts more toward the score than a cell with very few, consistent with how exposure normalizes the target itself ([evidence_framework_4_4.md](evidence_framework_4_4.md)).
+3. **Selection criterion.** For each candidate family, the configuration with the lowest mean validation error across folds is kept as that family's tuned configuration. The error measure is exposure-weighted, so a demographic cell with more active beneficiary links counts more toward the score than a cell with very few, consistent with how exposure normalizes the target itself ([evidence_framework_4_4.md](extras/evidence_framework_4_4.md)).
 4. **Results.** Each family's search scope and chosen development-only configuration are summarized below. The runner is reached through `tune_from_v2_frame`, every family is scored with the same metrics from `evaluation_benchmark.py` [39], and the per-configuration fold dispersion and train-versus-validation exports are in `assets/model_comparison/results/`.
 
 | Model | Search space | Search type | Configurations | Best (development-only) | Best CV test MAE |
@@ -1069,7 +1119,7 @@ The two figures below compare all six entries (the stratified-rate benchmark and
 ![All-candidate train vs. validation MAE](../assets/model_comparison/figures/overfitting_submission_202507_overfitting_behavior.png)
 *Figure 4.4.5b - All-candidate train vs. validation MAE (development folds only): same six candidates as Figure 4.4.5a.*
 
-The table below is the frozen unified development-only comparison produced in `notebooks/7_model_comparison.ipynb`, section "Unified development model comparison" [38], and exported to `assets/model_comparison/results/unified_development_model_comparison_202507.md` and `.json`. Every row is scored on the same five municipality-grouped development folds of the rebaselined 19,880-row V2 table with the same primary metric, and no row uses the sealed holdout (`sealed_holdout_used: False` throughout). Rows are ordered by the primary metric, which alone decides (§4.4.1).
+The table below is the frozen unified development-only comparison produced in `notebooks/7_model_comparison.ipynb`, section "Final model comparison" [38], and exported to `assets/model_comparison/results/unified_development_model_comparison_202507.md` and `.json`. Every row is scored on the same five municipality-grouped development folds of the rebaselined 19,880-row V2 table with the same primary metric, and no row uses the sealed holdout (`sealed_holdout_used: False` throughout). Rows are ordered by the primary metric, which alone decides (§4.4.1).
 
 | Rank | Model | Role | Tuned configuration | CV test MAE (primary) | Fold std | Train–val gap | Δ vs benchmark |
 |---:|---|---|---|---:|---:|---:|---:|
@@ -1084,7 +1134,7 @@ The table below is the frozen unified development-only comparison produced in `n
 
 Primary metric: the benchmark ranks first, and no tuned challenger beats it. Every challenger's difference from the benchmark is positive.
 
-The closest challenger is tied with the benchmark, not ahead of it or clearly behind it. HGB-Poisson is 0.0047 worse. The unified comparison applies its predeclared fold-variability rule (`NEAR_TIE_STD_FRACTION = 0.10`): a difference smaller than 10% of the challenger's own fold standard deviation, here 0.0437, counts as a practical tie, and 0.0047 falls about ten times inside that threshold. The direction of the difference is not stable either: it favored HGB-Poisson on the snapshot before the rebaseline and favors the benchmark now ([partner_feedback_interpretation.md](partner_feedback_interpretation.md), §3.2). The finding is the tie, not either sign.
+The closest challenger is tied with the benchmark, not ahead of it or clearly behind it. HGB-Poisson is 0.0047 worse. The unified comparison applies its predeclared fold-variability rule (`NEAR_TIE_STD_FRACTION = 0.10`): a difference smaller than 10% of the challenger's own fold standard deviation, here 0.0437, counts as a practical tie, and 0.0047 falls about ten times inside that threshold. The direction of the difference is not stable either: it favored HGB-Poisson on the snapshot before the rebaseline and favors the benchmark now ([partner_feedback_interpretation.md](extras/partner_feedback_interpretation.md), §3.2). The finding is the tie, not either sign.
 
 The other challengers trail the benchmark by 3.28% to 39.77%. For every challenger except Gradient Boosting, the mean gap is smaller than that challenger's fold-to-fold spread, so the order among them is descriptive. None of them has an advantage over the benchmark that the fold spread could be hiding.
 
@@ -1111,7 +1161,7 @@ The primary metric ranks the candidates, and the two secondary metrics complete 
 
 ##### Sealed municipality holdout evaluation
 
-The final comparison refits each frozen candidate configuration on **all development municipalities** and scores the candidates together with the strong stratified-rate benchmark on the **sealed municipality holdout** in a single dedicated evaluation. The frozen configurations and the selection rule come from the notebook's [`Unified development model comparison`](../notebooks/7_model_comparison.ipynb) section; the sealed scoring is a dedicated one-shot evaluation (`scripts/evaluate_sealed_holdout_once.py`, `pixi run evaluate-sealed-holdout`) that runs outside routine reproduction, and the notebook's [`Sealed municipality holdout evaluation`](../notebooks/7_model_comparison.ipynb) section presents its frozen result. Every number is computed by the shared module `evaluation_benchmark.py` [39] as `rate_per_1000` exposure-weighted MAE [40].
+The final comparison refits each frozen candidate configuration on **all development municipalities** and scores the candidates together with the strong stratified-rate benchmark on the **sealed municipality holdout** in a single dedicated evaluation. The frozen configurations and the selection rule come from the notebook's [`Final model comparison`](../notebooks/7_model_comparison.ipynb) section; the sealed scoring is a dedicated one-shot evaluation (`scripts/evaluate_sealed_holdout_once.py`, `pixi run evaluate-sealed-holdout`) that runs outside routine reproduction, and the notebook's [`Sealed municipality holdout evaluation`](../notebooks/7_model_comparison.ipynb) section presents its frozen result. Every number is computed by the shared module `evaluation_benchmark.py` [39] as `rate_per_1000` exposure-weighted MAE [40].
 
 Protocol. The sealed rows (4,045 rows across 93 municipalities) are disjoint from the 15,835 development rows and take no part in tuning or selection; the boundary is re-verified against the split manifest before the single scoring pass. The decision rule and the development fold spread it uses are frozen in a committed, immutable pre-holdout artifact (`assets/model_comparison/results/decision_rule_preholdout_202507.json`), committed before the dedicated sealed evaluation ran and only validated, never rewritten, by the development comparison: a candidate is treated as meaningfully better than the benchmark only when it beats the benchmark by more than 10% of its **development** fold standard deviation. Sealed variability never sets or revises that threshold, and no configuration, feature, or metric changes after the sealed score. Routine reproduction never touches the sealed rows: the dedicated one-shot evaluation scores them once, and the notebook only loads and presents the frozen result. Every sealed metric is pinned by a committed lock (`assets/model_comparison/results/sealed_holdout_lock_202507.json`), and the acceptance run fails if any presented metric or the decision differs from it, so the holdout cannot be rescored by re-execution. The same municipality-grouped logic that defined the development folds [44] is what makes the sealed set a genuine spatial holdout rather than a random resample.
 
@@ -1155,7 +1205,7 @@ The sealed holdout (93 municipalities, 4,045 rows), evaluated in one dedicated p
 
 #### 4.4.6 Model Explainability
 
-Explainability is reported for the tuned Random Forest candidate (§4.4.3), through two complementary methods so that neither is trusted on its own. Impurity importance is read directly from the fitted forest: it is free to compute since it falls out of fitting, but it is known to be able to favor attributes with more distinct split points, so it is not relied on alone. Permutation importance measures how much worse the model predicts when one attribute's one-hot encoded block of columns is shuffled together as a unit [49], breaking that attribute's relationship with the target while leaving every other attribute intact; each attribute's block is permuted together, not one indicator column at a time, since permuting single columns would produce rows the encoding cannot represent. Both are computed fold by fold under the same municipality-grouped protocol used for tuning, giving each attribute five independent measurements on held-out municipalities. Reporting is at the level of the four original attributes rather than individual one-hot columns: impurity importance is summed across each attribute's columns, and permutation importance is measured on the whole block at once. These are predictive importances, not causal effects, and should not be read as evidence that changing an attribute would change utilization. The output format is pre-registered in `notebooks/7_model_comparison.ipynb`, section "Explainability interface" [38].
+Explainability is reported for the tuned Random Forest candidate (§4.4.3), through two complementary methods so that neither is trusted on its own. Impurity importance is read directly from the fitted forest [47]: it is free to compute since it falls out of fitting, but it is known to be able to favor attributes with more distinct split points, so it is not relied on alone. Permutation importance measures how much worse the model predicts when one attribute's one-hot encoded block of columns is shuffled together as a unit [49], breaking that attribute's relationship with the target while leaving every other attribute intact; each attribute's block is permuted together, not one indicator column at a time, since permuting single columns would produce rows the encoding cannot represent. Both are computed fold by fold under the same municipality-grouped protocol used for tuning, giving each attribute five independent measurements on held-out municipalities. Reporting is at the level of the four original attributes rather than individual one-hot columns: impurity importance is summed across each attribute's columns, and permutation importance is measured on the whole block at once. These are predictive importances, not causal effects, and should not be read as evidence that changing an attribute would change utilization. The output format is pre-registered in `notebooks/7_model_comparison.ipynb`, section "Explainability interface" [38].
 
 ![Random Forest candidate: permutation importance by original attribute](../assets/model_comparison/figures/explainability_feature_importance.png)
 *Figure 4.4.6 - Random Forest candidate: permutation importance by original attribute (increase in exposure-weighted MAE when the attribute is shuffled).*
@@ -1189,11 +1239,11 @@ For Daiichi Sankyo, the result is simple: the most straightforward approach work
 
 ##### Limitations
 
-These limitations constrain how every result above should be read. The first five are partner-facing in the sense frozen in [evidence_framework_4_4.md](evidence_framework_4_4.md); the rest are internal.
+These limitations constrain how every result above should be read. The first five are partner-facing in the sense frozen in [evidence_framework_4_4.md](extras/evidence_framework_4_4.md); the rest are internal.
 
 1. **The target is a proxy, not verified demand.** The model estimates the *utilization proxy*: billed health-care events, not patients and not true need. Care that never produced a claim is invisible to it, and no external source supplies the true demand to check against, so accuracy here means accuracy against the proxy.
 2. **Rates are per beneficiary link in a single month.** *Exposure* counts active beneficiary links in July 2025: a person enrolled in two plans counts twice, so rates are per link rather than per person. With one month of data, nothing here establishes seasonality, trend, or an annual figure.
-3. **A zero means zero observed claims.** The V2 domain keeps every profile with positive exposure, including those with no claims (*valid zeros*). Claims data cannot tell "no demand" apart from "demand that was never billed", so a zero is a statement about observed claims only. *Valid zeros* are defined in [evidence_framework_4_4.md](evidence_framework_4_4.md), and every result in this section is computed on this zero-inclusive domain.
+3. **A zero means zero observed claims.** The V2 domain keeps every profile with positive exposure, including those with no claims (*valid zeros*). Claims data cannot tell "no demand" apart from "demand that was never billed", so a zero is a statement about observed claims only. *Valid zeros* are defined in [evidence_framework_4_4.md](extras/evidence_framework_4_4.md), and every result in this section is computed on this zero-inclusive domain.
 4. **Estimates for small groups are noisy.** Weighting the primary metric by exposure keeps small cells from dominating the score, but it does not make their individual estimates reliable, so figures for groups with few beneficiaries should not be quoted precisely. A group the benchmark has not seen falls back to an overall average.
 5. **The scope is where beneficiaries live, in the North Region.** Estimates describe the beneficiaries' municipality of residence, not where care is delivered, and nothing here extends to other regions.
 6. **The holdout is a single spatial split.** The sealed holdout was never used to fit, tune, or choose a model, but it is one geographic split rather than an external validation set, and the order among the challengers changed between the development folds and the holdout, so no challenger ranking should be read as stable.
@@ -1201,29 +1251,406 @@ These limitations constrain how every result above should be read. The first fiv
 8. **V1 and V2 figures are not comparable.** §4.3 uses a different grain, a different split, and unweighted metrics on the V1 rate target, so its figures cannot be set against this section's.
 9. **The Decision Tree search stopped short of its best depth region.** The declared grid ends before the depths where the diagnostic complexity sweep finds lower validation error (§4.4.4). The sweep is diagnostic only and cannot change the frozen configuration after the fact, so the Decision Tree row reflects the declared search.
 
-Text-code integration. Each claim above maps to a specific executed location: the development comparison that writes the pre-holdout rule artifact (`decision_rule_preholdout_202507.json`) to the [`Unified development model comparison`](../notebooks/7_model_comparison.ipynb) section; the one-time sealed scoring to `scripts/evaluate_sealed_holdout_once.py` (`pixi run evaluate-sealed-holdout`); the boundary re-verification, the frozen decision, and the full sealed metric table to the [`Sealed municipality holdout evaluation`](../notebooks/7_model_comparison.ipynb) section, which loads the frozen comparison and checks it against the pre-holdout rule and `sealed_holdout_lock_202507.json`; the metric definitions and the benchmark lookup to `evaluation_benchmark.py` [39]; and the grouped splits to the tuning framework [38]. The sealed table, the frozen decision, and the figure `assets/model_comparison/figures/model_comparison_sealed_holdout_primary_metric.png` are frozen artifacts written once by that command and presented, not recomputed, by the notebook, so no value in this subsection is entered by hand.
+Text-code integration. Each claim above maps to a specific executed location: the development comparison that writes the pre-holdout rule artifact (`decision_rule_preholdout_202507.json`) to the [`Final model comparison`](../notebooks/7_model_comparison.ipynb) section; the one-time sealed scoring to `scripts/evaluate_sealed_holdout_once.py` (`pixi run evaluate-sealed-holdout`); the boundary re-verification, the frozen decision, and the full sealed metric table to the [`Sealed municipality holdout evaluation`](../notebooks/7_model_comparison.ipynb) section, which loads the frozen comparison and checks it against the pre-holdout rule and `sealed_holdout_lock_202507.json`; the metric definitions and the benchmark lookup to `evaluation_benchmark.py` [39]; and the grouped splits to the tuning framework [38]. The sealed table, the frozen decision, and the figure `assets/model_comparison/figures/model_comparison_sealed_holdout_primary_metric.png` are frozen artifacts written once by that command and presented, not recomputed, by the notebook, so no value in this subsection is entered by hand.
 
 ### 4.5. Evaluation
 
-The final predictive solution is the stratified-rate benchmark described in §4.4.3 and recommended in §4.4.5. It is the exposure-weighted mean observed claim rate per beneficiary state, service category, age bucket, and sex, applied as a lookup table: it fits no parameters, needs no machine-learning runtime, and every figure it produces can be audited against the input table. Section 4.4.5 shows why it is the recommended estimator: none of the five tuned challengers beats it by the predeclared margin, on the development folds or on the sealed municipality holdout, and the nearest challenger is a practical tie rather than an improvement.
+The estimator recommended by the July comparison is the stratified-rate benchmark described in §4.4.3 and §4.4.5. The pre-registered out-of-time test of Section 2.2 confirmed that choice, and §4.5.2 reports the evidence. The estimator is the exposure-weighted mean observed claim rate per beneficiary state, service category, age bucket, and sex, applied as a lookup table: it fits no parameters, needs no machine-learning runtime, and every figure it produces can be audited against the input table. Section 4.4.5 shows why it is the recommended estimator: none of the five tuned challengers beats it by the predeclared margin, on the development folds or on the sealed municipality holdout, and the nearest challenger is a practical tie rather than an improvement.
 
 Why this is the right solution for the business problem. Section 4.1 frames the partner's need as prioritizing municipalities and service categories in a non-vertically-integrated market without a reliable way to observe true patient demand. The benchmark answers that question at the granularity the data supports: it estimates the observed utilization rate per stratum and ranks municipalities by expected claim volume, which is what a planner uses to allocate attention. It keeps the geographic axis, the axis a market-access decision is organized by, transparent enough that a regional lead can read the estimate back to the observed rate and challenge it.
 
-Hypotheses and explainability. Hypothesis 1 (the age and category association) and Hypothesis 2 (the regional claim-rate gap) motivate the categorical axes the benchmark stratifies on; their tests remain in the hypothesis sections. Explainability is reported in Section 4.4, where the Random Forest candidate's permutation importance places service category and sex as the strongest separators in the development evidence, and the development ablation ranks the geographic axis last among the four attributes.
+Hypotheses and explainability. Hypothesis 1 (the age and category association) and Hypothesis 2 (the regional claim-rate gap) motivate the categorical axes the benchmark stratifies on; their tests remain in the hypothesis sections. Explainability is reported in Section 4.4, where the Random Forest candidate's permutation importance places service category and sex as the strongest separators in the development evidence, and the development ablation ranks the geographic axis last among the four attributes. The final model needs no separate importance method, because each estimate is the observed rate of one stratum and can be read off the table. Its single-factor effects are reported in [explainability_final.md](../assets/final_model/explainability_final.md) by direct standardization, holding the other three attributes at the July 2025 exposure mix. Against a baseline of 2.4264 claims per 1,000 links, breast imaging stands at 11.9376 (4.9 times the baseline), women at 4.5579 against 0.1427 for men, the 50-59 age bucket at 5.3563 against 0.9947 under 40, and the states range only from 1.5454 (AM) to 3.9535 (RR). The order of the factors (service category and sex first, age next, state last) is the same one the Random Forest evidence of Section 4.4 gives, so the transparent model and the complex candidates agree on what drives demand.
 
 Contingency plan. Because the recommended estimator is a lookup table of observed rates, its failure mode is a data-coverage failure rather than a training failure: a state, category, age bucket, or sex combination the reference month never observed, or a redefinition of the municipality grain. The benchmark falls back to its own overall mean for a stratum it has not seen (§4.4.3), which keeps the estimate defined at the cost of precision. If the partner needs estimates beyond the observed strata, or if the observed rates stop tracking the business reality, the documented fallback is to re-run the candidate comparison (§4.4.5) on a refreshed snapshot and, only if a tuned challenger then clears the predeclared margin, to promote it. The one-shot sealed holdout is never rescored by routine reproduction, so any promotion is a deliberate, documented decision rather than a silent re-execution.
 
-Temporal scope. The available ANS/TISS data covers a single reference month (July 2025), so a time-based split is not possible and no temporal or seasonal claim is made. Generalization is instead estimated with the municipality-grouped cross-validation and the sealed municipality holdout described in §4.4.2, which test whether the estimate transfers to municipalities it was never fit on; that holdout is the substitute for the time split the data cannot support.
+Temporal scope. The July 2025 reference month alone does not allow a time-based split, so the comparison of Section 4.4 estimates generalization with the municipality-grouped cross-validation and the sealed municipality holdout of §4.4.2, which test whether the estimate transfers to municipalities it was never fit on. The pre-registered out-of-time test of Section 2.2 adds the temporal check on August to December 2025. It does not establish a seasonal law. The later months of 2025 also look partly incomplete, since claim volumes fall in November and December, which is consistent with claims still being reported.
+
+#### 4.5.1. From Model Output to Business Output
+
+The recommended estimator answers a narrow question: the expected claims-based utilization rate per 1,000 active beneficiary links in one stratum of state, service category, age bucket and sex. The partner's question is broader: where potential sits, by municipality, by health plan and, eventually, by provider. This subsection describes the layers that carry the model output toward that question and labels what each layer can claim. The terms *utilization proxy*, *exposure* and *valid zeros* follow the frozen definitions in `documents/extras/evidence_framework_4_4.md` and are not redefined here.
+
+##### Evidence types
+
+Every value the system serves carries exactly one evidence type, so a reader can tell a measured number from an estimated or allocated one. The five types are fixed in the scoring contract (`src/final_model/scoring.py`) and the dashboard API contract (`dashboard/API.md`). A row can hold values of different types, for example an observed rate next to a predicted rate, so the type belongs to each value, not to the row.
+
+| Evidence type | Meaning |
+|---|---|
+| `OBSERVED` | A value read directly from the ANS sources, including valid zeros: an exposed cell with no billed event is an observation, not a missing value. |
+| `OBSERVED_DERIVED` | A value computed only from observed values, with no model involved, such as an observed rate aggregated across cells. |
+| `MODEL_PREDICTED` | An estimate produced by the fitted rate table. |
+| `POST_STRATIFIED` | A model estimate split across a finer grain (health plan) in proportion to observed census exposure, under a stated assumption. |
+| `SCENARIO_ALLOCATED` | A value distributed under a scenario whose allocation rule is an assumption, not an observation or a model fit. |
+
+##### Layers, Grain and Status
+
+| Layer | Grain | Evidence type | Status |
+|---|---|---|---|
+| Observed base | Municipality × service × age bucket × sex, July 2025 | `OBSERVED` (claim count, exposure, observed rate); `OBSERVED_DERIVED` for aggregates of observed values | Built: canonical V2 table, `2_data_pipeline.ipynb`, section "12. Canonical V2 modeling dataset" [34] |
+| Rate model | State × service × age bucket × sex | `MODEL_PREDICTED` | Built: `fit_rate_table` in `src/final_model/scoring.py`, the stratified-rate benchmark of §4.4 [38] |
+| Municipality potential | Municipality × service × age bucket × sex, ranked by municipality | `MODEL_PREDICTED` | Built: `predict` in `src/final_model/scoring.py`; served by the dashboard's `/potential` and `/rankings` endpoints |
+| Plan × city post-stratification | Municipality × operator × plan × service × age bucket × sex | `POST_STRATIFIED` | Built for July 2025: `src/business/post_stratify_plan_potential.py`, summary in `assets/business/plan_city_summary_202507.md`; served by `/plans` only when its gates pass |
+| Provider scenario | Plan × provider | `SCENARIO_ALLOCATED` | Not run: the allocation script (`src/business/allocate_provider_potential.py`) stops at its gate, because the network check it depends on returns BLOCK (`assets/data_quality/network_semantics_202507.md`) |
+
+##### Municipality Potential
+
+The rate table is fitted at state grain, so a municipality inherits its state's rate for each service, age bucket and sex. Expected events for a cell are the predicted rate per 1,000 multiplied by the cell's exposure and divided by 1,000. Municipalities therefore differ in potential through the size and age and sex mix of their insured population, not through a municipality-specific rate. This is consistent with the §4.4 ablation, where the state adds little once service, sex and age are known, but it also means the layer cannot show a municipality whose utilization departs from its state's. Rankings order municipalities by expected events rather than by observed rate, so small municipalities are not pushed to the top by the noise of a few events. A stratum the table never saw falls back to the table's mean rate and is flagged as out of support. A total that spans services is reported as service-event equivalents, never as patients.
+
+##### Plan × City Post-Stratification
+
+The ANS beneficiary census records active links at the grain of municipality, operator, plan, age bucket and sex. The layer crosses that census with the five modeled services and scores every cell with the same July rate table, so each plan's expected events are its share of the municipality's exposure times the shared rate, a post-stratification of the municipality estimate [50]. The assumption is written on every row: `plan_behavior_modeled=false` and `post_stratification_assumption=shared_rate_within_profile`. No plan-level model is fitted. Two plans covering the same municipality, service, age bucket and sex carry the same rate, and the split shows where the potential sits across plans, not that one plan's beneficiaries use more care than another's. For July 2025 the run produces 617,180 rows across 456 municipalities and 5,779 plan keys. A conservation check confirms, for all 20,005 profiles, that the plan rows sum back to the municipality potential (maximum absolute deviation 2.842 × 10⁻¹⁴ expected events); the run aborts and writes nothing if the check fails. Three census cells with an unknown age band are counted and kept, not dropped. In the dashboard the layer opens only after the model release is signed off. Each request is then graded on the slice it asks for: the figures are served, with a warning when census strata backed by fewer than 30 members carry more than 5% of the slice's exposure, and the layer returns its reason instead of figures when no plan mix is loaded or the slice matches no stratum.
+
+##### Provider Scenario (Not Run)
+
+The layer distributes plan-level potential across the providers in each operator's network, using the provider shares declared in the partner's network export. Every value it produces would be `SCENARIO_ALLOCATED`, because the declared shares describe network participation, not where patients actually receive care. The partner's data is confidential under §4.1.8, and the dashboard refuses partner-sourced data and market-share columns by construction, so a provider-level figure would be shown only in a form that §4.1.8 allows. The allocation script (`src/business/allocate_provider_potential.py`) runs only when two checks allow it: that plan identifiers in the census match those in the network export, and that the export's declared shares are complete and consistent enough to allocate from. Both checks have run on July 2025 (`assets/data_quality/`). The identifier check returns WARN: 36.9% of census plans, carrying 77.3% of the exposure, match the network export. The network check returns BLOCK: only 2.4% of plan cells declare a provider share, too few to allocate from. On BLOCK the script records the reason and stops, so the layer produces no figures, and this subsection makes no provider-level claim. Its main risks are already registered: market-share ambiguity (R01), patient mobility between municipalities (R05) and scope ambiguity around provider allocation (R09).
+
+##### What the System Observes, Predicts and Cannot Observe
+
+**Observes**
+- Billed breast-cancer-journey claim events (distinct healthcare-event identifiers) by the beneficiary's municipality of residence, service category, age bucket and sex, for the reference month.
+- Active beneficiary links by municipality, operator, plan, age bucket and sex, from the ANS census.
+- Valid zeros: exposed cells with no billed event in the month.
+- Each operator's ANS modality.
+
+**Predicts**
+- The expected claims-based utilization rate per 1,000 active links for each state × service × age bucket × sex stratum.
+- Expected claim events per municipality cell, and the municipality rankings built from them.
+
+**Allocates under a stated assumption**
+- Expected events per health plan, by splitting municipality potential in proportion to census exposure (`POST_STRATIFIED`).
+- Expected events per provider, once the network check allows the provider scenario to run (`SCENARIO_ALLOCATED`).
+
+**Cannot observe**
+- **Unique patients.** Claims are billed events; one patient can generate many events and two events cannot be linked to the same person, so no output is a patient count (R02).
+- **HER2 status.** A billed biomarker test can appear in a claim, but its result does not, so the system cannot tell which patients are eligible for a HER2-targeted therapy (R03).
+- **Cancer stage.** Claims record procedures, not clinical staging, so service categories stand in for the treatment phase without confirming it.
+- **Hospital capacity.** Neither the claims nor the census record beds, treatment slots or oncology capacity, and the partner's network export lists which providers participate, not how much they can absorb.
+- **Demand that was never billed.** A valid zero means no observed claim, not no clinical need; care paid out of pocket or delivered in the public system (SUS) is outside the data.
+
+Each layer adds an assumption to the one before it, so its figures carry more uncertainty than the layer it builds on. A `POST_STRATIFIED` or `SCENARIO_ALLOCATED` figure is never more certain than the `MODEL_PREDICTED` value it was split from, and it should not be read with the precision its decimals suggest (R10).
+
+#### 4.5.2. Evaluating the Final Model
+
+This subsection reports the evidence behind the final model. The sealed municipality holdout was used once in §4.4.5, so it cannot also choose the final model. The final choice is therefore made by a pre-registered, one-shot out-of-time test on August to December 2025 [51]. The decision file `assets/final_model/final_model_decision_art8.{json,md}` records the result, and every figure from the test is read from the lock that the test wrote, `assets/final_model/out_of_time_lock_2025.json`. Each paragraph and table below names the asset file its numbers come from. None of them is entered by hand or recomputed for this text.
+
+##### Pre-registration
+
+The test was fixed before any month after July 2025 was scored. `assets/final_model/preregistration_art8.{json,md}` was committed on 2026-09-29. The out-of-time lock was written on 2026-10-05 (`created_utc` 22:31 UTC in the lock) and records the SHA-256 of the pre-registration, the AutoML search file and the sensitivity declaration. All three hashes match the committed files. The pre-registration fixes:
+
+- **Fit scope.** Every candidate is fit once on the July 2025 development rows (15,835 rows, 357 municipalities), as in §4.4, and then frozen. Nothing is refit or tuned on any later month.
+- **Candidates.** The stratified rate table is the reference. The challengers are the five frozen §4.4 configurations, read from `decision_rule_preholdout_202507.json`, and one AutoML champion taken from `automl_search_202507.json` as it stood on 2026-09-30.
+- **Test scope.** The test covers the months 202508 to 202512, scored by `scripts/evaluate_out_of_time_once.py` (`pixi run evaluate-out-of-time`), whose first run is the official result. The primary population is all North Region municipalities, pooled over the months. The development and sealed municipalities are also reported separately, and those subsets do not decide. A month that fails the ANS completeness check is dropped, never filled with zeros.
+- **Decision rule.** A challenger replaces the table only if two conditions hold. First, its pooled exposure-weighted MAE is lower than the table's by more than a **margin of 0.040714**. Second, it is strictly lower in at least 4 of the 5 months. The margin is 0.1 times the table's development fold standard deviation (0.4071). It is one fixed bar for every challenger. In §4.4.5, by contrast, each challenger's bar depended on its own fold spread. The pre-registration also records that the AutoML development gain over the table (0.0485) was already known and is larger than this margin.
+
+A second file, `assets/final_model/sensitivity_declaration_art8.json`, was committed on 2026-10-05, before any candidate was scored on Aug–Dec. It declares two additions, both reported next to the decision and neither able to change it: an Aug–Oct sensitivity analysis and a volume diagnostic per state and month. It also discloses why they were added. The claim volume of the test months had already been seen to fall in November and December, although no model had been scored on them.
+
+The protocol was carried out with one disclosed deviation. `assets/final_model/out_of_time_run_report_2025.md` reports that the script ran a second time, three minutes after the first, on a reviewer's clone that did not yet contain the first lock. The first run's lock is the official record. Both runs select the same model. Five of the seven candidates' results are identical. Poisson Regression and Random Forest differ in 348 of 2,268 metric entries, by at most 0.0255 (in one sealed-subset cell), and the pooled Poisson Regression value differs by 0.0004. Before scoring, the lock also reproduces every §4.4 development score. Six candidates match exactly or within 2.23 × 10⁻⁸. Poisson Regression differs by 0.00031, inside its registered 0.005 tolerance for the platform-dependent solver (§4.4.2).
+
+##### Out-of-time results
+
+All five months pass the completeness gate (19,865 to 19,920 rows each, per the `months` block of the lock), so the rule runs with n = 5 and needs 4 month wins. The tables below are read from the `results` and `decision` blocks of `out_of_time_lock_2025.json` and match `final_model_decision_art8.md`.
+
+| Candidate | 2025-08 | 2025-09 | 2025-10 | 2025-11 | 2025-12 | Pooled Aug–Dec |
+|---|---:|---:|---:|---:|---:|---:|
+| **Stratified rate table** | **0.4558** | **0.5373** | **0.4957** | 0.7770 | 1.0586 | **0.6652** |
+| AutoML champion (`histgb`) | 0.4533 | 0.5451 | 0.5083 | 0.7753 | 1.0603 | 0.6688 |
+| HGB-Poisson | 0.4637 | 0.5591 | 0.5325 | 0.7734 | 1.0260 | 0.6712 |
+| Decision Tree | 0.4673 | 0.5847 | 0.5397 | 0.8137 | 1.1048 | 0.7023 |
+| Poisson Regression | 0.5679 | 0.6532 | 0.6024 | 0.8441 | 1.1194 | 0.7576 |
+| Random Forest | 0.7496 | 0.8024 | 0.7869 | 0.8738 | 1.0649 | 0.8556 |
+| Gradient Boosting | 0.9304 | 1.0453 | 0.9942 | 1.0880 | 1.3231 | 1.0764 |
+
+*Out-of-time exposure-weighted MAE on `rate_per_1000`, all North Region municipalities (`population = all`, `service = all`), per month and pooled. Every candidate was fit on July 2025 development rows only. Lower is better. Source: `results` in `out_of_time_lock_2025.json`.*
+
+| Challenger | Pooled MAE | Improvement over the table | Months won | Margin met | Wins met | Qualifies |
+|---|---:|---:|---:|:---:|:---:|:---:|
+| AutoML champion | 0.6688 | −0.0036 | 2 of 5 | no | no | no |
+| HGB-Poisson | 0.6712 | −0.0060 | 2 of 5 | no | no | no |
+| Decision Tree | 0.7023 | −0.0372 | 0 of 5 | no | no | no |
+| Poisson Regression | 0.7576 | −0.0925 | 0 of 5 | no | no | no |
+| Random Forest | 0.8556 | −0.1905 | 0 of 5 | no | no | no |
+| Gradient Boosting | 1.0764 | −0.4112 | 0 of 5 | no | no | no |
+
+*Application of the pre-registered rule (margin 0.040714, 4 of 5 wins required). A negative improvement means the challenger is worse than the table. Source: `decision.challengers` in `out_of_time_lock_2025.json`, restated in `final_model_decision_art8.md`.*
+
+###### Decision
+
+No challenger qualifies, so the **stratified rate table is the final model** (`decision.selected = stratified_rate_benchmark`). No challenger meets either condition, let alone both. Every challenger's pooled error is higher than the table's, so the margin is never reached. The two closest challengers, the AutoML champion and HGB-Poisson, each win 2 of the 5 months. The AutoML champion wins August and November and HGB-Poisson wins November and December, by margins of 0.0017 to 0.0327 per month. The table wins the other months.
+
+###### Secondary metrics
+
+The secondary metrics are read from the same lock. Pooled event-count MAE ranks the table first (0.3405, against 0.3424 for AutoML and 0.3436 for HGB-Poisson). Pooled Poisson deviance repeats the pattern of §4.4.5: the table's 10.8183 is the second highest, behind only Gradient Boosting's 11.2460, and Random Forest has the lowest at 10.0045. The deviance penalizes the table's zero-rate strata whenever an event occurs in them. It explains part of the ranking and does not decide it.
+
+###### Error over the months
+
+The table's monthly MAE ranges from 0.4558 to 1.0586, a range of 0.6028 (`dispersion_range` in the lock). Every candidate follows the same pattern, low from August to October and rising in November and December. That shared rise is a property of the months, not of any one model.
+
+###### Reported, not deciding
+
+The lock holds three further analyses.
+
+- *Aug–Oct sensitivity.* The registered rule applied to August–October alone (3 of 3 wins required) also selects the table: 0.4963, against 0.5023 for AutoML with 1 month won and 0.5185 for HGB-Poisson with 0 (`reported_not_deciding.sensitivity`). This window was chosen after the November–December drop was seen, so it is a consistency check, not an independent confirmation.
+- *Volume diagnostic.* The all-states claim volume per 1,000 links, as a ratio to its own Aug–Oct average, is 1.0004, 0.983, 1.0166, 0.787 and 0.6521 for August to December. Seventeen rows of the diagnostic are flagged below the registered 0.8 threshold. Fifteen are state-months, including Acre from September and Roraima at 0.131 in December, and the other two are the all-states totals for November and December (`reported_not_deciding.volume_diagnostics`). This pattern is consistent with claims for the latest months still being reported. The flags never drop a month, so November and December stay in the decision.
+- *Calibration by state.* Pooled over Aug–Dec, the table predicts more events than are observed in every one of the seven states. The ratios run from 1.14 in Pará to 2.46 in Acre and 2.42 in Roraima. Summed over the seven states, it predicts 124,169 events against 102,307 observed, a ratio of 1.21 (`reported_not_deciding.calibration_by_state`). Every challenger shows the same over-prediction in Acre and Roraima, so this is a level shift between the fit month and the test months, not a weakness of one model. The seasonality scan below explains most of it.
+
+##### Comparison with the development and sealed results
+
+The decision file keeps three exposure-weighted MAE values apart, because each answers a different question (`final_model_decision_art8.md`, "Evidence, kept apart"):
+
+| Evidence | Table's MAE | What it measures | Source |
+|---|---:|---|---|
+| Development, out of fold (§4.4.5) | 1.1023 (fold std 0.4071) | Mean of five fold scores on held-out July development municipalities | `decision_rule_preholdout_202507.json` |
+| Sealed municipality holdout (§4.4.5) | 0.8088 | One pooled score on 93 July municipalities never used for fitting or selection | `sealed_holdout_lock_202507.json` |
+| Out of time, Aug–Dec 2025 | 0.6652 | One pooled score on five later months, all municipalities | `out_of_time_lock_2025.json` |
+
+These three numbers are not a trend, and a falling sequence does not mean the model improves over time. They differ in population, in month and in statistic. The development figure is a mean of fold scores. `metrics_by_service_202507.md` shows that the same out-of-fold predictions pooled once give 0.9093 instead of 1.1023. The out-of-time figure also mixes two kinds of municipality. The 357 development municipalities were in the July fit, so for them the test is out of time but not out of place. The 93 sealed municipalities are out of both. The lock reports the two subsets separately:
+
+| Candidate | Development municipalities, pooled | Months won (development) | Sealed municipalities, pooled | Months won (sealed) |
+|---|---:|---:|---:|---:|
+| **Stratified rate table** | **0.6145** | reference | **1.0454** | reference |
+| AutoML champion | 0.6222 | 0 of 5 | 1.0180 | 3 of 5 |
+| HGB-Poisson | 0.6194 | 2 of 5 | 1.0602 | 1 of 5 |
+| Decision Tree | 0.6133 | 2 of 5 | 1.3703 | 0 of 5 |
+| Poisson Regression | 0.7213 | 0 of 5 | 1.0303 | 4 of 5 |
+| Random Forest | 0.8371 | 0 of 5 | 0.9945 | 2 of 5 |
+| Gradient Boosting | 1.0338 | 0 of 5 | 1.3960 | 0 of 5 |
+
+*Out-of-time exposure-weighted MAE by municipality subset, pooled Aug–Dec 2025 (`population = development` and `population = sealed_holdout` in the `results` of `out_of_time_lock_2025.json`). Months won count the months in which the challenger's monthly MAE is strictly lower than the table's within the same subset, using the same lock entries. These subsets are reported, not deciding.*
+
+On the sealed municipalities the table's error rises from 0.8088 in July to 1.0454 out of time. That is the honest figure for a municipality the table has never seen, in a month it has never seen. Three challengers score below the table on this subset, but none would meet both registered conditions there either.
+
+- Random Forest's advantage (0.0509) is larger than the margin. However, it wins only November and December, the two months the volume diagnostic flags, and loses August to October.
+- Poisson Regression wins 4 of 5 months, but its pooled advantage of 0.0151 is well inside the margin.
+- The AutoML champion's advantage is 0.0274, with 3 months won, so it misses both conditions.
+
+On the development municipalities the Decision Tree is 0.0012 below the table, about thirty times smaller than the margin, and it wins 2 of 5 months.
+
+The ranking of the challengers changes across all three pieces of evidence, while the table keeps its place. In development the table ranks first and HGB-Poisson second, a 0.0047 near-tie. On the sealed holdout Poisson Regression leads, 0.0363 below the table and inside its own threshold. Out of time the table ranks first again, with AutoML and HGB-Poisson closest. Gradient Boosting ranks last every time. Every time, the table is either first or within the predeclared tie band of whichever challenger leads, and no challenger leads in more than one of the three. That pattern supports the table as the final model.
+
+##### Overfitting diagnostics
+
+`assets/final_model/overfitting_diagnostics_202507.md` (`pixi run overfitting-diagnostics`) repeats the generalization checks on the July development rows only.
+
+- **Train–validation gap.** The table's gap is 0.7692 (training 0.3331, validation 1.1023), ranging from 0.2899 to 1.5611 across folds. The Decision Tree has the widest gap at 0.8900. The table fits no parameters beyond stratum means, so its gap cannot come from model flexibility. The report attributes it mostly to estimation noise in strata observed in few municipalities, though it does not test that.
+- **Repeated grouped folds.** Over 5 seeds × 5 folds (25 scores per candidate), the three best means are HGB-Poisson at 1.0299, the table at 1.0768 and Poisson Regression at 1.0996. All three lie within 0.070 of each other, while the scores' standard deviation is about 0.35, so the development order among them is not reliable. The out-of-time test is what settles it.
+- **Learning curve.** The table's validation MAE falls from 2.5029 with 10% of the training municipalities (29 on average) to 1.1023 with 100% (286). It plateaus after 75% (1.1127), with a change of 0.010 against a threshold of 0.102. With few municipalities the table is the worst candidate, and it catches up from about 50%. The table therefore needs broad municipality coverage, which is a requirement of the refresh plan below.
+
+![Learning curve by number of training municipalities](../assets/final_model/learning_curve_202507.png)
+*Figure 4.5.2a - Validation exposure-weighted MAE against the number of training municipalities per fold, July 2025 development rows (`assets/final_model/learning_curve_202507.png`). The bands are one standard deviation.*
+
+![Train vs validation gap by fold](../assets/final_model/overfitting_gap_by_fold_202507.png)
+*Figure 4.5.2b - Train-minus-validation gap per fold and candidate (`assets/final_model/overfitting_gap_by_fold_202507.png`).*
+
+##### Metrics by service
+
+The aggregate metric hides very different services. `assets/final_model/metrics_by_service_202507.md` (`pixi run metrics-by-service`) decomposes the pooled out-of-fold development score by service. The out-of-time lock reports the same breakdown for Aug–Dec.
+
+| Service | Share of events (dev) | Dev MAE | Dev MAE ÷ observed rate | Share of aggregate MAE | Out-of-time pooled MAE |
+|---|---:|---:|---:|---:|---:|
+| `breast_imaging` | 98.40% | 4.2886 | 0.359 | 94.3% | 3.1608 |
+| `biopsy_diagnostic` | n/a | 0.0382 | 1.114 | 0.8% | 0.0305 |
+| `hormonal_targeted_therapy` | n/a | 0.0977 | 0.892 | 2.1% | 0.0826 |
+| `other_procedural` | n/a | 0.0255 | 2.664 | 0.6% | 0.0147 |
+| `radiotherapy` | n/a | 0.0965 | 2.351 | 2.1% | 0.0373 |
+
+*The stratified rate table by service. The development columns are pooled out-of-fold scores on July development rows (`metrics_by_service_202507.{md,json}`, `records`), and their aggregate is 0.9093. The out-of-time column is pooled over Aug–Dec 2025 for all municipalities (`results` of `out_of_time_lock_2025.json`, `service ≠ all`). The imaging event share is the `imaging_event_share_pct` in the same JSON.*
+
+There are two readings of this table.
+
+- **Absolute error.** Breast imaging carries 98.40% of the development events but only 20% of the exposure, because every service shares the same exposure by construction (§4.5.1). It therefore accounts for 94.3% of the table's aggregate error. The headline MAE is mostly an imaging MAE, averaged with four services whose rates are close to zero.
+- **Error relative to the service's own rate.** Measured this way, imaging is the best-estimated service (0.36). The error exceeds the service's own rate for `other_procedural` (2.66), `radiotherapy` (2.35) and `biopsy_diagnostic` (1.11), and `hormonal_targeted_therapy` is at 0.89. The report finds that both therapy services are estimated worse than imaging under all six estimators. Their figures should be read as orders of magnitude, not planning-grade counts.
+
+The overlap audit (`assets/final_model/service_overlap_202507.md`) finds 5 of 25,967 distinct events (0.02%) counted under two services. All five are shared between biopsy and imaging, and no therapy event is shared, so double counting does not affect the comparison above. Out of time, the table has the lowest error on biopsy, hormonal therapy and radiotherapy. It is narrowly beaten on imaging by AutoML (3.1510 against 3.1608) and on `other_procedural` by Random Forest (0.0127) and Poisson Regression (0.0140), against 0.0147 (`results` in the lock). Imaging is also the service whose error grows across the test months, from 2.1120 in August to 5.1237 in December, which matches the imaging volume drop described under seasonality.
+
+##### Dispersion coverage
+
+Every prediction carries a **dispersion range**, built in `assets/final_model/uncertainty_202507.{md,json}` (`pixi run uncertainty-202507`). The development municipalities are resampled with replacement 200 times (seed 42) [37], the table is refit on each draw, and the 5th and 95th percentiles of each stratum rate become that stratum's range. The resampling unit is the municipality, so the range describes how much the estimated rate moves between municipalities. It is not a confidence or prediction interval, and the documentation never calls it one.
+
+Coverage is checked out of fold: the range and the point prediction are built from each fold's training municipalities and tested on its held-out ones.
+
+- Over all 15,835 development rows, the range contains the observed rate for 83.8% of rows (13,275), or 78.7% weighted by exposure.
+- Of those rows, 59.4% have a zero-width range, because their stratum is all zeros in every draw, and they are covered by construction. On the 6,429 rows with a positive-width range, coverage is 61.3% of rows and 74.4% by exposure. That is the figure that shows how much the range carries, and it is below the nominal 90%.
+- By service, coverage is lowest for breast imaging: 40.8% of rows and 60.2% by exposure, with a median width of 3.09 per 1,000. Radiotherapy reaches 97.0% and `other_procedural` 99.7%, mostly because of zero-width strata.
+- Ten rows fall in strata fed by fewer than 3 municipalities. These are male rows with an unknown age band in Amazonas and Pará, flagged `insufficient_support`, and they are not covered.
+
+On the 93 sealed municipalities, the prediction base reports a coverage of 82.5% (`dispersion_covers_observed_share.SEALED_HOLDOUT` in `assets/final_model/prediction_base_202507.json`), close to the 83.8% out-of-fold figure. Coverage stays below the nominal 90%, most of all for imaging, so the range understates the uncertainty of a single municipality's estimate and should be read as a lower bound on it.
+
+##### AutoML
+
+`assets/final_model/automl_search_202507.{md,json}` (`pixi run automl-search`) records an automatic search that tested whether a wider search would find what the five hand-tuned families missed. FLAML [52] searched 9 classical learners (no deep learning) on the development municipalities only, with the same four features, the same municipality `GroupKFold(5)` and the same primary metric as §4.4. It used seed 42, a 300-second budget and a 90-trial cap. The champion is a `HistGradientBoostingRegressor` with squared-error loss, 49 iterations, `max_leaf_nodes` 925 and `l2_regularization` 126.1. It scored **1.0538** in development, 0.0485 better than the table's 1.1023. LightGBM came second at 1.0674. Two independent runs picked the same champion with an identical leaderboard, and a refit from the saved parameters reproduces 1.053840 exactly.
+
+The development gain was larger than the 0.0407 margin, and the pre-registration records that this was known when the margin was set. The gain did not survive the test. Out of time, the champion's pooled MAE is 0.6688, 0.0036 worse than the table, and it wins 2 of 5 months. On the Aug–Oct window it wins 1 of 3. The champion is the clearest case for the protocol. Of all the challengers it had the largest development advantage, and it was found by the broadest search, which is exactly the situation in which selection on development data overstates performance [45,46]. A test registered before the AutoML champion was scored shows that its advantage was a product of the search, not of the data.
+
+##### Segmentation and seasonality
+
+Neither analysis below feeds any model. Both describe the data that the final model is applied to.
+
+###### Municipality segmentation
+
+`assets/final_model/municipality_segmentation_202507.{md,json}` (`pixi run segment-municipalities`) runs KMeans [53] on 19 municipality features: observed and predicted rate per service, age and sex shares, and log exposure. Scaler, k and centroids are fitted on the 52 development municipalities with at least 1,000 active beneficiaries, and all 450 municipalities are then assigned. k = 3 has the highest silhouette [54], 0.2178, which indicates weak structure: the segments are a useful summary, not natural clusters.
+
+| Segment | Municipalities | Share of exposure | Mean gap (observed − predicted, per 1,000) | Female share |
+|---|---:|---:|---:|---:|
+| S1 | 144 | 76.07% | +0.1639 | 52.06% |
+| S2 | 264 | 16.07% | −1.6276 | 42.10% |
+| S3 | 42 | 7.86% | −0.4280 | 53.11% |
+
+*Segment statistics, July 2025 (`municipality_segmentation_202507.md`, "Segment stats"). The labels per municipality are in `municipality_segment_labels_202507.json`.*
+
+For the business the segmentation means two things. First, the 264 smaller municipalities of S2 hold 16% of the exposure, and the table predicts 1.63 more events per 1,000 there than are observed, almost entirely in imaging (−1.64). A planner should treat the potential of small municipalities as an upper estimate. Second, the segments cannot separate on service mix, because exposure is shared equally across the five services, so they separate on size, age and sex mix and rate level. The segment label is joined to the prediction base and served by the dashboard's segments view.
+
+![Municipality segmentation](../assets/final_model/figures/municipality_segmentation_202507.png)
+*Figure 4.5.2c - KMeans segmentation of the 450 North Region municipalities, July 2025 (`assets/final_model/figures/municipality_segmentation_202507.png`).*
+
+###### Seasonality
+
+`assets/final_model/seasonality_2025.{md,json}` (`pixi run seasonality-2025`) scans the twelve 2025 months against a constant-rate Poisson null for each service. Breast imaging moves far beyond sampling noise: the ratio of observed to noise standard deviation is 17.85, with φ = 321.74. However, 74.5% of its chi-square comes from November (index 0.836) and December (0.689). From January to October imaging sits on a plateau, with July the highest month of the year (index 1.130). Biopsy (2.66), `other_procedural` (1.54) and hormonal therapy (1.50) move modestly beyond noise. Radiotherapy (1.42) stays within it. Recomputing on development rows alone moves no annual rate by more than 15.8%.
+
+This scan explains the calibration result above. The table was fit on July, the year's highest imaging month, and tested on months that include the year-end drop, so it was bound to over-predict out of time, and imaging accounts for 98% of the events. One year cannot separate a year-end slowdown from a reporting lag. The report notes that hormonal therapy *rises* in December (1.094) while imaging falls, which is hard to explain with a pure reporting lag. No seasonal law is claimed. The seasonal index is offered only as an optional dashboard scenario input, labeled `SCENARIO_ALLOCATED`.
+
+![Seasonal index by service, 2025](../assets/final_model/figures/seasonality_2025.png)
+*Figure 4.5.2d - Seasonal index by service, and the breast-imaging rate against its exposure-expected noise band, 2025 (`assets/final_model/figures/seasonality_2025.png`).*
+
+##### Why this is the right solution for the business
+
+The partner needs to know where breast-cancer-journey utilization sits across the North Region, by municipality and service, in a form that a commercial planner can defend (§4.1.3, §4.1.6). The evidence above supports the rate table for that purpose on four grounds.
+
+1. **No challenger is more accurate.** Three separate tests were run: development folds, sealed municipalities and five later months. None of the six challengers, including the broadest automatic search, beat the table by the predeclared margin in any of them, and the order among the challengers changed from one test to the next.
+2. **The rule was fixed before the test.** The choice comes from a rule written before the test months were scored and applied once. It was not chosen by looking at the results. If the partner asks whether a more complex model was tried, the answer is yes, under a rule that would have selected it.
+3. **Every number can be audited.** Each estimate is an observed rate for a state, service, age bucket and sex, which a regional lead can trace back to the input table (`operational_rate_table_2025.json`). That supports the governance role described in §4.1.6 and the confidentiality limits of §4.1.8, since no opaque model artifact has to be shipped or explained.
+4. **The weak points are known and stated.** The table over-predicts small municipalities (segment S2) and the year-end months, and its therapy-service estimates are weak relative to their own rates. Its dispersion ranges cover about three-quarters of the exposure out of fold. These are properties of the data at this grain, shared by every challenger, and they are stated next to every figure rather than hidden behind a lower headline error.
+
+The table supports one use: ranking and sizing municipalities and services by expected billed utilization. It does not produce patient counts, verified clinical demand or month-ahead forecasts, as stated in §4.5.1.
+
+##### Refresh and contingency plan
+
+###### Two versions of the model
+
+The decision file keeps two versions apart (`final_model_decision_art8.md`, "Evaluation version and operational version").
+
+- The **evaluation version** (`202507`) is the table fit on the 15,835 July development rows. It is frozen, and all the evidence above refers to it.
+- The **operational version** (`2025`, `prediction_origin = OPERATIONAL`) is the same estimator refit on all 238,220 rows of the twelve 2025 months and all 450 municipalities (`assets/final_model/operational_rate_table_2025.json`). Its fallback rate for an unseen stratum is 3.1221 per 1,000. It feeds the prediction base and the dashboard. It is in-sample by construction, and no performance figure is ever quoted for it.
+
+###### Refresh, which is built
+
+A new month published by ANS enters through `POST /datasets` on the dashboard API, or through the CLI `pixi run -e dashboard-load dashboard-upload-month <file>` (`dashboard/API.md`). The upload is validated: required columns, a single month, known categories, no duplicate keys, no sealed or partner-confidential columns. It is then scored with a rate table fit only on the periods before it, so every new month is itself scored out of time before it joins the base. `pixi run build-final-decision` then rewrites the decision record, the operational rate table and the operational prediction base. It reads the frozen lock and rescores nothing.
+
+###### Refresh, which is planned operating practice
+
+The following rules are proposed for the partner's team and are not automated:
+
+- *Cadence.* Refresh monthly, as ANS publishes. Given the volume diagnostic, treat the latest two months as provisional. A month whose state volume falls below 0.8 of that state's reference average, the registered flag of `sensitivity_declaration_art8.json`, is not used to refit until a later publication restores it.
+- *Monitoring.* For each new month, compare the scored month's exposure-weighted MAE with the out-of-time range of the evaluation version (0.4558 to 1.0586), and its predicted-to-observed ratio by state with the calibration ratios above. A month outside that range, or a state that moves well away from its calibration ratio, is reviewed before its figures are used.
+- *Re-opening the comparison.* The model comparison is reopened only when the inputs change: a new feature such as provider-side data, a new region, or at least a full additional year of months. A challenger can then replace the table only under a **new** pre-registration with a fresh test window, such as months of 2026 not yet scored. The sealed municipalities and Aug–Dec 2025 have both been used once and cannot choose a model again.
+
+###### Contingency
+
+Because the model is a lookup table, its failures are data failures, not training failures. The responses are as follows.
+
+| Failure | Detection | Response |
+|---|---|---|
+| A stratum never observed | `fallback_level = table_mean` (10 rows in July, `prediction_base_202507.json`) | Serve the fallback rate, flag the row as out of support, and do not quote it precisely |
+| A stratum fed by fewer than 3 municipalities | `dispersion_status = insufficient_support` (`uncertainty_202507.md`) | Show the range, but keep it out of aggregate evidence |
+| A month fails the completeness gate | Gate in `scripts/evaluate_out_of_time_once.py` and the upload validation | Block the month and never fill it with zeros |
+| A state's volume collapses (e.g. Acre, Roraima at year end) | Volume diagnostic below 0.8 | Keep the month out of the refit and label the state's figures provisional |
+| The operational table drifts from new months | Monitoring against the out-of-time range and calibration ratios | Revert to the last accepted operational table, or to the frozen evaluation version `202507`, while the cause is investigated |
+| The partner needs a finer or different grain | Request outside §4.5.1's layers | Add it as a new, labeled layer (`POST_STRATIFIED` or `SCENARIO_ALLOCATED`), never by silently changing the table |
+
+Every response keeps the evidence chain intact. The frozen locks are never rescored, a refresh never rewrites the out-of-time evidence, and any change of model goes through a new pre-registration.
 
 ## <a name="c5"></a>5. Conclusions and Recommendations
 
-Main result. The project set out to estimate potential demand for specialized oncology care in the non-vertically-integrated market, on the breast-cancer treatment journey in Brazil's North Region. The final §4.4 evidence shows that, at the beneficiary-municipality grain the data supports, a transparent stratified-rate benchmark is not beaten by five tuned machine-learning candidates: on the development folds and on the sealed municipality holdout no challenger clears the predeclared margin, and the recommended estimator is the benchmark itself. The finding is not that modeling failed; it is that four categorical attributes (state, service category, age bucket, and sex) do not separate a boosted ensemble from an exposure-weighted lookup table at this grain, and that the honest estimate is a transparent rate table rather than a complex model.
+The project set out to estimate potential demand for specialized oncology care on the breast-cancer treatment journey in Brazil's North Region, for a partner that operates in a market without vertical integration. This section states the final model and why it was chosen, gives the final verdict on each hypothesis, and turns the evidence into recommendations. It closes with the limits of that evidence and the work that would extend it. Each claim points to the section or asset file that supports it, and nothing here goes beyond what those sources show.
 
-Recommendation to the partner. Adopt the stratified-rate benchmark as the MVP estimator. It gives Daiichi Sankyo a defensible, auditable estimate of observed utilization per municipality and service category, it runs without a machine-learning stack, and every number is reproducible from the committed snapshot and the shared evaluation module. Use it to prioritize municipalities and service categories; do not present its output as a count of individual patients or as verified clinical demand.
+### 5.1. The Final Model and Why
 
-Recommendations on caution. The output is an observed claims-based utilization proxy, not true patient demand; claims data cannot separate absent demand from demand that was never billed. For small groups the estimates are noisy and should not be quoted precisely. The figures hold for the July 2025 snapshot and move when ANS republishes. Because only one reference month is available, a time-based split is not possible; the sealed municipality holdout in §4.4.2 is the generalization check that stands in its place.
+**The final model is the stratified rate table.** For each combination of beneficiary state, service category, age bucket and sex, it returns the exposure-weighted mean observed claim rate per 1,000 active beneficiary links. It was chosen by a rule that was written down before the test it decides on (§4.5.2).
 
-People affected, and ethics. The people most affected by the model's decisions are patients in the North Region whose access to specialized care is uneven, and the regional commercial teams who would act on the prioritization. Because the target is observed utilization, the estimate reflects care that was billed rather than unmet need; the recommendations to the partner should therefore be framed as prioritizing investment in access, not as rationing it. The estimate is descriptive and must not be used to deny care or to justify decisions about individuals. The project keeps raw and partner data out of the repository and relies only on public ANS/TISS data and the partner's own aggregates.
+- **No challenger beat it in any test.** The table was compared with five tuned machine-learning models and with the champion of an automatic search over nine learners. Three independent tests were run: municipality-grouped development folds (§4.4.5), the sealed municipality holdout (§4.4.5), and five later months, August to December 2025, scored under the pre-registered rule with the first run as the official result (§4.5.2). No challenger beat the table by the predeclared margin in any of them.
+- **The out-of-time test, which decides, confirms it.** Pooled over the five months, the table's exposure-weighted MAE is 0.6652. The closest challengers are the AutoML champion at 0.6688 and HGB-Poisson at 0.6712. Both are worse than the table, and each wins 2 of 5 months against the 4 required (`assets/final_model/final_model_decision_art8.md`).
+- **The challengers' ranking was unstable.** The challenger order changed from one test to the next, while the table stayed first or within the tie band every time. The AutoML champion had the largest development advantage (1.0538 against 1.1023), and that advantage did not hold out of time.
+
+The finding is not that modeling failed. At the grain the data supports, four categorical attributes do not separate a boosted ensemble from an exposure-weighted lookup table. The more accurate estimate available is therefore also the most transparent one: every figure can be traced back to an observed rate in a table the partner can inspect.
+
+### 5.2. Hypothesis Verdicts
+
+Each hypothesis was stated as an association and tested with a chi-square test of independence in `notebooks/5_hypotheses.ipynb` [36] (§4.2.3). **Accepted** means the test rejects the null hypothesis of independence, or of equal rates, at any conventional significance level. The largest p-value among the three tests is the H1 permutation test's 0.0001, which is the smallest value its 9,999 shuffles can report. A verdict does not mean that the causal story offered in §4.2.3 is proven.
+
+| Hypothesis | Verdict | Effect size | What the verdict does not cover |
+|---|---|---|---|
+| H1: age bracket is associated with treatment-stage category | **Accepted** | Cramér's V = 0.232 (non-screening events), 0.0915 (all events) | Causality; behavior of individual patients |
+| H2: the North Region's claim rate differs from a comparison sample's | **Accepted, narrowly** | Cramér's V = 0.0086 (negligible) | Hidden or suppressed demand in the North |
+| H3: operator modality is associated with treatment-stage capture | **Accepted as an association** | Cramér's V = 0.195 | Vertical integration as the cause; modality as a model feature |
+
+#### H1, accepted
+
+Age bucket and treatment-stage category are associated.
+
+- Among non-screening events: chi² = 140.97, 12 degrees of freedom, p = 3.82 × 10⁻²⁴, N = 876, V = 0.232. A permutation test agrees (p = 0.0001).
+- Across all 25,961 events with a usable age: chi² = 870.24, 16 degrees of freedom, p = 6.37 × 10⁻¹⁷⁵, V = 0.0915. The screening share falls in every age bucket, from 99.01% under 40 to 87.38% at 70 and over [36].
+- **Final-model evidence.** The final model stratifies on age bucket. In the feature-ablation study of §4.4.6, removing age raises the exposure-weighted MAE by +67.20% on average and worsens all five candidate families. It ranks third of four attributes, after service category (+220.29%) and sex (+106.23%) (`assets/model_comparison/results/feature_ablation_by_group.md`). The out-of-time test chose the same model as the July comparison, so these figures stand.
+
+#### H2, accepted narrowly
+
+The North Region's claim rate is lower than the comparison sample's, and the difference is not sampling noise.
+
+- The rates are 1.095% (25,967 of 2,371,257 consultations) in the North and 1.384% (207,096 of 14,965,711) in BA, GO, MG and RS, a gap of 1.26×. The test gives chi² = 1,286.44, p = 9.98 × 10⁻²⁸² [36].
+- With N above 17 million, the effect size is what matters, and it is negligible: V = 0.0086.
+- The INCA incidence gap for the same comparison, 1.65× [32], is context only. It measures cases per 100,000 women, not claims per consultation, and no test here separates demand from network density, coding practice or plan mix.
+- **Final-model evidence.** The final model covers the North only, so this contrast is not a model input. Within the North, the beneficiary state is the attribute the models rely on least: removing it raises MAE by +8.35% on average and worsens four of the five families. Out of time, the table over-predicts every state, but unevenly, from 1.14× in Pará to 2.46× in Acre (§4.5.2). That is a calibration finding about the test months, not evidence for or against H2.
+
+#### H3, accepted as an association
+
+The non-screening share of events differs by operator modality, in the direction the premise predicts. It is 0.58% for `Not integrated` (9 of 1,558 events), 1.56% for `Mixed / indeterminate` (291 of 18,619) and 9.95% for `Plausibly integrated` (576 of 5,790).
+
+- The test gives chi² = 992.41, 2 degrees of freedom, p = 3.17 × 10⁻²¹⁶, V = 0.195 [36].
+- Against the beneficiary census, Medicina de Grupo holds 42.60% of links with a known modality but 22.30% of events, 673.95 events per 100,000 links against 1,743.27 for the other modalities. Its screening rate is lower (0.35×), while its hormonal-therapy rate (2.74×) and biopsy rate (8.76×) are higher (`assets/model_comparison/results/medicina_grupo_proxy_*_202507.md`).
+- So its high non-screening share has two sources, more treatment-stage events and fewer screening events, and should not be read as treatment capture alone.
+- The modality is a proxy taken from a study of São Paulo operators [33], the design is correlational, and the `Not integrated` share rests on 9 events. H3 supports the business premise. Modality is an attribute of the operator, not of the stratum, so it is not a feature of the final model.
+
+### 5.3. Recommendations
+
+To Daiichi Sankyo:
+
+1. **Adopt the rate table as the estimator.** Use the operational version (refit on all twelve 2025 months, `assets/final_model/operational_rate_table_2025.json`) to rank and size municipalities and service categories by expected billed utilization. Quote the out-of-time evidence of the frozen evaluation version (§4.5.2) as its accuracy, never the in-sample fit of the operational version.
+2. **Plan from service and patient profile first, geography second.** Service category, then sex, then age carry most of the signal. Once these are known, the state adds little (§4.4.6).
+3. **Read figures with their stated uncertainty.**
+   - Treat the potential of small municipalities (segment S2, which the table over-predicts by 1.63 events per 1,000) as an upper estimate (§4.5.2).
+   - Treat therapy-service figures as orders of magnitude, since their error is close to or above their own rate (§4.5.2).
+   - Do not quote estimates for strata flagged as out of support or with insufficient support.
+4. **Treat the latest months as provisional.** November and December 2025 show the pattern of claims still being reported (all-states volume at 0.787 and 0.6521 of the Aug–Oct average). Refresh monthly and wait for a later publication before relying on a month that the volume diagnostic flags (§4.5.2).
+5. **Keep the evidence types visible.** Plan-level figures are `POST_STRATIFIED` under a shared-rate assumption, and a provider figure would be `SCENARIO_ALLOCATED` (§4.5.1). Neither is more certain than the municipality estimate it is split from, and neither should be presented as observed.
+6. **Change the model only through a new pre-registration.** The sealed municipalities and Aug–Dec 2025 have each been used once. A future challenger needs a fresh, pre-registered test window (§4.5.2).
+
+#### People affected, and ethics
+
+The people most affected are patients in the North Region, whose access to specialized care is uneven, and the regional teams who act on the prioritization. Because the target is billed utilization, the estimate reflects care that was delivered and claimed, not unmet need. Recommendations built on it should therefore be framed as directing investment toward access, not as rationing it. The estimate describes groups and must not be used to deny care or to make decisions about individuals. The project uses only public ANS data and the partner's own aggregates, and keeps raw and partner-confidential data out of the repository (§4.1.8).
+
+### 5.4. Limits
+
+These limits bound every result in this report.
+
+1. **The target is a claims proxy, not patients.** The model estimates billed claim events per 1,000 active beneficiary links. It does not count patients, because one patient can generate many events and events cannot be linked to a person (R02). It does not measure clinical need either: care that was never billed, paid out of pocket or delivered by SUS is invisible, and a valid zero means no observed claim, not no demand. No source supplies true demand to validate against (R04), so accuracy here means accuracy against the proxy.
+2. **Rates are per beneficiary link, not per person.** A person enrolled in two plans counts twice in the exposure.
+3. **One year of one source.** The evidence covers January to December 2025 of ANS TISS data. No seasonal law is established, the year-end drop cannot yet be separated from a reporting lag, and nothing is claimed about months after December 2025 (§4.5.2).
+4. **The latest test months look incomplete.** November and December stay in the registered decision. The Aug–Oct analysis selects the same model, but that window was chosen after the drop was seen, so it is not independent confirmation.
+5. **North Region beneficiaries only, by place of residence.** Nothing extends to other regions. Estimates describe where beneficiaries live, not where they receive care (R05).
+6. **No municipality-specific rate.** The table is fitted at state grain. A municipality whose utilization departs from its state's average cannot be seen except through its size and age and sex mix (§4.5.1).
+7. **Small groups are noisy.** The dispersion ranges come from resampling municipalities, so they are not confidence intervals. They cover 74.4% of exposure on rows with a positive-width range, and 60.2% for imaging, below the nominal 90% (§4.5.2).
+8. **The hypotheses are correlational.** H1 to H3 establish associations in claims data. H2's effect is negligible in size, and H3 rests on a coarse modality proxy taken from outside the region.
+9. **The allocation layers rest on assumptions.** The plan layer assumes that every plan in a stratum shares the same rate (`plan_behavior_modeled=false`). The provider layer does not run: the network check it depends on returns BLOCK, so this report makes no provider-level claim (§4.5.1).
+10. **One disclosed protocol deviation.** The one-shot out-of-time script was run a second time on another clone. The official lock is the first run, and the decision is identical in both (`assets/final_model/out_of_time_run_report_2025.md`).
+
+### 5.5. Future Work
+
+The partner named five directions. Each one addresses a specific limit above.
+
+1. **More months and 2026 data.** Additional months would allow seasonality to be tested across more than one year. They would also show whether the November–December drop is a reporting lag, by watching whether later ANS publications fill those months in. A fresh window, such as months of 2026 never scored, is also the only way to run a new pre-registered test of any future challenger (limits 3 and 4).
+2. **Purchasing-power barriers.** The model sees billed care and nothing else (limit 1). Income or purchasing-power indicators by municipality could help explain where low observed utilization reflects access barriers rather than low need, and would give the North's lower claim rate under H2 a measurable candidate cause instead of an untested one. Daiichi Sankyo has already linked its own Brazilian pricing to purchasing power (§4.1.2).
+3. **Provider service capability.** Neither the claims nor the census record oncology capacity (§4.5.1). Data on which providers can deliver imaging, radiotherapy or targeted therapy would let the provider layer move from a declared-share scenario toward a capability-grounded allocation, and would address patient mobility between municipalities (R05).
+4. **Unsupervised extensions.** The July segmentation has weak structure (silhouette 0.2178) and cannot separate municipalities on service mix, because exposure is shared equally across services (§4.5.2). Extensions could cluster on several months of rates, on trajectories over time, or on external covariates such as purchasing power and provider capability. Any such segmentation should stay descriptive unless it is tested as a model input under a pre-registered protocol.
+5. **A claims-to-operator link.** The modeling table aggregates claims by municipality, service, age and sex without the operator or plan. Linking claims to operator and plan at that grain would let the plan layer estimate plan-specific rates instead of assuming a shared one (limit 9). It would also let H3 be tested per operator rather than per modality, if a per-operator integration flag were available.
+
+Two exploratory studies already point at the first direction. A temporal forecasting extension (`notebooks/9_temporal_forecast.ipynb`, protocol and results in [documents/temporal/](temporal/README.md)) tested local AutoETS and AutoARIMA series models, global count models on a 2023–2024 panel, and a 50/50 ensemble against the stratified-rate table under its own frozen protocol. Its validation gate failed, and the one apparent gain, a pooled 8.9% for the ensemble, did not survive the robustness check: unweighted it was 3.7% worse, and 98% of the pooled gain came from the top 5% of series. The only temporal structure that reproduced is a December low concentrated in breast imaging, with a seasonal index of 0.75 in 2023 and 0.78 in 2024, which the final model ignores. A separate classical benchmark on 18,005 monthly series ([classical_benchmark_18005.md](../assets/final_model/classical_benchmark_18005.md)) reached a weighted MAE of 0.4105 with LightGBM, but under a different protocol and metric, so it is not comparable with the out-of-time result of §4.5.2 and was not promoted. Both results are candidates for the new pre-registered test of item 1 on months never scored, with a December, service-specific adjustment as the most concrete one.
 
 ## <a name="c6"></a>6. References
 
@@ -1265,7 +1692,7 @@ People affected, and ethics. The people most affected by the model's decisions a
 36. T24 G03. Hypothesis Formulation: Breast Cancer Demand (North Region) [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/5_hypotheses.ipynb.
 37. Efron B, Tibshirani RJ. An Introduction to the Bootstrap. New York: Chapman and Hall; 1993.
 38. T24 G03. Model Comparison: Artifact 7 Reproducible Evaluation [Jupyter notebook]. São Paulo: Inteli; 2026. Available from: notebooks/7_model_comparison.ipynb.
-39. T24 G03. Shared V2 Evaluation Module [Python module]. São Paulo: Inteli; 2026. Available from: notebooks/evaluation_benchmark.py.
+39. T24 G03. Shared V2 Evaluation Module [Python module]. São Paulo: Inteli; 2026. Available from: src/evaluation/evaluation_benchmark.py.
 40. Willmott CJ, Matsuura K. Advantages of the mean absolute error (MAE) over the root mean square error (RMSE) in assessing average model performance. Clim Res. 2005;30(1):79-82. doi:10.3354/cr030079.
 41. McCullagh P, Nelder JA. Generalized Linear Models. 2nd ed. London: Chapman and Hall; 1989.
 42. Draper NR, Smith H. Applied Regression Analysis. 3rd ed. New York: Wiley; 1998.
@@ -1276,16 +1703,21 @@ People affected, and ethics. The people most affected by the model's decisions a
 47. Breiman L. Random forests. Mach Learn. 2001;45(1):5-32. doi:10.1023/A:1010933404324.
 48. Friedman JH. Greedy function approximation: a gradient boosting machine. Ann Stat. 2001;29(5):1189-1232. doi:10.1214/aos/1013203451.
 49. Fisher A, Rudin C, Dominici F. All models are wrong, but many are useful: learning a variable's importance by studying an entire class of prediction models. J Mach Learn Res. 2019;20(177):1-81.
-50. Shapiro SS, Wilk MB. An analysis of variance test for normality (complete samples). Biometrika. 1965;52(3-4):591-611. doi:10.1093/biomet/52.3-4.591.
-51. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
-52. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
-53. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
+50. Holt D, Smith TMF. Post stratification. J R Stat Soc Ser A. 1979;142(1):33-46. doi:10.2307/2344652.
+51. Tashman LJ. Out-of-sample tests of forecasting accuracy: an analysis and review. Int J Forecast. 2000;16(4):437-450. doi:10.1016/S0169-2070(00)00065-0.
+52. Wang C, Wu Q, Weimer M, Zhu E. FLAML: a fast and lightweight AutoML library. Proc Mach Learn Syst. 2021;3:434-447.
+53. Lloyd SP. Least squares quantization in PCM. IEEE Trans Inf Theory. 1982;28(2):129-137. doi:10.1109/TIT.1982.1056489.
+54. Rousseeuw PJ. Silhouettes: a graphical aid to the interpretation and validation of cluster analysis. J Comput Appl Math. 1987;20:53-65. doi:10.1016/0377-0427(87)90125-7.
+55. Shapiro SS, Wilk MB. An analysis of variance test for normality (complete samples). Biometrika. 1965;52(3-4):591-611. doi:10.1093/biomet/52.3-4.591.
+56. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
+57. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
+58. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
 
 ## <a name="attachments"></a>Attachments
 
 ### Glossary
 
-This glossary fixes the meaning of the modeling terms introduced in Section 4.3, so every part of the write-up refers to them the same way.
+This glossary fixes the meaning of the modeling and dashboard terms used in this document, so every part of the write-up refers to them the same way.
 
 **Stratum.** A single combination of the four grouping columns that define the training table: state (`SG_UF`), care category (`category`), age group, and sex (`SEXO`). For example, *Amazonas · screening_imaging · 50-59 · female* is one stratum. This is distinct from the beneficiary table, which is grouped only by state, sex, and age group (no category) and supplies the population denominator. Demand is estimated per stratum.
 
@@ -1294,6 +1726,16 @@ This glossary fixes the meaning of the modeling terms introduced in Section 4.3,
 **Candidate model.** A supervised model trained and evaluated as a possible choice for the delivered solution. The final comparison in Section 4.4 evaluates five candidate families (Poisson Regression, Decision Tree, Random Forest, HGB-Poisson, and Gradient Boosting) under the development-only, municipality-grouped validation protocol; the stratified-rate benchmark is the transparent reference they are measured against, not a tunable candidate. The first modeling stage in Section 4.3 compared three models (Regression, Decision Tree, and Random Forest) on the earlier state-level table.
 
 **Age group.** The demographic grouping used inside a stratum. The resolution is the five-bucket `age_bucket`, not the native `FAIXA_ETARIA` brackets; Section 4.3(b) settled this on the observed July 2025 cell counts, since the finer native bands leave too many strata sparsely populated.
+
+**Out-of-time test.** A test on months the model never saw. Every candidate is fit once on the July 2025 development rows (357 municipalities) and frozen, then scored on August to December 2025 from the same ANS TISS source and the same North Region states. The rule for choosing the final model was registered before any of those months was scored (`assets/final_model/preregistration_art8.md`), so the result could not shape the rule.
+
+**Segment.** One of the three groups of municipalities produced by the descriptive segmentation of July 2025 (`assets/final_model/municipality_segmentation_202507.md`). The groups come from KMeans over 19 features computed from the frozen July 2025 modeling dataset, fitted only on development municipalities with at least 1,000 active beneficiaries, with k = 3 chosen by the highest silhouette score. Segments describe municipalities for the business side and the dashboard; they are not an input to any prediction model.
+
+**Post-stratification.** Splitting a municipality's estimated potential across health insurance operators and plans in proportion to each plan's active beneficiaries in the ANS census. Every plan inside the same profile (municipality, service, age group and sex) carries the same rate, so the split redistributes the estimate without modeling plan behavior (`plan_behavior_modeled=false`), and the plan-level expected events add up to the municipality total.
+
+**Evidence type.** The label the dashboard attaches to every value so the reader knows where it comes from: `OBSERVED` (directly observed in the claims, including observed zeros), `OBSERVED_DERIVED` (derived from observed data), `MODEL_PREDICTED` (a model estimate), `POST_STRATIFIED` (split across plans by post-stratification) or `SCENARIO_ALLOCATED` (allocated from a scenario). Each row carries one evidence type for its observed value and one for its predicted value.
+
+**Pareto frontier.** In the dashboard rankings, the rows that no other row beats on both measures at once. A row leaves the frontier when another row has an observed rate per 1,000 and an exposure at least as high, and is strictly higher on one of them.
 
 
 
@@ -1395,13 +1837,13 @@ beneficiary count per stratum**, and **billed value per claim item**
 
 #### Test Used
 
-**Shapiro–Wilk** [50], primarily, but `scipy`'s own documentation [51] flags Shapiro–Wilk's
+**Shapiro–Wilk** [55], primarily, but `scipy`'s own documentation [56] flags Shapiro–Wilk's
 accuracy as unreliable above roughly N = 5,000, and in this project's environment (`scipy` 1.18.0)
 calling it directly on a sample that large crashes the Python process outright rather than raising
 a catchable error. The notebook's shared `run_normality_test` helper therefore applies
-**Shapiro–Wilk for N ≤ 5,000 and the D'Agostino–Pearson K² test [52] for N > 5,000** (both test the
+**Shapiro–Wilk for N ≤ 5,000 and the D'Agostino–Pearson K² test [57] for N > 5,000** (both test the
 same H0/H1 pair below), and cross-checks every result with the sample-size-independent
-**Anderson–Darling** test [53], so no conclusion here rests on a single test's assumptions:
+**Anderson–Darling** test [58], so no conclusion here rests on a single test's assumptions:
 
 - **H0 (null hypothesis):** the variable follows a normal distribution.
 - **H1 (alternative hypothesis):** the variable does not follow a normal distribution.
@@ -1607,7 +2049,7 @@ Both formulas are affine transformations (`X' = aX + b` with `a > 0`): they shif
 
 ![Patient age before and after scaling: original, Min-Max normalized, and Z-score standardized histograms](../assets/normal_distribution_hypothesis_testing/04_patient_age_histogram_scaled.png)
 
-**Patient age (bracket midpoint).** The shape is preserved exactly against `01_patient_age_histogram.png`: all twelve isolated spikes survive in the same left-to-right order and at the same relative heights, the empty gaps between them remain, and skewness is unchanged at 0.1010 in all three panels. Only the horizontal axis differs: roughly 0.5–85 years originally, exactly 0–1 after normalization, centred on 0 and spanning about −3.35 to +2.67 after standardization. That standardized range is slightly asymmetric because the lowest bracket midpoint (0.5 years) sits further below the mean in standard-deviation units than the highest (85 years) sits above it. The vertical axis changes too, only because a density histogram must integrate to 1 over a narrower axis, making the bars proportionally taller. The discreteness that caused this variable to reject H0 is fully intact after scaling: the fitted normal curve misfits the spiky bars the same way in all three panels.
+**Patient age (bracket midpoint).** The shape is preserved exactly against `01_patient_age_histogram.png`: all twelve isolated spikes survive in the same left-to-right order and at the same relative heights, the empty gaps between them remain, and skewness is unchanged at 0.1010 in all three panels. Only the horizontal axis differs: roughly 0.5–85 years originally, exactly 0–1 after normalization, centered on 0 and spanning about −3.35 to +2.67 after standardization. That standardized range is slightly asymmetric because the lowest bracket midpoint (0.5 years) sits further below the mean in standard-deviation units than the highest (85 years) sits above it. The vertical axis changes too, only because a density histogram must integrate to 1 over a narrower axis, making the bars proportionally taller. The discreteness that caused this variable to reject H0 is fully intact after scaling: the fitted normal curve misfits the spiky bars the same way in all three panels.
 
 ![Active beneficiaries per stratum before and after scaling: original, Min-Max normalized, and Z-score standardized histograms](../assets/normal_distribution_hypothesis_testing/05_active_beneficiaries_histogram_scaled.png)
 
@@ -1638,7 +2080,7 @@ floating-point rounding noise rather than a real change. The corresponding axis 
 
 ##### Why the scaled histograms look the same as the originals
 
-The resemblance between each pair of before/after histograms is not a coincidence, an artefact of
+The resemblance between each pair of before/after histograms is not a coincidence, an artifact of
 the plotting settings, or a sign that the scaling failed to apply. It is a mathematical guarantee of
 the two formulas themselves, and it holds for any dataset, not just this one. Three properties
 explain it.
@@ -1680,7 +2122,7 @@ discrepancy (about 7 × 10⁻¹⁵) is floating-point rounding rather than any r
 cancellation applies to kurtosis and to every other standardized moment, which is what "shape" is
 measured by.
 
-**What does change, and why it is only cosmetic.** Two things differ visibly between panels, both consequences of the axis change rather than of the data: the x-axis range (the intended effect of scaling, 0–1 under Normalization, centred on 0 with unit standard deviation under Standardization), and the y-axis density values, which move in the opposite direction. These histograms are density-normalized, so the bars must enclose a total area of 1; compressing the axis by a factor `a` multiplies every bar's height by `1 / a` to keep that area fixed. Patient age illustrates the arithmetic exactly: its tallest bar has a density of 0.120755 on the original axis; multiplying by `max − min = 84.5` gives 10.203767, the peak in the normalized panel, and multiplying by `σ = 14.0341` gives 1.694685, the peak in the standardized panel, both matching the plotted figures to six decimal places. The bars are taller, but the ratios between them, which is what the eye reads as shape, are unchanged.
+**What does change, and why it is only cosmetic.** Two things differ visibly between panels, both consequences of the axis change rather than of the data: the x-axis range (the intended effect of scaling, 0–1 under Normalization, centered on 0 with unit standard deviation under Standardization), and the y-axis density values, which move in the opposite direction. These histograms are density-normalized, so the bars must enclose a total area of 1; compressing the axis by a factor `a` multiplies every bar's height by `1 / a` to keep that area fixed. Patient age illustrates the arithmetic exactly: its tallest bar has a density of 0.120755 on the original axis; multiplying by `max − min = 84.5` gives 10.203767, the peak in the normalized panel, and multiplying by `σ = 14.0341` gives 1.694685, the peak in the standardized panel, both matching the plotted figures to six decimal places. The bars are taller, but the ratios between them, which is what the eye reads as shape, are unchanged.
 
 This matters for the deliverable because the similarity confirms the transformation was applied correctly: a scaled histogram with a different shape would have indicated a bug, a mis-specified constant, or a formula applied to the wrong column. It also makes the substantive point that scaling and normality are independent: scaling changes the units a variable is expressed in, not how it is distributed. None of the three variables became any closer to normal, which is why the non-normality established earlier in this section still stands after scaling, and why a shape-changing (non-affine) transformation such as `log1p`, not of the form `aX + b` and therefore able to alter skewness, is the tool `4_data_preprocessing.ipynb` §4 actually uses on billed value per claim item to compress its tail.
 
@@ -1693,7 +2135,7 @@ deviation. All values below are computed over the **full dataset**, at the same 
 variable is tested at in "Execution of the test" above, not over a sample.
 
 **These are not the parameters the scaler this project selected will actually use.** The escalation
-type chosen above is **Robust Scaling**, which centres each variable on its **median** and divides
+type chosen above is **Robust Scaling**, which centers each variable on its **median** and divides
 by its **interquartile range**, deliberately avoiding the mean and standard deviation, because
 both are distorted by the heavy right tails documented throughout this section. The four statistics
 below are therefore recorded for two reasons: the task requires the inputs to the normalization and
@@ -1755,7 +2197,7 @@ explicitly rather than assuming the two are interchangeable.
 
 ### Quantitative variables - first 10 records of the original (unscaled) dataset
 
-Item 2e of the Artifact 5 assignment asks for the first 10 records of the three quantitative variables used in the normality and scaling analysis above. Those three variables live at two different grains in two different source files: `age_midpoint` and `VL_ITEM_EVENTO_INFORMADO` both come from `breast_cancer_north_202507.csv` at event grain, one row per claim event, joined by `ID_EVENTO_ATENCAO_SAUDE`, while `QT_BENEFICIARIOS_ATIVOS` comes from `beneficiary_links_north_202507.csv` at stratum grain, one row per state × sex × age-bracket combination. The two files share no join key. An earlier version of this section combined all three columns into one table by row position alone, which mixed two unrelated grains under a single index and was corrected after review flagged it as a structural error: a feature matrix has to keep one consistent observational grain per table. The two grains are shown as two separate tables below instead.
+This section lists the first 10 records of the three quantitative variables used in the normality and scaling analysis above. Those three variables live at two different grains in two different source files: `age_midpoint` and `VL_ITEM_EVENTO_INFORMADO` both come from `breast_cancer_north_202507.csv` at event grain, one row per claim event, joined by `ID_EVENTO_ATENCAO_SAUDE`, while `QT_BENEFICIARIOS_ATIVOS` comes from `beneficiary_links_north_202507.csv` at stratum grain, one row per state × sex × age-bracket combination. The two files share no join key. Combining all three columns into one table by row position would mix two unrelated grains under a single index, and a feature matrix has to keep one consistent observational grain per table. The two grains are shown as two separate tables below instead.
 
 **Table A - event grain.** The first 10 claim events with both a valid `FAIXA_ETARIA` bracket and a non-null `VL_ITEM_EVENTO_INFORMADO`, deduplicated to one row per `ID_EVENTO_ATENCAO_SAUDE` (first line item kept per event). `age_midpoint` is the midpoint of the event's age bracket, from the same `AGE_BRACKET_MIDPOINT` mapping used throughout this section. 24,830 of the claims table's events have both values present; the other two columns of the table are read directly off the same 10 events, so no positional trick is needed.
 

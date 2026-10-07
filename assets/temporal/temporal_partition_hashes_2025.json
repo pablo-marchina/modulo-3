@@ -1,0 +1,8 @@
+{
+  "panel": "data/interim/panel_2025/modeling_panel_v2_2025.csv",
+  "partitions": {
+    "development": "eaa504778b5341bc094987c381d263b54cc5f3a72a32af5e1b92e2179a09d6c5",
+    "validation": "c11456d87a353674a026cde00677e1ee769378a02b540ccab16bc740dfa27a65",
+    "final": "aacff3dc227b54057094f5e3a6b51c2039034f91f733ea5d80ade45aeab7a4e2"
+  }
+}

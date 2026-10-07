@@ -1,0 +1,24 @@
+{
+  "artifact": "sensitivity_declaration_art8",
+  "issue": "#203",
+  "purpose": "Declares, before any Aug-Dec 2025 month is scored, one sensitivity analysis and one volume diagnostic that are reported next to the out-of-time decision. It is additive to preregistration_art8.json, which is unchanged.",
+  "status": "frozen at commit; the out-of-time script refuses to run unless this file is committed and unmodified, and its sha256 is written to the out-of-time lock",
+  "why": "On the 2025 panel, before any model was scored on these months, claim volume per census row was steady from January to October (about 3.9 to 4.2 per 1000) and then fell in November (about 3.4) and December (about 3.0). Breast imaging fell by about 37% from October to December while the therapies did not, and AC and RR collapse early (AC from September, RR from August). This looks like claims still being reported for the latest months rather than a seasonal pattern.",
+  "decision_is_unchanged": "The final model is chosen by the registered rule on all test months that pass the completeness gate (n up to 5), exactly as in preregistration_art8.json. Nothing below changes, replaces or overrides that decision.",
+  "analysis": {
+    "name": "aug_oct_sensitivity",
+    "months": ["202508", "202509", "202510"],
+    "rule": "the registered decision rule applied to these months only: the same margin, strictly lower in ceil(0.8 x n) of n months (3 of 3), the pooled metric recomputed over these months, the same tie order",
+    "role": "reported, not deciding",
+    "reading": "If it selects the same model as the full decision, the choice does not depend on the months that may be incomplete. If it differs, both are reported and the registered decision stands; the difference is then described as possibly due to incomplete reporting in November and December, not used to change the choice."
+  },
+  "volume_diagnostic": {
+    "name": "events_per_1000_by_state_and_month",
+    "metric": "claim events per 1000 beneficiaries, with exposure counted once per municipality, age bucket and sex cell",
+    "reference_months": ["202508", "202509", "202510"],
+    "flag_below_ratio": 0.8,
+    "role": "reported, not blocking",
+    "note": "A state-month whose volume is below 0.8 of its own Aug-Oct average is flagged as possibly still being reported. The 0.8 mirrors the 0.8 of the registered month-win rule and was not tuned. A flag never drops a month; only the completeness gate does."
+  },
+  "disclosure": "The volume pattern above was seen on the claims of the test months before this file was written. No candidate was scored on any Aug-Dec month, and the sealed municipality holdout of Artifact 7 plays no part in this test."
+}

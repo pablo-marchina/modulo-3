@@ -20,7 +20,7 @@ DATASET = Path("data/interim/modeling_dataset_v2_202507.csv")
 RESULTS = Path("assets/model_comparison/results")
 RELEASE_MANIFEST = RESULTS / "art7_release_manifest_202507.json"
 SEALED_SCRIPT = Path("scripts/evaluate_sealed_holdout_once.py")
-MODULE = Path("notebooks/evaluation_benchmark.py")
+MODULE = Path("src/evaluation/evaluation_benchmark.py")
 # Estimators whose fit draws random numbers; every construction must pass random_state.
 BOOTSTRAP_PLOTS = {"barplot", "pointplot", "lineplot"}
 SEEDED = {"DecisionTreeRegressor", "RandomForestRegressor", "HistGradientBoostingRegressor",

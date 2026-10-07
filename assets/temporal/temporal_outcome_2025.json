@@ -1,0 +1,18 @@
+{
+  "study": "temporal forecasting extension (comparison-autoetl-arima, plan v3)",
+  "protocol": "config/temporal_protocol_v3.json",
+  "outcome": "B",
+  "meaning": "the stratified-rate benchmark stands; Pablo's exploratory AutoETS signal is not replicated",
+  "gate": "FAIL",
+  "gate_threshold": 0.02,
+  "gate_rule": "aggregate relative WMAE improvement > 2% in >= 2/3 of the validation windows",
+  "validation_windows": 3,
+  "validation": {
+    "autoets": {"mean_relative_improvement": -0.0623, "windows_improved": 1},
+    "average_benchmark_autoets": {"mean_relative_improvement": -0.0161, "windows_improved": 1},
+    "autoarima": {"mean_relative_improvement": -0.0869, "windows_improved": 1},
+    "naive": {"mean_relative_improvement": -0.1434, "windows_improved": 1}
+  },
+  "final_partition_used": false,
+  "note": "Development hinted at a small AutoETS edge (+3.12%, 1/4 windows) that reversed on validation; the gate failed and the locked final (202512) was never scored."
+}

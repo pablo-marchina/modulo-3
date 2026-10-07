@@ -16,13 +16,35 @@ assets/model_comparison/figures/_smoke/
 .pixi/*
 !.pixi/config.toml
 
+# opencode working notes (not project documentation)
+.opencode/
+
 # secrets / local config — see .env.example
 .env
 
 # OS junk
 .DS_Store
 
-# Python bytecode cache (notebooks/evaluation_benchmark.py is now an imported module, #145)
+# Python bytecode cache (src/evaluation/evaluation_benchmark.py is now an imported module, #145)
 __pycache__/
+.pytest_cache/
 .qa_run/
 assets/model_comparison/figures/_archive/
+
+# dashboard backend local artifacts (#185)
+dashboard/backend/.env
+dashboard/backend/.env.local
+dashboard/backend/.vercel/
+dashboard/backend/*.db
+
+# Artifact 8 local outputs: row-level bootstrap draws (#177), plan-city potential (#206) and the
+# provider allocation scenario plus its BLOCK reason (#208). Reproducible from the seeds and the
+# gate; explicitly ignored so the "Git-ignored" claim is intentional, never committed.
+outputs/
+
+# Vercel CLI project link (created by `vercel link` / `vercel deploy`, #227)
+.vercel/
+
+# Artifact 8 (#177): row-level bootstrap draws (~200). Reproducible from the seed;
+# explicitly ignored so the "Git-ignored" claim is intentional, never committed.
+outputs/uncertainty/
