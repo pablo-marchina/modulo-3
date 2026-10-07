@@ -1289,7 +1289,7 @@ The rate table is fitted at state grain, so a municipality inherits its state's 
 
 ##### Plan × City Post-Stratification
 
-The ANS beneficiary census records active links at the grain of municipality, operator, plan, age bucket and sex. The layer crosses that census with the five modeled services and scores every cell with the same July rate table, so each plan's expected events are its share of the municipality's exposure times the shared rate. The assumption is written on every row: `plan_behavior_modeled=false` and `post_stratification_assumption=shared_rate_within_profile`. No plan-level model is fitted. Two plans covering the same municipality, service, age bucket and sex carry the same rate, and the split shows where the potential sits across plans, not that one plan's beneficiaries use more care than another's. For July 2025 the run produces 617,180 rows across 456 municipalities and 5,779 plan keys. A conservation check confirms, for all 20,005 profiles, that the plan rows sum back to the municipality potential (maximum absolute deviation 2.842 × 10⁻¹⁴ expected events); the run aborts and writes nothing if the check fails. Three census cells with an unknown age band are counted and kept, not dropped. In the dashboard the layer opens only after the model release is signed off. Each request is then graded on the slice it asks for: the figures are served, with a warning when census strata backed by fewer than 30 members carry more than 5% of the slice's exposure, and the layer returns its reason instead of figures when no plan mix is loaded or the slice matches no stratum.
+The ANS beneficiary census records active links at the grain of municipality, operator, plan, age bucket and sex. The layer crosses that census with the five modeled services and scores every cell with the same July rate table, so each plan's expected events are its share of the municipality's exposure times the shared rate, a post-stratification of the municipality estimate [50]. The assumption is written on every row: `plan_behavior_modeled=false` and `post_stratification_assumption=shared_rate_within_profile`. No plan-level model is fitted. Two plans covering the same municipality, service, age bucket and sex carry the same rate, and the split shows where the potential sits across plans, not that one plan's beneficiaries use more care than another's. For July 2025 the run produces 617,180 rows across 456 municipalities and 5,779 plan keys. A conservation check confirms, for all 20,005 profiles, that the plan rows sum back to the municipality potential (maximum absolute deviation 2.842 × 10⁻¹⁴ expected events); the run aborts and writes nothing if the check fails. Three census cells with an unknown age band are counted and kept, not dropped. In the dashboard the layer opens only after the model release is signed off. Each request is then graded on the slice it asks for: the figures are served, with a warning when census strata backed by fewer than 30 members carry more than 5% of the slice's exposure, and the layer returns its reason instead of figures when no plan mix is loaded or the slice matches no stratum.
 
 ##### Provider Scenario (Not Run)
 
@@ -1322,7 +1322,7 @@ Each layer adds an assumption to the one before it, so its figures carry more un
 
 #### 4.5.2. Evaluating the Final Model
 
-This subsection reports the evidence behind the final model. The sealed municipality holdout was used once in §4.4.5, so it cannot also choose the final model. The final choice is therefore made by a pre-registered, one-shot out-of-time test on August to December 2025. The decision file `assets/final_model/final_model_decision_art8.{json,md}` records the result, and every figure from the test is read from the lock that the test wrote, `assets/final_model/out_of_time_lock_2025.json`. Each paragraph and table below names the asset file its numbers come from. None of them is entered by hand or recomputed for this text.
+This subsection reports the evidence behind the final model. The sealed municipality holdout was used once in §4.4.5, so it cannot also choose the final model. The final choice is therefore made by a pre-registered, one-shot out-of-time test on August to December 2025 [51]. The decision file `assets/final_model/final_model_decision_art8.{json,md}` records the result, and every figure from the test is read from the lock that the test wrote, `assets/final_model/out_of_time_lock_2025.json`. Each paragraph and table below names the asset file its numbers come from. None of them is entered by hand or recomputed for this text.
 
 ##### Pre-registration
 
@@ -1447,7 +1447,7 @@ The overlap audit (`assets/final_model/service_overlap_202507.md`) finds 5 of 25
 
 ##### Dispersion coverage
 
-Every prediction carries a **dispersion range**, built in `assets/final_model/uncertainty_202507.{md,json}` (`pixi run uncertainty-202507`). The development municipalities are resampled with replacement 200 times (seed 42), the table is refit on each draw, and the 5th and 95th percentiles of each stratum rate become that stratum's range. The resampling unit is the municipality, so the range describes how much the estimated rate moves between municipalities. It is not a confidence or prediction interval, and the documentation never calls it one.
+Every prediction carries a **dispersion range**, built in `assets/final_model/uncertainty_202507.{md,json}` (`pixi run uncertainty-202507`). The development municipalities are resampled with replacement 200 times (seed 42) [37], the table is refit on each draw, and the 5th and 95th percentiles of each stratum rate become that stratum's range. The resampling unit is the municipality, so the range describes how much the estimated rate moves between municipalities. It is not a confidence or prediction interval, and the documentation never calls it one.
 
 Coverage is checked out of fold: the range and the point prediction are built from each fold's training municipalities and tested on its held-out ones.
 
@@ -1460,7 +1460,7 @@ On the 93 sealed municipalities, the prediction base reports a coverage of 82.5%
 
 ##### AutoML
 
-`assets/final_model/automl_search_202507.{md,json}` (`pixi run automl-search`) records an automatic search that tested whether a wider search would find what the five hand-tuned families missed. FLAML searched 9 classical learners (no deep learning) on the development municipalities only, with the same four features, the same municipality `GroupKFold(5)` and the same primary metric as §4.4. It used seed 42, a 300-second budget and a 90-trial cap. The champion is a `HistGradientBoostingRegressor` with squared-error loss, 49 iterations, `max_leaf_nodes` 925 and `l2_regularization` 126.1. It scored **1.0538** in development, 0.0485 better than the table's 1.1023. LightGBM came second at 1.0674. Two independent runs picked the same champion with an identical leaderboard, and a refit from the saved parameters reproduces 1.053840 exactly.
+`assets/final_model/automl_search_202507.{md,json}` (`pixi run automl-search`) records an automatic search that tested whether a wider search would find what the five hand-tuned families missed. FLAML [52] searched 9 classical learners (no deep learning) on the development municipalities only, with the same four features, the same municipality `GroupKFold(5)` and the same primary metric as §4.4. It used seed 42, a 300-second budget and a 90-trial cap. The champion is a `HistGradientBoostingRegressor` with squared-error loss, 49 iterations, `max_leaf_nodes` 925 and `l2_regularization` 126.1. It scored **1.0538** in development, 0.0485 better than the table's 1.1023. LightGBM came second at 1.0674. Two independent runs picked the same champion with an identical leaderboard, and a refit from the saved parameters reproduces 1.053840 exactly.
 
 The development gain was larger than the 0.0407 margin, and the pre-registration records that this was known when the margin was set. The gain did not survive the test. Out of time, the champion's pooled MAE is 0.6688, 0.0036 worse than the table, and it wins 2 of 5 months. On the Aug–Oct window it wins 1 of 3. The champion is the clearest case for the protocol. Of all the challengers it had the largest development advantage, and it was found by the broadest search, which is exactly the situation in which selection on development data overstates performance [45,46]. A test registered before the AutoML champion was scored shows that its advantage was a product of the search, not of the data.
 
@@ -1468,7 +1468,7 @@ The development gain was larger than the 0.0407 margin, and the pre-registration
 
 Neither analysis below feeds any model. Both describe the data that the final model is applied to.
 
-**Municipality segmentation.** `assets/final_model/municipality_segmentation_202507.{md,json}` (`pixi run segment-municipalities`) runs KMeans on 19 municipality features: observed and predicted rate per service, age and sex shares, and log exposure. Scaler, k and centroids are fitted on the 52 development municipalities with at least 1,000 active beneficiaries, and all 450 municipalities are then assigned. k = 3 has the highest silhouette, 0.2178, which indicates weak structure: the segments are a useful summary, not natural clusters.
+**Municipality segmentation.** `assets/final_model/municipality_segmentation_202507.{md,json}` (`pixi run segment-municipalities`) runs KMeans [53] on 19 municipality features: observed and predicted rate per service, age and sex shares, and log exposure. Scaler, k and centroids are fitted on the 52 development municipalities with at least 1,000 active beneficiaries, and all 450 municipalities are then assigned. k = 3 has the highest silhouette [54], 0.2178, which indicates weak structure: the segments are a useful summary, not natural clusters.
 
 | Segment | Municipalities | Share of exposure | Mean gap (observed − predicted, per 1,000) | Female share |
 |---|---:|---:|---:|---:|
@@ -1665,16 +1665,21 @@ The partner named five directions. Each one addresses a specific limit above.
 47. Breiman L. Random forests. Mach Learn. 2001;45(1):5-32. doi:10.1023/A:1010933404324.
 48. Friedman JH. Greedy function approximation: a gradient boosting machine. Ann Stat. 2001;29(5):1189-1232. doi:10.1214/aos/1013203451.
 49. Fisher A, Rudin C, Dominici F. All models are wrong, but many are useful: learning a variable's importance by studying an entire class of prediction models. J Mach Learn Res. 2019;20(177):1-81.
-50. Shapiro SS, Wilk MB. An analysis of variance test for normality (complete samples). Biometrika. 1965;52(3-4):591-611. doi:10.1093/biomet/52.3-4.591.
-51. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
-52. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
-53. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
+50. Holt D, Smith TMF. Post stratification. J R Stat Soc Ser A. 1979;142(1):33-46. doi:10.2307/2344652.
+51. Tashman LJ. Out-of-sample tests of forecasting accuracy: an analysis and review. Int J Forecast. 2000;16(4):437-450. doi:10.1016/S0169-2070(00)00065-0.
+52. Wang C, Wu Q, Weimer M, Zhu E. FLAML: a fast and lightweight AutoML library. Proc Mach Learn Syst. 2021;3:434-447.
+53. Lloyd SP. Least squares quantization in PCM. IEEE Trans Inf Theory. 1982;28(2):129-137. doi:10.1109/TIT.1982.1056489.
+54. Rousseeuw PJ. Silhouettes: a graphical aid to the interpretation and validation of cluster analysis. J Comput Appl Math. 1987;20:53-65. doi:10.1016/0377-0427(87)90125-7.
+55. Shapiro SS, Wilk MB. An analysis of variance test for normality (complete samples). Biometrika. 1965;52(3-4):591-611. doi:10.1093/biomet/52.3-4.591.
+56. Virtanen P, Gommers R, Oliphant TE, et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. Nat Methods. 2020;17:261-272. doi:10.1038/s41592-019-0686-2.
+57. D'Agostino RB, Pearson ES. Tests for departure from normality. Empirical results for the distributions of b2 and sqrt(b1). Biometrika. 1973;60(3):613-622. doi:10.1093/biomet/60.3.613.
+58. Anderson TW, Darling DA. A test of goodness of fit. J Am Stat Assoc. 1954;49(268):765-769. doi:10.1080/01621459.1954.10501232.
 
 ## <a name="attachments"></a>Attachments
 
 ### Glossary
 
-This glossary fixes the meaning of the modeling terms introduced in Section 4.3, so every part of the write-up refers to them the same way.
+This glossary fixes the meaning of the modeling and dashboard terms used in this document, so every part of the write-up refers to them the same way.
 
 **Stratum.** A single combination of the four grouping columns that define the training table: state (`SG_UF`), care category (`category`), age group, and sex (`SEXO`). For example, *Amazonas · screening_imaging · 50-59 · female* is one stratum. This is distinct from the beneficiary table, which is grouped only by state, sex, and age group (no category) and supplies the population denominator. Demand is estimated per stratum.
 
@@ -1683,6 +1688,16 @@ This glossary fixes the meaning of the modeling terms introduced in Section 4.3,
 **Candidate model.** A supervised model trained and evaluated as a possible choice for the delivered solution. The final comparison in Section 4.4 evaluates five candidate families (Poisson Regression, Decision Tree, Random Forest, HGB-Poisson, and Gradient Boosting) under the development-only, municipality-grouped validation protocol; the stratified-rate benchmark is the transparent reference they are measured against, not a tunable candidate. The first modeling stage in Section 4.3 compared three models (Regression, Decision Tree, and Random Forest) on the earlier state-level table.
 
 **Age group.** The demographic grouping used inside a stratum. The resolution is the five-bucket `age_bucket`, not the native `FAIXA_ETARIA` brackets; Section 4.3(b) settled this on the observed July 2025 cell counts, since the finer native bands leave too many strata sparsely populated.
+
+**Out-of-time test.** A test on months the model never saw. Every candidate is fit once on the July 2025 development rows (357 municipalities) and frozen, then scored on August to December 2025 from the same ANS TISS source and the same North Region states. The rule for choosing the final model was registered before any of those months was scored (`assets/final_model/preregistration_art8.md`), so the result could not shape the rule.
+
+**Segment.** One of the three groups of municipalities produced by the descriptive segmentation of July 2025 (`assets/final_model/municipality_segmentation_202507.md`). The groups come from KMeans over 19 features computed from the frozen July 2025 modeling dataset, fitted only on development municipalities with at least 1,000 active beneficiaries, with k = 3 chosen by the highest silhouette score. Segments describe municipalities for the business side and the dashboard; they are not an input to any prediction model.
+
+**Post-stratification.** Splitting a municipality's estimated potential across health insurance operators and plans in proportion to each plan's active beneficiaries in the ANS census. Every plan inside the same profile (municipality, service, age group and sex) carries the same rate, so the split redistributes the estimate without modeling plan behavior (`plan_behavior_modeled=false`), and the plan-level expected events add up to the municipality total.
+
+**Evidence type.** The label the dashboard attaches to every value so the reader knows where it comes from: `OBSERVED` (directly observed in the claims, including observed zeros), `OBSERVED_DERIVED` (derived from observed data), `MODEL_PREDICTED` (a model estimate), `POST_STRATIFIED` (split across plans by post-stratification) or `SCENARIO_ALLOCATED` (allocated from a scenario). Each row carries one evidence type for its observed value and one for its predicted value.
+
+**Pareto frontier.** In the dashboard rankings, the rows that no other row beats on both measures at once. A row leaves the frontier when another row has an observed rate per 1,000 and an exposure at least as high, and is strictly higher on one of them.
 
 
 
@@ -1784,13 +1799,13 @@ beneficiary count per stratum**, and **billed value per claim item**
 
 #### Test Used
 
-**Shapiro–Wilk** [50], primarily, but `scipy`'s own documentation [51] flags Shapiro–Wilk's
+**Shapiro–Wilk** [55], primarily, but `scipy`'s own documentation [56] flags Shapiro–Wilk's
 accuracy as unreliable above roughly N = 5,000, and in this project's environment (`scipy` 1.18.0)
 calling it directly on a sample that large crashes the Python process outright rather than raising
 a catchable error. The notebook's shared `run_normality_test` helper therefore applies
-**Shapiro–Wilk for N ≤ 5,000 and the D'Agostino–Pearson K² test [52] for N > 5,000** (both test the
+**Shapiro–Wilk for N ≤ 5,000 and the D'Agostino–Pearson K² test [57] for N > 5,000** (both test the
 same H0/H1 pair below), and cross-checks every result with the sample-size-independent
-**Anderson–Darling** test [53], so no conclusion here rests on a single test's assumptions:
+**Anderson–Darling** test [58], so no conclusion here rests on a single test's assumptions:
 
 - **H0 (null hypothesis):** the variable follows a normal distribution.
 - **H1 (alternative hypothesis):** the variable does not follow a normal distribution.
