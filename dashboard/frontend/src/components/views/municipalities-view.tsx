@@ -1,10 +1,11 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { COLORS } from "@/lib/colors";
 import { ExportButton } from "@/components/export-button";
 import { FilterBar } from "@/components/filters/filter-bar";
 import { useFilters } from "@/components/filters/filters-context";
-import { EvidenceBadge, MeasureValue } from "@/components/evidence/evidence-badge";
+import { BadgeKey, EvidenceBadge, MeasureValue, formatNumber, formatTick } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section } from "@/components/layout/wireframe";
 import { MunicipalityPicker, resolveMunicipality } from "@/components/municipality-picker";
 import { QueryState } from "@/components/query-state";
@@ -12,12 +13,10 @@ import { TileEmpty } from "@/components/stat-tile";
 import { rowFilters, useMunicipalityOptions, usePotential, useResolvedFilters } from "@/lib/api/hooks";
 import { expectedEventsMeasure, exposureMeasure, observedRateMeasure, predictedRateMeasure } from "@/lib/api/measures";
 import type { ExportColumn, PotentialRow } from "@/lib/api/types";
-import { predictionOriginLabel, serviceLabel, sexLabel } from "@/lib/domain";
+import { predictionOriginLabel, serviceLabel, sexLabel, type EvidenceType } from "@/lib/domain";
 import { serviceRates, sortCells } from "@/lib/municipality";
 import { showsBadge } from "@/lib/visibility";
 
-const OBSERVED_COLOR = "#0284c7";
-const PREDICTED_COLOR = "#7c3aed";
 
 function RatesChart({ rows, showObserved, showPredicted }: { rows: PotentialRow[]; showObserved: boolean; showPredicted: boolean }) {
   const data = serviceRates(rows).map((rates) => ({
@@ -27,7 +26,7 @@ function RatesChart({ rows, showObserved, showPredicted }: { rows: PotentialRow[
   }));
 
   return (
-    <figure className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <figure className="flex flex-col gap-2 surface p-5">
       <figcaption className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
         Rate per 1,000 beneficiaries by service
         {showObserved && <EvidenceBadge type="OBSERVED_DERIVED" />}
@@ -35,18 +34,26 @@ function RatesChart({ rows, showObserved, showPredicted }: { rows: PotentialRow[
       </figcaption>
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-            <XAxis type="number" tick={{ fontSize: 12, fill: "#475569" }} />
-            <YAxis type="category" dataKey="service" width={130} tick={{ fontSize: 11, fill: "#475569" }} />
-            <Tooltip formatter={(value) => Number(value).toFixed(2)} />
-            {showObserved && <Bar dataKey="observed" name="Observed" fill={OBSERVED_COLOR} radius={[0, 3, 3, 0]} />}
-            {showPredicted && <Bar dataKey="predicted" name="Predicted" fill={PREDICTED_COLOR} radius={[0, 3, 3, 0]} />}
+          <BarChart data={data} layout="vertical" margin={{ top: 4, right: 48, bottom: 4, left: 8 }}>
+            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
+            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
+            <YAxis type="category" dataKey="service" width={130} tick={{ fontSize: 11, fill: COLORS.axis }} />
+            <Tooltip formatter={(value) => formatNumber(Number(value), 2)} />
+            {showObserved && (
+              <Bar isAnimationActive={false} dataKey="observed" name="Observed" fill={COLORS.observed} radius={[0, 3, 3, 0]}>
+                <LabelList dataKey="observed" position="right" formatter={(value) => formatNumber(Number(value), 2)} style={{ fontSize: 11, fill: COLORS.axis }} />
+              </Bar>
+            )}
+            {showPredicted && (
+              <Bar isAnimationActive={false} dataKey="predicted" name="Predicted" fill={COLORS.predicted} radius={[0, 3, 3, 0]}>
+                <LabelList dataKey="predicted" position="right" formatter={(value) => formatNumber(Number(value), 2)} style={{ fontSize: 11, fill: COLORS.axis }} />
+              </Bar>
+            )}
           </BarChart>
         </ResponsiveContainer>
       </div>
       <p className="text-xs text-slate-500">
-        Blue: observed claims over beneficiaries. Purple: the model&apos;s predicted rate. A service with no observed
+        Green: observed claims over beneficiaries. Blue: the model&apos;s predicted rate. A service with no observed
         claims shows an observed rate of zero.
       </p>
     </figure>
@@ -54,53 +61,60 @@ function RatesChart({ rows, showObserved, showPredicted }: { rows: PotentialRow[
 }
 
 function CellTable({ rows, showObserved, showPredicted }: { rows: PotentialRow[]; showObserved: boolean; showPredicted: boolean }) {
+  const keyTypes: EvidenceType[] = [
+    ...(showObserved ? (["OBSERVED"] as const) : []),
+    ...(showPredicted ? (["MODEL_PREDICTED"] as const) : []),
+  ];
   return (
-    <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full min-w-[760px] text-left text-sm">
-        <caption className="sr-only">Every service, age and sex cell of the municipality</caption>
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">Service</th>
-            <th scope="col" className="px-3 py-2 font-medium">Age</th>
-            <th scope="col" className="px-3 py-2 font-medium">Sex</th>
-            {showObserved && <th scope="col" className="px-3 py-2 font-medium">Beneficiaries</th>}
-            {showObserved && <th scope="col" className="px-3 py-2 font-medium">Observed rate / 1,000</th>}
-            {showPredicted && <th scope="col" className="px-3 py-2 font-medium">Predicted rate / 1,000</th>}
-            {showPredicted && <th scope="col" className="px-3 py-2 font-medium">Expected events</th>}
-            <th scope="col" className="px-3 py-2 font-medium">Prediction origin</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {sortCells(rows).map((row) => (
-            <tr key={`${row.category}-${row.age_bucket}-${row.sexo}`}>
-              <td className="px-3 py-2">{serviceLabel(row.category)}</td>
-              <td className="px-3 py-2">{row.age_bucket}</td>
-              <td className="px-3 py-2">{sexLabel(row.sexo)}</td>
-              {showObserved && (
-                <td className="px-3 py-2">
-                  <MeasureValue measure={exposureMeasure(row.exposure)} digits={0} compact />
-                </td>
-              )}
-              {showObserved && (
-                <td className="px-3 py-2">
-                  <MeasureValue measure={observedRateMeasure(row)} compact />
-                </td>
-              )}
-              {showPredicted && (
-                <td className="px-3 py-2">
-                  <MeasureValue measure={predictedRateMeasure(row)} compact />
-                </td>
-              )}
-              {showPredicted && (
-                <td className="px-3 py-2">
-                  <MeasureValue measure={expectedEventsMeasure(row)} compact />
-                </td>
-              )}
-              <td className="px-3 py-2">{predictionOriginLabel(row.prediction_origin)}</td>
+    <div className="flex flex-col gap-2">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <caption className="sr-only">Every service, age and sex cell of the municipality</caption>
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">Service</th>
+              <th scope="col" className="px-3 py-2 font-medium">Age</th>
+              <th scope="col" className="px-3 py-2 font-medium">Sex</th>
+              {showObserved && <th scope="col" className="px-3 py-2 font-medium">Beneficiaries</th>}
+              {showObserved && <th scope="col" className="px-3 py-2 font-medium">Observed rate / 1,000</th>}
+              {showPredicted && <th scope="col" className="px-3 py-2 font-medium">Predicted rate / 1,000</th>}
+              {showPredicted && <th scope="col" className="px-3 py-2 font-medium">Expected events</th>}
+              <th scope="col" className="px-3 py-2 font-medium">Prediction origin</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {sortCells(rows).map((row) => (
+              <tr key={`${row.category}-${row.age_bucket}-${row.sexo}`}>
+                <td className="px-3 py-2">{serviceLabel(row.category)}</td>
+                <td className="whitespace-nowrap px-3 py-2">{row.age_bucket}</td>
+                <td className="px-3 py-2">{sexLabel(row.sexo)}</td>
+                {showObserved && (
+                  <td className="px-3 py-2">
+                    <MeasureValue measure={exposureMeasure(row.exposure)} digits={0} compact />
+                  </td>
+                )}
+                {showObserved && (
+                  <td className="px-3 py-2">
+                    <MeasureValue measure={observedRateMeasure(row)} compact />
+                  </td>
+                )}
+                {showPredicted && (
+                  <td className="px-3 py-2">
+                    <MeasureValue measure={predictedRateMeasure(row)} compact />
+                  </td>
+                )}
+                {showPredicted && (
+                  <td className="px-3 py-2">
+                    <MeasureValue measure={expectedEventsMeasure(row)} compact />
+                  </td>
+                )}
+                <td className="whitespace-nowrap px-3 py-2">{predictionOriginLabel(row.prediction_origin)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {keyTypes.length > 0 && <BadgeKey types={keyTypes} />}
     </div>
   );
 }
@@ -139,7 +153,7 @@ function exportColumns(showObserved: boolean, showPredicted: boolean): ExportCol
 
 export function MunicipalitiesView() {
   const { filters: selected, focusMunicipality, setFocusMunicipality } = useFilters();
-  const { filters, ready } = useResolvedFilters(selected);
+  const { filters, ready, meta } = useResolvedFilters(selected);
   const municipalities = useMunicipalityOptions(filters.period, filters.uf);
   const municipality = resolveMunicipality(municipalities.options, focusMunicipality);
   const cellFilters = rowFilters({ ...filters, municipality });
@@ -158,7 +172,7 @@ export function MunicipalitiesView() {
       <FilterBar />
 
       <Section title="Municipality">
-        <QueryState query={municipalities} label="municipalities">
+        <QueryState query={municipalities} label="municipalities" dependsOn={meta}>
           {() =>
             municipalities.options && municipalities.options.length > 0 ? (
               <MunicipalityPicker options={municipalities.options} value={municipality} onChange={setFocusMunicipality} />

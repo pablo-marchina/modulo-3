@@ -761,12 +761,21 @@ def test_production_settings_require_database_and_key():
             database_url="postgresql://user:pass@host/db",
             dashboard_api_key="",
         )
+    # Production must not keep the development session secret, or a session cookie could be forged.
+    with pytest.raises(ValidationError):
+        Settings(
+            environment="production",
+            database_url="postgresql://user:pass@host/db",
+            dashboard_api_key="k",
+        )
     settings = Settings(
         environment="production",
         database_url="postgresql://user:pass@host/db",
         dashboard_api_key="k",
+        auth_session_secret="a-real-production-session-secret",
     )
     assert settings.is_production is True
+    assert settings.auth_cookie_secure is True
 
 
 def _csv_row(reference_month="202508", municipio="900001", sg_uf="AC",
@@ -801,11 +810,13 @@ def _upload(client, data, **form):
                        data=form or {"source": "ans"})
 
 
-def test_dataset_post_requires_api_key(client):
+def test_dataset_post_requires_api_key_or_an_admin_session(anon_client):
+    # No session and no key, or a wrong key: refused. The admin session (the `client` fixture) and
+    # the shared key are the two ways in.
     data = _csv_bytes([_csv_row()])
     files = {"file": ("month.csv", data, "text/csv")}
-    assert client.post("/datasets", files=files).status_code == 401
-    assert client.post("/datasets", headers={"X-API-Key": "wrong"}, files=files).status_code == 401
+    assert anon_client.post("/datasets", files=files).status_code == 401
+    assert anon_client.post("/datasets", headers={"X-API-Key": "wrong"}, files=files).status_code == 401
 
 
 def test_dataset_upload_creates_period_and_makes_it_current(client):

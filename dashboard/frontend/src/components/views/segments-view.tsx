@@ -24,7 +24,7 @@ function groupByCluster(segments: Segment[]): Group[] {
 
 export function SegmentsView() {
   const { filters: selected } = useFilters();
-  const { filters, ready } = useResolvedFilters(selected);
+  const { filters, ready, meta } = useResolvedFilters(selected);
   const segments = useSegments(filters.period, ready);
   const names = useMunicipalityOptions(filters.period, undefined);
   const nameOf = (code: string) => names.options?.find((option) => option.cd_municipio === code)?.nm_municipio ?? code;
@@ -38,14 +38,22 @@ export function SegmentsView() {
       <FilterBar fields={["period", "uf"]} />
 
       <Section title="Segments">
-        <QueryState query={segments} label="segments">
+        <QueryState query={segments} label="segments" dependsOn={meta}>
           {(data) => {
+            if (data.length === 0) {
+              return (
+                <TileEmpty>
+                  The dashboard server has no segments for this period, so there is nothing to group. The estimates in the
+                  other views do not depend on them.
+                </TileEmpty>
+              );
+            }
             const rows = data.filter((segment) => !filters.uf || segment.sg_uf === filters.uf);
-            if (rows.length === 0) return <TileEmpty>No segments for this selection.</TileEmpty>;
+            if (rows.length === 0) return <TileEmpty>No municipality of this state is in a segment for this period.</TileEmpty>;
             return (
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
                 {groupByCluster(rows).map((group) => (
-                  <div key={group.clusterId} className="flex min-w-0 flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                  <div key={group.clusterId} className="flex min-w-0 flex-col gap-2 surface p-5">
                     <h3 className="text-sm font-semibold text-slate-800">{group.label}</h3>
                     <ul className="flex flex-col divide-y divide-slate-100 text-sm">
                       {group.members.map((member) => (

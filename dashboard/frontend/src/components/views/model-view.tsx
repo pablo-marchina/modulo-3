@@ -2,9 +2,10 @@
 
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { EvidenceLegend, MeasureValue } from "@/components/evidence/evidence-badge";
+import { COLORS } from "@/lib/colors";
+import { BadgeKey, EvidenceLegend, MeasureValue, formatNumber, formatTick } from "@/components/evidence/evidence-badge";
 import { PageHeader, Section } from "@/components/layout/wireframe";
-import { PendingBlock } from "@/components/pending-block";
+import { MetricsByService, OutOfTimeResult } from "@/components/views/final-model-evidence";
 import { QueryState } from "@/components/query-state";
 import { TileEmpty } from "@/components/stat-tile";
 import { useModels } from "@/lib/api/hooks";
@@ -25,24 +26,24 @@ function ComparisonChart({ models }: { models: ModelCard[] }) {
   }));
 
   return (
-    <figure className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <figure className="flex flex-col gap-2 surface p-5">
       <figcaption className="text-sm font-semibold text-slate-800">
         Exposure-weighted MAE per model (lower is better)
       </figcaption>
       <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
-            <XAxis type="number" tick={{ fontSize: 12, fill: "#475569" }} />
-            <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11, fill: "#475569" }} />
-            <Tooltip formatter={(value) => Number(value).toFixed(METRIC_DIGITS)} />
-            <Bar dataKey="development" name="Development (grouped folds)" fill="#0f766e" radius={[0, 3, 3, 0]} />
-            <Bar dataKey="sealed" name="Sealed municipality holdout" fill="#94a3b8" radius={[0, 3, 3, 0]} />
+            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={COLORS.grid} />
+            <XAxis type="number" tick={{ fontSize: 12, fill: COLORS.axis }} tickFormatter={(value) => formatTick(Number(value))} />
+            <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11, fill: COLORS.axis }} />
+            <Tooltip formatter={(value) => formatNumber(Number(value), METRIC_DIGITS)} />
+            <Bar isAnimationActive={false} dataKey="development" name="Development (grouped folds)" fill={COLORS.predicted} radius={[0, 3, 3, 0]} />
+            <Bar isAnimationActive={false} dataKey="sealed" name="Sealed municipality holdout" fill={COLORS.neutral} radius={[0, 3, 3, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
       <p className="text-xs text-slate-500">
-        Teal: development folds grouped by municipality. Grey: the sealed municipality holdout, scored once.
+        Blue: development folds grouped by municipality. Grey: the sealed municipality holdout, scored once.
       </p>
     </figure>
   );
@@ -51,7 +52,7 @@ function ComparisonChart({ models }: { models: ModelCard[] }) {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+      <dt className="text-[0.7rem] font-medium uppercase tracking-[0.08em] text-slate-500">{label}</dt>
       <dd className="text-sm text-slate-900">{children}</dd>
     </div>
   );
@@ -61,7 +62,7 @@ function SelectedModel({ model }: { model: ModelCard }) {
   const params = Object.entries(model.params);
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-      <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex min-w-0 flex-col gap-3 surface p-5">
         <h3 className="text-sm font-semibold text-slate-800">Estimator</h3>
         <dl className="flex flex-col gap-3">
           <Fact label="Model">{model.display_name}</Fact>
@@ -78,7 +79,7 @@ function SelectedModel({ model }: { model: ModelCard }) {
         </dl>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex min-w-0 flex-col gap-3 surface p-5">
         <h3 className="text-sm font-semibold text-slate-800">Development folds</h3>
         <p className="text-sm text-slate-600">
           Five folds grouped by municipality: every score comes from municipalities the model did not train on.
@@ -99,7 +100,7 @@ function SelectedModel({ model }: { model: ModelCard }) {
         </dl>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex min-w-0 flex-col gap-3 surface p-5">
         <h3 className="text-sm font-semibold text-slate-800">Sealed holdout</h3>
         <p className="text-sm text-slate-600">
           Municipalities set aside before any model was fitted and scored only once, after the choice was made.
@@ -125,38 +126,41 @@ function SelectedModel({ model }: { model: ModelCard }) {
 
 function ComparisonTable({ models }: { models: ModelCard[] }) {
   return (
-    <div className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full min-w-[720px] text-left text-sm">
-        <caption className="sr-only">Model comparison</caption>
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">Model</th>
-            <th scope="col" className="px-3 py-2 font-medium">Role</th>
-            <th scope="col" className="px-3 py-2 font-medium">Validation MAE</th>
-            <th scope="col" className="px-3 py-2 font-medium">Spread</th>
-            <th scope="col" className="px-3 py-2 font-medium">Sealed holdout MAE</th>
-            <th scope="col" className="px-3 py-2 font-medium">Recommended</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {models.map((model) => (
-            <tr key={model.model_id}>
-              <td className="px-3 py-2">{model.display_name}</td>
-              <td className="px-3 py-2">{model.role}</td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={metric(model.cv_test_mae)} digits={METRIC_DIGITS} compact />
-              </td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={metric(model.cv_mae_std)} digits={METRIC_DIGITS} compact />
-              </td>
-              <td className="px-3 py-2">
-                <MeasureValue measure={metric(model.sealed_exposure_weighted_mae)} digits={METRIC_DIGITS} compact />
-              </td>
-              <td className="px-3 py-2">{model.recommended ? "Yes" : "No"}</td>
+    <div className="flex flex-col gap-2">
+      <div className="relative overflow-x-auto rounded-xl border border-slate-200/80 bg-white">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <caption className="sr-only">Model comparison</caption>
+          <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">Model</th>
+              <th scope="col" className="px-3 py-2 font-medium">Role</th>
+              <th scope="col" className="px-3 py-2 font-medium">Validation MAE</th>
+              <th scope="col" className="px-3 py-2 font-medium">Spread</th>
+              <th scope="col" className="px-3 py-2 font-medium">Sealed holdout MAE</th>
+              <th scope="col" className="px-3 py-2 font-medium">Recommended</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {models.map((model) => (
+              <tr key={model.model_id}>
+                <td className="px-3 py-2">{model.display_name}</td>
+                <td className="px-3 py-2">{model.role}</td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={metric(model.cv_test_mae)} digits={METRIC_DIGITS} compact />
+                </td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={metric(model.cv_mae_std)} digits={METRIC_DIGITS} compact />
+                </td>
+                <td className="px-3 py-2">
+                  <MeasureValue measure={metric(model.sealed_exposure_weighted_mae)} digits={METRIC_DIGITS} compact />
+                </td>
+                <td className="px-3 py-2">{model.recommended ? "Yes" : "No"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <BadgeKey types={["OBSERVED_DERIVED"]} />
     </div>
   );
 }
@@ -208,21 +212,15 @@ export function ModelView() {
         </QueryState>
       </Section>
 
-      <Section title="Further results">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <PendingBlock title="Out-of-time result">
-            The pre-registered test on August to December 2025, scored once. It appears here when the dashboard API serves
-            the locked result.
-          </PendingBlock>
-          <PendingBlock title="Metrics by service">
-            Validation error for each of the five services, from the same out-of-fold predictions. It appears here when the
-            dashboard API serves it.
-          </PendingBlock>
+      <Section title="How the final model was chosen">
+        <div className="flex flex-col gap-3">
+          <OutOfTimeResult />
+          <MetricsByService />
         </div>
       </Section>
 
       <Section title="What the dispersion range means">
-        <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700 shadow-sm">
+        <div className="flex flex-col gap-2 surface p-5 text-sm text-slate-700">
           <p>
             Each estimate can carry a low and a high value. They come from refitting the rate table on many resampled sets
             of municipalities and keeping the 5th and 95th percentile of each rate.
@@ -236,23 +234,15 @@ export function ModelView() {
       </Section>
 
       <Section title="Limitations">
-        <ul className="flex list-disc flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 pl-8 text-sm text-slate-700 shadow-sm">
+        <ul className="flex list-disc flex-col gap-2 surface p-5 pl-9 text-sm text-slate-700">
           {LIMITATIONS.map((limitation) => (
             <li key={limitation}>{limitation}</li>
           ))}
         </ul>
       </Section>
 
-      <Section title="Who the estimates cannot see">
-        <PendingBlock title="Private-plan coverage by state">
-          The share of each state&apos;s population with a private health plan, from the ANS Caderno de Informação da Saúde
-          Suplementar. Everyone outside that share is outside these estimates. It appears here when the dashboard API serves
-          the table.
-        </PendingBlock>
-      </Section>
-
       <Section title="From claims to potential">
-        <ol className="flex list-decimal flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 pl-8 text-sm text-slate-700 shadow-sm">
+        <ol className="flex list-decimal flex-col gap-2 surface p-5 pl-9 text-sm text-slate-700">
           <li>Claims and active beneficiaries come from ANS open data for the seven North states.</li>
           <li>The model turns them into a rate per 1,000 beneficiaries for each state, service, age bucket and sex.</li>
           <li>Each municipality cell gets expected events: its predicted rate times its beneficiaries.</li>
@@ -261,7 +251,7 @@ export function ModelView() {
       </Section>
 
       <Section title="Evidence types">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="surface p-5">
           <EvidenceLegend />
         </div>
       </Section>

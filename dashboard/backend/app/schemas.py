@@ -219,3 +219,16 @@ class SegmentOut(BaseModel):
 class DatasetCreated(BaseModel):
     period_code: str
     rows_ingested: int
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+class UserOut(BaseModel):
+    """The signed-in account, as the frontend needs it. Never carries the password hash."""
+
+    email: str
+    name: str
+    role: str

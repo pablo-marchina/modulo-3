@@ -8,10 +8,10 @@ import {
 } from "@/lib/domain";
 
 const BADGE_STYLES: Record<Badge, string> = {
-  observed: "border-sky-200 bg-sky-50 text-sky-800",
-  predicted: "border-violet-200 bg-violet-50 text-violet-800",
-  post_stratified: "border-amber-200 bg-amber-50 text-amber-900",
-  scenario: "border-rose-200 bg-rose-50 text-rose-800",
+  observed: "border-accent-200 bg-accent-50 text-accent-800",
+  predicted: "border-brand-200 bg-brand-50 text-brand-800",
+  post_stratified: "border-violet-200 bg-violet-50 text-violet-800",
+  scenario: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-800",
 };
 
 const BADGE_MARKS: Record<Badge, string> = {
@@ -41,9 +41,18 @@ export function EvidenceBadge({ type, compact = false }: { type: EvidenceType; c
   );
 }
 
+/**
+ * A number with exactly `digits` decimals, so the values of one column line up and read alike
+ * (35.20 next to 8.29, not 35.2 next to 8.29).
+ */
 export function formatNumber(value: number | null, digits = 2): string {
   if (value === null) return "n/a";
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
+  return new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+}
+
+/** A chart axis tick: thousands separators, and decimals only where the tick has them. */
+export function formatTick(value: number): string {
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value);
 }
 
 /** A number together with its evidence badge. */
@@ -69,7 +78,32 @@ export function MeasureValue({
   );
 }
 
-const LEGEND_TYPES: EvidenceType[] = ["OBSERVED", "MODEL_PREDICTED", "POST_STRATIFIED", "SCENARIO_ALLOCATED"];
+/**
+ * A visible key for the compact badges a table uses. The compact marks are single letters, and
+ * their `title` only shows on hover, so a table that uses them shows this key next to it for touch
+ * and keyboard users.
+ */
+export function BadgeKey({ types }: { types: EvidenceType[] }) {
+  const badges = [...new Set(types.map((type) => BADGE_OF[type]))];
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+      <span className="font-medium">Key:</span>
+      {badges.map((badge) => (
+        <span key={badge} className="inline-flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className={`inline-flex items-center rounded border px-1.5 py-px text-[0.65rem] font-semibold uppercase tracking-wide ${BADGE_STYLES[badge]}`}
+          >
+            {BADGE_MARKS[badge]}
+          </span>
+          {BADGE_LABELS[badge]}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+const LEGEND_TYPES: EvidenceType[] =["OBSERVED", "MODEL_PREDICTED", "POST_STRATIFIED", "SCENARIO_ALLOCATED"];
 
 /** Explains the four badges. */
 export function EvidenceLegend() {
