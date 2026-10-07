@@ -1,0 +1,97 @@
+{
+  "reference_months": [
+    "202501",
+    "202502",
+    "202503",
+    "202504",
+    "202505",
+    "202506",
+    "202507",
+    "202508",
+    "202509",
+    "202510",
+    "202511",
+    "202512"
+  ],
+  "zero_claim_row_share": 0.9618839727982537,
+  "zero_rate_row_share": 0.9618839727982537,
+  "by_grain": {
+    "state_x_service_x_age_x_sex": {
+      "series_keys": [
+        "SG_UF_BENEFICIARIO",
+        "category",
+        "age_bucket",
+        "SEXO"
+      ],
+      "n_series": 360,
+      "n_months": 12,
+      "n_full_months": 355,
+      "length_min": 9,
+      "length_median": 12.0,
+      "length_max": 12,
+      "n_missing_cells": 15,
+      "n_appeared": 5,
+      "n_disappeared": 0,
+      "mean_zero_month_share": 0.6467592592592593,
+      "all_zero_share": 0.39166666666666666,
+      "n_nonzero_series": 219,
+      "smooth_share": 0.3926940639269406,
+      "erratic_share": 0.0091324200913242,
+      "intermittent_share": 0.5799086757990868,
+      "lumpy_share": 0.0182648401826484,
+      "series_for_50pct_weight": 21,
+      "series_for_80pct_weight": 81,
+      "top1_weight_share": 0.02898449363922887
+    },
+    "state_x_service": {
+      "series_keys": [
+        "SG_UF_BENEFICIARIO",
+        "category"
+      ],
+      "n_series": 35,
+      "n_months": 12,
+      "n_full_months": 35,
+      "length_min": 12,
+      "length_median": 12.0,
+      "length_max": 12,
+      "n_missing_cells": 0,
+      "n_appeared": 0,
+      "n_disappeared": 0,
+      "mean_zero_month_share": 0.2404761904761905,
+      "all_zero_share": 0.05714285714285714,
+      "n_nonzero_series": 33,
+      "smooth_share": 0.5454545454545454,
+      "erratic_share": 0.12121212121212122,
+      "intermittent_share": 0.30303030303030304,
+      "lumpy_share": 0.030303030303030304,
+      "series_for_50pct_weight": 6,
+      "series_for_80pct_weight": 12,
+      "top1_weight_share": 0.08849083803393798
+    },
+    "municipality_x_service": {
+      "series_keys": [
+        "CD_MUNICIPIO_BENEFICIARIO",
+        "category"
+      ],
+      "n_series": 2250,
+      "n_months": 12,
+      "n_full_months": 2250,
+      "length_min": 12,
+      "length_median": 12.0,
+      "length_max": 12,
+      "n_missing_cells": 0,
+      "n_appeared": 0,
+      "n_disappeared": 0,
+      "mean_zero_month_share": 0.8667037037037038,
+      "all_zero_share": 0.7413333333333333,
+      "n_nonzero_series": 582,
+      "smooth_share": 0.27835051546391754,
+      "erratic_share": 0.013745704467353952,
+      "intermittent_share": 0.6890034364261168,
+      "lumpy_share": 0.018900343642611683,
+      "series_for_50pct_weight": 10,
+      "series_for_80pct_weight": 53,
+      "top1_weight_share": 0.06677497711126483
+    }
+  }
+}
