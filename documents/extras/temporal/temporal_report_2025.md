@@ -22,18 +22,18 @@ Single index for the `comparison-autoetl-arima` study (plan v3). Protocol: `conf
 
 ## Documents
 
-- Study index: `documents/temporal/README.md`
-- `documents/temporal/temporal_protocol_v3_freeze.md`
-- `documents/temporal/temporal_outcomes_deviations.md`
-- `documents/temporal/temporal_results_2025.md`
-- `documents/temporal/temporal_multiyear_plan.md`
-- `documents/temporal/temporal_multiyear_results.md`
-- `documents/temporal/temporal_ensemble_verdict.md`
-- `documents/temporal/temporal_audit_a1_a6.md`
-- `documents/temporal/temporal_audit_summary.md`
-- `documents/temporal/temporal_addendum_01.md`
-- `documents/temporal/temporal_addendum_02.md`
-- `documents/temporal/temporal_addendum_03.md`
+- Study index: `documents/extras/temporal/README.md`
+- `documents/extras/temporal/temporal_protocol_v3_freeze.md`
+- `documents/extras/temporal/temporal_outcomes_deviations.md`
+- `documents/extras/temporal/temporal_results_2025.md`
+- `documents/extras/temporal/temporal_multiyear_plan.md`
+- `documents/extras/temporal/temporal_multiyear_results.md`
+- `documents/extras/temporal/temporal_ensemble_verdict.md`
+- `documents/extras/temporal/temporal_audit_a1_a6.md`
+- `documents/extras/temporal/temporal_audit_summary.md`
+- `documents/extras/temporal/temporal_addendum_01.md`
+- `documents/extras/temporal/temporal_addendum_02.md`
+- `documents/extras/temporal/temporal_addendum_03.md`
 
 ## Per-partition data hashes (sha256)
 

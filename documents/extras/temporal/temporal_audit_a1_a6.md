@@ -1,6 +1,6 @@
 # Temporal extension -- audit A.1-A.6
 
-Findings of the audit of `documents/temporal/*.md`. Each item is marked verified, refuted or a
+Findings of the audit of `documents/extras/temporal/*.md`. Each item is marked verified, refuted or a
 finding, with the evidence (file/command/numbers).
 
 ## A.1 [VERIFY] -- was 202512 read? VERIFIED YES; 202512 is BURNED

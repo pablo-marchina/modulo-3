@@ -26,7 +26,7 @@ Authoritative registry of the temporal candidates. All are classical (see
 | **V8** | **+36.4% / +14.2%** | **+10.95% / +8.33% (CI [+7.11%,+15.10%], conc 0.84)** |
 
 Reports: `assets/temporal/temporal_factor_reliability.md`,
-`assets/temporal/temporal_honest_test{,_v7,_v8}.md`, `documents/temporal/temporal_addendum_0{3,4,5}.md`.
+`assets/temporal/temporal_honest_test{,_v7,_v8}.md`, `documents/extras/temporal/temporal_addendum_0{3,4,5}.md`.
 
 ## How to run
 ```bash

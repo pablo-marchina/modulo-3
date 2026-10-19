@@ -1,6 +1,6 @@
 # Temporal extension -- audit summary (A.1-A.6 + Part B/C)
 
-Short summary of the audit of `documents/temporal/*.md`. Full detail in
+Short summary of the audit of `documents/extras/temporal/*.md`. Full detail in
 `temporal_audit_a1_a6.md`; the frozen pre-registration is `temporal_addendum_01.md`.
 
 ## Verified

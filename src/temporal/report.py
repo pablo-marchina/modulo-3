@@ -24,7 +24,7 @@ from temporal.panel import PANEL_REL, load_panel  # noqa: E402
 from temporal.protocol import MONTH_COLUMN, REPO_ROOT, SERIES_KEYS, load_protocol  # noqa: E402
 
 ASSETS = Path("assets") / "temporal"
-REPORT_MD = Path("documents") / "temporal" / "temporal_report_2025.md"
+REPORT_MD = Path("documents") / "extras" / "temporal" / "temporal_report_2025.md"
 HASHES_JSON = ASSETS / "temporal_partition_hashes_2025.json"
 OUTCOME_JSON = ASSETS / "temporal_outcome_2025.json"
 
@@ -113,11 +113,11 @@ def build_report(repo=REPO_ROOT, protocol=None) -> Path:
         exists = (Path(repo) / ASSETS / filename).exists()
         lines.append(f"- {label}: `{target}`" + ("" if exists else " _(missing)_"))
     lines += ["", "## Documents", ""]
-    lines.append("- Study index: `documents/temporal/README.md`")
+    lines.append("- Study index: `documents/extras/temporal/README.md`")
     for filename in DOCS:
         if filename == "README.md":
             continue
-        lines.append(f"- `documents/temporal/{filename}`")
+        lines.append(f"- `documents/extras/temporal/{filename}`")
     lines += [
         "",
         "## Per-partition data hashes (sha256)",
