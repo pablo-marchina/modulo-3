@@ -43,7 +43,7 @@ The project delivers three things: a prediction base, a spreadsheet with the exp
 The demo video (up to 2 minutes, narrated and subtitled) is on YouTube: [https://youtu.be/pL60qyPZt9U](https://youtu.be/pL60qyPZt9U).
 
 
-The dashboard is live at https://g03-dashboard.vercel.app. It opens in any browser, on a computer or a phone, and requires a team login: accounts are created by the team (`dashboard-create-user`), with no public signup. The two-minute demo path is in `dashboard/DEMO.md`, and screenshots of every view are in `assets/dashboard/screenshots/`.
+The dashboard is live at https://g03-dashboard.vercel.app. It opens in any browser, on a computer or a phone, with no login, and serves only data built from public ANS sources (see Section 4.1.8 of `documents/documentation.md`). Adding a new month needs the team's API key. The two-minute demo path is in `dashboard/DEMO.md`, and screenshots of every view are in `assets/dashboard/screenshots/`.
 
 ## 📁 Project Structure
 
