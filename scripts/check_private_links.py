@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Fail when a tracked file contains a Google Drive or Docs identifier.
 
-The partner's confidential export is reached through a Drive folder shared with Inteli accounts
-only, so access is granted per Google account and there is no link to commit: notebook 1 reads
-the folder in place on Colab and a manually downloaded zip locally. This check keeps any Drive or
-Docs link with a path out of version control, so an anonymous link cannot be reintroduced as a
-shortcut around that. It uses the same pattern as the QA harness (`src/qa/qa_config.py`), needs
+The partner's confidential export comes from a Drive folder that the partner administers and the
+team cannot restrict, so its link must never be committed: notebook 1 reads the folder in place on
+Colab and a manually downloaded zip locally. This check keeps any Drive or Docs link with a path
+out of version control, so the link cannot be reintroduced as a shortcut around that. It uses the same pattern as the QA harness (`src/qa/qa_config.py`), needs
 only the standard library and git, and runs in CI on every push and merge request.
 
 Usage

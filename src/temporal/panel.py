@@ -48,7 +48,9 @@ def load_panel(repo: Path = REPO_ROOT, path: Path | None = None) -> "object":
     path = Path(path) if path is not None else (Path(repo) / PANEL_REL)
     if not path.exists():
         raise FileNotFoundError(
-            f"2025 panel missing: {path}. Run `pixi run build-panel-v2-2025` first."
+            f"panel missing: {path}. Build it with the panel commands in 'Running the Project' in "
+            "README.md (`pixi run build-panel-v2-2025` for 2025; `panel-multi`, then `panel-multi-v2`, "
+            "for the multi-year panels)."
         )
     frame = pd.read_csv(
         path,

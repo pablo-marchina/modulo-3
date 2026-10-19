@@ -354,7 +354,9 @@ def validate_rebaseline_source_snapshot(ns: dict, manifest: dict) -> None:
             "replace the accepted experimental basis.\n"
             + details
             + "\nRefusing to execute generator cell 52. If this is an intentional future rebaseline, "
-            "review the new source revision and update the manifest in a separate change."
+            "review the new source revision and update the manifest in a separate change. "
+            "'When ANS revises a published month' in README.md describes both ways forward: "
+            "reproduce with the pre-revision inputs, or rebaseline."
         )
 
 
