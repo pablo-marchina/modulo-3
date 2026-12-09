@@ -4,6 +4,14 @@ Team project for the Inteli/Daiichi Sankyo academic partnership, estimating spec
 
 **Methods:** temporal holdout validation, exposure-weighted MAE, stratified-rate baselines, classical machine learning and AutoML. A transparent rate table was selected because no challenger satisfied the pre-registered improvement rule; the official pooled MAE was 0.6652 (reported result, not independently reproduced here).
 
+**Development AutoML:** FLAML compared nine classical learners using municipality-grouped cross-validation. The histogram gradient boosting champion reduced development WMAE from 1.1023 to 1.0538 (~4.4%); it did not replace the official benchmark in the August–December 2025 temporal test. [Search report](assets/final_model/automl_search_202507.md).
+
+**Temporal research extension — V6/V8:** the team investigated an exploratory AutoETS signal attributed in the project plan to Pablo Marchina. The subsequent seasonal level-ETS candidates used prior-year service factors and factor shrinkage. V6 reported an 8.90% pooled WMAE reduction on eight previously unseen 2022 months; V8, using adaptive shrinkage, reported 10.95% on the now-seen 2022 retrospective (0.1983 to 0.1766, 95% cluster-bootstrap interval 7.11%–15.10%). V8 remains a finalist, not an adopted model; the clean 2026 final and adoption gates remain pending in the recorded protocol. Team attribution is retained; the original exploratory implementation is not recoverable from this repository.
+
+[Temporal plan](documents/extras/temporal/mission-comparison-autoetl-arima.md) · [V6 report](documents/extras/temporal/temporal_honest_test_status.md) · [V8 specification](documents/extras/temporal/temporal_addendum_05.md) · [V8 retrospective](assets/temporal/temporal_honest_test_v8.md) · [Notebook 9](notebooks/9_temporal_forecast.ipynb) · [Implementation](src/temporal/seasonal_ets.py).
+
+**Project deliverables:** prediction base, team-access dashboard, notebooks and technical report. [Demo video](https://youtu.be/pL60qyPZt9U) · [Dashboard](https://g03-dashboard.vercel.app) (team login required).
+
 **Evidence:** [final model decision](assets/final_model/final_model_decision_art8.md) · [test execution disclosure](assets/final_model/out_of_time_run_report_2025.md) · [final notebook](notebooks/8_final_model.ipynb).
 
 The test was repeated in a second environment, contrary to the literal one-shot protocol; the recorded decision did not change. The target is claims-based utilization, not individual patients. The evaluation and operational fits are distinct. Team attribution and the original academic record remain below.
