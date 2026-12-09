@@ -1,3 +1,15 @@
+# Pathways — Healthcare Demand Forecasting
+
+Team project for the Inteli/Daiichi Sankyo academic partnership, estimating specialized breast-cancer care utilization in Brazil’s North Region using public private-insurance claims data.
+
+**Methods:** temporal holdout validation, exposure-weighted MAE, stratified-rate baselines, classical machine learning and AutoML. A transparent rate table was selected because no challenger satisfied the pre-registered improvement rule; the official pooled MAE was 0.6652 (reported result, not independently reproduced here).
+
+**Evidence:** [final model decision](assets/final_model/final_model_decision_art8.md) · [test execution disclosure](assets/final_model/out_of_time_run_report_2025.md) · [final notebook](notebooks/8_final_model.ipynb).
+
+The test was repeated in a second environment, contrary to the literal one-shot protocol; the recorded decision did not change. The target is claims-based utilization, not individual patients. The evaluation and operational fits are distinct. Team attribution and the original academic record remain below.
+
+---
+
 # Inteli - Institute of Technology and Leadership
 
 <p align="center">
