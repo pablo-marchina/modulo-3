@@ -16,6 +16,27 @@ Team project for the Inteli/Daiichi Sankyo academic partnership, estimating spec
 
 The test was repeated in a second environment, contrary to the literal one-shot protocol; the recorded decision did not change. The target is claims-based utilization, not individual patients. The evaluation and operational fits are distinct. Team attribution and the original academic record remain below.
 
+## Results across distinct evaluation protocols
+
+| Experiment | Baseline | Candidate | Interpretation |
+| --- | ---: | ---: | --- |
+| July 2025 grouped development WMAE | 1.1023 | 1.0538 (FLAML/HGB) | Development advantage, not official adoption |
+| Aug–Dec 2025 official temporal WMAE | 0.6652 | 0.6688 (AutoML) | Benchmark retained |
+| 2022 retrospective WMAE | 0.1983 | 0.1766 (V8) | 10.95% lower, finalist only |
+
+```mermaid
+flowchart LR
+ A[Public claims and exposure panel] --> B[Prior-year service seasonality]
+ B --> C[Deseasonalized level ETS]
+ C --> D[Adaptive factor shrinkage]
+ D --> E[Forecast and rolling-origin evaluation]
+```
+
+The V8 retrospective is already observed; the clean 2026 final remains pending in the registered protocol. The official model remains unchanged. The temporal study plan attributes the initial exploratory AutoETS signal to Pablo; V6/V8 implementation and results are team work.
+
+[Original dashboard gallery](assets/dashboard/screenshots/) · [V8 result table](assets/temporal/temporal_honest_test_v8.md) · [Technical case study](https://pablo-marchina.github.io/case-studies.html#pathways).
+
+
 ---
 
 # Inteli - Institute of Technology and Leadership
